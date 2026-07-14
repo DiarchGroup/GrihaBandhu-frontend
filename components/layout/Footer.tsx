@@ -1,57 +1,57 @@
 import Link from "next/link";
-import { Facebook, Instagram, Youtube, Linkedin, ShieldCheck } from "lucide-react";
+import { Facebook, Instagram, Linkedin, ShieldCheck, Youtube } from "lucide-react";
 
 export function Footer() {
   return (
-    <footer className="bg-[#0d1b2a] text-white py-10 sm:py-12 border-t border-white/10">
+    <footer className="bg-[#0B3B25] text-white py-10 sm:py-12 border-t border-[#F3C516]/20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="grid gap-8 sm:gap-10 grid-cols-2 lg:grid-cols-4">
           <div>
             <div className="text-lg font-bold text-white mb-2">Grihabandhu.com</div>
-            <div className="text-xs italic text-[#9fe1cb] mb-4">
+            <div className="text-xs italic text-[#F3C516] mb-4">
               "From Empty Land to Happy Home — Everything in One Place."
             </div>
-            <p className="text-xs leading-5 text-[#7a9eba] mb-4">
+            <p className="text-xs leading-5 text-white/60 mb-4">
               India's first end-to-end home construction platform by Diarch Group. Connecting homeowners with
               architects, engineers, contractors, and finance — through one trusted digital interface with 24×7
               live monitoring.
             </p>
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#5caa5a]/30 bg-[#0f6e56]/30 px-3.5 py-1 text-[11px] font-medium text-[#5dcaa5]">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#F3C516]/30 bg-[#F3C516]/10 px-3.5 py-1 text-[11px] font-medium text-[#F3C516]">
               <ShieldCheck className="size-3.5" />
               RERA Registered · GRB-BIHAR-2026
             </div>
           </div>
 
           <div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-[#5dcaa5] mb-4">Platform</h4>
-            <ul className="space-y-2 text-xs text-[#7a9eba] list-none p-0">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-[#F3C516] mb-4">Platform</h4>
+            <ul className="space-y-2 text-xs text-white/60 list-none p-0">
               <li>
-                <Link href="/ai-planner" className="hover:text-[#5dcaa5] no-underline">
+                <Link href="/ai-planner" className="hover:text-[#F3C516] no-underline">
                   AI home planner
                 </Link>
               </li>
               <li>
-                <Link href="/dashboard" className="hover:text-[#5dcaa5] no-underline">
+                <Link href="/dashboard" className="hover:text-[#F3C516] no-underline">
                   Customer dashboard
                 </Link>
               </li>
               <li>
-                <Link href="/designs" className="hover:text-[#5dcaa5] no-underline">
+                <Link href="/designs" className="hover:text-[#F3C516] no-underline">
                   Design and drawings
                 </Link>
               </li>
               <li>
-                <Link href="/materials" className="hover:text-[#5dcaa5] no-underline">
+                <Link href="/materials" className="hover:text-[#F3C516] no-underline">
                   Material selection
                 </Link>
               </li>
               <li>
-                <Link href="/payments" className="hover:text-[#5dcaa5] no-underline">
+                <Link href="/payments" className="hover:text-[#F3C516] no-underline">
                   Payments and EMI
                 </Link>
               </li>
               <li>
-                <Link href="/live-monitor" className="hover:text-[#5dcaa5] no-underline">
+                <Link href="/live-monitor" className="hover:text-[#F3C516] no-underline">
                   Live site cameras
                 </Link>
               </li>
@@ -59,35 +59,35 @@ export function Footer() {
           </div>
 
           <div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-[#5dcaa5] mb-4">Company</h4>
-            <ul className="space-y-2 text-xs text-[#7a9eba] list-none p-0">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-[#F3C516] mb-4">Company</h4>
+            <ul className="space-y-2 text-xs text-white/60 list-none p-0">
               <li>
-                <Link href="/contact" className="hover:text-[#5dcaa5] no-underline">
+                <Link href="/contact" className="hover:text-[#F3C516] no-underline">
                   About Diarch Group
                 </Link>
               </li>
               <li>
-                <Link href="/franchise" className="hover:text-[#5dcaa5] no-underline">
+                <Link href="/franchise" className="hover:text-[#F3C516] no-underline">
                   Franchise network
                 </Link>
               </li>
               <li>
-                <Link href="/contact" className="hover:text-[#5dcaa5] no-underline">
+                <Link href="/contact" className="hover:text-[#F3C516] no-underline">
                   Careers
                 </Link>
               </li>
               <li>
-                <Link href="/contact" className="hover:text-[#5dcaa5] no-underline">
+                <Link href="/contact" className="hover:text-[#F3C516] no-underline">
                   Diarch News
                 </Link>
               </li>
               <li>
-                <Link href="/contact" className="hover:text-[#5dcaa5] no-underline">
+                <Link href="/contact" className="hover:text-[#F3C516] no-underline">
                   Contact us
                 </Link>
               </li>
               <li>
-                <Link href="/contact" className="hover:text-[#5dcaa5] no-underline">
+                <Link href="/contact" className="hover:text-[#F3C516] no-underline">
                   Press and media
                 </Link>
               </li>
@@ -95,30 +95,30 @@ export function Footer() {
           </div>
 
           <div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-[#5dcaa5] mb-4">Legal & Follow</h4>
-            <ul className="space-y-2 text-xs text-[#7a9eba] mb-5 list-none p-0">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-[#F3C516] mb-4">Legal & Follow</h4>
+            <ul className="space-y-2 text-xs text-white/60 mb-5 list-none p-0">
               <li>
-                <Link href="/contact" className="hover:text-[#5dcaa5] no-underline">
+                <Link href="/contact" className="hover:text-[#F3C516] no-underline">
                   Privacy policy
                 </Link>
               </li>
               <li>
-                <Link href="/contact" className="hover:text-[#5dcaa5] no-underline">
+                <Link href="/contact" className="hover:text-[#F3C516] no-underline">
                   Terms of service
                 </Link>
               </li>
               <li>
-                <Link href="/contact" className="hover:text-[#5dcaa5] no-underline">
+                <Link href="/contact" className="hover:text-[#F3C516] no-underline">
                   Refund policy
                 </Link>
               </li>
               <li>
-                <Link href="/contact" className="hover:text-[#5dcaa5] no-underline">
+                <Link href="/contact" className="hover:text-[#F3C516] no-underline">
                   RERA compliance
                 </Link>
               </li>
             </ul>
-            <h5 className="text-[11px] font-semibold text-[#5dcaa5] mb-2 uppercase tracking-wide">Follow us</h5>
+            <h5 className="text-[11px] font-semibold text-[#F3C516] mb-2 uppercase tracking-wide">Follow us</h5>
             <div className="flex gap-2">
               {[
                 [Facebook, "Facebook"],
@@ -130,7 +130,7 @@ export function Footer() {
                 return (
                   <button
                     key={index}
-                    className="grid size-8 place-items-center rounded-lg bg-white/5 border border-white/10 text-[#7a9eba] hover:bg-[#1d9e75] hover:text-white transition-colors"
+                    className="grid size-8 place-items-center rounded-lg bg-white/5 border border-white/10 text-white/60 hover:bg-[#F3C516] hover:text-[#0B3B25] transition-colors"
                     type="button"
                     title={label as string}
                   >

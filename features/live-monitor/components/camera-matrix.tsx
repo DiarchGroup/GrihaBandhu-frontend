@@ -2,27 +2,23 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { 
-  Video, 
-  Maximize2, 
-  Users, 
-  Download, 
-  ShieldCheck, 
-  HardHat, 
-  Calendar, 
-  Clock, 
-  Signal, 
-  Share2, 
-  Camera, 
-  TrendingUp, 
-  Truck, 
-  UserCheck, 
-  Activity,
+import {
+  Video,
+  Maximize2,
+  Users,
+  Signal,
+  Camera,
   Check,
-  FileText
+  FileText,
+  Users2,
+  CalendarDays,
+  Clock,
+  ChevronRight,
+  CheckCircle2,
+  Truck,
+  ClipboardCheck,
+  Layers,
 } from "lucide-react";
-
-import { cn } from "@/lib/utils";
 
 type LiveMonitorResponse = {
   cameras: Array<{ id: string; name: string; location: string; status: string; activeViewers: number }>;
@@ -44,6 +40,14 @@ async function fetchLiveMonitor(): Promise<LiveMonitorResponse> {
   return response.json();
 }
 
+// Static activity log to match the mockup (icon dot + title + location · camera).
+const activityLog = [
+  { time: "09:15 AM", title: "Concrete casting completed at GF slab.", where: "Front elevation · Camera 1", icon: CheckCircle2, color: "text-[#22C55E]", bg: "bg-[#22C55E]/10" },
+  { time: "10:30 AM", title: "Steel binding in progress at 1st floor.", where: "Column zone · Camera 2", icon: Layers, color: "text-[#D6A34A]", bg: "bg-[#D6A34A]/10" },
+  { time: "11:45 AM", title: "Material delivery: TMT steel received.", where: "Material yard · Camera 4", icon: Truck, color: "text-blue-600", bg: "bg-blue-500/10" },
+  { time: "01:10 PM", title: "Site inspection conducted.", where: "Site overview · Camera 3", icon: ClipboardCheck, color: "text-[#22C55E]", bg: "bg-[#22C55E]/10" },
+];
+
 export function CameraMatrix() {
   const [toastText, setToastText] = useState<string | null>(null);
   const { data } = useQuery({ queryKey: ["live-monitor"], queryFn: fetchLiveMonitor });
@@ -59,39 +63,25 @@ export function CameraMatrix() {
     setTimeout(() => setToastText(null), 3500);
   };
 
-  const getLogIcon = (badge: string) => {
-    const term = badge.toLowerCase();
-    if (term.includes("attendance")) return <UserCheck className="size-3.5 text-[#22C55E]" />;
-    if (term.includes("delivery")) return <Truck className="size-3.5 text-[#F59E0B]" />;
-    if (term.includes("progress") || term.includes("report")) return <Activity className="size-3.5 text-blue-600" />;
-    if (term.includes("qc") || term.includes("pass")) return <ShieldCheck className="size-3.5 text-[#D6A34A]" />;
-    if (term.includes("safety")) return <HardHat className="size-3.5 text-[#EF4444]" />;
-    return <Clock className="size-3.5 text-[#6B7280]" />;
-  };
+  const siteStats = [
+    { label: "Workers today", val: String(stats?.workersToday ?? 32), sub: "On site", icon: Users2 },
+    { label: "Work days done", val: String(stats?.workDaysDone ?? 46), sub: "Days", icon: CalendarDays },
+    { label: "Photos today", val: String(stats?.photosToday ?? 128), sub: "Captured", icon: Camera },
+    { label: "Delays this month", val: String(stats?.delaysThisMonth ?? 2).padStart(2, "0"), sub: "Days", icon: Clock },
+  ];
 
-  const getLogColorClasses = (badge: string) => {
-    const term = badge.toLowerCase();
-    if (term.includes("attendance")) return "bg-[#22C55E]/10 border-[#22C55E]/20 text-[#22C55E]";
-    if (term.includes("delivery")) return "bg-[#F59E0B]/10 border-[#F59E0B]/20 text-[#F59E0B]";
-    if (term.includes("progress") || term.includes("report")) return "bg-blue-500/10 border-blue-500/20 text-blue-800";
-    if (term.includes("qc") || term.includes("pass")) return "bg-[#D6A34A]/10 border-[#D6A34A]/20 text-[#D6A34A]";
-    return "bg-[#EF4444]/10 border-[#EF4444]/20 text-[#EF4444]";
-  };
-
-  const getLogResponsible = (badge: string) => {
-    const term = badge.toLowerCase();
-    if (term.includes("report")) return "Suresh Rao (ENG)";
-    if (term.includes("qc")) return "Priya Mehta (ARCH)";
-    if (term.includes("delivery")) return "Amit Kumar (PM)";
-    return "Suresh Rao (ENG)";
-  };
+  const actionLinks = [
+    { label: "View all site photos", icon: Camera, onClick: () => showToast(`Opening photo archive - all ${stats?.photoArchiveCount ?? 1044} site photos...`) },
+    { label: `Drone videos (${stats?.droneVideos ?? 0})`, icon: Video, onClick: () => showToast(`Opening drone video archive...`) },
+    { label: "Download activity report", icon: FileText, onClick: () => showToast("Downloading full activity report PDF...") },
+  ];
 
   return (
-    <div className="space-y-8 font-sans text-[#111111]">
+    <div className="space-y-5 sm:space-y-6 font-sans text-[#111111]">
       {/* TOAST SYSTEM */}
       {toastText && (
-        <div className="fixed top-6 right-6 z-[9999] flex max-w-[360px] items-center gap-3 bg-white text-[#111111] px-5 py-4 rounded-[16px] border border-[#E5E7EB] shadow-[0_20px_40px_rgba(0,0,0,0.08)] animate-fadeIn">
-          <span className="grid size-6 place-items-center rounded-full bg-[#22C55E]/10 text-[#22C55E]">
+        <div className="fixed top-4 right-4 left-4 sm:left-auto sm:top-6 sm:right-6 z-[9999] flex sm:max-w-[360px] items-center gap-3 bg-white text-[#111111] px-4 py-3.5 rounded-[16px] border border-[#E5E7EB] shadow-[0_20px_40px_rgba(0,0,0,0.08)] animate-fadeIn">
+          <span className="grid size-6 place-items-center rounded-full bg-[#22C55E]/10 text-[#22C55E] shrink-0">
             <Check className="size-3.5" />
           </span>
           <span className="font-inter text-sm font-semibold">{toastText}</span>
@@ -99,72 +89,58 @@ export function CameraMatrix() {
       )}
 
       {/* TOP SITE CONTROLS */}
-      <div className="flex flex-wrap items-center justify-between gap-4 bg-white border border-[#E5E7EB] rounded-[20px] p-6 shadow-[0_8px_30px_rgba(0,0,0,0.02)] transition-all duration-300 hover:shadow-[0_20px_40px_rgba(0,0,0,0.05)] relative overflow-hidden group">
-        <div className="absolute -top-12 -right-12 size-48 rounded-full bg-[#D6A34A]/5 blur-2xl pointer-events-none" />
-        <div className="flex items-center gap-3 font-mono text-xs uppercase text-[#6B7280] z-10 font-bold">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#22C55E]/20 bg-[#22C55E]/10 px-3.5 py-1.5 text-[#22C55E]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 bg-white border border-[#E5E7EB] rounded-2xl p-3 sm:p-4 shadow-sm">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 sm:gap-3 font-mono text-[10px] sm:text-xs uppercase text-[#6B7280] font-bold w-full sm:w-auto">
+          <span className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#22C55E]/20 bg-[#22C55E]/10 py-2.5 px-3 text-[#0B7A4B] whitespace-nowrap">
             <span className="size-1.5 bg-[#22C55E] rounded-full animate-pulse" />
             {stats?.activeCameras ?? 4} Streams Online
           </span>
-          <span className="hidden sm:inline">Ref: GRB-2026-0412 // telemetry.matrix.active</span>
-        </div>
-        <div className="flex gap-2 z-10">
           <button
-            className="inline-flex items-center gap-2 rounded-[16px] border border-[#E5E7EB] bg-white text-xs font-bold font-inter text-[#111111] px-4.5 py-2.5 hover:bg-neutral-50 active:translate-y-0 transition-all cursor-pointer shadow-sm"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#E5E7EB] bg-white text-[10px] sm:text-xs font-bold text-[#111111] py-2.5 px-3 hover:bg-neutral-50 transition-all cursor-pointer shadow-sm"
             onClick={() => showToast("Opening photo archive - today's site snaps...")}
             type="button"
           >
-            <Camera className="size-4 text-[#6B7280]" />
-            Snapshots
+            <Camera className="size-3.5 text-[#6B7280]" /> Snapshots
           </button>
         </div>
+        <span className="hidden md:inline truncate font-mono text-[10px] sm:text-xs uppercase text-[#6B7280] font-bold">
+          Ref: GRB-2026-0412 // telemetry.matrix.active
+        </span>
       </div>
 
-      {/* CAMERA GRID SECTION */}
-      <div className="grid gap-6 md:grid-cols-12">
-        {/* LARGE CAMERA (CAM-01) */}
-        <div 
-          className="md:col-span-8 relative aspect-video overflow-hidden rounded-[20px] border border-[#E5E7EB] bg-[#111111] shadow-[0_8px_30px_rgba(0,0,0,0.02)] group"
+      {/* CAMERA GRID */}
+      <div className="grid gap-4 sm:gap-5 lg:grid-cols-12">
+        {/* PRIMARY CAMERA */}
+        <div
+          className="lg:col-span-8 relative aspect-video overflow-hidden rounded-2xl border border-[#E5E7EB] bg-[#111111] shadow-sm group"
           onMouseEnter={() => setHoveredCameraId("cam-1")}
           onMouseLeave={() => setHoveredCameraId(null)}
         >
-          <img 
-            src="/images/construction_site.png" 
-            alt="Front elevation live camera feed" 
-            className="absolute inset-0 w-full h-full object-cover transition-opacity duration-300 group-hover:opacity-90"
-          />
+          <img src="/images/construction_site.png" alt="Front elevation live camera feed" className="absolute inset-0 w-full h-full object-cover transition-opacity duration-300 group-hover:opacity-90" />
           <div className="absolute inset-0 bg-black/10 group-hover:bg-black/20 transition-all" />
-          
-          {/* Top Overlays */}
-          <div className="absolute top-4 inset-x-4 flex items-center justify-between z-10">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#EF4444] text-white rounded-full text-[10px] font-mono font-bold uppercase tracking-wider animate-pulse shadow-sm">
-              <span className="size-1.5 bg-white rounded-full" />
-              Live Stream
+
+          <div className="absolute top-3 sm:top-4 inset-x-3 sm:inset-x-4 flex items-center justify-between z-10">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#EF4444] text-white rounded-full text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider animate-pulse shadow-sm">
+              <span className="size-1.5 bg-white rounded-full" /> Live Stream
             </span>
-            <span className="inline-flex items-center gap-1 text-[10px] font-mono text-white bg-black/55 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/10">
-              <Signal className="size-3.5 text-[#22C55E] fill-[#22C55E]" />
-              HD 1080P // STABLE // 100%
+            <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-mono text-white bg-black/55 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/10">
+              <Signal className="size-3.5 text-[#22C55E]" /> HD 1080P<span className="hidden sm:inline"> // STABLE // 100%</span>
             </span>
           </div>
 
-          {/* Bottom Info bar */}
-          <div className="absolute inset-x-4 bottom-4 flex items-end justify-between z-10">
-            <div className="bg-black/55 backdrop-blur-md p-3.5 rounded-xl border border-white/10 text-white font-inter">
-              <div className="text-xs font-bold text-white tracking-normal uppercase">
-                {primaryCamera ? primaryCamera.name : "Loading feed..."}
-              </div>
-              <div className="text-[10px] text-white/60 font-mono mt-1 font-medium tracking-wide uppercase">
-                Location: {primaryCamera ? primaryCamera.location : "Front yard"}
+          <div className="absolute inset-x-3 sm:inset-x-4 bottom-3 sm:bottom-4 flex items-end justify-between z-10">
+            <div className="bg-black/55 backdrop-blur-md p-2.5 sm:p-3 rounded-xl border border-white/10 text-white min-w-0 max-w-[50%] sm:max-w-none">
+              <div className="text-xs font-bold uppercase">{primaryCamera ? primaryCamera.name : "Camera 1"}</div>
+              <div className="text-[9px] sm:text-[10px] text-white/60 font-mono mt-1 uppercase truncate">
+                <span className="hidden sm:inline">Location: </span>{primaryCamera ? primaryCamera.location : "Front elevation"}
               </div>
             </div>
-
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 text-[10px] text-white font-mono bg-black/55 backdrop-blur-md px-3 py-2 rounded-xl border border-white/10 font-bold">
-                <Users className="size-3.5 text-[#D6A34A]" />
-                {primaryCamera?.activeViewers ?? 2} VIEWERS
+              <span className="inline-flex items-center gap-1.5 text-[9px] sm:text-[10px] text-white font-mono bg-black/55 backdrop-blur-md px-2.5 py-2 rounded-xl border border-white/10 font-bold whitespace-nowrap">
+                <Users className="size-3.5 text-[#22C55E]" /> {primaryCamera?.activeViewers ?? 2}<span className="hidden sm:inline"> VIEWERS</span>
               </span>
               <button
-                className="grid size-9 place-items-center rounded-xl bg-white/95 text-[#111111] hover:bg-[#D6A34A] hover:text-white transition-all cursor-pointer shadow-md"
+                className="grid size-9 place-items-center rounded-xl bg-white/95 text-[#111111] hover:bg-[#0B7A4B] hover:text-white transition-all cursor-pointer shadow-md"
                 onClick={() => showToast("Opening Camera 1 fullscreen stream...")}
                 type="button"
               >
@@ -173,203 +149,123 @@ export function CameraMatrix() {
             </div>
           </div>
 
-          {/* Quick Action Hover overlay */}
           {hoveredCameraId === "cam-1" && (
-            <div className="absolute inset-0 bg-black/30 backdrop-blur-[2px] flex items-center justify-center gap-3 animate-fadeIn z-20">
-              <button 
-                onClick={() => showToast("Snapshot successfully captured and saved to Gallery.")}
-                className="px-4 py-2 bg-white text-[#111111] font-inter text-xs font-bold rounded-xl hover:bg-[#D6A34A] hover:text-white transition-all cursor-pointer shadow-md"
-              >
-                Snapshot
-              </button>
-              <button 
-                onClick={() => showToast("Downloading latest 10-minute security clip...")}
-                className="px-4 py-2 bg-white text-[#111111] font-inter text-xs font-bold rounded-xl hover:bg-[#D6A34A] hover:text-white transition-all cursor-pointer shadow-md"
-              >
-                Download Clip
-              </button>
+            <div className="absolute inset-0 bg-black/30 backdrop-blur-[2px] hidden sm:flex items-center justify-center gap-3 animate-fadeIn z-20">
+              <button onClick={() => showToast("Snapshot captured and saved to Gallery.")} className="px-4 py-2 bg-white text-[#111111] text-xs font-bold rounded-xl hover:bg-[#0B7A4B] hover:text-white transition-all cursor-pointer shadow-md">Snapshot</button>
+              <button onClick={() => showToast("Downloading latest 10-minute security clip...")} className="px-4 py-2 bg-white text-[#111111] text-xs font-bold rounded-xl hover:bg-[#0B7A4B] hover:text-white transition-all cursor-pointer shadow-md">Download Clip</button>
             </div>
           )}
         </div>
 
-        {/* SIDE BAR / REMAINING 3 CAMERAS */}
-        <div className="md:col-span-4 flex flex-col gap-4 justify-between">
-          {secondaryCameras.map((camera) => (
-            <div 
-              key={camera.id} 
-              className="relative flex-1 min-h-[110px] overflow-hidden rounded-[20px] border border-[#E5E7EB] bg-[#111111] shadow-[0_8px_30px_rgba(0,0,0,0.02)] group"
+        {/* SECONDARY CAMERAS */}
+        <div className="lg:col-span-4 grid grid-cols-1 gap-3 sm:gap-4 lg:flex lg:flex-col">
+          {(secondaryCameras.length ? secondaryCameras : [
+            { id: "c2", name: "Camera 2", location: "GF column zone", status: "live", activeViewers: 0 },
+            { id: "c3", name: "Camera 3", location: "Site overview", status: "live", activeViewers: 0 },
+            { id: "c4", name: "Camera 4", location: "Material yard", status: "live", activeViewers: 0 },
+          ]).map((camera) => (
+            <div
+              key={camera.id}
+              className="relative aspect-video lg:aspect-auto lg:min-h-0 lg:flex-1 overflow-hidden rounded-2xl border border-[#E5E7EB] bg-[#111111] shadow-sm group"
               onMouseEnter={() => setHoveredCameraId(camera.id)}
               onMouseLeave={() => setHoveredCameraId(null)}
             >
-              <img 
-                src="/images/construction_site.png" 
-                alt="Front elevation live camera feed" 
-                className="absolute inset-0 w-full h-full object-cover transition-opacity duration-300 group-hover:opacity-90"
-              />
+              <img src="/images/construction_site.png" alt={`${camera.name} feed`} className="absolute inset-0 w-full h-full object-cover transition-opacity duration-300 group-hover:opacity-90" />
               <div className="absolute inset-0 bg-black/10 group-hover:bg-black/20 transition-all" />
-              
-              {/* Overlays */}
-              <div className="absolute top-2 inset-x-3 flex items-center justify-between z-10">
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#EF4444]/90 text-white rounded-full text-[8px] font-mono font-bold uppercase tracking-wider animate-pulse">
-                  REC
-                </span>
-                <span className="text-[8px] font-mono text-white bg-black/60 backdrop-blur-sm px-2 py-0.5 rounded-full border border-white/10">
-                  {camera.name}
-                </span>
+              <div className="absolute top-2 inset-x-2 sm:inset-x-3 flex items-center justify-between z-10">
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-[#EF4444]/90 text-white rounded-full text-[7px] sm:text-[8px] font-mono font-bold uppercase tracking-wider animate-pulse">REC</span>
+                <span className="text-[7px] sm:text-[8px] font-mono text-white bg-black/60 backdrop-blur-sm px-1.5 py-0.5 rounded-full border border-white/10 truncate max-w-[60%]">{camera.name}</span>
               </div>
-
-              <div className="absolute inset-x-3 bottom-2 flex items-center justify-between z-10">
-                <span className="text-[9px] font-mono text-white/90 bg-black/65 backdrop-blur-sm px-2 py-1 rounded-md">
-                  {camera.location}
-                </span>
+              <div className="absolute inset-x-2 sm:inset-x-3 bottom-2 flex items-center justify-between z-10 gap-1">
+                <span className="text-[9px] sm:text-[11px] font-mono font-semibold text-white truncate drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">{camera.location}</span>
                 <button
                   type="button"
                   onClick={() => showToast(`Opening ${camera.name} fullscreen stream...`)}
-                  className="grid size-6 place-items-center rounded-lg bg-white/95 text-[#111111] hover:bg-[#D6A34A] hover:text-white cursor-pointer"
+                  className="grid size-6 sm:size-7 place-items-center rounded-full bg-black/45 backdrop-blur-sm text-white hover:bg-[#0B7A4B] cursor-pointer shrink-0 border border-white/15"
                 >
                   <Maximize2 className="size-3" />
                 </button>
               </div>
-
-              {/* Quick Actions Hover overlay */}
-              {hoveredCameraId === camera.id && (
-                <div className="absolute inset-0 bg-black/45 backdrop-blur-[2px] flex items-center justify-center gap-2 animate-fadeIn z-20">
-                  <button 
-                    onClick={() => showToast(`Snapshot captured for ${camera.name}`)}
-                    className="px-2.5 py-1 bg-white text-[#111111] font-inter text-[10px] font-bold rounded-lg hover:bg-[#D6A34A] hover:text-white transition-all cursor-pointer"
-                  >
-                    Snap
-                  </button>
-                  <button 
-                    onClick={() => showToast(`Downloading clip for ${camera.name}`)}
-                    className="px-2.5 py-1 bg-white text-[#111111] font-inter text-[10px] font-bold rounded-lg hover:bg-[#D6A34A] hover:text-white transition-all cursor-pointer"
-                  >
-                    Clip
-                  </button>
-                </div>
-              )}
             </div>
           ))}
         </div>
       </div>
 
-      {/* BOTTOM SECTION: TIMELINE & ANALYTICS */}
-      <section className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">
-        
-        {/* TIMELINE LOG */}
-        <div className="bg-white border border-[#E5E7EB] rounded-[20px] p-6 shadow-[0_8px_30px_rgba(0,0,0,0.02)] transition-all duration-300 hover:shadow-[0_20px_40px_rgba(0,0,0,0.05)] relative overflow-hidden group">
-          <div className="absolute -top-12 -right-12 size-48 rounded-full bg-[#D6A34A]/5 blur-2xl pointer-events-none" />
-          <div className="mb-6 border-b border-[#E5E7EB] pb-4 flex justify-between items-center z-10 relative">
-            <div>
-              <h2 className="font-sans text-[24px] font-extrabold tracking-[-0.02em] text-[#111111]">Today's Activity Log</h2>
-              <p className="text-xs text-[#6B7280] mt-1 font-inter">Live telemetry audit streams from Villa Ranchi.</p>
-            </div>
-            <span className="font-mono text-xs font-bold text-[#D6A34A] bg-[#D6A34A]/10 border border-[#D6A34A]/20 px-3.5 py-1.5 rounded-full">
-              26 Jun 2026
-            </span>
-          </div>
+      {/* BOTTOM: ACTIVITY LOG + SITE STATISTICS */}
+      <section className="grid gap-4 sm:gap-5 lg:grid-cols-2">
 
-          <div className="relative pl-6 space-y-6 z-10">
-            <div className="absolute top-1 bottom-1 left-3 w-px bg-[#E5E7EB]" />
+        {/* ACTIVITY LOG */}
+        <div className="bg-white border border-[#E5E7EB] rounded-2xl p-4 sm:p-6 shadow-sm flex flex-col">
+          <h2 className="font-sans text-base sm:text-lg font-extrabold text-[#111111]">Today&apos;s activity log — 26 Jun 2026</h2>
 
-            {(data?.logs ?? []).map((log) => (
-              <div key={log.id} className="relative flex flex-col sm:flex-row sm:items-start gap-2.5 text-xs text-[#6B7280] font-inter group">
-                <div className="absolute -left-[24px] top-0 grid size-6 place-items-center bg-white border border-[#E5E7EB] rounded-full shadow-sm">
-                  {getLogIcon(log.badge)}
-                </div>
-
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <span className="font-mono text-xs font-bold text-[#111111] tracking-wide">{log.time}</span>
-                  <span className="hidden sm:inline text-neutral-300">·</span>
-                </div>
-
-                <div className="flex-1">
-                  <div className="leading-relaxed font-normal normal-case text-neutral-800">
-                    {log.description}
-                  </div>
-                  <div className="text-[10px] text-[#6B7280] mt-1 font-mono uppercase font-semibold">
-                    Supervised: {getLogResponsible(log.badge)}
+          <div className="mt-4 space-y-4 flex-1">
+            {activityLog.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div key={item.time} className="flex items-start gap-3">
+                  <span className={`grid size-8 place-items-center rounded-lg shrink-0 ${item.bg}`}>
+                    <Icon className={`size-4 ${item.color}`} />
+                  </span>
+                  <span className="font-mono text-[11px] font-bold text-[#6B7280] shrink-0 mt-1.5 w-[62px]">{item.time}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[13px] font-semibold text-[#111111] leading-snug">{item.title}</p>
+                    <p className="text-[11px] text-[#9CA3AF] mt-0.5">{item.where}</p>
                   </div>
                 </div>
-
-                <span className={`px-2.5 py-0.5 border text-[9px] font-bold rounded-full h-fit select-none capitalize ${getLogColorClasses(log.badge)}`}>
-                  {log.badge}
-                </span>
-              </div>
-            ))}
+              );
+            })}
           </div>
+
+          <button
+            onClick={() => showToast("Opening full activity log...")}
+            className="mt-5 w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#E5E7EB] bg-[#FAFAF8] text-xs font-bold text-[#111111] py-2.5 hover:bg-neutral-100 transition-colors cursor-pointer"
+          >
+            <FileText className="size-3.5 text-[#6B7280]" /> View Full Activity Log
+          </button>
         </div>
 
-        {/* COLUMN 2: ANALYTICS & QUICK ACTIONS */}
-        <div className="space-y-8">
-          {/* Site Statistics Card */}
-          <div className="bg-white border border-[#E5E7EB] rounded-[20px] p-6 shadow-[0_8px_30px_rgba(0,0,0,0.02)] transition-all duration-300 hover:shadow-[0_20px_40px_rgba(0,0,0,0.05)] relative overflow-hidden group">
-            <div className="absolute -top-12 -right-12 size-48 rounded-full bg-[#D6A34A]/5 blur-2xl pointer-events-none" />
-            <div className="mb-4 border-b border-[#E5E7EB] pb-3">
-              <h2 className="font-sans text-[24px] font-extrabold tracking-[-0.02em] text-[#111111]">Site Analytics</h2>
-            </div>
-            
-            <div className="grid grid-cols-2 gap-4 pt-2">
-              {[
-                { label: "Workers today", val: String(stats?.workersToday ?? "-"), trend: "+12% vs yesterday", trendColor: "text-[#22C55E]" },
-                { label: "Work days done", val: String(stats?.workDaysDone ?? "-"), trend: "✓ stable progress", trendColor: "text-[#6B7280]" },
-                { label: "Photos today", val: String(stats?.photosToday ?? "-"), trend: "+14 captured today", trendColor: "text-[#22C55E]" },
-                { label: "Delays this month", val: String(stats?.delaysThisMonth ?? "-"), trend: "✓ 0 critical alerts", trendColor: "text-[#22C55E]" },
-                { label: "Safety Score", val: "98/100", trend: "✓ top index grade", trendColor: "text-[#22C55E]" },
-                { label: "Productivity Index", val: "94%", trend: "+2.5% vs target", trendColor: "text-[#22C55E]" },
-              ].map((stat) => (
-                <div key={stat.label} className="border border-[#E5E7EB] bg-[#FAFAF8] rounded-xl p-4 flex flex-col justify-between hover:border-neutral-300 transition-colors">
-                  <div className="font-inter text-[11px] font-bold text-[#6B7280] leading-none">{stat.label}</div>
-                  <div className="font-sans text-[24px] font-extrabold mt-2.5 text-[#111111]">{stat.val}</div>
-                  <div className={`font-mono text-[9px] mt-1.5 uppercase font-bold ${stat.trendColor}`}>{stat.trend}</div>
-                </div>
-              ))}
+        {/* SITE STATISTICS */}
+        <div className="space-y-4">
+          <div className="bg-white border border-[#E5E7EB] rounded-2xl p-4 sm:p-6 shadow-sm">
+            <h2 className="font-sans text-base sm:text-lg font-extrabold text-[#111111]">Site statistics</h2>
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4">
+              {siteStats.map((stat) => {
+                const Icon = stat.icon;
+                return (
+                  <div key={stat.label} className="border border-[#F3F4F6] bg-[#FAFAF8] rounded-xl p-3.5 sm:p-4">
+                    <div className="flex items-center gap-2">
+                      <span className="grid size-7 place-items-center rounded-lg bg-[#22C55E]/10 text-[#0B7A4B] shrink-0">
+                        <Icon className="size-3.5" />
+                      </span>
+                      <span className="text-[10px] font-semibold text-[#9CA3AF] leading-tight">{stat.label}</span>
+                    </div>
+                    <div className="mt-2 text-[24px] sm:text-[28px] font-extrabold text-[#111111] leading-none">{stat.val}</div>
+                    <div className="text-[10px] text-[#9CA3AF] mt-1">{stat.sub}</div>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
-          {/* Quick actions Panel */}
-          <div className="bg-white border border-[#E5E7EB] rounded-[20px] p-6 shadow-[0_8px_30px_rgba(0,0,0,0.02)] transition-all duration-300 hover:shadow-[0_20px_40px_rgba(0,0,0,0.05)] space-y-4">
-            <h4 className="font-sans text-sm font-bold uppercase tracking-wider text-[#6B7280] pb-2 border-b border-[#E5E7EB]">
-              Telemetry Quick Commands
-            </h4>
-            <div className="flex flex-col gap-2 pt-2">
-              <button
-                className="w-full flex items-center justify-between rounded-xl border border-[#E5E7EB] bg-white text-xs font-bold font-inter text-[#111111] h-12 px-4 hover:bg-neutral-50 cursor-pointer transition-all shadow-sm"
-                onClick={() => showToast(`Opening photo archive - all ${stats?.photoArchiveCount ?? 1044} site photos...`)}
-                type="button"
-              >
-                <span className="flex items-center gap-2.5">
-                  <Camera className="size-4 text-[#6B7280]" />
-                  View Site Photos
-                </span>
-                <span className="text-[10px] font-mono text-[#6B7280] font-bold">{stats?.photoArchiveCount ?? 1044} files</span>
-              </button>
-              <button
-                className="w-full flex items-center justify-between rounded-xl border border-[#E5E7EB] bg-white text-xs font-bold font-inter text-[#111111] h-12 px-4 hover:bg-neutral-50 cursor-pointer transition-all shadow-sm"
-                onClick={() => showToast(`Opening drone video archive - ${stats?.droneVideos ?? 3} milestone videos...`)}
-                type="button"
-              >
-                <span className="flex items-center gap-2.5">
-                  <Video className="size-4 text-[#6B7280]" />
-                  Drone Progress Videos
-                </span>
-                <span className="text-[10px] font-mono text-[#6B7280] font-bold">{stats?.droneVideos ?? 3} clips</span>
-              </button>
-              <button
-                className="w-full flex items-center justify-between rounded-xl border border-[#E5E7EB] bg-white text-xs font-bold font-inter text-[#111111] h-12 px-4 hover:bg-neutral-50 cursor-pointer transition-all shadow-sm"
-                onClick={() => showToast("Downloading full activity log PDF...")}
-                type="button"
-              >
-                <span className="flex items-center gap-2.5">
-                  <FileText className="size-4 text-[#6B7280]" />
-                  Download Daily Report
-                </span>
-                <Download className="size-3.5 text-[#6B7280]" />
-              </button>
-            </div>
+          {/* Action link rows */}
+          <div className="bg-white border border-[#E5E7EB] rounded-2xl shadow-sm divide-y divide-[#F3F4F6] overflow-hidden">
+            {actionLinks.map((link) => {
+              const Icon = link.icon;
+              return (
+                <button
+                  key={link.label}
+                  onClick={link.onClick}
+                  type="button"
+                  className="w-full flex items-center gap-3 px-4 sm:px-5 py-3.5 text-left hover:bg-[#FAFAF8] transition-colors cursor-pointer group"
+                >
+                  <Icon className="size-4 text-[#6B7280] shrink-0" />
+                  <span className="text-[13px] font-semibold text-[#111111] flex-1 truncate">{link.label}</span>
+                  <ChevronRight className="size-4 text-[#9CA3AF] group-hover:text-[#0B7A4B] shrink-0 transition-colors" />
+                </button>
+              );
+            })}
           </div>
         </div>
-
       </section>
     </div>
   );

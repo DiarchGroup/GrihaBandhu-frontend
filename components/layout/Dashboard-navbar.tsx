@@ -1,88 +1,33 @@
-"use client";
+import { Bell, ChevronDown } from "lucide-react";
+import type { SessionUser } from "@/lib/server/auth";
 
-import React, { useState } from "react";
-import { usePathname } from "next/navigation";
-import { Bell, Settings, Check } from "lucide-react";
-import { PORTAL_METADATA } from "@/lib/constants";
-import { cn } from "@/lib/utils";
-
-export default function DashboardNavbar() {
-  const pathname = usePathname();
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
-
-  // Retrieve title/description mapping
-  const metadata = PORTAL_METADATA[pathname] || {
-    title: "Portal Page",
-    description: "Welcome to your Grihabandhu dashboard portal.",
-  };
+export default function DashboardNavbar({ user }: { user: SessionUser }) {
+  const initials = user?.name
+    ? user.name.trim().split(/\s+/).map((n: string) => n[0]).join("").toUpperCase().slice(0, 2)
+    : "RO";
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-slate-200/80 bg-white/80 backdrop-blur-md">
-      <div className="flex h-16 items-center justify-between px-6">
-        
-        {/* Left Side: Dynamic Header Title & Subtitle */}
-        <div className="flex flex-col justify-center animate-in fade-in slide-in-from-top-1 duration-300">
-          <h1 className="text-lg font-bold tracking-tight text-slate-900 md:text-xl">
-            {metadata.title}
-          </h1>
-          <p className="hidden text-xs font-medium text-slate-500 md:block mt-0.5">
-            {metadata.description}
-          </p>
-        </div>
+    <header className="h-[60px] bg-white border-b border-[#E5E7EB] flex items-center pl-16 pr-4 sm:px-6 gap-4 shrink-0 z-30">
 
-        {/* Right Side: Notifications, Profile */}
-        <div className="flex items-center gap-4">
+      {/* Right: Actions + User */}
+      <div className="flex items-center gap-2 ml-auto">
+        {/* Notification Bell */}
+        <button className="relative size-9 grid place-items-center rounded-xl border border-[#E5E7EB] bg-white hover:bg-[#F9FAFB] transition-colors cursor-pointer">
+          <Bell className="size-4 text-[#6B7280]" />
+          <span className="absolute top-1.5 right-1.5 size-2 bg-[#EF4444] rounded-full border border-white" />
+        </button>
 
-          {/* Notifications Trigger */}
-          <div className="relative">
-            <button
-              onClick={() => {
-                setNotificationsOpen(!notificationsOpen);
-              }}
-              className="relative flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-[#0f6e56]"
-              title="Notifications"
-            >
-              <Bell className="h-4.5 w-4.5" />
-              {/* Notification Pulse Dot */}
-              <span className="absolute top-1.5 right-1.5 flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#1d9e75] opacity-75"></span>
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-[#1d9e75]"></span>
-              </span>
-            </button>
-
-            {/* Notification Dropdown Menu */}
-            {notificationsOpen && (
-              <div className="absolute right-0 mt-2.5 w-80 origin-top-right rounded-xl border border-slate-100 bg-white p-4 shadow-xl ring-1 ring-black/5 animate-in fade-in zoom-in-95 duration-200">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-2 mb-3">
-                  <h4 className="text-xs font-bold text-slate-900">Notifications</h4>
-                  <span className="text-[10px] font-semibold text-[#0f6e56] bg-[#e1f5ee] px-2 py-0.5 rounded-full">2 New</span>
-                </div>
-                <div className="space-y-3">
-                  <div className="flex gap-2.5 rounded-lg p-2 hover:bg-slate-50 transition-colors">
-                    <div className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#e1f5ee] text-[#0f6e56]">
-                      <Check className="h-3 w-3" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-semibold text-slate-800">Plinth concrete approved</p>
-                      <p className="text-[10px] text-slate-400 mt-0.5">Today at 11:30 AM</p>
-                    </div>
-                  </div>
-                  <div className="flex gap-2.5 rounded-lg p-2 hover:bg-slate-50 transition-colors">
-                    <div className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-600">
-                      <Settings className="h-3 w-3" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-semibold text-slate-800">New drawing uploaded: 3D elevation</p>
-                      <p className="text-[10px] text-slate-400 mt-0.5">Yesterday</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
+        {/* User Info */}
+        <div className="flex items-center gap-2 border-l border-[#E5E7EB] pl-3 cursor-pointer group">
+          <span className="grid size-8 place-items-center rounded-full bg-[#111111] text-[11px] font-bold text-white select-none">
+            {initials}
+          </span>
+          <div className="hidden sm:flex flex-col text-left">
+            <span className="text-xs font-bold text-[#111111] leading-tight">{user.name}</span>
+            <span className="text-[9px] text-[#9CA3AF] font-semibold leading-tight">Project Owner</span>
           </div>
-
+          <ChevronDown className="size-3.5 text-[#9CA3AF] hidden sm:block" />
         </div>
-
       </div>
     </header>
   );

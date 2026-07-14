@@ -17,6 +17,7 @@ type SelectProps = {
   placeholder?: string;
   className?: string;
   buttonClassName?: string;
+  optionClassName?: string;
   "aria-label"?: string;
 };
 
@@ -27,6 +28,7 @@ export function Select({
   placeholder = "Select an option",
   className,
   buttonClassName,
+  optionClassName,
   "aria-label": ariaLabel,
 }: SelectProps) {
   const [open, setOpen] = React.useState(false);
@@ -149,6 +151,7 @@ export function Select({
                 className={cn(
                   "flex cursor-pointer items-center justify-between gap-2 px-3 py-2.5 text-sm transition-colors",
                   isActive ? "bg-[#e1f5ee] text-[#0f6e56]" : "text-gray-900",
+                  optionClassName,
                 )}
               >
                 <span className="truncate">{opt.label}</span>

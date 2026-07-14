@@ -1,129 +1,168 @@
 "use client";
 
 import {
+  LayoutDashboard,
+  Sparkles,
+  LogOut,
+  Crown,
+  Home,
+  DraftingCompass,
+  Boxes,
+  CircleDollarSign,
+  Camera,
+  ClipboardList,
+  Menu,
+  X,
   ChevronLeft,
   ChevronRight,
-  Home,
-  ChevronDown,
-  User,
-  Settings,
-  LogOut,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, useEffect, useRef } from "react";
-
-import { PORTAL_NAVIGATION as portalNav } from "@/lib/constants";
+import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 
-export function PortalSidebar() {
-  const pathname = usePathname();
-  const [collapsed, setCollapsed] = useState(false);
-  const [dropdownOpen, setDropdownOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
+const portalNav: {
+  href: string;
+  label: string;
+  icon: typeof Home;
+  badge?: string;
+}[] = [
+   { href: "/", label: "Home", icon: Home },
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/designs", label: "Designs", icon: DraftingCompass},
+  { href: "/materials", label: "Material Hub", icon: Boxes },
+  { href: "/payments", label: "Payments", icon: CircleDollarSign },
+  { href: "/live-monitor", label: "Live Monitor", icon: Camera },
+  { href: "/ai-planner", label: "AI Planner", icon: Sparkles, badge: "NEW" },
+  { href: "/boq", label: "BOQ Estimator", icon: ClipboardList },
 
+];
+
+type PortalUser = {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string | null;
+  project_id: string;
+};
+
+export function PortalSidebar({ user }: { user?: PortalUser }) {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+
+  // Close the mobile drawer whenever the route changes.
   useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setDropdownOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
+    setOpen(false);
+  }, [pathname]);
+
+  // Prevent background scroll while the mobile drawer is open.
+  useEffect(() => {
+    document.body.style.overflow = open ? "hidden" : "";
     return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
+      document.body.style.overflow = "";
     };
-  }, []);
+  }, [open]);
+
+  const handleLogout = async () => {
+    window.location.href = "/";
+  };
 
   return (
-    <aside
-      className={cn(
-        "relative sticky top-0 flex h-screen shrink-0 flex-col border-r border-slate-200 bg-white shadow-sm transition-all duration-300",
-        collapsed ? "w-[82px]" : "w-[270px]"
+    <>
+      {/* Mobile hamburger trigger (hidden on lg+) */}
+      <button
+        onClick={() => setOpen(true)}
+        aria-label="Open menu"
+        className="lg:hidden fixed top-3 left-3 z-50 grid size-9 place-items-center rounded-xl border border-[#E5E7EB] bg-white shadow-sm text-zinc-700 hover:bg-zinc-50 transition-colors cursor-pointer"
+      >
+        <Menu className="size-5" />
+      </button>
+
+      {/* Mobile backdrop */}
+      {open && (
+        <div
+          onClick={() => setOpen(false)}
+          className="lg:hidden fixed inset-0 z-40 bg-black/40 backdrop-blur-[1px] animate-fadeIn"
+          aria-hidden="true"
+        />
       )}
-    >
-      {/* Logo */}
-      <Link
-        href="/"
-        title="Go to home"
-        className="flex h-16 items-center border-b border-slate-200 px-5"
-      >
-        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#0f6e56] to-[#1d9e75] text-white shadow-md">
-          <Home className="h-5 w-5" />
-        </div>
 
-        {!collapsed && (
-          <div className="ml-3 overflow-hidden">
-            <h2 className="truncate text-[15px] font-bold text-slate-900">
-              Grihabandhu
-            </h2>
-
-            <p className="truncate text-xs text-slate-500">
-              Diarch Group
-            </p>
-          </div>
-        )}
-      </Link>
-
-      {/* Collapse / Expand Toggle */}
-      <div
+      <aside
         className={cn(
-          "mt-4 flex px-3",
-          collapsed ? "justify-center" : "justify-end"
+          "relative bg-white border-r border-[#E5E7EB] flex flex-col",
+          // Desktop: static column in the flex layout — width depends on collapsed state
+          collapsed ? "lg:w-[72px]" : "lg:w-[220px] xl:w-[240px]",
+          "lg:shrink-0 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 lg:transition-[width] lg:duration-300",
+          // Mobile: off-canvas drawer
+          "fixed inset-y-0 left-0 z-50 w-[260px] h-screen transition-transform duration-300 ease-out lg:transition-none",
+          open ? "translate-x-0 shadow-2xl" : "-translate-x-full lg:shadow-none"
         )}
       >
+
+      {/* Collapse toggle — floats on the right border, near the top (desktop only) */}
+      <button
+        onClick={() => setCollapsed((c) => !c)}
+        aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+        className="hidden lg:grid absolute right-0 top-[30px] translate-x-1/2 -translate-y-1/2 z-30 size-7 place-items-center rounded-full border border-[#E5E7EB] bg-white text-zinc-500 shadow-sm hover:bg-zinc-50 hover:text-zinc-800 transition-colors cursor-pointer"
+      >
+        {collapsed ? <ChevronRight className="size-4" /> : <ChevronLeft className="size-4" />}
+      </button>
+
+      {/* Logo Area */}
+      <div className={cn("relative flex items-center h-[60px] border-b border-[#E5E7EB] shrink-0", collapsed ? "lg:px-2 px-5" : "px-5")}>
+        <Link href="/" aria-label="Go to home" className="mx-auto flex items-center">
+          <img
+            src="logo.png"
+            alt="GrihaBandhu"
+            className={cn(
+              "w-auto object-contain transition-all duration-300",
+              // Bigger when expanded, smaller when collapsed
+              collapsed ? "h-9 lg:h-10" : "h-13"
+            )}
+          />
+        </Link>
+        {/* Close button (mobile only) */}
         <button
-          onClick={() => setCollapsed(!collapsed)}
-          title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className="flex items-center justify-center rounded-md p-1.5 text-slate-500 transition-colors duration-200 hover:bg-slate-100 hover:text-[#0f6e56]"
+          onClick={() => setOpen(false)}
+          aria-label="Close menu"
+          className="lg:hidden absolute right-3 top-1/2 -translate-y-1/2 grid size-8 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-100 transition-colors cursor-pointer"
         >
-          {collapsed ? (
-            <ChevronRight className="h-5 w-5" />
-          ) : (
-            <ChevronLeft className="h-5 w-5" />
-          )}
+          <X className="size-[18px]" />
         </button>
       </div>
 
-      {/* Navigation */}
-      <nav className="flex flex-1 flex-col mt-4 gap-1 px-3">
-        {portalNav.map((item) => {
+      {/* Navigation Items */}
+      <nav className="flex-1 px-2.5 py-3 space-y-0.5 overflow-y-auto scrollbar-none">
+        {portalNav.map((item, idx) => {
           const Icon = item.icon;
+          // Unique key using href + index since some hrefs repeat for placeholder items
           const active = pathname === item.href;
 
           return (
             <Link
-              key={item.href}
+              key={`${item.href}-${idx}`}
               href={item.href}
               title={collapsed ? item.label : undefined}
               className={cn(
-                "group relative flex h-11 items-center gap-3 rounded-md px-3 text-sm font-medium transition-all duration-300",
-
+                "flex items-center gap-3 px-3 py-2.5 rounded-sm text-[12.5px] font-medium transition-all duration-150 select-none group",
+                collapsed && "lg:justify-center lg:px-0",
                 active
-                  ? "bg-gradient-to-r from-[#0f6e56] to-[#168467] text-white shadow-md shadow-[#0f6e56]/20"
-                  : "text-slate-700 hover:translate-x-1 hover:bg-slate-100 hover:text-slate-900",
-
-                collapsed && "justify-center px-0"
+                  ? "bg-[#0B3B25] text-white font-semibold shadow-sm"
+                  : "text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900"
               )}
-            > 
-
+            >
               <Icon
                 className={cn(
-                  "h-5 w-5 shrink-0 transition-all duration-300",
-                  active
-                    ? "scale-110 text-white"
-                    : "text-slate-500 group-hover:text-[#0f6e56]"
+                  "shrink-0 transition-all",
+                  collapsed ? "size-[20px]" : "size-[15px]",
+                  active ? "text-white" : "text-zinc-400 group-hover:text-zinc-600"
                 )}
               />
-
-              {!collapsed && (
-                <span
-                  className={cn(
-                    "truncate",
-                    active ? "font-semibold text-white" : "text-slate-700"
-                  )}
-                >
-                  {item.label}
+              <span className={cn("truncate flex-1 leading-relaxed", active && "text-white", collapsed && "lg:hidden")}>{item.label}</span>
+              {item.badge && (
+                <span className={cn("text-[8px] font-bold bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-md uppercase tracking-wide shrink-0", collapsed && "lg:hidden")}>
+                  {item.badge}
                 </span>
               )}
             </Link>
@@ -131,60 +170,35 @@ export function PortalSidebar() {
         })}
       </nav>
 
-      {/* User Profile Section at the Bottom */}
-      <div ref={dropdownRef} className="relative mt-auto border-t border-slate-200 p-3">
-        <button
-          onClick={() => setDropdownOpen(!dropdownOpen)}
-          className={cn(
-            "flex w-full items-center rounded-xl p-2 transition-all duration-200 hover:bg-slate-100",
-            collapsed ? "justify-center" : "gap-3"
-          )}
-        >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#0f6e56] to-[#1d9e75] text-xs font-bold text-white shadow-md">
-            SA
-          </div>
-          {!collapsed && (
-            <>
-              <div className="flex flex-col items-start text-left overflow-hidden animate-in fade-in duration-300">
-                <span className="truncate text-xs font-semibold text-slate-850 leading-tight">Sunil Agarwal</span>
-                <span className="truncate text-[10px] text-slate-400 font-medium mt-0.5">Project Owner</span>
-              </div>
-              <ChevronDown className={cn("ml-auto h-3.5 w-3.5 text-slate-400 transition-transform duration-200", dropdownOpen && "rotate-180")} />
-            </>
-          )}
-        </button>
-
-        {/* Profile Dropdown Menu */}
-        {dropdownOpen && (
-          <div
-            className={cn(
-              "absolute bottom-full z-50 mb-2 rounded-xl border border-slate-100 bg-white p-1.5 shadow-xl ring-1 ring-black/5 animate-in fade-in slide-in-from-bottom-2 duration-200",
-              collapsed ? "left-2 w-52 origin-bottom-left" : "left-3 right-3 origin-bottom"
-            )}
-          >
-            <div className="px-3.5 py-2.5 border-b border-slate-100">
-              <p className="text-xs font-bold text-slate-800">Sunil Agarwal</p>
-              <p className="text-[10px] text-slate-400 truncate mt-0.5">sunil.agarwal@example.com</p>
-            </div>
-            <div className="p-1">
-              <button className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-[#0f6e56] transition-colors">
-                <User className="h-4 w-4 text-slate-400" />
-                My Profile
-              </button>
-              <button className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-[#0f6e56] transition-colors">
-                <Settings className="h-4 w-4 text-slate-400" />
-                Account Settings
-              </button>
-              <div className="my-1 border-t border-slate-100" />
-              <button className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-red-650 hover:bg-red-50 transition-colors">
-                <LogOut className="h-4 w-4 text-red-400" />
-                Sign Out
-              </button>
-            </div>
-          </div>
-        )}
+      {/* Upgrade to Pro Card */}
+      <div className={cn("px-2.5 pb-2 shrink-0", collapsed && "lg:hidden")}>
+        <div className="bg-zinc-50 border border-zinc-100 rounded-sm p-4">
+          <p className="text-zinc-900 text-[12px] font-bold leading-tight">Upgrade to Pro</p>
+          <p className="text-zinc-500 text-[10px] mt-1 mb-3 leading-relaxed">
+            Unlock advanced analytics, custom reports and more.
+          </p>
+          <Link href="/pricing" style={{ color: "#ffffff" }} className="w-full flex items-center justify-center gap-1.5 bg-[#0B3B25] hover:bg-[#0d472c] text-white text-[11px] font-bold py-2 rounded-sm transition-colors cursor-pointer">
+            <Crown className="size-3.5 text-white" />
+            Upgrade Now
+          </Link>
+        </div>
       </div>
 
+      {/* Logout */}
+      <div className="px-3 pb-4 pt-3 border-t border-zinc-100 shrink-0">
+        <button
+          onClick={handleLogout}
+          title={collapsed ? "Logout" : undefined}
+          className={cn(
+            "flex w-full items-center gap-3 px-3 py-2.5 rounded-xl text-[12.5px] font-semibold text-red-600 hover:bg-red-50/60 transition-all duration-200 cursor-pointer",
+            collapsed && "lg:justify-center lg:px-0"
+          )}
+        >
+          <LogOut className="size-[15px] shrink-0" />
+          <span className={cn(collapsed && "lg:hidden")}>Logout</span>
+        </button>
+      </div>
     </aside>
+    </>
   );
 }

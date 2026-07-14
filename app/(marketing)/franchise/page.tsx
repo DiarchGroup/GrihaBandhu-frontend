@@ -2,17 +2,25 @@
 
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { BadgeIndianRupee, Check, Landmark, MapPin, Calendar, BarChart3, Shield, Send } from "lucide-react";
+import {
+  Check,
+  Send,
+  Shield,
+  Landmark,
+  MapPin,
+  BadgeIndianRupee,
+} from "lucide-react";
+import { Select } from "@/components/ui/select";
 
-// Inline StatusBadge
-function PageStatusBadge({ text }: { text: string }) {
-  return (
-    <div className="inline-flex items-center gap-2 border border-[#D6A34A]/25 bg-[#F5EBD8] px-3 py-1.5 rounded-full select-none">
-      <span className="size-2 bg-[#D6A34A] rounded-full shrink-0" />
-      <span className="font-satoshi text-[10px] font-bold uppercase tracking-widest text-[#D6A34A]">{text}</span>
-    </div>
-  );
-}
+const franchiseCityOptions = [
+  { value: "Varanasi", label: "Varanasi" },
+  { value: "Agra", label: "Agra" },
+  { value: "Raipur", label: "Raipur" },
+  { value: "Prayagraj", label: "Prayagraj" },
+  { value: "Guwahati", label: "Guwahati" },
+  { value: "Jodhpur", label: "Jodhpur" },
+  { value: "Bhubaneswar", label: "Bhubaneswar" },
+];
 
 const cities = [
   { name: "Patna", status: "live", label: "Taken" },
@@ -29,276 +37,236 @@ const cities = [
   { name: "Bhubaneswar", status: "open", label: "Available", desc: "Bhubaneswar franchise: Market ₹14,000 Cr/yr · Smart city · IT hub growth" },
 ];
 
-export default function FranchisePage() {
+const Franchise = () => {
   const [toastText, setToastText] = useState<string | null>(null);
-  const [formData, setFormData] = useState({ name: "", phone: "", city: "" });
-  const franchiseMutation = useMutation({
-    mutationFn: async (payload: typeof formData) => {
-      const response = await fetch("/api/franchise/applications", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      if (!response.ok) throw new Error("Unable to submit franchise application");
-      return response.json() as Promise<{ id: string }>;
-    },
-    onSuccess: ({ id }) => {
-      showToast(`Franchise application submitted! Reference ${id}. Our team will call within 24 hours.`);
-      setFormData({ name: "", phone: "", city: "" });
-    },
-    onError: () => showToast("Could not submit application. Please check the details and try again."),
-  });
+  const [franchiseData, setFranchiseData] = useState({ name: "", phone: "", city: "" });
 
   const showToast = (msg: string) => {
     setToastText(msg);
     setTimeout(() => setToastText(null), 3500);
   };
 
+  const franchiseMutation = useMutation({
+    mutationFn: async (payload: typeof franchiseData) => {
+      const res = await fetch("/api/franchise/applications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error("Failed to submit franchise");
+      return res.json() as Promise<{ id: string }>;
+    },
+    onSuccess: ({ id }) => {
+      showToast(`Application submitted! ID: ${id}. We'll contact you in 24 hours.`);
+      setFranchiseData({ name: "", phone: "", city: "" });
+    },
+    onError: () => showToast("Could not submit application. Please try again."),
+  });
+
+  const handleFranchiseSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!franchiseData.name || !franchiseData.phone || !franchiseData.city) {
+      showToast("Please complete all franchise fields.");
+      return;
+    }
+    franchiseMutation.mutate(franchiseData);
+  };
+
   const handleCityClick = (city: typeof cities[0]) => {
     if (city.status === "live") {
-      showToast(`${city.name} territory is already active and managed by our local partner.`);
+      showToast(`${city.name} territory is already active.`);
     } else if (city.status === "new") {
-      showToast(`${city.name} territory is currently activating safety checks and will be live soon.`);
+      showToast(`${city.name} territory is activating.`);
     } else {
       showToast(city.desc || `${city.name} is available for franchise allocation.`);
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!formData.name || !formData.phone) {
-      showToast("Please enter your name and mobile number to proceed.");
-      return;
-    }
-    franchiseMutation.mutate(formData);
-  };
-
   return (
-    <main className="bg-[#F7F7F5] pt-[96px] text-[#111111] min-h-screen">
+    <main className="text-[#111111] overflow-x-hidden font-satoshi">
       {/* TOAST SYSTEM */}
       {toastText && (
-        <div className="fixed top-24 right-5 z-[9999] flex max-w-[320px] items-center gap-2.5 bg-[#111111] text-white px-5 py-4 rounded-xl border border-[#D6A34A]/30 shadow-2xl animate-fadeIn">
-          <Check className="size-4 shrink-0 text-[#D6A34A]" />
-          <span className="font-satoshi text-xs font-bold uppercase tracking-wider">{toastText}</span>
+        <div className="fixed top-20 sm:top-24 right-3 sm:right-5 left-3 sm:left-auto z-[9999] flex sm:max-w-[320px] items-center gap-2.5 bg-[#0B3B25] text-white px-4 sm:px-5 py-3.5 sm:py-4 rounded-xl border border-[#F3C516]/30 shadow-2xl animate-fadeIn">
+          <span className="grid size-6 place-items-center rounded-full bg-[#F3C516] text-[#0B3B25] shrink-0">
+            <Check className="size-4" />
+          </span>
+          <span className="text-xs font-bold uppercase tracking-wider">{toastText}</span>
         </div>
       )}
 
-      {/* HERO SECTION */}
-      <section className="bg-[#111111] text-white py-24 text-center border-b border-[#ECECEC]/10 relative overflow-hidden">
-        <div className="absolute -top-24 -right-24 size-96 rounded-full bg-[#D6A34A]/5 blur-3xl pointer-events-none" />
-        <div className="mx-auto max-w-4xl px-6 relative z-10">
-          {/* Decorative layout border lines */}
-          <div className="absolute top-0 left-6 w-3 h-3 border-l border-t border-white/10"></div>
-          <div className="absolute top-0 right-6 w-3 h-3 border-r border-t border-white/10"></div>
-
-          <div className="mb-6">
-            <PageStatusBadge text="Pan India expansion — 50 cities by 2030" />
-          </div>
-          <h1 className="font-satoshi font-black text-5xl md:text-7xl uppercase tracking-tight leading-[0.98] text-white select-none">
-            Operate Grihabandhu<br />in <span className="relative inline-block px-3 mx-1 text-white"><span className="absolute inset-0 bg-[#D6A34A] -rotate-[2deg] rounded-sm -z-10" />Your City</span>
-          </h1>
-          <p className="mx-auto mt-8 max-w-xl font-satoshi text-sm uppercase tracking-widest text-[#D9D9D9]/80 leading-relaxed font-semibold">
-            Exclusive territory · Proven platform · 70% revenue share · Full training and support
-          </p>
-          <button
-            className="mt-8 inline-flex items-center gap-2 rounded-xl border border-[#D6A34A] bg-[#D6A34A] px-6 py-3.5 text-xs font-satoshi font-bold uppercase tracking-[0.02em] text-[#111111] hover:scale-[1.03] active:scale-[0.97] transition-all cursor-pointer shadow-sm"
-            onClick={() => showToast("Opening franchise application form. Scroll down or fill the form on the right.")}
-            type="button"
-          >
-            Apply for franchise
-          </button>
+      {/* FRANCHISE SECTION */}
+      <section id="franchise" className="bg-[#F7F7F5] py-14 sm:py-20 md:py-28 border-b border-[#ECECEC] relative overflow-hidden">
+        {/* Faded watermark */}
+        <div className="hidden md:block absolute -top-8 left-1/2 -translate-x-1/2 font-satoshi font-black text-[160px] md:text-[240px] text-[#0B3B25]/[0.03] tracking-normal select-none pointer-events-none uppercase leading-none z-0">
+          FRANCHISE
         </div>
-      </section>
 
-      {/* DETAILS SECTION */}
-      <section className="mx-auto max-w-7xl px-6 py-16">
-        <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">
-          
-          {/* COLUMN 1: INFORMATION */}
-          <div className="space-y-6">
-            <div className="rounded-[20px] border border-[#ECECEC] bg-white p-6 relative shadow-sm">
-              <div className="absolute top-0 left-0 w-3 h-3 border-l border-t border-[#ECECEC]"></div>
-              <div className="absolute top-0 right-0 w-3 h-3 border-r border-t border-[#ECECEC]"></div>
-              <div className="absolute bottom-0 left-0 w-3 h-3 border-l border-b border-[#ECECEC]"></div>
-              <div className="absolute bottom-0 right-0 w-3 h-3 border-r border-b border-[#ECECEC]"></div>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12 lg:px-20 relative z-10">
+          {/* Header */}
+          <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-16">
+            <h2 className="font-satoshi font-black text-[32px] xs:text-4xl sm:text-5xl md:text-6xl uppercase text-[#0B3B25] tracking-[-0.03em] leading-[1] sm:leading-[0.95] mt-3 sm:mt-5">
+              PARTNER TIERS &amp; <span className="relative inline-block">EXPANSION
+                <span className="absolute -bottom-1 left-0 w-full h-[6px] bg-[#F3C516] rounded-full -z-10" />
+              </span>
+            </h2>
+            <p className="text-sm sm:text-base text-[#5F6368] mt-4 sm:mt-5 font-medium">
+              Exclusive territory setups, proven logistics, and 70% partner revenue share.
+            </p>
+          </div>
 
-              <h2 className="font-satoshi font-black text-lg uppercase tracking-wider border-b border-[#ECECEC] pb-3 mb-4 text-[#111111]">
-                Franchise investment details
-              </h2>
-              
-              <div className="space-y-3.5">
-                {[
-                  [BadgeIndianRupee, "Franchise fee (one-time)", "₹25 Lakh + GST"],
-                  [Shield, "Security deposit (refundable)", "₹15 Lakh"],
-                  [Landmark, "Annual brand fee", "₹2 Lakh/year"],
-                  [MapPin, "Territory (exclusive)", "50 km radius"],
-                  [Calendar, "Agreement term", "5 years, renewable"],
-                  [BarChart3, "Break-even at", "25 projects"],
-                ].map(([Icon, label, value]) => {
-                  const IconComp = Icon as typeof BadgeIndianRupee;
-                  return (
-                    <div key={label as string} className="flex items-center justify-between border-b border-[#ECECEC] pb-3 last:border-b-0 last:pb-0 font-satoshi text-xs font-semibold text-[#4B4B4B]">
-                      <div className="flex items-center gap-3">
-                        <span className="grid size-8 place-items-center rounded bg-[#D6A34A]/15 text-[#D6A34A]">
-                          <IconComp className="size-4" />
-                        </span>
-                        <span>{label as string}</span>
+          <div className="grid gap-5 sm:gap-8 lg:grid-cols-2 items-stretch">
+            {/* Left side: Tiers & Benefits */}
+            <div className="flex flex-col gap-5 sm:gap-6">
+              {/* Investment details */}
+              <div className="relative overflow-hidden bg-white border border-[#ECECEC] p-5 sm:p-7 rounded-[20px] sm:rounded-[24px] shadow-[0_15px_45px_rgba(0,0,0,0.03)]">
+                <span className="absolute top-0 left-8 right-8 h-1 rounded-b-full bg-gradient-to-r from-[#0B3B25] via-[#0B3B25] to-[#F3C516]" />
+                <div className="mb-4 sm:mb-5 flex items-center gap-2.5 sm:gap-3">
+                  <span className="grid size-8 sm:size-9 shrink-0 place-items-center rounded-xl bg-[#0B3B25]/8 text-[#0B3B25]">
+                    <BadgeIndianRupee className="size-4" />
+                  </span>
+                  <h3 className="font-bold text-base sm:text-lg uppercase tracking-wider text-[#0B3B25] leading-none">
+                    Investment Details
+                  </h3>
+                </div>
+                <div className="space-y-1">
+                  {[
+                    [BadgeIndianRupee, "Franchise fee (one-time)", "₹25 Lakh + GST"],
+                    [Shield, "Security deposit (refundable)", "₹15 Lakh"],
+                    [Landmark, "Annual brand fee", "₹2 Lakh/year"],
+                    [MapPin, "Territory exclusion", "50 km radius"],
+                  ].map(([Icon, label, value]) => {
+                    const IconComp = Icon as typeof MapPin;
+                    return (
+                      <div key={label as string} className="flex items-center justify-between gap-3 border-b border-[#F2F2F0] py-2.5 last:border-b-0 font-satoshi text-[11px] sm:text-xs font-semibold text-[#4B4B4B]">
+                        <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+                          <span className="grid size-6 sm:size-7 shrink-0 place-items-center rounded-lg bg-[#0B3B25]/5 text-[#0B3B25]">
+                            <IconComp className="size-3.5" />
+                          </span>
+                          <span className="truncate">{label as string}</span>
+                        </div>
+                        <strong className="text-right font-bold text-[#0B3B25] shrink-0">{value as string}</strong>
                       </div>
-                      <strong className="text-right font-bold text-[#111111]">{value as string}</strong>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
-            </div>
 
-            <div className="rounded-[20px] border border-[#ECECEC] bg-white p-6 relative shadow-sm">
-              <div className="absolute top-0 left-0 w-3 h-3 border-l border-t border-[#ECECEC]"></div>
-              <div className="absolute top-0 right-0 w-3 h-3 border-r border-t border-[#ECECEC]"></div>
-              <div className="absolute bottom-0 left-0 w-3 h-3 border-l border-b border-[#ECECEC]"></div>
-              <div className="absolute bottom-0 right-0 w-3 h-3 border-r border-b border-[#ECECEC]"></div>
-
-              <h2 className="font-satoshi font-black text-lg uppercase tracking-wider border-b border-[#ECECEC] pb-3 mb-4 text-[#111111]">
-                Partner tiers
-              </h2>
-              
-              <div className="space-y-3 font-satoshi">
-                <div className="rounded-xl border border-[#ECECEC] bg-[#F7F7F5] p-4 text-xs font-semibold">
-                  <div className="flex items-center justify-between font-bold">
-                    <span className="text-[#111111]">Silver</span>
-                    <span className="px-2 py-0.5 bg-neutral-200 text-[#4B4B4B] text-[9px] font-bold rounded">₹0–49L GMV/month</span>
+              {/* Tiers summary */}
+              <div className="bg-white border border-[#ECECEC] p-5 sm:p-7 rounded-[20px] sm:rounded-[24px] shadow-[0_15px_45px_rgba(0,0,0,0.03)]">
+                <h3 className="font-bold text-base sm:text-lg uppercase tracking-wider text-[#0B3B25] mb-4 sm:mb-5">
+                  Franchise Tiers
+                </h3>
+                <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                  <div className="bg-[#FAFAF8] border border-[#ECECEC] p-2.5 sm:p-4 rounded-xl text-center">
+                    <div className="font-bold text-[#0B3B25] text-xs sm:text-sm">Silver</div>
+                    <div className="text-[8px] sm:text-[9px] text-[#757575] font-bold mt-1 sm:mt-1.5 uppercase tracking-wider">₹0-49L/mo</div>
                   </div>
-                  <p className="mt-2 text-[10px] leading-relaxed text-[#757575] lowercase font-medium">30% royalty · Standard support · Monthly review</p>
+                  <div className="bg-[#F3C516]/20 border border-[#F3C516]/50 p-2.5 sm:p-4 rounded-xl text-center">
+                    <div className="font-bold text-[#0B3B25] text-xs sm:text-sm">Gold</div>
+                    <div className="text-[8px] sm:text-[9px] text-[#8A6D12] font-bold mt-1 sm:mt-1.5 uppercase tracking-wider">₹50L-1.5Cr/mo</div>
+                  </div>
+                  <div className="bg-[#0B3B25]/8 border border-[#0B3B25]/15 p-2.5 sm:p-4 rounded-xl text-center">
+                    <div className="font-bold text-[#0B3B25] text-xs sm:text-sm">Platinum</div>
+                    <div className="text-[8px] sm:text-[9px] text-[#5F6368] font-bold mt-1 sm:mt-1.5 uppercase tracking-wider">₹1.5Cr+/mo</div>
+                  </div>
                 </div>
-
-                <div className="rounded-xl border border-[#D6A34A]/25 bg-[#F5EBD8] p-4 text-xs font-semibold">
-                  <div className="flex items-center justify-between font-bold text-[#111111]">
-                    <span className="text-[#D6A34A]">Gold</span>
-                    <span className="px-2 py-0.5 bg-[#D6A34A] text-white text-[9px] font-bold rounded">₹50L–1.5 Cr GMV/month</span>
-                  </div>
-                  <p className="mt-2 text-[10px] leading-relaxed text-[#757575] lowercase font-medium">25% royalty · Priority support · Co-marketing</p>
-                </div>
-
-                <div className="rounded-xl border border-[#ECECEC] bg-[#111111] text-white p-4 text-xs font-semibold">
-                  <div className="flex items-center justify-between font-bold">
-                    <span>Platinum</span>
-                    <span className="px-2 py-0.5 bg-[#D6A34A] text-[#111111] text-[9px] font-bold rounded">₹1.5 Cr+ GMV/month</span>
-                  </div>
-                  <p className="mt-2 text-[10px] leading-relaxed text-[#D9D9D9] lowercase font-medium">20% royalty · Dedicated RM · Multi-city rights · Board advisory</p>
+                <div className="mt-4 sm:mt-5 pt-4 border-t border-[#F2F2F0] flex items-center gap-2 text-[11px] font-semibold text-[#5F6368]">
+                  <Check className="size-3.5 shrink-0 text-[#0B3B25]" />
+                  70% partner revenue share across all tiers
                 </div>
               </div>
             </div>
-          </div>
 
-          {/* COLUMN 2: CITIES & FORM */}
-          <div className="space-y-6">
-            <div className="rounded-[20px] border border-[#ECECEC] bg-white p-6 relative shadow-sm">
-              <div className="absolute top-0 left-0 w-3 h-3 border-l border-t border-[#ECECEC]"></div>
-              <div className="absolute top-0 right-0 w-3 h-3 border-r border-t border-[#ECECEC]"></div>
-              <div className="absolute bottom-0 left-0 w-3 h-3 border-l border-b border-[#ECECEC]"></div>
-              <div className="absolute bottom-0 right-0 w-3 h-3 border-r border-b border-[#ECECEC]"></div>
+            {/* Right side: Opportunity Form */}
+            <div className="relative overflow-hidden bg-white border border-[#ECECEC] border-t-[3px] border-t-[#F3C516] p-5 sm:p-7 md:p-8 rounded-[20px] sm:rounded-[24px] shadow-[0_15px_45px_rgba(0,0,0,0.03)] flex flex-col justify-between">
+              <div className="relative">
+                <div className="mb-5 sm:mb-6 pb-4 border-b border-[#F2F2F0] flex items-center justify-between gap-3 flex-wrap">
+                  <div className="flex items-center gap-2.5 sm:gap-3">
+                    <span className="grid size-8 sm:size-9 shrink-0 place-items-center rounded-xl bg-[#0B3B25]/8 text-[#0B3B25]">
+                      <Send className="size-4" />
+                    </span>
+                    <h3 className="font-bold text-base sm:text-lg uppercase tracking-wider text-[#0B3B25] leading-none">
+                      Apply for Territory
+                    </h3>
+                  </div>
+                  <span className="text-[9px] font-bold px-2.5 py-1 bg-[#F3C516]/20 border border-[#F3C516]/50 text-[#0B3B25] rounded-full uppercase tracking-wider shrink-0">
+                    Phase 2 — 2027
+                  </span>
+                </div>
 
-              <div className="mb-4 flex items-center justify-between border-b border-[#ECECEC] pb-3 font-satoshi font-black text-lg uppercase tracking-wider text-[#111111]">
-                <h2>Cities available now</h2>
-                <span className="px-2.5 py-0.5 bg-[#111111] text-white font-satoshi text-[9px] font-bold rounded">Phase 2 — 2027</span>
-              </div>
-              <p className="mb-4 font-satoshi text-[10px] uppercase tracking-wider text-[#757575] font-semibold">Click any city to see market opportunity details</p>
-              
-              <div className="flex flex-wrap gap-2">
-                {cities.map((city) => (
+                <p className="text-[11px] text-[#9A9A9A] font-semibold mb-3 uppercase tracking-wider">Available territories</p>
+                <div className="flex flex-wrap gap-1.5 mb-5 sm:mb-6">
+                  {cities.slice(5, 12).map((city) => (
+                    <button
+                      key={city.name}
+                      onClick={() => handleCityClick(city)}
+                      type="button"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#FAFAF8] border border-[#ECECEC] px-2.5 py-1 text-[9px] font-bold  tracking-wider text-[#5F6368] hover:bg-[#0B3B25] hover:text-white hover:border-[#0B3B25] transition-all cursor-pointer"
+                    >
+                      <span className="size-1 bg-[#0B3B25] rounded-full" />
+                      {city.name}
+                    </button>
+                  ))}
+                </div>
+
+                <form onSubmit={handleFranchiseSubmit} className="space-y-2.5 sm:space-y-4">
+                  <div>
+                    <label className="block text-[8px] sm:text-[9px] uppercase tracking-wider text-[#0B3B25] font-bold mb-1 sm:mb-1.5">
+                      Your Name
+                    </label>
+                    <input
+                      type="text"
+                      className="h-8 sm:h-11 w-full rounded-lg sm:rounded-xl border border-[#E0E0E0] bg-[#FAFAF8] px-2.5 sm:px-3.5 py-0 leading-8 sm:leading-[44px] text-[10px] sm:text-xs uppercase tracking-wide sm:tracking-wider text-[#111111] outline-none transition-all focus:border-[#0B3B25] focus:bg-white focus:ring-2 focus:ring-[#0B3B25]/10 placeholder:text-[10px] sm:placeholder:text-xs placeholder:normal-case placeholder:text-[#B0B0B0] placeholder:tracking-normal"
+                      placeholder="Full Name"
+                      value={franchiseData.name}
+                      onChange={(e) => setFranchiseData({ ...franchiseData, name: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[8px] sm:text-[9px] uppercase tracking-wider text-[#0B3B25] font-bold mb-1 sm:mb-1.5">
+                      Phone Number
+                    </label>
+                    <input
+                      type="tel"
+                      className="h-8 sm:h-11 w-full rounded-lg sm:rounded-xl border border-[#E0E0E0] bg-[#FAFAF8] px-2.5 sm:px-3.5 py-0 leading-8 sm:leading-[44px] text-[10px] sm:text-xs uppercase tracking-wide sm:tracking-wider text-[#111111] outline-none transition-all focus:border-[#0B3B25] focus:bg-white focus:ring-2 focus:ring-[#0B3B25]/10 placeholder:text-[10px] sm:placeholder:text-xs placeholder:normal-case placeholder:text-[#B0B0B0] placeholder:tracking-normal"
+                      placeholder="+91 98765 43210"
+                      value={franchiseData.phone}
+                      onChange={(e) => setFranchiseData({ ...franchiseData, phone: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[8px] sm:text-[9px] uppercase tracking-wider text-[#0B3B25] font-bold mb-1 sm:mb-1.5">
+                      Preferred City
+                    </label>
+                    <Select
+                      options={franchiseCityOptions}
+                      value={franchiseData.city}
+                      onChange={(v) => setFranchiseData({ ...franchiseData, city: v })}
+                      placeholder="Select territory city"
+                      aria-label="Preferred City"
+                      buttonClassName="h-8 sm:h-11 rounded-lg sm:rounded-xl border-[#E0E0E0] bg-[#FAFAF8] px-2.5 sm:px-3.5 text-[10px] sm:text-xs uppercase tracking-wide sm:tracking-wider text-[#111111] focus:border-[#0B3B25] focus:ring-[#0B3B25]/10"
+                      optionClassName="text-[11px] sm:text-sm py-2 sm:py-2.5 uppercase tracking-wide"
+                    />
+                  </div>
+
                   <button
-                    key={city.name}
-                    className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-satoshi text-[10px] font-semibold uppercase tracking-wider cursor-pointer transition-all hover:border-[#111111] ${
-                      city.status === "live"
-                        ? "border-[#111111] bg-[#111111]/10 text-[#111111]"
-                        : city.status === "new"
-                        ? "border-[#D6A34A]/30 bg-[#F5EBD8] text-[#D6A34A]"
-                        : "border-[#ECECEC] bg-[#F7F7F5] text-[#757575]"
-                    }`}
-                    onClick={() => handleCityClick(city)}
-                    type="button"
+                    type="submit"
+                    className="group w-full flex items-center justify-center gap-2 rounded-lg sm:rounded-xl bg-[#0B3B25] hover:bg-[#0d472c] text-white h-9 sm:h-12 text-[10px] sm:text-xs font-bold uppercase tracking-wider cursor-pointer transition-all shadow-sm hover:shadow-lg disabled:opacity-60"
+                    disabled={franchiseMutation.isPending}
                   >
-                    <span className={`size-1.5 rounded-full ${city.status === "live" ? "bg-[#111111]" : city.status === "new" ? "bg-[#D6A34A]" : "bg-neutral-300"}`} />
-                    {city.name} · {city.label}
+                    <Send className="size-3.5 sm:size-4 transition-transform duration-300 group-hover:translate-x-0.5" />
+                    {franchiseMutation.isPending ? "Submitting..." : "Submit Application"}
                   </button>
-                ))}
+                </form>
               </div>
-            </div>
-
-            <div className="rounded-[20px] border border-[#ECECEC] bg-white p-6 md:p-8 relative shadow-sm">
-              <div className="absolute top-0 left-0 w-3 h-3 border-l border-t border-[#ECECEC]"></div>
-              <div className="absolute top-0 right-0 w-3 h-3 border-r border-t border-[#ECECEC]"></div>
-              <div className="absolute bottom-0 left-0 w-3 h-3 border-l border-b border-[#ECECEC]"></div>
-              <div className="absolute bottom-0 right-0 w-3 h-3 border-r border-b border-[#ECECEC]"></div>
-              
-              <div className="mb-6 border-b border-[#ECECEC] pb-3 font-satoshi font-black text-lg uppercase tracking-wider text-[#111111]">
-                <h2>Apply now</h2>
-              </div>
-              
-              <form onSubmit={handleSubmit} className="space-y-5">
-                <div>
-                  <label className="block font-satoshi text-[10px] uppercase tracking-wider text-[#757575] font-bold mb-2">
-                    01 // Your name
-                  </label>
-                  <input
-                    className="h-11 w-full rounded-xl border border-[#D9D9D9] bg-white px-4 font-satoshi text-xs uppercase tracking-wider text-[#111111] outline-none focus:border-[#D6A34A]"
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    placeholder="Full name"
-                    type="text"
-                    value={formData.name}
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-satoshi text-[10px] uppercase tracking-wider text-[#757575] font-bold mb-2">
-                    02 // Mobile number
-                  </label>
-                  <input
-                    className="h-11 w-full rounded-xl border border-[#D9D9D9] bg-white px-4 font-satoshi text-xs uppercase tracking-wider text-[#111111] outline-none focus:border-[#D6A34A]"
-                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    placeholder="+91 98765 43210"
-                    type="tel"
-                    value={formData.phone}
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-satoshi text-[10px] uppercase tracking-wider text-[#757575] font-bold mb-2">
-                    03 // Preferred city
-                  </label>
-                  <select
-                    className="h-11 w-full rounded-xl border border-[#D9D9D9] bg-white px-4 font-satoshi text-xs uppercase tracking-wider text-[#111111] outline-none focus:border-[#D6A34A]"
-                    onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                    value={formData.city}
-                    required
-                  >
-                    <option value="">Select your city</option>
-                    <option value="Varanasi">Varanasi</option>
-                    <option value="Agra">Agra</option>
-                    <option value="Raipur">Raipur</option>
-                    <option value="Prayagraj">Prayagraj</option>
-                    <option value="Guwahati">Guwahati</option>
-                    <option value="Jodhpur">Jodhpur</option>
-                    <option value="Bhubaneswar">Bhubaneswar</option>
-                    <option value="Other">Other city</option>
-                  </select>
-                </div>
-
-                <button
-                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#111111] hover:bg-[#2E2E2E] text-white h-12 text-xs font-satoshi font-bold uppercase tracking-[0.02em] cursor-pointer transition-colors shadow-sm"
-                  disabled={franchiseMutation.isPending}
-                  type="submit"
-                >
-                  <Send className="size-3.5" />
-                  Submit application
-                </button>
-              </form>
             </div>
           </div>
-
         </div>
       </section>
     </main>
   );
-}
+};
+
+export default Franchise;

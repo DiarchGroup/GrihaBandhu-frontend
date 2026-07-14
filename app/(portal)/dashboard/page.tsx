@@ -55,7 +55,7 @@ async function fetchSummary(): Promise<ProjectSummary> {
 }
 
 // ─── Circular Progress Ring ───────────────────────────────────────────────────
-function Ring({ pct, size = 52, stroke = 4.5, color = "#C8963E" }: { pct: number; size?: number; stroke?: number; color?: string }) {
+function Ring({ pct, size = 52, stroke = 4.5, color = "#F3C516" }: { pct: number; size?: number; stroke?: number; color?: string }) {
   const r = (size - stroke) / 2;
   const circ = r * 2 * Math.PI;
   const offset = circ - (pct / 100) * circ;
@@ -80,18 +80,20 @@ function Ring({ pct, size = 52, stroke = 4.5, color = "#C8963E" }: { pct: number
 // ─── Timeline step node ───────────────────────────────────────────────────────
 function TimelineStep({ label, date, status, num }: { label: string; date: string; status: "done" | "active" | "upcoming"; num?: number }) {
   return (
-    <div className="flex flex-col items-center gap-1.5 min-w-[72px]">
+    <div className="flex flex-row sm:flex-col items-center gap-3 sm:gap-1.5 sm:min-w-[72px] bg-white sm:bg-transparent">
       <div className={`size-8 rounded-full flex items-center justify-center border-2 text-xs font-bold shrink-0 ${
         status === "done"
           ? "bg-[#111111] border-[#111111] text-white"
           : status === "active"
-          ? "bg-white border-[#C8963E] text-[#555555]"
+          ? "bg-white border-[#F3C516] text-[#555555]"
           : "bg-white border-[#E5E7EB] text-[#9CA3AF]"
       }`}>
         {status === "done" ? <Check className="size-3.5" /> : num ?? <Circle className="size-3" />}
       </div>
-      <span className={`text-[10px] font-semibold text-center leading-tight ${status === "done" ? "text-[#111111]" : status === "active" ? "text-[#555555]" : "text-[#9CA3AF]"}`}>{label}</span>
-      <span className={`text-[9px] text-center ${status === "upcoming" ? "text-[#555555]" : "text-[#9CA3AF]"}`}>{date}</span>
+      <div className="flex flex-col text-left sm:text-center sm:items-center">
+        <span className={`text-xs sm:text-[10px] font-semibold leading-tight ${status === "done" ? "text-[#111111]" : status === "active" ? "text-[#555555]" : "text-[#9CA3AF]"}`}>{label}</span>
+        <span className={`text-[10px] sm:text-[9px] ${status === "upcoming" ? "text-[#555555]" : "text-[#9CA3AF]"}`}>{date}</span>
+      </div>
     </div>
   );
 }
@@ -217,21 +219,14 @@ export default function DashboardPage() {
       )}
 
       {/* ── HERO: Greeting + Villa Render ─────────────────────────────────── */}
-      <div className="grid lg:grid-cols-[1fr_340px] xl:grid-cols-[1fr_380px] gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
 
         {/* Left: Greeting card */}
-        <div className="bg-white rounded-2xl border border-[#E5E7EB] p-7 flex flex-col justify-between shadow-sm">
-          {/* Badges */}
-          <div className="flex flex-wrap items-center gap-2 mb-5">
-            <span className="text-[10px] font-bold text-[#6B7280] bg-[#F3F4F6] border border-[#E5E7EB] px-2.5 py-1 rounded-lg uppercase tracking-wider">
-              Villa Ranchi
-            </span>
+        <div className="bg-white rounded-2xl border border-[#E5E7EB] p-7 flex flex-col justify-between shadow-sm relative">
+          {/* Badge */}
+          <div className="absolute top-4 right-4 hidden sm:block">
             <span className="text-[10px] font-bold text-[#6B7280] bg-[#F3F4F6] border border-[#E5E7EB] px-2.5 py-1 rounded-lg uppercase tracking-wider">
               REF: {p.id}
-            </span>
-            <span className="flex items-center gap-1.5 text-[10px] font-bold text-[#555555] bg-[#F5F5F5] border border-[#CCCCCC] px-2.5 py-1 rounded-lg uppercase tracking-wider">
-              <span className="size-1.5 bg-[#555555] rounded-full animate-pulse" />
-              Site Active
             </span>
           </div>
 
@@ -247,11 +242,11 @@ export default function DashboardPage() {
           </div>
 
           {/* CTA Buttons */}
-          <div className="flex flex-wrap items-center gap-3 mt-6">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mt-6">
             <button
               onClick={handleGenerateReport}
               disabled={generatingReport}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#111111] text-white text-[13px] font-semibold px-5 py-2.5 hover:bg-[#1A1A1A] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#111111] text-white text-[13px] font-semibold px-5 py-2.5 hover:bg-[#1A1A1A] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
             >
               {generatingReport ? (
                 <><Loader2 className="size-4 animate-spin" /> Compiling...</>
@@ -261,7 +256,7 @@ export default function DashboardPage() {
             </button>
             <button
               onClick={() => setShowPdfPreview(true)}
-              className="inline-flex items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white text-[13px] font-semibold text-[#111111] px-5 py-2.5 hover:bg-[#F9FAFB] transition-colors cursor-pointer shadow-sm"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-[#E5E7EB] bg-white text-[13px] font-semibold text-[#111111] px-5 py-2.5 hover:bg-[#F9FAFB] transition-colors cursor-pointer shadow-sm"
             >
               <Eye className="size-4 text-[#6B7280]" /> Preview Audit
             </button>
@@ -271,9 +266,9 @@ export default function DashboardPage() {
         {/* Right: Villa render image */}
         <div className="relative rounded-2xl overflow-hidden border border-[#E5E7EB] shadow-sm min-h-[220px] group bg-neutral-900">
           <img
-            src="/images/villa_render.png"
+            src="dashboard-img.png"
             alt="Villa Ranchi Elevation"
-            className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+            className="absolute inset-0 w-full h-full object-cover object-[center_30%] transition-transform duration-700 group-hover:scale-105"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
           {/* 3D View badge */}
@@ -289,67 +284,91 @@ export default function DashboardPage() {
       </div>
 
       {/* ── 4 STAT CARDS ─────────────────────────────────────────────────── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Overall Progress */}
-        <div className="bg-white rounded-2xl border border-[#E5E7EB] p-5 shadow-sm hover:-translate-y-0.5 transition-transform">
-          <span className="text-[10px] font-bold text-[#9CA3AF] uppercase tracking-widest block mb-3">Overall Progress</span>
-          <div className="flex items-end justify-between">
-            <div>
-              <p className="text-[30px] font-extrabold text-[#111111] leading-none">{p.progressPercent}%</p>
-              <p className="text-[10px] text-[#555555] font-semibold mt-1.5">↑ 6% this month</p>
-            </div>
-            <div className="relative flex items-center justify-center shrink-0">
-              <Ring pct={p.progressPercent} size={48} stroke={4} color="#333333" />
-              <span className="absolute text-[9px] font-bold text-[#555555]">{p.progressPercent}%</span>
+        <div className="bg-white rounded-[20px] border border-[#E5E7EB] p-3.5 sm:p-4 lg:p-3 shadow-sm hover:shadow-md transition-all flex flex-col justify-between min-h-[130px] lg:min-h-[110px]">
+          <div>
+            <span className="text-[10px] font-bold font-header text-[#7E8B9B] uppercase tracking-widest block mb-2 lg:mb-1.5">Overall Progress</span>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-col min-w-0">
+                <p className="text-[30px] sm:text-[36px] lg:text-[28px] font-header font-bold text-zinc-900 leading-none truncate">{p.progressPercent}%</p>
+                <div className="w-[80px] sm:w-[90px] lg:w-[80px] h-[3px] bg-[#E5E7EB] rounded-full overflow-hidden mt-2.5 mb-1.5 lg:mt-1.5 lg:mb-1">
+                  <div className="h-full" style={{ backgroundColor: '#F3C516', width: `${p.progressPercent}%` }} />
+                </div>
+                <p className="text-xs sm:text-[13px] text-[#6B7280] whitespace-nowrap">
+                  <span className="font-bold text-[#111111]">↑ 6%</span> this month
+                </p>
+              </div>
+              <div className="relative flex items-center justify-center shrink-0">
+                <Ring pct={p.progressPercent} size={58} stroke={4} color="#F3C516" />
+                <span className="absolute text-[11px] font-header font-bold" style={{ color: '#F3C516' }}>{p.progressPercent}%</span>
+              </div>
             </div>
           </div>
         </div>
 
         {/* Elapsed Time */}
-        <div className="bg-white rounded-2xl border border-[#E5E7EB] p-5 shadow-sm hover:-translate-y-0.5 transition-transform">
-          <span className="text-[10px] font-bold text-[#9CA3AF] uppercase tracking-widest block mb-3">Elapsed Time</span>
-          <div className="flex items-end justify-between">
-            <div>
-              <p className="text-[30px] font-extrabold text-[#111111] leading-none">{p.daysOnSite}</p>
-              <p className="text-[14px] font-bold text-[#111111]">Days</p>
-              <p className="text-[10px] text-[#9CA3AF] font-medium mt-0.5">{p.daysRemaining} remaining</p>
-            </div>
-            <div className="flex flex-col gap-1.5 items-end shrink-0 min-w-[48px]">
-              <span className="text-[10px] font-bold text-[#555555]">{daysPercent}%</span>
-              <div className="w-12 h-1.5 bg-[#F3F4F6] rounded-full overflow-hidden">
-                <div className="h-full bg-[#333333] rounded-full" style={{ width: `${daysPercent}%` }} />
+        <div className="bg-white rounded-[20px] border border-[#E5E7EB] p-3.5 sm:p-4 lg:p-3 shadow-sm hover:shadow-md transition-all flex flex-col justify-between min-h-[130px] lg:min-h-[110px]">
+          <div>
+            <span className="text-[10px] font-bold font-header text-[#7E8B9B] uppercase tracking-widest block mb-2 lg:mb-1.5">Elapsed Time</span>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-col min-w-0">
+                <p className="text-[30px] sm:text-[36px] lg:text-[28px] font-header font-bold text-zinc-900 leading-none truncate">{p.daysOnSite}</p>
+                <p className="text-[11px] lg:text-[10px] font-header font-bold text-zinc-900 mt-0.5">Days</p>
+                <p className="text-xs sm:text-[13px] text-[#6B7280] mt-1 lg:mt-0.5 whitespace-nowrap">
+                  <span className="font-bold text-[#111111]">{p.daysRemaining}</span> remaining
+                </p>
+              </div>
+              <div className="flex flex-col gap-1 items-end justify-center min-w-[70px] sm:min-w-[80px] lg:min-w-[65px]">
+                <span className="text-xs sm:text-[13px] lg:text-xs font-header font-bold" style={{ color: '#F3C516' }}>{daysPercent}%</span>
+                <div className="w-[70px] sm:w-[85px] lg:w-[65px] h-[4px] bg-[#E5E7EB] rounded-full overflow-hidden">
+                  <div className="h-full rounded-full" style={{ backgroundColor: '#F3C516', width: `${daysPercent}%` }} />
+                </div>
               </div>
             </div>
           </div>
         </div>
 
         {/* Escrow Protected */}
-        <div className="bg-white rounded-2xl border border-[#E5E7EB] p-5 shadow-sm hover:-translate-y-0.5 transition-transform">
-          <span className="text-[10px] font-bold text-[#9CA3AF] uppercase tracking-widest block mb-3">Escrow Protected</span>
-          <div className="flex items-end justify-between">
-            <div>
-              <p className="text-[24px] font-extrabold text-[#111111] leading-none">₹1.20 Cr</p>
-              <p className="text-[10px] text-[#9CA3AF] font-medium mt-1.5">35% disbursed to date</p>
-            </div>
-            <div className="relative flex items-center justify-center shrink-0">
-              <Ring pct={35} size={48} stroke={4} color="#333333" />
-              <span className="absolute text-[9px] font-bold text-[#555555]">35%</span>
+        <div className="bg-white rounded-[20px] border border-[#E5E7EB] p-3.5 sm:p-4 lg:p-3 shadow-sm hover:shadow-md transition-all flex flex-col justify-between min-h-[130px] lg:min-h-[110px]">
+          <div>
+            <span className="text-[10px] font-bold font-header text-[#7E8B9B] uppercase tracking-widest block mb-2 lg:mb-1.5">Escrow Protected</span>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-col min-w-0">
+                <p className="text-[24px] sm:text-[30px] lg:text-[24px] font-header font-bold text-zinc-900 leading-none truncate">₹1.20</p>
+                <p className="text-[11px] lg:text-[10px] font-header font-bold text-zinc-900 mt-0.5">Cr</p>
+                <div className="w-[80px] sm:w-[90px] lg:w-[80px] h-[3px] bg-[#E5E7EB] rounded-full overflow-hidden mt-2.5 mb-1.5 lg:mt-1.5 lg:mb-1">
+                  <div className="h-full" style={{ backgroundColor: '#F3C516', width: "35%" }} />
+                </div>
+                <p className="text-xs sm:text-[13px] text-[#6B7280] whitespace-nowrap">
+                  <span className="font-bold text-[#111111]">35%</span> disbursed
+                </p>
+              </div>
+              <div className="relative flex items-center justify-center shrink-0">
+                <Ring pct={35} size={58} stroke={4} color="#F3C516" />
+                <span className="absolute text-[11px] font-header font-bold" style={{ color: '#F3C516' }}>35%</span>
+              </div>
             </div>
           </div>
         </div>
 
         {/* Material Reserve */}
-        <div className="bg-white rounded-2xl border border-[#E5E7EB] p-5 shadow-sm hover:-translate-y-0.5 transition-transform">
-          <span className="text-[10px] font-bold text-[#9CA3AF] uppercase tracking-widest block mb-3">Material Reserve</span>
-          <div className="flex items-end justify-between">
-            <div>
-              <p className="text-[30px] font-extrabold text-[#111111] leading-none">95%</p>
-              <p className="text-[10px] text-[#9CA3AF] font-medium mt-1.5">₹8.5L stock in reserve</p>
-            </div>
-            <div className="flex flex-col gap-1.5 items-end shrink-0 min-w-[48px]">
-              <span className="text-[10px] font-bold text-[#555555]">95%</span>
-              <div className="w-12 h-1.5 bg-[#F3F4F6] rounded-full overflow-hidden">
-                <div className="h-full bg-[#333333] rounded-full" style={{ width: "95%" }} />
+        <div className="bg-white rounded-[20px] border border-[#E5E7EB] p-3.5 sm:p-4 lg:p-3 shadow-sm hover:shadow-md transition-all flex flex-col justify-between min-h-[130px] lg:min-h-[110px]">
+          <div>
+            <span className="text-[10px] font-bold font-header text-[#7E8B9B] uppercase tracking-widest block mb-2 lg:mb-1.5">Material Reserve</span>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-col min-w-0">
+                <p className="text-[30px] sm:text-[36px] lg:text-[28px] font-header font-bold text-zinc-900 leading-none truncate">95%</p>
+                <p className="text-[11px] lg:text-[10px] font-header font-bold text-zinc-900 mt-0.5">Stock Level</p>
+                <p className="text-xs sm:text-[13px] text-[#6B7280] mt-1 lg:mt-0.5 whitespace-nowrap">
+                  <span className="font-bold text-[#111111]">₹8.5L</span> in reserve
+                </p>
+              </div>
+              <div className="flex flex-col gap-1 items-end justify-center min-w-[70px] sm:min-w-[80px] lg:min-w-[65px]">
+                <span className="text-xs sm:text-[13px] lg:text-xs font-header font-bold" style={{ color: '#F3C516' }}>95%</span>
+                <div className="w-[70px] sm:w-[85px] lg:w-[65px] h-[4px] bg-[#E5E7EB] rounded-full overflow-hidden">
+                  <div className="h-full rounded-full" style={{ backgroundColor: '#F3C516', width: "95%" }} />
+                </div>
               </div>
             </div>
           </div>
@@ -363,19 +382,20 @@ export default function DashboardPage() {
         <div className="bg-white rounded-2xl border border-[#E5E7EB] p-6 shadow-sm space-y-5">
           <div className="flex items-start justify-between">
             <div>
-              <h2 className="text-[15px] font-extrabold text-[#111111]">Construction Timeline</h2>
-              <p className="text-[11px] text-[#9CA3AF] mt-0.5">Verified site progress, photo logs, and PM milestone approvals.</p>
+              <h2 className="text-[16px] lg:text-[18px] font-extrabold text-[#111111]">Construction Timeline</h2>
+              <p className="text-xs lg:text-sm text-[#9CA3AF] mt-0.5">Verified site progress, photo logs, and PM milestone approvals.</p>
             </div>
-            <Link href="/designs" className="text-[11px] font-bold text-[#111111] hover:underline flex items-center gap-1 whitespace-nowrap shrink-0">
+            <Link href="/designs" className="text-xs lg:text-sm font-bold text-[#111111] hover:underline flex items-center gap-1 whitespace-nowrap shrink-0">
               View Full Timeline <ArrowRight className="size-3" />
             </Link>
           </div>
 
-          {/* Horizontal steps */}
+          {/* Timeline steps */}
           <div className="relative">
-            {/* Connector line */}
-            <div className="absolute top-4 left-4 right-4 h-px bg-[#E5E7EB] z-0" />
-            <div className="flex items-start justify-between gap-1 relative z-10 overflow-x-auto pb-1">
+            {/* Connector line: vertical on mobile, horizontal on sm+ */}
+            <div className="absolute top-4 bottom-4 left-4 w-px bg-[#E5E7EB] z-0 sm:hidden" />
+            <div className="absolute top-4 left-4 right-4 h-px bg-[#E5E7EB] z-0 hidden sm:block" />
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-start justify-start sm:justify-between gap-4 sm:gap-1 relative z-10 pb-1">
               {milestoneSteps.map((step, i) => (
                 <TimelineStep key={i} {...step} num={step.num} />
               ))}
@@ -385,12 +405,12 @@ export default function DashboardPage() {
           {/* Today's Site Update */}
           <div className="border border-[#E5E7EB] rounded-xl p-4 bg-[#FAFAFA]">
             <div className="flex items-center gap-2 mb-2">
-              <span className="text-[11px] font-extrabold text-[#111111]">Today&apos;s Site Update</span>
-              <span className="flex items-center gap-1 text-[9px] font-bold text-[#555555]">
+              <span className="text-xs lg:text-[14px] font-extrabold text-[#111111]">Today&apos;s Site Update</span>
+              <span className="flex items-center gap-1 text-[10px] lg:text-[11px] font-bold text-[#555555]">
                 <span className="size-1.5 bg-[#555555] rounded-full animate-pulse" />Live
               </span>
             </div>
-            <p className="text-[11px] text-[#6B7280] mb-3 leading-relaxed">
+            <p className="text-xs lg:text-sm text-[#6B7280] mb-3 leading-relaxed">
               GF slab casting is 70% complete. Steel binding and shuttering in progress at Zone B.
             </p>
             <div className="flex items-center gap-2">
@@ -407,8 +427,8 @@ export default function DashboardPage() {
         {/* Live Site Feed */}
         <div className="bg-white rounded-2xl border border-[#E5E7EB] p-6 shadow-sm space-y-4">
           <div className="flex items-start justify-between">
-            <h2 className="text-[15px] font-extrabold text-[#111111]">Live Site Feed</h2>
-            <Link href="/live-monitor" className="text-[11px] font-bold text-[#111111] hover:underline flex items-center gap-1 whitespace-nowrap shrink-0">
+            <h2 className="text-[16px] lg:text-[18px] font-extrabold text-[#111111]">Live Site Feed</h2>
+            <Link href="/live-monitor" className="text-xs lg:text-sm font-bold text-[#111111] hover:underline flex items-center gap-1 whitespace-nowrap shrink-0">
               View All Cameras <ArrowRight className="size-3" />
             </Link>
           </div>
@@ -427,41 +447,41 @@ export default function DashboardPage() {
         {/* Escrow & Payments */}
         <div className="bg-white rounded-2xl border border-[#E5E7EB] p-5 shadow-sm space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-[14px] font-extrabold text-[#111111]">Escrow &amp; Payments</h3>
-            <Link href="/payments" className="text-[11px] font-bold text-[#111111] hover:underline flex items-center gap-1">
+            <h3 className="text-[16px] lg:text-[18px] font-extrabold text-[#111111]">Escrow &amp; Payments</h3>
+            <Link href="/payments" className="text-xs lg:text-sm font-bold text-[#111111] hover:underline flex items-center gap-1">
               View All <ArrowRight className="size-3" />
             </Link>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <p className="text-[9px] text-[#9CA3AF] font-semibold uppercase tracking-wider">Total Escrow</p>
-              <p className="text-[14px] font-extrabold text-[#111111]">₹1.20 Cr</p>
+              <p className="text-[10px] lg:text-[11px] text-[#9CA3AF] font-semibold uppercase tracking-wider">Total Escrow</p>
+              <p className="text-[14px] lg:text-[16px] font-extrabold text-[#111111]">₹1.20 Cr</p>
             </div>
             <div>
-              <p className="text-[9px] text-[#9CA3AF] font-semibold uppercase tracking-wider">Disbursed</p>
-              <p className="text-[14px] font-extrabold text-[#111111]">₹42.00 L <span className="text-[10px] text-[#9CA3AF] font-medium">(35%)</span></p>
+              <p className="text-[10px] lg:text-[11px] text-[#9CA3AF] font-semibold uppercase tracking-wider">Disbursed</p>
+              <p className="text-[14px] lg:text-[16px] font-extrabold text-[#111111]">₹42.00 L <span className="text-[11px] lg:text-xs text-[#9CA3AF] font-medium">(35%)</span></p>
             </div>
             <div>
-              <p className="text-[9px] text-[#9CA3AF] font-semibold uppercase tracking-wider">Next Milestone</p>
-              <p className="text-[14px] font-extrabold text-[#111111]">₹18.50 L</p>
+              <p className="text-[10px] lg:text-[11px] text-[#9CA3AF] font-semibold uppercase tracking-wider">Next Milestone</p>
+              <p className="text-[14px] lg:text-[16px] font-extrabold text-[#111111]">₹18.50 L</p>
             </div>
             <div>
-              <p className="text-[9px] text-[#9CA3AF] font-semibold uppercase tracking-wider">Due On</p>
-              <p className="text-[14px] font-extrabold text-[#111111]">15 Jul 2026</p>
+              <p className="text-[10px] lg:text-[11px] text-[#9CA3AF] font-semibold uppercase tracking-wider">Due On</p>
+              <p className="text-[14px] lg:text-[16px] font-extrabold text-[#111111]">15 Jul 2026</p>
             </div>
           </div>
           {/* Progress bar */}
           <div className="h-1.5 bg-[#F3F4F6] rounded-full overflow-hidden">
             <div className="h-full bg-[#111111] rounded-full" style={{ width: "35%" }} />
           </div>
-          <p className="text-[9px] text-[#9CA3AF] font-medium">Secured by bank guarantee • 100% transparent</p>
+          <p className="text-[10px] lg:text-[11px] text-[#9CA3AF] font-medium">Secured by bank guarantee • 100% transparent</p>
         </div>
 
         {/* Material Reserve */}
         <div className="bg-white rounded-2xl border border-[#E5E7EB] p-5 shadow-sm space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-[14px] font-extrabold text-[#111111]">Material Reserve</h3>
-            <Link href="/materials" className="text-[11px] font-bold text-[#111111] hover:underline flex items-center gap-1">
+            <h3 className="text-[16px] lg:text-[18px] font-extrabold text-[#111111]">Material Reserve</h3>
+            <Link href="/materials" className="text-xs lg:text-sm font-bold text-[#111111] hover:underline flex items-center gap-1">
               View All <ArrowRight className="size-3" />
             </Link>
           </div>
@@ -470,9 +490,9 @@ export default function DashboardPage() {
               <div key={m.name} className="flex items-center gap-2.5 p-2.5 bg-[#F9FAFB] rounded-xl border border-[#F3F4F6]">
                 <span className="text-xl shrink-0">{m.icon}</span>
                 <div>
-                  <p className="text-[11px] font-bold text-[#111111]">{m.name}</p>
-                  <p className="text-[9px] text-[#9CA3AF] font-medium">{m.qty}</p>
-                  <span className="text-[8px] font-bold text-[#555555]">{m.status}</span>
+                  <p className="text-xs lg:text-sm font-bold text-[#111111]">{m.name}</p>
+                  <p className="text-[10px] lg:text-[11px] text-[#9CA3AF] font-medium mt-0.5">{m.qty}</p>
+                  <span className="text-[9px] lg:text-[10px] font-bold text-[#555555] mt-0.5 block">{m.status}</span>
                 </div>
               </div>
             ))}
@@ -482,8 +502,8 @@ export default function DashboardPage() {
         {/* AI Alerts & Insights */}
         <div className="bg-white rounded-2xl border border-[#E5E7EB] p-5 shadow-sm space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-[14px] font-extrabold text-[#111111]">AI Alerts &amp; Insights</h3>
-            <button className="text-[11px] font-bold text-[#111111] hover:underline flex items-center gap-1">
+            <h3 className="text-[16px] lg:text-[18px] font-extrabold text-[#111111]">AI Alerts &amp; Insights</h3>
+            <button className="text-xs lg:text-sm font-bold text-[#111111] hover:underline flex items-center gap-1">
               View All <ArrowRight className="size-3" />
             </button>
           </div>
@@ -492,10 +512,10 @@ export default function DashboardPage() {
               <div key={i} className={`flex items-start gap-3 p-3 rounded-xl ${alert.bg}`}>
                 <div className="mt-0.5 shrink-0">{alert.icon}</div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-[11px] font-bold text-[#111111] leading-tight">{alert.title}</p>
-                  <p className="text-[10px] text-[#6B7280] mt-0.5 leading-snug">{alert.sub}</p>
+                  <p className="text-xs lg:text-sm font-bold text-[#111111] leading-tight">{alert.title}</p>
+                  <p className="text-[11px] lg:text-xs text-[#6B7280] mt-1 leading-snug">{alert.sub}</p>
                 </div>
-                <span className="text-[9px] text-[#9CA3AF] font-medium whitespace-nowrap shrink-0">{alert.time}</span>
+                <span className="text-[10px] lg:text-[11px] text-[#9CA3AF] font-medium whitespace-nowrap shrink-0">{alert.time}</span>
               </div>
             ))}
           </div>

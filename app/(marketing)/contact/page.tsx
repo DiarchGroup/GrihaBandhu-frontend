@@ -188,9 +188,10 @@ const ContactPage = () => {
 
                 <div className="relative space-y-3.5 sm:space-y-4">
                   {[
-                    [MapPin, "Registered Office", "Diarch Group, Patna, Bihar — 800001"],
-                    [Phone, "Customer Helpline", "+91 98765 43210"],
-                    [Mail, "Email", "hello@grihabandhu.com"],
+                    [MapPin, "Head Office", "H.No.-28, opp. Tapasya Complex, Basant Vihar Colony, Anandpuri, Patna, Bihar 800001"],
+                    [Phone, "Phone", "+91 90318 45736"],
+                    [Mail, "Email", "info@grihabandhu.com"],
+                    [Clock, "Office Hours", "Monday – Saturday, 9 AM – 6 PM"],
                   ].map(([Icon, label, value]) => {
                     const IconComp = Icon as typeof MapPin;
                     return (

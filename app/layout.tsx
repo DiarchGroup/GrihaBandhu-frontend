@@ -11,8 +11,16 @@ const spaceGrotesk = { variable: "--font-space-google" };
 const inter = { variable: "--font-inter-google" };
 
 export const metadata: Metadata = {
-  title: "Grihabandhu.com — From Empty Land to Happy Home",
-  description: "One platform. Every step. Architects, engineers, contractors, materials, finance — all managed for you with 24×7 live camera transparency.",
+  metadataBase: new URL("https://www.grihabandhu.com"),
+  title: "Grihabandhu — India's First Live Construction Ecosystem | Diarch Group",
+  description: "Grihabandhu is India's first live construction ecosystem — architects, engineers, contractors, materials and finance managed on one platform with 24×7 live camera transparency. From empty land to happy home.",
+  openGraph: {
+    title: "Grihabandhu — India's First Live Construction Ecosystem",
+    description: "India's first live construction ecosystem. Design, manage and monitor your home build on one platform with 24×7 live site cameras.",
+    url: "https://www.grihabandhu.com",
+    siteName: "Grihabandhu.com",
+    type: "website",
+  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

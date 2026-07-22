@@ -1,23 +1,22 @@
+import { Suspense } from "react";
 import { PlannerShell } from "@/features/ai-planner/components/planner-shell";
+import { Loader2 } from "lucide-react";
 
 export default function AiPlannerPage() {
   return (
-    <div className="space-y-5 sm:space-y-6 font-sans pb-8 sm:pb-12 text-[#111111] animate-fadeIn">
-      {/* Header Row */}
-      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-        <div>
-          <h1 className="text-[24px] sm:text-[32px] font-extrabold tracking-[-0.03em] text-[#111111] leading-none">
-            AI Planner
-          </h1>
-          <p className="mt-2 text-xs sm:text-sm text-[#6B7280] leading-relaxed">
-            Answer simple lifestyle questions to generate a custom concept and room layout.
-          </p>
+    <div className="min-h-screen bg-[#FFFCF6] bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-white/40 via-[#FFFCF6] to-[#FFFCF6] p-8 space-y-8 font-sans pb-16 text-[#0D0B0E] animate-fadeIn select-none rounded-[24px] border border-black/[0.04] shadow-sm">
+
+      <Suspense fallback={
+        <div className="flex h-[40vh] items-center justify-center bg-transparent">
+          <div className="flex flex-col items-center gap-3">
+            <Loader2 className="size-6 animate-spin text-[#2B123C]" />
+            <span className="text-[10px] text-zinc-400 font-extrabold uppercase tracking-widest font-mono">Syncing AI workspace...</span>
+          </div>
         </div>
+      }>
+        <PlannerShell />
+      </Suspense>
 
-     
-      </div>
-
-      <PlannerShell />
     </div>
   );
 }

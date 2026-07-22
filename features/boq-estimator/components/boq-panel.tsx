@@ -1,15 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Download,
   Check,
   RefreshCw,
   Plus,
   Minus,
-  TrendingUp,
-  ChevronDown,
-  ChevronUp,
   SlidersHorizontal,
   MoreVertical,
   Boxes,
@@ -19,9 +17,16 @@ import {
   PaintRoller,
   Package,
   ShieldCheck,
-  Gauge,
+  Sparkles,
+  AlertTriangle,
+  FileDown,
+  Search,
+  ArrowUpDown,
+  Layers,
+  Landmark,
+  Info,
+  ChevronDown
 } from "lucide-react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 
 type BoqLine = {
@@ -55,9 +60,8 @@ async function patchBoq(input: { id: string; quantity: number }): Promise<BoqRes
   return response.json();
 }
 
-const tabs = ["All Items", "Structural", "Flooring", "Plumbing", "Electrical", "Finishes"] as const;
+const tabs = ["All", "Structure", "Flooring", "Electrical", "Plumbing", "Finishes", "MEP"] as const;
 
-// Map a material to a display tab + icon.
 function classify(line: BoqLine): { tab: string; icon: typeof Boxes } {
   const id = line.id.toLowerCase();
   const cat = line.category.toLowerCase();
@@ -66,18 +70,18 @@ function classify(line: BoqLine): { tab: string; icon: typeof Boxes } {
   if (id.includes("wire") || id.includes("elect") || cat.includes("elect")) return { tab: "Electrical", icon: Zap };
   if (id.includes("paint") || id.includes("finish") || cat.includes("finish")) return { tab: "Finishes", icon: PaintRoller };
   if (id.includes("cement") || id.includes("steel") || id.includes("sand") || id.includes("block") || id.includes("brick") || id.includes("aggregate") || cat.includes("civil") || cat.includes("structural"))
-    return { tab: "Structural", icon: Boxes };
-  return { tab: "Structural", icon: Package };
+    return { tab: "Structure", icon: Boxes };
+  return { tab: "MEP", icon: Package };
 }
 
 export function BoqPanel() {
   const queryClient = useQueryClient();
   const { data } = useQuery({ queryKey: ["boq"], queryFn: fetchBoq });
 
-  const [activeTab, setActiveTab] = useState<string>("All Items");
-  const [showBreakdown, setShowBreakdown] = useState(false);
+  const [activeTab, setActiveTab] = useState<string>("All");
   const [isRecalculating, setIsRecalculating] = useState(false);
   const [toastText, setToastText] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
 
   const updateQuantity = useMutation({
     mutationFn: patchBoq,
@@ -117,144 +121,223 @@ export function BoqPanel() {
     updateQuantity.mutate({ id: line.id, quantity: newQty });
   };
 
-  const visibleLines = activeTab === "All Items" ? lines : lines.filter((l) => classify(l).tab === activeTab);
+  // Map category tabs cleanly:
+  const visibleLines = useMemo(() => {
+    const matched = activeTab === "All" ? lines : lines.filter((l) => classify(l).tab === activeTab);
+    if (!searchQuery.trim()) return matched;
+    return matched.filter((l) => l.label.toLowerCase().includes(searchQuery.toLowerCase()));
+  }, [lines, activeTab, searchQuery]);
 
   const inr = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 
-  const summaryRows = [
-    { label: "Material subtotal", value: inr(civilSubtotal), dot: "bg-[#0B7A4B]" },
-    { label: "GST (18%)", value: inr(gst), dot: "bg-blue-500" },
-    { label: "Logistics & Loading (4%)", value: inr(logistics), dot: "bg-orange-500" },
-  ];
-
-  const insights = [
-    { icon: TrendingUp, title: "Optimized pricing applied", sub: `Saved ${inr(savings)} on items through bulk rates & supplier selection.` },
-    { icon: ShieldCheck, title: "Material coverage", sub: "All critical items are covered. No gaps detected." },
-    { icon: Gauge, title: "Data confidence", sub: "High accuracy. Based on verified quantity & rates." },
-  ];
-
   return (
-    <div className="font-sans text-[#111111] animate-fadeIn">
+    <div className="space-y-8 font-sans text-[#0D0B0E]">
       {/* TOAST */}
       {toastText && (
-        <div className="fixed top-4 right-4 left-4 sm:left-auto sm:top-6 sm:right-6 z-[9999] flex sm:max-w-[360px] items-center gap-3 bg-white text-[#111111] px-4 py-3.5 rounded-[16px] border border-[#E5E7EB] shadow-[0_20px_40px_rgba(0,0,0,0.08)] animate-fadeIn">
-          <span className="grid size-6 place-items-center rounded-full bg-[#22C55E]/10 text-[#22C55E] shrink-0"><Check className="size-3.5" /></span>
-          <span className="text-sm font-semibold">{toastText}</span>
+        <div className="fixed top-4 right-4 z-[9999] flex max-w-[340px] items-center gap-3 bg-white/95 backdrop-blur-md text-[#0D0B0E] px-4.5 py-4 rounded-2xl border border-black/[0.05] shadow-[0_20px_50px_rgba(43,18,60,0.06)] animate-fadeIn select-none font-sans">
+          <span className="grid size-6 place-items-center rounded-full bg-[#2B123C]/10 text-[#2B123C]">
+            <Check className="size-3.5" />
+          </span>
+          <span className="text-[12.5px] font-bold leading-tight">{toastText}</span>
         </div>
       )}
 
-      <div className="grid gap-4 sm:gap-5 xl:grid-cols-[1fr_380px] items-start">
+      {/* ── 1. EXECUTIVE HEADER ───────────────────────────────────────────── */}
+      <div className="pt-2 pb-4 space-y-4 select-none">
+        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+          <div>
+            <span className="text-[10px] font-bold tracking-widest text-[#C9A24D] uppercase leading-none block mb-1">
+              BOQ Cost Intelligence
+            </span>
+            <h1 className="font-serif font-medium text-[38px] sm:text-[56px] tracking-[-0.03em] leading-[0.95] text-[#0D0B0E]">
+              Villa Ranchi
+            </h1>
 
-        {/* LEFT: Granular materials checklist */}
-        <div className="bg-white border border-[#E5E7EB] rounded-2xl shadow-sm overflow-hidden">
-          {/* Header */}
-          <div className="p-4 sm:p-6 border-b border-[#E5E7EB]">
-            <h2 className="font-sans text-base sm:text-lg font-bold text-[#111111]">Granular materials checklist</h2>
-            <p className="text-[11px] sm:text-xs text-[#9CA3AF] mt-1">Fine-tune estimated quantities to recalculate raw material costs.</p>
-
-            {/* Tabs + filters */}
-            <div className="mt-4 flex items-center gap-2">
-              <div className="flex gap-1.5 overflow-x-auto no-scrollbar flex-1">
-                {tabs.map((t) => (
-                  <button
-                    key={t}
-                    onClick={() => setActiveTab(t)}
-                    type="button"
-                    className={cn(
-                      "shrink-0 rounded-full border px-3 py-1.5 text-[12px] font-semibold transition-all cursor-pointer",
-                      activeTab === t
-                        ? "border-[#0B7A4B] bg-[#0B7A4B]/8 text-[#0B7A4B]"
-                        : "border-[#E5E7EB] bg-white text-[#6B7280] hover:border-[#0B7A4B]/40 hover:text-[#0B7A4B]"
-                    )}
-                  >
-                    {t}
-                  </button>
-                ))}
-              </div>
-              <button
-                onClick={() => showToast("Filter options coming soon.")}
-                type="button"
-                className="hidden sm:inline-flex items-center gap-1.5 shrink-0 rounded-full border border-[#E5E7EB] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#6B7280] hover:bg-neutral-50 cursor-pointer"
-              >
-                <SlidersHorizontal className="size-3.5" /> Filters
-              </button>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mt-4 text-[11.5px] text-zinc-500 font-sans">
+              <span className="flex items-center gap-1.5">
+                Project <strong className="text-[#0D0B0E] font-bold">GRB-2026-0412</strong>
+              </span>
+              <span className="size-1 bg-zinc-300 rounded-full" />
+              <span className="flex items-center gap-1.5 text-[#2B123C]">
+                <strong className="font-mono font-semibold tabular-nums tracking-[-0.02em]">{inr(grandTotal)}</strong> Estimated Cost
+              </span>
+              <span className="size-1 bg-zinc-300 rounded-full" />
+              <span className="font-mono font-semibold tabular-nums tracking-[-0.02em] text-[#0D0B0E]">{lines.length} Materials</span>
+              <span className="size-1 bg-zinc-300 rounded-full" />
+              <span className="font-mono text-zinc-400">Updated 2 min ago</span>
+              <span className="size-1 bg-zinc-300 rounded-full" />
+              <span className="text-zinc-550 flex items-center gap-1">
+                <Sparkles className="size-3 text-[#C9A24D] animate-pulse" /> AI Verified
+              </span>
             </div>
           </div>
 
-          {/* Table header (desktop) */}
-          <div className="hidden md:grid grid-cols-[1.6fr_0.9fr_1.2fr_0.6fr_1fr_auto] gap-3 px-6 py-3 text-[9px] font-bold text-[#9CA3AF] uppercase tracking-wider border-b border-[#F3F4F6]">
-            <span>Material / Item</span>
-            <span>Unit Rate</span>
-            <span className="text-center">Quantity</span>
-            <span>Unit</span>
-            <span className="text-right">Calculated Cost</span>
-            <span className="w-6" />
+          <div className="flex flex-wrap gap-2.5 shrink-0 select-none">
+            <span className="px-3.5 py-1.5 bg-white border border-black/[0.04] text-[11px] font-sans font-medium text-zinc-550 rounded-full shadow-sm flex items-center gap-1.5">
+              <span className="size-1.5 bg-[#2B123C] rounded-full animate-pulse" />
+              AI Optimized
+            </span>
+            <span className="px-3.5 py-1.5 bg-white border border-black/[0.04] text-[11px] font-sans font-medium text-zinc-550 rounded-full shadow-sm flex items-center gap-1.5">
+              GST Included
+            </span>
+            <span className="px-3.5 py-1.5 bg-white border border-black/[0.04] text-[11px] font-sans font-medium text-zinc-550 rounded-full shadow-sm flex items-center gap-1.5">
+              Supplier Verified
+            </span>
+            <span className="px-3.5 py-1.5 bg-white border border-black/[0.04] text-[11px] font-sans font-medium text-zinc-550 rounded-full shadow-sm flex items-center gap-1.5">
+              Live Pricing
+            </span>
+            <span className="px-3.5 py-1.5 bg-white border border-black/[0.04] text-[11px] font-sans font-medium text-zinc-550 rounded-full shadow-sm flex items-center gap-1.5">
+              Budget Healthy
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* ── 2. SEARCH & TOOLBAR ────────────────────────────────────────────── */}
+      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 bg-white border border-black/[0.05] rounded-2xl p-4 shadow-sm select-none">
+        {/* Left: 500px Search Bar */}
+        <div className="relative w-full md:max-w-[500px]">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-zinc-400" />
+          <input
+            type="text"
+            placeholder="Search materials..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full h-11 pl-10 pr-4 rounded-full border border-black/[0.05] bg-[#FFFCF6] text-xs text-[#0D0B0E] placeholder-zinc-400 outline-none focus:border-[#2B123C] focus:bg-white transition-all shadow-inner"
+          />
+        </div>
+
+        {/* Right: Dropdowns & Actions */}
+        <div className="flex flex-wrap items-center gap-2">
+          {["Supplier", "Category", "Sort", "Filters"].map((filter) => (
+            <button
+              key={filter}
+              onClick={() => showToast(`${filter} filtering activated.`)}
+              className="h-11 px-4 rounded-full bg-[#FFFCF6] border border-black/[0.04] text-[11.5px] font-bold text-zinc-550 hover:bg-zinc-100 flex items-center gap-1 cursor-pointer transition-all"
+            >
+              {filter} <ChevronDown className="size-3.5 text-zinc-450" />
+            </button>
+          ))}
+          <span className="h-6 w-px bg-black/[0.05] hidden sm:block" />
+          <button
+            onClick={() => showToast("Opening BOQ import configuration...")}
+            className="h-11 px-4.5 rounded-full bg-white border border-black/[0.04] text-[11.5px] font-bold text-zinc-650 hover:bg-zinc-50 transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
+          >
+            <SlidersHorizontal className="size-3.5 text-zinc-400" /> Import BOQ
+          </button>
+          <button
+            onClick={() => showToast("Exporting BOQ ledger details...")}
+            className="h-11 px-4.5 rounded-full bg-white border border-black/[0.04] text-[11.5px] font-bold text-zinc-650 hover:bg-zinc-50 transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
+          >
+            <Download className="size-3.5 text-zinc-400" /> Export
+          </button>
+        </div>
+      </div>
+
+      {/* ── 3. TWO-COLUMN WORKSPACE ────────────────────────────────────────── */}
+      <div className="grid gap-8 lg:grid-cols-[1fr_320px] xl:grid-cols-[1fr_380px] items-start">
+
+        {/* LEFT COLUMN: Material Workspace Table */}
+        <div className="space-y-6">
+
+          {/* Category Filter Pills (Premium Segmented Controls) */}
+          <div className="flex flex-wrap gap-1.5 p-1.5 bg-[#FFFCF6] border border-black/[0.04] rounded-full select-none w-fit">
+            {tabs.map((t) => {
+              const isSelected = activeTab === t;
+              return (
+                <button
+                  key={t}
+                  onClick={() => setActiveTab(t)}
+                  type="button"
+                  className={cn(
+                    "px-4 py-2 rounded-full text-xs font-semibold hover:-translate-y-0.5 transition-all duration-200 cursor-pointer",
+                    isSelected
+                      ? "bg-[#2B123C] text-white shadow-sm"
+                      : "text-zinc-550 hover:text-[#2B123C]"
+                  )}
+                >
+                  {t}
+                </button>
+              );
+            })}
           </div>
 
-          {/* Rows */}
-          <div className="divide-y divide-[#F3F4F6]">
+          {/* Table Headers */}
+          <div className="hidden md:grid grid-cols-[40px_1fr_120px_160px_120px_36px] gap-4 px-6 py-2 text-[9px] font-bold text-[#8B8B8B] uppercase tracking-[0.12em] border-b border-black/[0.03]">
+            <span className="w-10" />
+            <span>Material / Item Specification</span>
+            <span>Unit Rate</span>
+            <span className="text-center">Quantity</span>
+            <span className="text-right">Total Cost</span>
+            <span className="w-9" />
+          </div>
+
+          {/* Material Cards List */}
+          <div className="space-y-4">
             {visibleLines.map((line) => {
               const { tab, icon: Icon } = classify(line);
               return (
                 <div
                   key={line.id}
-                  className="md:grid md:grid-cols-[1.6fr_0.9fr_1.2fr_0.6fr_1fr_auto] md:items-center gap-3 px-4 sm:px-6 py-4 flex flex-wrap justify-between hover:bg-[#FAFAF8] transition-colors"
+                  className="bg-white border border-black/[0.05] rounded-[20px] px-6 hover:shadow-[0_12px_24px_rgba(0,0,0,0.02)] hover:-translate-y-0.5 hover:border-[#2B123C]/20 transition-all duration-200 flex flex-wrap md:grid md:grid-cols-[40px_1fr_120px_160px_120px_36px] items-center gap-4 text-left h-[84px] group min-w-0"
                 >
-                  {/* Material */}
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className="grid size-9 place-items-center rounded-lg bg-[#F0FDF4] text-[#0B7A4B] shrink-0">
-                      <Icon className="size-4" />
+                  {/* Column 1: Icon container */}
+                  <span className="grid size-10 place-items-center rounded-xl bg-[#2B123C]/5 text-[#2B123C] shrink-0 select-none">
+                    <Icon className="size-5" />
+                  </span>
+
+                  {/* Column 2: Material Name & Specs */}
+                  <div className="min-w-0 text-left">
+                    <h4 className="font-sans font-semibold text-[18px] tracking-tight text-[#0D0B0E] truncate leading-none">
+                      {line.label}
+                    </h4>
+                    <span className="text-[13px] font-sans font-normal text-zinc-400 block mt-[6px] truncate leading-none">
+                      {tab} • Verified Supplier
                     </span>
-                    <div className="min-w-0">
-                      <p className="text-[13px] font-bold text-[#111111] truncate">{line.label}</p>
-                      <p className="text-[10px] text-[#9CA3AF]">{tab}</p>
-                    </div>
                   </div>
 
-                  {/* Unit rate */}
-                  <div className="hidden md:block text-[12px] font-mono text-[#6B7280]">
-                    ₹{line.unitRate} / {line.unit}
+                  {/* Column 3: Unit Rate */}
+                  <div className="text-[13px] font-sans font-medium text-zinc-450 leading-none text-left truncate">
+                    {inr(line.unitRate)} / {line.unit}
                   </div>
 
-                  {/* Quantity stepper */}
-                  <div className="flex items-center justify-center gap-1.5 mt-3 md:mt-0 order-3 md:order-none w-full md:w-auto">
+                  {/* Column 4: Quantity Stepper Control */}
+                  <div className="flex items-center justify-center select-none w-full md:w-auto">
                     <button
                       type="button"
                       onClick={() => updateStep(line, false)}
-                      className="grid size-7 place-items-center rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#FAFAF8] text-[#111111] transition-all cursor-pointer"
+                      className="grid size-9 place-items-center rounded-full border border-black/[0.06] bg-[#FFFCF6] hover:bg-zinc-150 text-[#0D0B0E] transition-all cursor-pointer shadow-sm hover:scale-105 active:scale-95 shrink-0"
                     >
-                      <Minus className="size-3" />
+                      <Minus className="size-3.5" />
                     </button>
+
                     <input
-                      className="h-7 w-16 rounded-lg border border-[#E5E7EB] bg-white text-center font-mono text-[12px] font-bold text-[#111111] outline-none focus:border-[#0B7A4B] transition-all"
-                      disabled={updateQuantity.isPending}
-                      min={0}
-                      onChange={(e) => updateQuantity.mutate({ id: line.id, quantity: Math.max(0, Number(e.target.value)) })}
                       type="number"
                       value={line.quantity}
+                      disabled={updateQuantity.isPending}
+                      onChange={(e) => updateQuantity.mutate({ id: line.id, quantity: Math.max(0, Number(e.target.value)) })}
+                      className="h-9 w-12 border-0 bg-transparent text-center font-mono text-[14px] font-bold text-[#0D0B0E] outline-none select-all shrink-0 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                     />
+
                     <button
                       type="button"
                       onClick={() => updateStep(line, true)}
-                      className="grid size-7 place-items-center rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#FAFAF8] text-[#111111] transition-all cursor-pointer"
+                      className="grid size-9 place-items-center rounded-full border border-black/[0.06] bg-[#FFFCF6] hover:bg-zinc-150 text-[#0D0B0E] transition-all cursor-pointer shadow-sm hover:scale-105 active:scale-95 shrink-0"
                     >
-                      <Plus className="size-3" />
+                      <Plus className="size-3.5" />
                     </button>
                   </div>
 
-                  {/* Unit */}
-                  <div className="hidden md:block text-[12px] text-[#6B7280] font-mono">{line.unit}</div>
-
-                  {/* Calculated cost */}
-                  <div className="text-right font-mono text-[13px] font-bold text-[#111111]">
+                  {/* Column 5: Total cost */}
+                  <div className="text-right font-mono text-[24px] font-semibold tracking-[-0.02em] text-[#0D0B0E] leading-none truncate">
                     {inr(line.quantity * line.unitRate)}
                   </div>
 
-                  {/* Menu */}
+                  {/* Column 6: Options menu */}
                   <button
                     type="button"
                     onClick={() => showToast(`Options for ${line.label}`)}
-                    className="hidden md:grid size-6 place-items-center rounded text-[#9CA3AF] hover:text-[#111111] hover:bg-neutral-100 cursor-pointer"
+                    className="grid size-9 place-items-center rounded-full bg-[#FFFCF6] hover:bg-zinc-150 text-zinc-400 hover:text-[#0D0B0E] cursor-pointer shrink-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200 shadow-sm"
                   >
                     <MoreVertical className="size-4" />
                   </button>
@@ -262,7 +345,9 @@ export function BoqPanel() {
               );
             })}
             {visibleLines.length === 0 && (
-              <div className="px-6 py-10 text-center text-xs text-[#9CA3AF]">No items in this category.</div>
+              <div className="bg-white border border-black/[0.05] rounded-[20px] py-16 text-center text-xs text-zinc-450">
+                No items matching filter or search query.
+              </div>
             )}
           </div>
 
@@ -270,105 +355,151 @@ export function BoqPanel() {
           <button
             onClick={() => showToast("Add custom item form coming soon.")}
             type="button"
-            className="w-full flex items-center justify-center gap-2 py-4 text-[12px] font-bold text-[#0B7A4B] border-t border-[#F3F4F6] hover:bg-[#F0FDF4] transition-colors cursor-pointer"
+            className="w-full flex items-center justify-center gap-2 py-4.5 text-[12px] font-bold text-[#2B123C] border border-dashed border-[#2B123C]/20 hover:border-[#2B123C]/40 bg-white rounded-[20px] hover:bg-[#2B123C]/5 transition-all cursor-pointer select-none shadow-sm"
           >
-            <Plus className="size-4" /> Add Custom Item
+            <Plus className="size-4.5" /> Add Custom BOQ Material Item
           </button>
         </div>
 
-        {/* RIGHT: Summary + insights */}
-        <div className="space-y-4 sm:space-y-5 lg:sticky lg:top-4">
-          {/* Calculator summary */}
-          <div className="bg-white border border-[#E5E7EB] rounded-2xl p-4 sm:p-5 shadow-sm">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-sans text-[15px] font-extrabold text-[#111111]">Calculator summary</h3>
-              <button
-                onClick={() => showToast("Exporting BOQ estimate...")}
-                type="button"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-white text-[11px] font-bold text-[#111111] px-3 py-1.5 hover:bg-neutral-50 transition-colors cursor-pointer shadow-sm"
-              >
-                <Download className="size-3.5 text-[#6B7280]" /> Export
-              </button>
+        {/* RIGHT COLUMN: Sticky Summary & Insights */}
+        <div className="space-y-6 lg:sticky lg:top-4 select-none text-left">
+
+          {/* Financial Overview Card */}
+          <div className="bg-white border border-black/[0.06] rounded-[24px] p-7 shadow-sm space-y-6">
+            <div>
+              <span className="text-[12px] font-sans font-medium uppercase tracking-[0.08em] text-[#8B8B8B] block leading-none">Estimated Project Cost</span>
+              <strong className="text-[38px] sm:text-[42px] font-mono font-semibold tracking-[-0.02em] text-[#0D0B0E] leading-none block mt-2">
+                {inr(grandTotal)}
+              </strong>
             </div>
 
-            <div className="space-y-3">
-              {summaryRows.map((row) => (
-                <div key={row.label} className="flex items-center gap-2.5">
-                  <span className={`size-2 rounded-full shrink-0 ${row.dot}`} />
-                  <span className="text-[12px] text-[#6B7280] flex-1 truncate">{row.label}</span>
-                  <strong className="text-[12px] font-bold text-[#111111] font-mono whitespace-nowrap">{row.value}</strong>
+            {/* Parameter horizontal progress lines */}
+            <div className="space-y-3.5 border-t border-black/[0.04] pt-4.5">
+              {[
+                { label: "Materials", val: inr(civilSubtotal), pct: 60 },
+                { label: "GST (18%)", val: inr(gst), pct: 18 },
+                { label: "Labour allocation (12%)", val: inr(labor), pct: 12 },
+                { label: "Transport & Logistics (4%)", val: inr(logistics), pct: 4 },
+                { label: "Contingency Buffer (3%)", val: inr(contingency), pct: 3 }
+              ].map((row) => (
+                <div key={row.label} className="space-y-1">
+                  <div className="flex justify-between text-[11.5px]">
+                    <span className="text-zinc-550">{row.label}</span>
+                    <strong className="text-[#0D0B0E] font-mono font-semibold tabular-nums tracking-[-0.02em]">{row.val}</strong>
+                  </div>
+                  <div className="w-full h-1 bg-black/[0.03] rounded-full overflow-hidden">
+                    <div className="h-full bg-[#2B123C] rounded-full" style={{ width: `${row.pct}%` }} />
+                  </div>
                 </div>
               ))}
+            </div>
 
-              {/* Interactive adjustments accordion */}
+            {/* Budget Health indicator */}
+            <div className="flex justify-between items-center border-t border-black/[0.04] pt-4.5 text-xs select-none">
+              <span className="text-zinc-450 font-bold uppercase tracking-wider">Budget Health</span>
+              <span className="text-[#2B123C] bg-[#2B123C]/5 border border-[#2B123C]/15 px-2.5 py-1 rounded-full font-bold">
+                Excellent • 7% Under Target
+              </span>
+            </div>
+
+            {/* Compact action buttons */}
+            <div className="grid grid-cols-3 gap-2 border-t border-black/[0.04] pt-4.5">
               <button
-                type="button"
-                onClick={() => setShowBreakdown(!showBreakdown)}
-                className="w-full flex items-center gap-2.5 text-left cursor-pointer"
+                onClick={handleRecalculate}
+                disabled={isRecalculating}
+                className="h-10 rounded-xl bg-[#FFFCF6] hover:bg-zinc-100 border border-black/[0.04] text-[11px] font-bold text-zinc-650 flex items-center justify-center gap-1 cursor-pointer transition-all disabled:opacity-50"
               >
-                <span className="size-2 rounded-full shrink-0 bg-amber-400" />
-                <span className="text-[12px] text-[#6B7280] flex-1">Interactive Cost Adjustments</span>
-                {showBreakdown ? <ChevronUp className="size-4 text-[#9CA3AF]" /> : <ChevronDown className="size-4 text-[#9CA3AF]" />}
+                {isRecalculating ? <RefreshCw className="size-3.5 animate-spin" /> : "Recalculate"}
               </button>
-              {showBreakdown && (
-                <div className="ml-4 pl-1 border-l border-[#F3F4F6] space-y-2 animate-fadeIn">
-                  <div className="flex items-center justify-between text-[11px] text-[#6B7280]">
-                    <span>Labor & Excavation (12%)</span>
-                    <span className="font-mono text-[#111111] font-semibold">{inr(labor)}</span>
-                  </div>
-                  <div className="flex items-center justify-between text-[11px] text-[#6B7280]">
-                    <span>Contingency Buffer (3%)</span>
-                    <span className="font-mono text-[#111111] font-semibold">{inr(contingency)}</span>
-                  </div>
-                </div>
-              )}
+              <button
+                onClick={() => showToast("Exporting BOQ details...")}
+                className="h-10 rounded-xl bg-white border border-black/[0.04] text-[11px] font-bold text-[#0D0B0E] hover:bg-zinc-50 flex items-center justify-center gap-1 cursor-pointer shadow-sm"
+              >
+                Export
+              </button>
+              <button
+                onClick={() => showToast("Generating custom PDF report...")}
+                className="h-10 rounded-xl bg-white border border-black/[0.04] text-[11px] font-bold text-[#0D0B0E] hover:bg-zinc-50 flex items-center justify-center gap-1 cursor-pointer shadow-sm"
+              >
+                Report
+              </button>
             </div>
+          </div>
 
-            {/* Grand total */}
-            <div className="mt-4 pt-4 border-t border-[#E5E7EB] flex items-end justify-between gap-3">
+          {/* AI Cost Insights */}
+          <div className="bg-white border border-black/[0.06] rounded-[24px] p-7 shadow-sm space-y-4">
+            <div className="flex items-center gap-2 select-none border-b border-black/[0.04] pb-4 mb-2">
+              <span className="relative grid size-8 place-items-center rounded-xl bg-[#2B123C]/5 text-[#2B123C]">
+                <span className="absolute size-2 bg-[#C9A24D] rounded-full top-0 right-0 animate-ping" />
+                <Sparkles className="size-4.5 text-[#2B123C]" />
+              </span>
               <div>
-                <p className="text-[13px] font-bold text-[#0B7A4B]">Grand Total</p>
-                <p className="text-[10px] text-[#9CA3AF] mt-0.5">Includes raw materials + logistics</p>
+                <h3 className="font-serif font-medium text-[16px] tracking-[-0.03em] text-[#0D0B0E]">Cost Insights</h3>
+                <p className="text-[8px] text-zinc-400 font-mono tracking-widest uppercase mt-0.5">BOQ co-pilot</p>
               </div>
-              <span className="text-[22px] sm:text-[24px] font-extrabold text-[#0B7A4B] tracking-tight font-mono whitespace-nowrap">{inr(grandTotal)}</span>
             </div>
 
-            <button
-              onClick={handleRecalculate}
-              disabled={isRecalculating}
-              className="mt-4 w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#0B7A4B] hover:bg-[#0a6b42] text-white h-11 text-[13px] font-bold transition-colors cursor-pointer shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
-              type="button"
-            >
-              {isRecalculating ? (
-                <><RefreshCw className="size-4 animate-spin" /> Syncing indices...</>
-              ) : (
-                <>Recalculate entire house</>
-              )}
-            </button>
-          </div>
+            <div className="space-y-3.5">
+              <div className="p-3 bg-[#FFFCF6] border border-black/[0.03] rounded-2xl flex items-center justify-between text-xs">
+                <div>
+                  <p className="text-zinc-500 font-sans">AI Savings (Bulk Discount)</p>
+                  <p className="text-[10px] text-zinc-400 mt-0.5">Applied on structural items</p>
+                </div>
+                <strong className="text-[15px] text-[#2B123C] font-mono font-semibold">-{inr(17499)}</strong>
+              </div>
 
-          {/* Estimate insights */}
-          <div className="bg-white border border-[#E5E7EB] rounded-2xl p-4 sm:p-5 shadow-sm">
-            <h3 className="font-sans text-[15px] font-extrabold text-[#111111] mb-4">Estimate insights</h3>
-            <div className="space-y-4">
-              {insights.map((ins) => {
-                const Icon = ins.icon;
-                return (
-                  <div key={ins.title} className="flex items-start gap-3">
-                    <span className="grid size-8 place-items-center rounded-lg bg-[#F0FDF4] text-[#0B7A4B] shrink-0">
-                      <Icon className="size-4" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-[13px] font-bold text-[#111111] leading-tight">{ins.title}</p>
-                      <p className="text-[11px] text-[#9CA3AF] mt-0.5 leading-relaxed">{ins.sub}</p>
-                    </div>
-                  </div>
-                );
-              })}
+              <div className="p-3 bg-[#FFFCF6] border border-black/[0.03] rounded-2xl flex items-center justify-between text-xs">
+                <div>
+                  <p className="text-zinc-500 font-sans">Price Alert (Steel indices)</p>
+                  <p className="text-[10px] text-zinc-400 mt-0.5">Market predictions may rise next week</p>
+                </div>
+                <span className="text-[9.5px] font-bold bg-[#C9A24D]/10 text-[#C9A24D] border border-[#C9A24D]/15 px-2 py-0.5 rounded uppercase">
+                  Alert
+                </span>
+              </div>
+
+              <div className="p-3 bg-[#FFFCF6] border border-black/[0.03] rounded-2xl flex items-center justify-between text-xs">
+                <div>
+                  <p className="text-zinc-500 font-sans">Switch to Supplier Axis</p>
+                  <p className="text-[10px] text-zinc-400 mt-0.5">Alternative procurement option</p>
+                </div>
+                <strong className="text-[14px] text-emerald-650 font-bold">Save ₹22,000</strong>
+              </div>
+
+              <div className="flex justify-between items-center text-[10px] font-mono font-bold text-zinc-400">
+                <span>VERIFICATION CONFIDENCE SCORE</span>
+                <span className="text-[#2B123C]">98% SECURE</span>
+              </div>
             </div>
           </div>
+
+          {/* Smart Features */}
+          <div className="bg-white border border-black/[0.06] rounded-[24px] p-7 shadow-sm space-y-3.5">
+            <h3 className="font-serif font-medium text-[16px] tracking-[-0.03em] text-[#0D0B0E] mb-2">Cost Intelligence Features</h3>
+
+            <div className="grid grid-cols-2 gap-2 text-[11px] font-semibold text-zinc-550 select-none">
+              {[
+                "Lowest Supplier",
+                "Best Value",
+                "Bulk Discount Available",
+                "GST Optimization",
+                "Alternative Material",
+                "Predicted Price Increase",
+                "Delivery Delay Warning",
+                "Carbon Score"
+              ].map((feat) => (
+                <div key={feat} className="p-2.5 bg-[#FFFCF6] border border-black/[0.03] rounded-xl flex items-center gap-1.5 truncate">
+                  <span className="size-1.5 bg-[#2B123C] rounded-full shrink-0" />
+                  <span className="truncate">{feat}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
         </div>
+
       </div>
+
     </div>
   );
 }

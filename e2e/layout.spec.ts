@@ -1,5 +1,11 @@
 import { expect, test } from "@playwright/test";
 
+test.beforeEach(async ({ page }) => {
+  await page.goto("/login");
+  await page.getByRole("button", { name: /1-Click Demo Login/ }).click();
+  await page.waitForURL("**/welcome");
+});
+
 test("portal layout renders the current project dashboard shell", async ({ page }) => {
   await page.goto("/dashboard");
 
@@ -13,7 +19,7 @@ test("portal layout renders the current project dashboard shell", async ({ page 
 
 test("material hub syncs category into the URL", async ({ page }) => {
   await page.goto("/materials");
-  await page.getByRole("button", { name: "steel" }).click();
+  await page.getByRole("button", { name: "Steel", exact: true }).click();
 
   await expect(page).toHaveURL(/category=steel/);
   await expect(page.getByText("Filtered Catalog")).toBeVisible();

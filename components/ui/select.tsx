@@ -136,7 +136,7 @@ export function Select({
           ref={listRef}
           role="listbox"
           aria-label={ariaLabel}
-          className="absolute z-50 mt-2 max-h-60 w-full overflow-auto rounded-lg border border-[#e2e8f0] bg-white py-1 shadow-lg shadow-black/5 focus:outline-none"
+          className="absolute z-50 mt-2 max-h-60 w-full overflow-auto rounded-2xl border border-[#e2e8f0] bg-white py-1.5 shadow-lg shadow-black/5 focus:outline-none"
         >
           {options.map((opt, index) => {
             const isSelected = opt.value === value;

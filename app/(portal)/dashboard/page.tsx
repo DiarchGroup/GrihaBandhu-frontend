@@ -246,7 +246,7 @@ export default function DashboardPage() {
             <button
               onClick={handleGenerateReport}
               disabled={generatingReport}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#111111] text-white text-[13px] font-semibold px-5 py-2.5 hover:bg-[#1A1A1A] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#2B123C] text-white text-[13px] font-semibold px-5 py-2.5 hover:bg-[#3D1A52] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-[0_6px_16px_rgba(43,18,60,0.18)]"
             >
               {generatingReport ? (
                 <><Loader2 className="size-4 animate-spin" /> Compiling...</>

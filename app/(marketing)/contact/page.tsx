@@ -23,8 +23,21 @@ const ContactPage = () => {
   };
 
   const contactMutation = useMutation({
-    mutationFn: async (payload: typeof contactData) => {
-      const res = await fetch("/api/contact", {
+    mutationFn: async (data: typeof contactData) => {
+      // Backend contract (POST /api/v1/contact, proxied same-origin via the
+      // Next.js rewrite): name/phone/helpType are required; email/city/message
+      // are optional, so omit them when blank — an empty string fails the
+      // backend's email-format validation.
+      const payload: Record<string, string> = {
+        name: data.name.trim(),
+        phone: data.phone.trim(),
+        helpType: data.helpType,
+      };
+      if (data.email.trim()) payload.email = data.email.trim();
+      if (data.city.trim()) payload.city = data.city.trim();
+      if (data.message.trim()) payload.message = data.message.trim();
+
+      const res = await fetch("/api/v1/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -56,7 +69,7 @@ const ContactPage = () => {
     <main className="font-satoshi text-[#111111]">
       {/* TOAST SYSTEM */}
       {toastText && (
-        <div className="fixed top-20 sm:top-24 right-3 sm:right-5 left-3 sm:left-auto z-[9999] flex sm:max-w-[320px] items-center gap-2.5 bg-[#0B3B25] text-white px-4 sm:px-5 py-3.5 sm:py-4 rounded-xl border border-[#F3C516]/30 shadow-2xl animate-fadeIn">
+        <div className="fixed top-20 sm:top-24 right-3 sm:right-5 left-3 sm:left-auto z-9999 flex sm:max-w-[320px] items-center gap-2.5 bg-[#0B3B25] text-white px-4 sm:px-5 py-3.5 sm:py-4 rounded-xl border border-[#F3C516]/30 shadow-2xl animate-fadeIn">
           <span className="grid size-6 place-items-center rounded-full bg-[#F3C516] text-[#0B3B25] shrink-0">
             <Check className="size-4" />
           </span>
@@ -73,7 +86,7 @@ const ContactPage = () => {
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 md:px-12 lg:px-20">
           {/* Header */}
           <div className="text-center max-w-2xl mx-auto mt-0 sm:mt-3 mb-8 sm:mb-16">
-            <h2 className="font-satoshi font-black text-[32px] xs:text-4xl sm:text-6xl md:text-7xl uppercase text-[#0B3B25] tracking-[-0.03em] leading-[1] sm:leading-[0.95]">
+            <h2 className="font-satoshi font-black text-[32px] xs:text-4xl sm:text-6xl md:text-7xl uppercase text-[#0B3B25] tracking-[-0.03em] leading-none sm:leading-[0.95]">
               GET IN <span className="relative inline-block">TOUCH
                 <span className="absolute -bottom-1 left-0 w-full h-[6px] bg-[#F3C516] rounded-full -z-10" />
               </span>
@@ -87,10 +100,10 @@ const ContactPage = () => {
             {/* Form */}
             <form
               onSubmit={handleContactSubmit}
-              className="rounded-[20px] sm:rounded-[24px] border border-[#ECECEC] bg-white p-5 sm:p-7 lg:p-8 relative shadow-[0_15px_45px_rgba(0,0,0,0.03)]"
+              className="rounded-2xl sm:rounded-3xl border border-[#ECECEC] bg-white p-5 sm:p-7 lg:p-8 relative shadow-[0_15px_45px_rgba(0,0,0,0.03)]"
             >
               {/* accent bar */}
-              <span className="absolute top-0 left-8 right-8 h-1 rounded-b-full bg-gradient-to-r from-[#0B3B25] via-[#0B3B25] to-[#F3C516]" />
+              <span className="absolute top-0 left-8 right-8 h-1 rounded-b-full bg-linear-to-r from-[#0B3B25] via-[#0B3B25] to-[#F3C516]" />
 
               <div className="mb-5 sm:mb-7 flex items-center gap-2.5 sm:gap-3">
                 <span className="grid size-8 sm:size-9 shrink-0 place-items-center rounded-xl bg-[#0B3B25]/8 text-[#0B3B25]">
@@ -129,10 +142,10 @@ const ContactPage = () => {
                   <label className={labelClass}>Email Address</label>
                   <input
                     type="email"
-                    className={inputClass}
+                    className={`${inputClass} !lowercase`}
                     placeholder="your@email.com"
                     value={contactData.email}
-                    onChange={(e) => setContactData({ ...contactData, email: e.target.value })}
+                    onChange={(e) => setContactData({ ...contactData, email: e.target.value.toLowerCase() })}
                   />
                 </div>
                 <div>
@@ -181,7 +194,7 @@ const ContactPage = () => {
             {/* Right column */}
             <div className="flex flex-col gap-5 sm:gap-6 h-full">
               {/* Contact info card */}
-              <div className="relative overflow-hidden bg-white border border-[#ECECEC] p-5 sm:p-7 rounded-[20px] sm:rounded-[24px] shadow-[0_15px_45px_rgba(0,0,0,0.03)] flex-1 flex flex-col justify-center">
+              <div className="relative overflow-hidden bg-white border border-[#ECECEC] p-5 sm:p-7 rounded-2xl sm:rounded-3xl shadow-[0_15px_45px_rgba(0,0,0,0.03)] flex-1 flex flex-col justify-center">
                 <h3 className="relative text-sm sm:text-md font-bold uppercase tracking-widest text-[#0B3B25] mb-4 sm:mb-5">
                   Reach us directly
                 </h3>
@@ -200,7 +213,7 @@ const ContactPage = () => {
                         </span>
                         <div className="min-w-0">
                           <div className="text-[10px] uppercase tracking-wider text-[#0B3B25] font-bold">{label as string}</div>
-                          <div className="mt-0.5 text-[13px] text-[#4B4B4B] font-semibold leading-snug break-words">{value as string}</div>
+                          <div className="mt-0.5 text-[13px] text-[#4B4B4B] font-semibold leading-snug  wrap-break-word">{value as string}</div>
                         </div>
                       </div>
                     );
@@ -215,7 +228,7 @@ const ContactPage = () => {
               </div>
 
               {/* RKO Founder card */}
-              <div className="relative overflow-hidden bg-white border border-[#ECECEC] border-l-[3px] border-l-[#F3C516] p-5 sm:p-7 rounded-[20px] sm:rounded-[24px] shadow-[0_15px_45px_rgba(0,0,0,0.03)]">
+              <div className="relative overflow-hidden bg-white border border-[#ECECEC] border-l-[3px] border-l-[#F3C516] p-5 sm:p-7 rounded-2xl sm:rounded-3xl shadow-[0_15px_45px_rgba(0,0,0,0.03)]">
                 <div className="inline-flex items-center gap-1.5 rounded-full bg-[#F3C516]/20 border border-[#F3C516]/50 px-3 py-1 text-[9px] font-bold uppercase tracking-widest text-[#0B3B25] mb-3">
                   <ShieldCheck className="size-3 shrink-0" />
                   RERA Registered · GRB-BIHAR-2026

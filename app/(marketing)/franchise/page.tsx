@@ -12,16 +12,6 @@ import {
 } from "lucide-react";
 import { Select } from "@/components/ui/select";
 
-const franchiseCityOptions = [
-  { value: "Varanasi", label: "Varanasi" },
-  { value: "Agra", label: "Agra" },
-  { value: "Raipur", label: "Raipur" },
-  { value: "Prayagraj", label: "Prayagraj" },
-  { value: "Guwahati", label: "Guwahati" },
-  { value: "Jodhpur", label: "Jodhpur" },
-  { value: "Bhubaneswar", label: "Bhubaneswar" },
-];
-
 const cities = [
   { name: "Patna", status: "live", label: "Taken" },
   { name: "Ranchi", status: "live", label: "Taken" },
@@ -37,6 +27,12 @@ const cities = [
   { name: "Bhubaneswar", status: "open", label: "Available", desc: "Bhubaneswar franchise: Market ₹14,000 Cr/yr · Smart city · IT hub growth" },
 ];
 
+// Every city appears in the dropdown, with its availability shown in the label.
+const franchiseCityOptions = cities.map((c) => ({
+  value: c.name,
+  label: `${c.name} — ${c.label}`,
+}));
+
 const Franchise = () => {
   const [toastText, setToastText] = useState<string | null>(null);
   const [franchiseData, setFranchiseData] = useState({ name: "", phone: "", city: "" });
@@ -47,8 +43,17 @@ const Franchise = () => {
   };
 
   const franchiseMutation = useMutation({
-    mutationFn: async (payload: typeof franchiseData) => {
-      const res = await fetch("/api/franchise/applications", {
+    mutationFn: async (data: typeof franchiseData) => {
+      // Backend contract (POST /api/v1/franchise/applications, proxied
+      // same-origin via the Next.js rewrite): name/phone are required, city is
+      // optional — omit it when blank.
+      const payload: Record<string, string> = {
+        name: data.name.trim(),
+        phone: data.phone.trim(),
+      };
+      if (data.city.trim()) payload.city = data.city.trim();
+
+      const res = await fetch("/api/v1/franchise/applications", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -86,7 +91,7 @@ const Franchise = () => {
     <main className="text-[#111111] overflow-x-hidden font-satoshi">
       {/* TOAST SYSTEM */}
       {toastText && (
-        <div className="fixed top-20 sm:top-24 right-3 sm:right-5 left-3 sm:left-auto z-[9999] flex sm:max-w-[320px] items-center gap-2.5 bg-[#0B3B25] text-white px-4 sm:px-5 py-3.5 sm:py-4 rounded-xl border border-[#F3C516]/30 shadow-2xl animate-fadeIn">
+        <div className="fixed top-20 sm:top-24 right-3 sm:right-5 left-3 sm:left-auto z-9999 flex sm:max-w-[320px] items-center gap-2.5 bg-[#0B3B25] text-white px-4 sm:px-5 py-3.5 sm:py-4 rounded-xl border border-[#F3C516]/30 shadow-2xl animate-fadeIn">
           <span className="grid size-6 place-items-center rounded-full bg-[#F3C516] text-[#0B3B25] shrink-0">
             <Check className="size-4" />
           </span>
@@ -97,14 +102,14 @@ const Franchise = () => {
       {/* FRANCHISE SECTION */}
       <section id="franchise" className="bg-[#F7F7F5] py-14 sm:py-20 md:py-28 border-b border-[#ECECEC] relative overflow-hidden">
         {/* Faded watermark */}
-        <div className="hidden md:block absolute -top-8 left-1/2 -translate-x-1/2 font-satoshi font-black text-[160px] md:text-[240px] text-[#0B3B25]/[0.03] tracking-normal select-none pointer-events-none uppercase leading-none z-0">
+        <div className="hidden md:block absolute -top-8 left-1/2 -translate-x-1/2 font-satoshi font-black text-[160px] md:text-[240px] text-[#0B3B25]/3 tracking-normal select-none pointer-events-none uppercase leading-none z-0">
           FRANCHISE
         </div>
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12 lg:px-20 relative z-10">
           {/* Header */}
           <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-16">
-            <h2 className="font-satoshi font-black text-[32px] xs:text-4xl sm:text-5xl md:text-6xl uppercase text-[#0B3B25] tracking-[-0.03em] leading-[1] sm:leading-[0.95] mt-3 sm:mt-5">
+            <h2 className="font-satoshi font-black text-[32px] xs:text-4xl sm:text-5xl md:text-6xl uppercase text-[#0B3B25] tracking-[-0.03em] leading-none sm:leading-[0.95] mt-3 sm:mt-5">
               PARTNER TIERS &amp; <span className="relative inline-block">EXPANSION
                 <span className="absolute -bottom-1 left-0 w-full h-[6px] bg-[#F3C516] rounded-full -z-10" />
               </span>
@@ -118,8 +123,8 @@ const Franchise = () => {
             {/* Left side: Tiers & Benefits */}
             <div className="flex flex-col gap-5 sm:gap-6">
               {/* Investment details */}
-              <div className="relative overflow-hidden bg-white border border-[#ECECEC] p-5 sm:p-7 rounded-[20px] sm:rounded-[24px] shadow-[0_15px_45px_rgba(0,0,0,0.03)]">
-                <span className="absolute top-0 left-8 right-8 h-1 rounded-b-full bg-gradient-to-r from-[#0B3B25] via-[#0B3B25] to-[#F3C516]" />
+              <div className="relative overflow-hidden bg-white border border-[#ECECEC] p-5 sm:p-7 rounded-2xl sm:rounded-3xl shadow-[0_15px_45px_rgba(0,0,0,0.03)]">
+                <span className="absolute top-0 left-8 right-8 h-1 rounded-b-full bg-linear-to-r from-[#0B3B25] via-[#0B3B25] to-[#F3C516]" />
                 <div className="mb-4 sm:mb-5 flex items-center gap-2.5 sm:gap-3">
                   <span className="grid size-8 sm:size-9 shrink-0 place-items-center rounded-xl bg-[#0B3B25]/8 text-[#0B3B25]">
                     <BadgeIndianRupee className="size-4" />

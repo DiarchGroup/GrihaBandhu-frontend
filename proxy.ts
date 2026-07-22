@@ -1,10 +1,7 @@
-import { NextResponse } from "next/server";
-import type { NextRequest } from "next/server";
+import { authkitProxy } from "@workos-inc/authkit-nextjs";
 
-export default function middleware(request: NextRequest) {
-  return NextResponse.next();
-}
+export default authkitProxy();
 
 export const config = {
-  matcher: [],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|gif|svg|webp|ico|css|js)$).*)"],
 };

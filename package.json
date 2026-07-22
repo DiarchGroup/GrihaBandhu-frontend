@@ -6,7 +6,7 @@
   "scripts": {
     "postinstall": "prisma generate",
     "predev": "node scripts/ensure-db.mjs",
-    "dev": "next dev",
+    "dev": "next dev -p 3001",
     "db:up": "node scripts/ensure-db.mjs",
     "db:down": "docker compose down",
     "prebuild": "node scripts/reject-edge-runtime.mjs",

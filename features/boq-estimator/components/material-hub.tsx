@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Boxes,
   Grid3x3,
@@ -16,8 +16,11 @@ import {
   Tag,
   Truck,
   BadgeCheck,
+  Loader2,
 } from "lucide-react";
 import { Select } from "@/components/ui/select";
+import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 
 // ─── Category list rows ─────────────────────────────────────────────────────
 const categoryRows = [
@@ -54,7 +57,53 @@ const trustBadges = [
 const categories = ["All", "Cement", "Steel", "Aggregate", "Finish"] as const;
 
 export function MaterialHub() {
-  const [activeCategory, setActiveCategory] = useState<string>("All");
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const pathname = usePathname();
+
+  const categoryParam = searchParams ? searchParams.get("category") : null;
+  const initialCategory = categories.find(c => c.toLowerCase() === categoryParam?.toLowerCase()) || "All";
+  const [activeCategory, setActiveCategory] = useState<string>(initialCategory);
+
+  useEffect(() => {
+    if (categoryParam) {
+      const matched = categories.find(c => c.toLowerCase() === categoryParam.toLowerCase());
+      if (matched) setActiveCategory(matched);
+    } else {
+      setActiveCategory("All");
+    }
+  }, [categoryParam]);
+
+  const handleCategoryClick = (cat: string) => {
+    setActiveCategory(cat);
+    
+    const currentSearch = typeof window !== "undefined" ? window.location.search : "";
+    const params = new URLSearchParams(currentSearch);
+    
+    if (cat === "All") {
+      params.delete("category");
+    } else {
+      params.set("category", cat.toLowerCase());
+    }
+    
+    const newQuery = params.toString();
+    const newPath = newQuery ? `${pathname}?${newQuery}` : pathname;
+    
+    if (typeof window !== "undefined") {
+      window.history.pushState(null, "", newPath);
+    }
+    router.push(newPath);
+  };
+
+  const { data: materialsData, isLoading } = useQuery({
+    queryKey: ["materials", activeCategory],
+    queryFn: async () => {
+      const res = await fetch(`/api/materials?category=${activeCategory.toLowerCase()}`);
+      if (!res.ok) throw new Error("Failed to fetch materials");
+      return res.json();
+    },
+    enabled: activeCategory !== "All",
+  });
 
   return (
     <div className="font-sans text-[#111111] pb-8 animate-fadeIn">
@@ -77,7 +126,7 @@ export function MaterialHub() {
             <Select
               options={categories.map((c) => ({ value: c, label: c }))}
               value={activeCategory}
-              onChange={setActiveCategory}
+              onChange={handleCategoryClick}
               aria-label="Category"
               buttonClassName="rounded-sm border-[#E5E7EB] text-[12px] font-semibold text-[#111111] focus:border-[#0B3B25] focus:ring-[#0B3B25]/10"
             />
@@ -88,7 +137,7 @@ export function MaterialHub() {
               return (
                 <button
                   key={cat}
-                  onClick={() => setActiveCategory(cat)}
+                  onClick={() => handleCategoryClick(cat)}
                   type="button"
                   className={`shrink-0 rounded-sm border px-3 py-1.5 text-[12px] font-semibold transition-all cursor-pointer ${
                     active
@@ -102,31 +151,67 @@ export function MaterialHub() {
             })}
           </div>
 
-          {/* Category list rows */}
-          <div className="space-y-2 sm:space-y-3">
-            {categoryRows.map((row) => {
-              const Icon = row.icon;
-              return (
-                <button
-                  key={row.title}
-                  type="button"
-                  className="w-full flex items-center gap-3 sm:gap-4 bg-white border border-[#E5E7EB] rounded-2xl px-3.5 sm:px-5 py-3.5 sm:py-4 text-left shadow-sm hover:border-[#0B3B25]/30 hover:shadow-md transition-all cursor-pointer group"
-                >
-                  <span className="grid size-10 sm:size-11 place-items-center rounded-xl bg-[#F0FDF4] text-[#0B3B25] shrink-0">
-                    <Icon className="size-[18px] sm:size-5" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[13px] sm:text-[14px] font-bold text-[#111111] truncate">{row.title}</p>
-                    <p className="text-[11px] sm:text-[11.5px] text-[#9CA3AF] truncate">{row.desc}</p>
-                  </div>
-                  <span className="text-[11px] sm:text-[11.5px] font-medium text-[#6B7280] whitespace-nowrap shrink-0 hidden min-[420px]:block">
-                    {row.items} items
-                  </span>
-                  <ChevronRight className="size-4 text-[#9CA3AF] group-hover:text-[#0B3B25] shrink-0 transition-colors" />
-                </button>
-              );
-            })}
-          </div>
+          {/* Filtered Catalog or Category List */}
+          {activeCategory !== "All" ? (
+            <div className="space-y-4">
+              <h2 className="text-[16px] sm:text-[18px] font-extrabold text-[#111111] uppercase tracking-wider">
+                Filtered Catalog
+              </h2>
+              {isLoading ? (
+                <div className="flex justify-center py-12">
+                  <Loader2 className="size-6 animate-spin text-[#0B3B25]" />
+                </div>
+              ) : (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {materialsData?.materials?.map((mat: any) => (
+                    <div key={mat.id} className="p-4 bg-white border border-[#E5E7EB] rounded-2xl shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+                      <div>
+                        <div className="flex items-start justify-between gap-2">
+                          <h4 className="text-sm font-bold text-[#111111]">{mat.name}</h4>
+                          <span className="text-[10px] font-bold text-[#0B3B25] bg-[#F0FDF4] px-2 py-0.5 rounded-md uppercase shrink-0">
+                            ₹{mat.rateInr}/{mat.unit}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[#6B7280] mt-1.5 leading-relaxed">{mat.description}</p>
+                      </div>
+                      <div className="mt-4 flex items-center justify-between border-t border-[#FAFAF8] pt-3">
+                        <span className="text-[10px] font-mono text-[#9CA3AF] uppercase">ID: {mat.id}</span>
+                        <button type="button" className="text-xs font-bold text-[#0B3B25] hover:underline cursor-pointer">
+                          Select Brand
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            /* Category list rows */
+            <div className="space-y-2 sm:space-y-3">
+              {categoryRows.map((row) => {
+                const Icon = row.icon;
+                return (
+                  <button
+                    key={row.title}
+                    type="button"
+                    className="w-full flex items-center gap-3 sm:gap-4 bg-white border border-[#E5E7EB] rounded-2xl px-3.5 sm:px-5 py-3.5 sm:py-4 text-left shadow-sm hover:border-[#0B3B25]/30 hover:shadow-md transition-all cursor-pointer group"
+                  >
+                    <span className="grid size-10 sm:size-11 place-items-center rounded-xl bg-[#F0FDF4] text-[#0B3B25] shrink-0">
+                      <Icon className="size-[18px] sm:size-5" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[13px] sm:text-[14px] font-bold text-[#111111] truncate">{row.title}</p>
+                      <p className="text-[11px] sm:text-[11.5px] text-[#9CA3AF] truncate">{row.desc}</p>
+                    </div>
+                    <span className="text-[11px] sm:text-[11.5px] font-medium text-[#6B7280] whitespace-nowrap shrink-0 hidden min-[420px]:block">
+                      {row.items} items
+                    </span>
+                    <ChevronRight className="size-4 text-[#9CA3AF] group-hover:text-[#0B3B25] shrink-0 transition-colors" />
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* ── RIGHT: Live BOQ estimate + help card ─────────────────────────── */}

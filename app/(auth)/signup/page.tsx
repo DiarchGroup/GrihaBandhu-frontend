@@ -53,7 +53,7 @@ export default function SignupPage() {
         throw new Error(data.error || "Registration failed");
       }
 
-      router.push("/dashboard");
+      router.push("/welcome");
       router.refresh();
     } catch (err: any) {
       setError(err.message || "Something went wrong");

@@ -1,150 +1,127 @@
 import Link from "next/link";
 import { Facebook, Instagram, Linkedin, ShieldCheck, Youtube } from "lucide-react";
 
+const footerSections = [
+  {
+    title: "Platform",
+    links: [
+      ["AI home planner", "/ai-planner"],
+      ["Customer dashboard", "/dashboard"],
+      ["Design and drawings", "/designs"],
+      ["Material selection", "/materials"],
+      ["Payments and EMI", "/payments"],
+      ["Live site cameras", "/live-monitor"],
+    ],
+  },
+  {
+    title: "Company",
+    links: [
+      ["About Diarch Group", "/contact"],
+      ["Franchise network", "/franchise"],
+      ["Careers", "/contact"],
+      ["Diarch News", "/contact"],
+      ["Contact us", "/contact"],
+      ["Press and media", "/contact"],
+    ],
+  },
+];
+
+const legalLinks = ["Privacy policy", "Terms of service", "Refund policy", "RERA compliance"];
+
+const socialPlatforms = [
+  [Facebook, "Facebook"],
+  [Instagram, "Instagram"],
+  [Youtube, "YouTube"],
+  [Linkedin, "LinkedIn"],
+];
+
 export function Footer() {
   return (
-    <footer className="bg-[#0B3B25] text-white py-10 sm:py-12 border-t border-[#F3C516]/20">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="grid gap-8 sm:gap-10 grid-cols-2 lg:grid-cols-4">
-          <div>
-            <div className="text-lg font-bold text-white mb-2">Grihabandhu.com</div>
-            <div className="text-xs italic text-[#F3C516] mb-4">
-              "From Empty Land to Happy Home — Everything in One Place."
-            </div>
-            <p className="text-xs leading-5 text-white/60 mb-4">
-              India's first end-to-end home construction platform by Diarch Group. Connecting homeowners with
+    <footer className="site-footer relative overflow-hidden text-white">
+      <div className="site-footer-accent" aria-hidden="true" />
+
+      <div className="site-footer-main mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-14 lg:px-10 lg:py-16">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 sm:gap-x-10 lg:grid-cols-[minmax(320px,1.45fr)_repeat(3,minmax(140px,0.7fr))] lg:gap-12">
+          <div className="col-span-2 sm:col-span-3 lg:col-span-1 lg:pr-8">
+            <div className="site-footer-brand-name">Grihabandhu.com</div>
+            <p className="site-footer-tagline mt-2.5">
+              &quot;From Empty Land to Happy Home — Everything in One Place.&quot;
+            </p>
+            <p className="site-footer-description mt-5 max-w-md">
+              India&apos;s first end-to-end home construction platform by Diarch Group. Connecting homeowners with
               architects, engineers, contractors, and finance — through one trusted digital interface with 24×7
               live monitoring.
             </p>
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#F3C516]/30 bg-[#F3C516]/10 px-3.5 py-1 text-[11px] font-medium text-[#F3C516]">
-              <ShieldCheck className="size-3.5" />
-              RERA Registered · GRB-BIHAR-2026
+            <div className="site-footer-rera mt-6 inline-flex items-center gap-2 rounded-full px-3.5 py-2">
+              <ShieldCheck className="size-4" strokeWidth={1.8} />
+              <span>RERA Registered · GRB-BIHAR-2026</span>
             </div>
           </div>
 
-          <div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-[#F3C516] mb-4">Platform</h4>
-            <ul className="space-y-2 text-xs text-white/60 list-none p-0">
-              <li>
-                <Link href="/ai-planner" className="hover:text-[#F3C516] no-underline">
-                  AI home planner
-                </Link>
-              </li>
-              <li>
-                <Link href="/dashboard" className="hover:text-[#F3C516] no-underline">
-                  Customer dashboard
-                </Link>
-              </li>
-              <li>
-                <Link href="/designs" className="hover:text-[#F3C516] no-underline">
-                  Design and drawings
-                </Link>
-              </li>
-              <li>
-                <Link href="/materials" className="hover:text-[#F3C516] no-underline">
-                  Material selection
-                </Link>
-              </li>
-              <li>
-                <Link href="/payments" className="hover:text-[#F3C516] no-underline">
-                  Payments and EMI
-                </Link>
-              </li>
-              <li>
-                <Link href="/live-monitor" className="hover:text-[#F3C516] no-underline">
-                  Live site cameras
-                </Link>
-              </li>
-            </ul>
-          </div>
+          {footerSections.map((section) => (
+            <nav key={section.title} aria-label={`${section.title} footer links`}>
+              <h4 className="site-footer-heading">{section.title}</h4>
+              <ul className="site-footer-links mt-6 list-none space-y-3 p-0">
+                {section.links.map(([label, href]) => (
+                  <li key={label}>
+                    <Link href={href} className="site-footer-link no-underline">
+                      {label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))}
 
           <div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-[#F3C516] mb-4">Company</h4>
-            <ul className="space-y-2 text-xs text-white/60 list-none p-0">
-              <li>
-                <Link href="/contact" className="hover:text-[#F3C516] no-underline">
-                  About Diarch Group
-                </Link>
-              </li>
-              <li>
-                <Link href="/franchise" className="hover:text-[#F3C516] no-underline">
-                  Franchise network
-                </Link>
-              </li>
-              <li>
-                <Link href="/contact" className="hover:text-[#F3C516] no-underline">
-                  Careers
-                </Link>
-              </li>
-              <li>
-                <Link href="/contact" className="hover:text-[#F3C516] no-underline">
-                  Diarch News
-                </Link>
-              </li>
-              <li>
-                <Link href="/contact" className="hover:text-[#F3C516] no-underline">
-                  Contact us
-                </Link>
-              </li>
-              <li>
-                <Link href="/contact" className="hover:text-[#F3C516] no-underline">
-                  Press and media
-                </Link>
-              </li>
-            </ul>
-          </div>
+            <nav aria-label="Legal footer links">
+              <h4 className="site-footer-heading">Legal &amp; Follow</h4>
+              <ul className="site-footer-links mt-6 list-none space-y-3 p-0">
+                {legalLinks.map((label) => (
+                  <li key={label}>
+                    <Link href="/contact" className="site-footer-link no-underline">
+                      {label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
 
-          <div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-[#F3C516] mb-4">Legal & Follow</h4>
-            <ul className="space-y-2 text-xs text-white/60 mb-5 list-none p-0">
-              <li>
-                <Link href="/contact" className="hover:text-[#F3C516] no-underline">
-                  Privacy policy
-                </Link>
-              </li>
-              <li>
-                <Link href="/contact" className="hover:text-[#F3C516] no-underline">
-                  Terms of service
-                </Link>
-              </li>
-              <li>
-                <Link href="/contact" className="hover:text-[#F3C516] no-underline">
-                  Refund policy
-                </Link>
-              </li>
-              <li>
-                <Link href="/contact" className="hover:text-[#F3C516] no-underline">
-                  RERA compliance
-                </Link>
-              </li>
-            </ul>
-            <h5 className="text-[11px] font-semibold text-[#F3C516] mb-2 uppercase tracking-wide">Follow us</h5>
-            <div className="flex gap-2">
-              {[
-                [Facebook, "Facebook"],
-                [Instagram, "Instagram"],
-                [Youtube, "YouTube"],
-                [Linkedin, "LinkedIn"],
-              ].map(([Icon, label], index) => {
-                const IconComp = Icon as typeof Facebook;
-                return (
-                  <button
-                    key={index}
-                    className="grid size-8 place-items-center rounded-lg bg-white/5 border border-white/10 text-white/60 hover:bg-[#F3C516] hover:text-[#0B3B25] transition-colors"
-                    type="button"
-                    title={label as string}
-                  >
-                    <IconComp className="size-4" />
-                  </button>
-                );
-              })}
+            <div className="site-footer-follow mt-7 border-t pt-5">
+              <h5 className="text-[10px] font-bold uppercase tracking-[0.18em]">Follow us</h5>
+              <div className="mt-3 flex flex-wrap gap-2.5">
+                {socialPlatforms.map(([Icon, label]) => {
+                  const IconComp = Icon as typeof Facebook;
+                  return (
+                    <button
+                      key={label as string}
+                      className="site-footer-social grid size-9 place-items-center rounded-full"
+                      type="button"
+                      title={label as string}
+                      aria-label={label as string}
+                    >
+                      <IconComp className="size-[15px]" strokeWidth={1.8} />
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </div>
+      </div>
 
-        <div className="mt-8 pt-6 border-t border-white/5 flex flex-col md:flex-row flex-wrap gap-x-6 gap-y-2 md:justify-between text-xs text-[#5a7a9a]">
-          <div>© 2026 Grihabandhu.com · A Diarch Group Platform · Patna, Bihar, India · All rights reserved.</div>
-          <div>CIN: U70109BR2026PTC123456 · GST: 10AAACD1234F1Z5 · RERA: GRB-BIHAR-2026</div>
+      <div className="site-footer-bottom-shell">
+        <div className="site-footer-bottom mx-auto grid max-w-7xl gap-3 px-5 py-6 text-[11px] leading-relaxed sm:px-8 md:grid-cols-[1.1fr_0.9fr] md:items-center md:gap-8 lg:px-10">
+          <div className="site-footer-copyright">
+            © 2026 Grihabandhu.com · A Diarch Group Platform · Patna, Bihar, India · All rights reserved.
+          </div>
+          <div className="site-footer-credentials flex flex-wrap gap-x-2 gap-y-1 md:justify-end md:text-right">
+            <span>CIN: U70109BR2026PTC123456</span>
+            <span aria-hidden="true">·</span>
+            <span>GST: 10AAACD1234F1Z5</span>
+            <span aria-hidden="true">·</span>
+            <span>RERA: GRB-BIHAR-2026</span>
+          </div>
         </div>
       </div>
     </footer>

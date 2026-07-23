@@ -128,8 +128,8 @@ function getGreeting() {
   return "Good Evening";
 }
 
-export default function OwnerDashboard({ role = "customer" }: { role?: Role } = {}) {
-  void role; // reserved: PM view scopes to assigned projects; customer to own
+export default function OwnerDashboard({ role = "" }: { role?: Role } = {}) {
+  void role; // reserved: adapt view by the caller's org role (from /auth/me)
   const { data, isLoading, error } = useQuery({
     queryKey: ["dashboard-summary"],
     queryFn: fetchSummary,

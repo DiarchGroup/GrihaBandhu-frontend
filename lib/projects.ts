@@ -18,8 +18,19 @@ export type Organization = {
   label: string;
 };
 
-// e.g. "org_01KWMVQ4H1WXDWM1VHKF938QM7" -> "Org 01KWMVQ4"
+// Org id -> real name, populated whenever orgs are fetched. Lets orgLabel()
+// return the human name anywhere, without threading it through every caller.
+const orgNames = new Map<string, string>();
+
+export function registerOrgNames(orgs: Organization[]): void {
+  for (const o of orgs) if (o.id && o.label) orgNames.set(o.id, o.label);
+}
+
+// Prefer the registered name; fall back to a readable id, e.g.
+// "org_01KWMVQ4H1WXDWM1VHKF938QM7" -> "Org 01KWMVQ4".
 export function orgLabel(id: string): string {
+  const known = orgNames.get(id);
+  if (known) return known;
   const stripped = id.replace(/^org[_-]/i, "");
   return `Org ${stripped.slice(0, 8)}`;
 }
@@ -30,15 +41,18 @@ function toOrganizations(raw: any): Organization[] {
     : raw?.data ?? raw?.organizations ?? raw?.items ?? [];
   if (!Array.isArray(list)) return [];
 
-  return list
+  const orgs = list
     .map((o: any): Organization | null => {
       const id = o?.id ?? o?.organizationId ?? o?.organization_id ?? o?.orgId ?? o?.org_id;
       if (!id) return null;
       const name =
         o?.organization_name ?? o?.organizationName ?? o?.name ?? o?.title;
+      // Register the real name first so orgLabel() below (and elsewhere) uses it.
+      if (name) orgNames.set(String(id), String(name));
       return { id: String(id), label: String(name ?? orgLabel(String(id))) };
     })
     .filter((o): o is Organization => o !== null);
+  return orgs;
 }
 
 function toProjects(raw: any): Project[] {
@@ -119,6 +133,7 @@ export type UpdateProjectPayload = {
   daysRemaining?: number;
   amountPaidInr?: number;
   alertText?: string;
+  status?: string;
 };
 
 // camelCase to match the backend create DTO whitelist (same rules as PATCH).
@@ -241,6 +256,69 @@ export async function fetchOrganizations(): Promise<Organization[]> {
   }
 }
 
+// The caller's own organization, from GET /api/v1/organizations/me. Used by the
+// org-admin views to resolve their org name without listing every org.
+export async function fetchMyOrganization(): Promise<Organization | null> {
+  try {
+    const res = await fetchWithSessionRetry("/api/v1/organizations/me", {
+      method: "GET",
+      credentials: "include",
+      headers: { accept: "application/json" },
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    const body = await res.json().catch(() => null);
+    const data = body?.data ?? body;
+    // Endpoint returns a single org object; normalize via the list mapper.
+    const [org] = toOrganizations([data]);
+    return org ?? null;
+  } catch {
+    return null;
+  }
+}
+
+
+export type ProjectRole = { id: string; name: string };
+export type ProjectAccess = {
+  roles: ProjectRole[];
+  permissions: string[];
+};
+
+export async function fetchMyProjectAccess(projectId: string): Promise<ProjectAccess | null> {
+  try {
+    const res = await fetchWithSessionRetry(
+      `/api/v1/projects/${encodeURIComponent(projectId)}/me`,
+      {
+        method: "GET",
+        credentials: "include",
+        headers: { accept: "application/json" },
+        cache: "no-store",
+      }
+    );
+    if (!res.ok) return null;
+    const body = await res.json().catch(() => null);
+    const data = body?.data ?? body;
+    if (!data) return null;
+    const roles: ProjectRole[] = Array.isArray(data.roles)
+      ? data.roles
+          .map((r: any) => ({ id: String(r?.id ?? ""), name: String(r?.name ?? "") }))
+          .filter((r: ProjectRole) => r.id || r.name)
+      : [];
+    const permissions: string[] = Array.isArray(data.permissions)
+      ? data.permissions.map(String)
+      : [];
+    return { roles, permissions };
+  } catch {
+    return null;
+  }
+}
+
+// Convenience: does the caller hold a given permission on this project?
+export async function hasProjectPermission(projectId: string, permission: string): Promise<boolean> {
+  const access = await fetchMyProjectAccess(projectId);
+  return access?.permissions.includes(permission) ?? false;
+}
+
 export async function fetchProjectsForOrg(organizationId: string): Promise<Project[]> {
   try {
     const res = await fetchWithSessionRetry(
@@ -260,7 +338,9 @@ export async function fetchProjectsForOrg(organizationId: string): Promise<Proje
   }
 }
 
-// Tries GET /api/v1/projects/{id}, then falls back to scanning every org's project list.
+// Tries GET /api/v1/projects/{id}, then falls back to the org-scoped project
+// list (GET /projects) — which any org member can read. Avoids the platform-
+// admin-only per-org endpoints so org-admins can open a project detail.
 export async function fetchProject(projectId: string): Promise<Project | null> {
   try {
     const res = await fetchWithSessionRetry(
@@ -278,13 +358,12 @@ export async function fetchProject(projectId: string): Promise<Project | null> {
       if (project?.id) return project;
     }
   } catch {
-    /* fall through to the org-scan fallback */
+    /* fall through to the list scan */
   }
 
   try {
-    const orgs = await fetchOrganizations();
-    const perOrg = await Promise.all(orgs.map((o) => fetchProjectsForOrg(o.id)));
-    return perOrg.flat().find((p) => p.id === projectId) ?? null;
+    const all = await fetchProjects();
+    return all.find((p) => p.id === projectId) ?? null;
   } catch {
     return null;
   }

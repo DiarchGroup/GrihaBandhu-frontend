@@ -9,7 +9,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { logout } from "@/lib/logout";
-import { isSuperAdminUser } from "@/lib/roles";
+import { isAdminUser } from "@/lib/roles";
 
 const portalNav: { href: string; label: string; icon: typeof Home; badge?: string }[] = [
   { href: "/", label: "Home", icon: Home },
@@ -32,7 +32,7 @@ export function PortalSidebar({ user }: { user?: PortalUser }) {
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
 
-  const isAdmin = isSuperAdminUser(user);
+  const isAdmin = isAdminUser(user);
   const nav = isAdmin
     ? portalNav.map((item) => (item.href === "/dashboard" ? { ...item, href: "/admin-dashboard" } : item))
     : portalNav;

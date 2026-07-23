@@ -20,7 +20,7 @@ export default async function PortalLayout({ children }: { children: ReactNode }
     // same origin (proxied to the backend via next.config.ts rewrites). It's a
     // proxied external endpoint, not an RSC route, so navigate the browser
     // directly rather than server-redirect (see ExternalRedirect).
-    return <ExternalRedirect to="/api/v1/auth/login?returnTo=/dashboard" />;
+    return <ExternalRedirect to="/api/v1/auth/login" preserveReturnTo />;
   }
 
   return (

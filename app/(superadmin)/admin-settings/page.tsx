@@ -1,15 +1,19 @@
+import { getAuthenticatedUser } from "@/lib/server/auth";
+import { resolveOrgName } from "@/lib/server/org-name";
+import SettingsView from "./_components/SettingsView";
+
 export const dynamic = "force-dynamic";
 
-export default function AdminSettingsPage() {
+export default async function AdminSettingsPage() {
+  const user = await getAuthenticatedUser();
+  const orgName = await resolveOrgName(user?.organizationId);
+
   return (
-    <div className="flex flex-1 flex-col gap-2">
-      <h1 className="text-[22px] lg:text-[26px] font-extrabold tracking-tight text-[#111111] leading-tight">
-        Settings
-      </h1>
-      <p className="text-sm text-[#6B7280] leading-relaxed">
-        Platform configuration and admin preferences. Manage account details,
-        notifications, and system-wide options here.
-      </p>
-    </div>
+    <SettingsView
+      fullName={user?.name ?? ""}
+      email={user?.email ?? ""}
+      phone={user?.phone ?? ""}
+      orgName={orgName === "—" ? "" : orgName}
+    />
   );
 }

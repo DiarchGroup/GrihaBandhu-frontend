@@ -22,8 +22,6 @@ export default function ProjectDetailView({ project }: { project: Project }) {
   return (
     <div className="flex flex-1 flex-col gap-5">
       <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-[14px]">
-        <button type="button" onClick={() => router.push("/admin-dashboard")} className="font-medium text-[#9CA3AF] hover:text-[#374151] transition-colors cursor-pointer">Home</button>
-        <ChevronRight className="size-4 text-[#C7CBD1]" />
         <button type="button" onClick={() => router.push("/admin-projects")} className="font-medium text-[#9CA3AF] hover:text-[#374151] transition-colors cursor-pointer">Projects</button>
         <ChevronRight className="size-4 text-[#C7CBD1]" />
         <span className="font-bold text-[#111111] truncate">{m.name}</span>

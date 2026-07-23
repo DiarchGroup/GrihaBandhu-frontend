@@ -1,15 +1,17 @@
+import { getAuthenticatedUser } from "@/lib/server/auth";
+import { resolveOrgName } from "@/lib/server/org-name";
+import { isSuperAdminUser } from "@/lib/roles";
+import PaymentsView from "./_components/PaymentsView";
+import WorkInProgress from "../_components/WorkInProgress";
+
 export const dynamic = "force-dynamic";
 
-export default function AdminPaymentsPage() {
-  return (
-    <div className="flex flex-1 flex-col gap-2">
-      <h1 className="text-[22px] lg:text-[26px] font-extrabold tracking-tight text-[#111111] leading-tight">
-        Payments
-      </h1>
-      <p className="text-sm text-[#6B7280] leading-relaxed">
-        Platform-wide payments across every organization and project. Track invoices,
-        payouts, and outstanding balances here.
-      </p>
-    </div>
-  );
+export default async function AdminPaymentsPage() {
+  // Superadmin: platform-wide payments view is still being built. Org-admins
+  // see their org's payments as usual.
+  const user = await getAuthenticatedUser();
+  if (isSuperAdminUser(user)) return <WorkInProgress title="Payments" />;
+
+  const orgName = await resolveOrgName(user?.organizationId);
+  return <PaymentsView myOrgId={user?.organizationId ?? null} orgName={orgName} />;
 }

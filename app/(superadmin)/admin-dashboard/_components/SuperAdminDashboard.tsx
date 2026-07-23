@@ -1,14 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Building2, Folder, Layers, Users, Loader2, Search, RotateCcw,
   MoreVertical, ChevronLeft, ChevronRight,
   Pencil, Trash2, Check, ChevronDown,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { deleteProject, fetchOrganizations, fetchProjectsForOrg, type Organization, type Project } from "@/lib/projects";
+import { deleteProject, fetchMyOrganization, fetchOrganizations, fetchProjects, fetchProjectsForOrg, type Organization, type Project } from "@/lib/projects";
 import { useScope } from "@/lib/scope";
+import { useProjectStatuses } from "@/lib/project-status-store";
 import AddProjectModal from "../../admin-projects/_components/AddProjectModal";
 
 const PAGE_SIZE = 5;
@@ -32,24 +34,37 @@ function getGreeting() {
 
 export default function SuperAdminDashboard({
   adminName,
+  myOrgId,
+  orgName,
   showOrgSelector = false,
+  isSuperAdmin = false,
 }: {
   adminName: string;
+  myOrgId?: string | null;
+  orgName?: string;
   showOrgSelector?: boolean;
+  // Platform superadmin: org card shows the org count, and the org selector is
+  // shown so projects can be scoped to any organization.
+  isSuperAdmin?: boolean;
 }) {
+  const router = useRouter();
   const { selectedOrg, setSelectedOrg } = useScope();
   // Depend on the id string, not the object — useScope() rebuilds selectedOrg
   // from the URL each render, so using the object as an effect dep would loop.
-  const selectedOrgId = selectedOrg?.id ?? null;
+  // Org-admin defaults to their own org. Superadmin defaults to "All
+  // Organizations" (null → fan-out across every org); a dropdown pick overrides.
+  const scopedOrgId = selectedOrg?.id ?? (isSuperAdmin ? null : myOrgId ?? null);
 
   const [organizations, setOrganizations] = useState<Organization[] | null>(null);
+  // Org-admin's own org name, from GET /api/v1/organizations/me.
+  const [myOrgName, setMyOrgName] = useState<string | null>(null);
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
+  // Statuses set in the Projects UI (frontend-only shared store).
+  const statusOverrides = useProjectStatuses();
   const [editProject, setEditProject] = useState<Project | null>(null);
-
-  const orgCount = organizations?.length ?? null;
 
   const handleSelectOrg = useCallback(
     (orgId: string | null) => {
@@ -60,56 +75,68 @@ export default function SuperAdminDashboard({
 
   useEffect(() => {
     let active = true;
-    fetchOrganizations().then((orgs) => active && setOrganizations(orgs));
+    if (isSuperAdmin) {
+      // Superadmin needs the full list for the org count + selector.
+      fetchOrganizations().then((orgs) => active && setOrganizations(orgs));
+    } else {
+      // Org-admin only needs its own org name.
+      fetchMyOrganization().then((org) => active && setMyOrgName(org?.label ?? null));
+    }
     return () => { active = false; };
-  }, []);
+  }, [isSuperAdmin]);
+
+  // Org-admins load via GET /projects (org-scoped, any member). Superadmin uses
+  // the platform-only per-org endpoint: a picked org, or fan-out for "all".
+  const fetchScopedProjects = useCallback(async (): Promise<Project[]> => {
+    if (!isSuperAdmin) return fetchProjects();
+    if (scopedOrgId) return fetchProjectsForOrg(scopedOrgId);
+    const orgs = await fetchOrganizations();
+    const perOrg = await Promise.all(orgs.map((o) => fetchProjectsForOrg(o.id)));
+    return perOrg.flat();
+  }, [isSuperAdmin, scopedOrgId]);
 
   const loadProjects = useCallback(async () => {
     setLoading(true);
-    let list: Project[];
-    if (selectedOrgId) {
-      list = await fetchProjectsForOrg(selectedOrgId);
-    } else {
-      const orgs = await fetchOrganizations();
-      const perOrg = await Promise.all(orgs.map((o) => fetchProjectsForOrg(o.id)));
-      list = perOrg.flat();
-    }
+    const list = await fetchScopedProjects();
     setProjects(list);
     setLoading(false);
-  }, [selectedOrgId]);
+  }, [fetchScopedProjects]);
 
   useEffect(() => {
     let active = true;
     setPage(1);
     (async () => {
       setLoading(true);
-      let list: Project[];
-      if (selectedOrgId) {
-        list = await fetchProjectsForOrg(selectedOrgId);
-      } else {
-        const orgs = await fetchOrganizations();
-        const perOrg = await Promise.all(orgs.map((o) => fetchProjectsForOrg(o.id)));
-        list = perOrg.flat();
-      }
+      const list = await fetchScopedProjects();
       if (active) { setProjects(list); setLoading(false); }
     })();
     return () => { active = false; };
-  }, [selectedOrgId]);
+  }, [fetchScopedProjects]);
+
+  // Overlay statuses set in the Projects UI (frontend-only shared store).
+  const withStatus = useMemo(
+    () => projects.map((p) => (statusOverrides[p.id] ? { ...p, status: statusOverrides[p.id] } : p)),
+    [projects, statusOverrides],
+  );
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return projects;
-    return projects.filter((p) =>
+    if (!q) return withStatus;
+    return withStatus.filter((p) =>
       [p.name, p.customerName, p.location].some((v) => v?.toLowerCase().includes(q))
     );
-  }, [projects, query]);
+  }, [withStatus, query]);
 
   const totalProjects = projects.length;
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const pageStart = (page - 1) * PAGE_SIZE;
   const pageRows = filtered.slice(pageStart, pageStart + PAGE_SIZE);
 
-  const scopeLabel = selectedOrg ? selectedOrg.label : "All Organizations";
+  // Org-admin's org name comes from GET /api/v1/organizations/me (myOrgName).
+  // The SSR-passed orgName is only a fallback shown while that call is loading.
+  const resolvedOrgName = myOrgName ?? orgName;
+
+  const scopeLabel = selectedOrg ? selectedOrg.label : resolvedOrgName || "All Organizations";
 
   return (
     <div className="flex flex-1 flex-col gap-6">
@@ -119,23 +146,31 @@ export default function SuperAdminDashboard({
             {getGreeting()}, {adminName}
           </h1>
           <p className="text-sm text-[#6B7280] leading-relaxed">
-            Platform overview across every  project.
+            Overview across your organization&apos;s projects.
           </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          <StatCard
-            icon={<Building2 className="size-5 text-[#5B9BF5]" strokeWidth={1.75} />}
-            label="Organizations" value={orgCount === null ? "—" : String(orgCount)}
-          />
+          {isSuperAdmin ? (
+            <StatCard
+              icon={<Building2 className="size-5 text-[#5B9BF5]" strokeWidth={1.75} />}
+              label="Organizations"
+              value={organizations === null ? "—" : String(organizations.length)}
+            />
+          ) : (
+            <StatCard
+              icon={<Building2 className="size-5 text-[#5B9BF5]" strokeWidth={1.75} />}
+              label="Organization" value={resolvedOrgName || "—"}
+            />
+          )}
           <StatCard
             icon={<Folder className="size-5 text-[#5B9BF5]" strokeWidth={1.75} />}
             label="Projects" value={loading ? "—" : String(totalProjects)}
           />
           <StatCard
             icon={<Layers className="size-5 text-[#5B9BF5]" strokeWidth={1.75} />}
-            label="Avg. Projects / Org"
-            value={loading || !orgCount ? "—" : (totalProjects / orgCount).toFixed(1)}
+            label="In Progress"
+            value={loading ? "—" : String(projects.filter((p) => (p.status ?? "").toLowerCase().includes("progress")).length)}
           />
           <StatCard
             icon={<Users className="size-5 text-[#5B9BF5]" strokeWidth={1.75} />}
@@ -147,16 +182,16 @@ export default function SuperAdminDashboard({
       <section className="flex flex-col rounded-sm border border-[#E5E7EB] bg-white overflow-hidden">
         <header className="flex flex-col gap-2.5 px-5 py-2.5 border-b border-[#F0F1F3] lg:flex-row lg:items-center lg:justify-between lg:gap-6">
           <h2 className="text-[15px] font-bold text-[#111111] shrink-0">
-            Top 5 Projects <span className="text-[#6B7280] font-semibold">({scopeLabel})</span>
+            Top Projects
           </h2>
           <div className="flex items-center gap-2.5 w-full lg:w-auto lg:justify-end">
-            {showOrgSelector && (
+            {(showOrgSelector || isSuperAdmin) && (
               <ScopeDropdown
                 icon={<Building2 className="size-4 text-[#7CA0F0]" strokeWidth={1.75} />}
                 allLabel="All Organizations" emptyLabel="No organizations"
                 loading={organizations === null}
                 options={(organizations ?? []).map((o) => ({ id: o.id, label: o.label }))}
-                selectedId={selectedOrgId} onSelect={handleSelectOrg}
+                selectedId={scopedOrgId} onSelect={handleSelectOrg}
               />
             )}
             <div className="group relative flex-1 lg:flex-none lg:w-72">
@@ -208,7 +243,16 @@ export default function SuperAdminDashboard({
                   {query ? "No projects match your search." : "No projects found."}
                 </td></tr>
               ) : (
-                pageRows.map((p) => <Row key={p.id} p={p} onEdit={() => setEditProject(p)} onDeleted={loadProjects} />)
+                pageRows.map((p) => (
+                  <Row
+                    key={p.id}
+                    p={p}
+                    canOpen={!isSuperAdmin}
+                    onOpen={() => router.push(`/admin-projects/${encodeURIComponent(p.id)}`)}
+                    onEdit={() => setEditProject(p)}
+                    onDeleted={loadProjects}
+                  />
+                ))
               )}
             </tbody>
           </table>
@@ -247,7 +291,7 @@ export default function SuperAdminDashboard({
         open={!!editProject}
         onClose={() => setEditProject(null)}
         organizations={organizations ?? []}
-        defaultOrgId={selectedOrgId}
+        defaultOrgId={scopedOrgId}
         editProject={editProject}
         onSaved={loadProjects}
       />
@@ -255,11 +299,23 @@ export default function SuperAdminDashboard({
   );
 }
 
-function Row({ p, onEdit, onDeleted }: { p: Project; onEdit: () => void; onDeleted: () => void }) {
+function Row({ p, canOpen, onOpen, onEdit, onDeleted }: { p: Project; canOpen: boolean; onOpen: () => void; onEdit: () => void; onDeleted: () => void }) {
   const progress = p.progressPercent;
   return (
     <tr className="text-[13px] hover:bg-[#FAFBFC] transition-colors">
-      <Td className="pl-5 font-semibold text-[#111111]">{p.name}</Td>
+      <Td className="pl-5">
+        {canOpen ? (
+          <button
+            type="button"
+            onClick={onOpen}
+            className="font-semibold text-[#111111] text-left hover:text-[#2E6BD6] hover:underline underline-offset-2 cursor-pointer transition-colors"
+          >
+            {p.name}
+          </button>
+        ) : (
+          <span className="font-semibold text-[#111111]">{p.name}</span>
+        )}
+      </Td>
       <Td className="text-[#374151]">{p.customerName ?? "—"}</Td>
       <Td className="text-[#6B7280] max-w-[180px] truncate">{p.location ?? "—"}</Td>
       <Td>
@@ -509,7 +565,7 @@ function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string
       <span className="grid size-9 place-items-center rounded-sm bg-[#EFF5FF] shrink-0">{icon}</span>
       <div className="min-w-0">
         <p className="text-[10px] font-semibold uppercase tracking-wide text-[#9CA3AF] leading-tight">{label}</p>
-        <p className="text-xl font-extrabold text-[#111111] leading-tight">{value}</p>
+        <p className="text-xl font-extrabold text-[#111111] leading-tight truncate" title={value}>{value}</p>
       </div>
     </div>
   );
@@ -529,21 +585,18 @@ function PagerButton({ children, disabled, onClick, ...rest }: React.ButtonHTMLA
   );
 }
 
+// Plain colored text (no pill/background) for the dashboard status column.
 function StatusPill({ status }: { status?: string }) {
   if (!status) return <Dash />;
   const key = status.toLowerCase();
-  const styles =
-    key.includes("progress") ? "text-[#2563EB] bg-[#EFF5FF]"
-    : key.includes("track") ? "text-[#059669] bg-[#ECFDF5]"
-    : key.includes("not started") || key.includes("pending") ? "text-[#6B7280] bg-[#F3F4F6]"
-    : key.includes("complete") || key.includes("done") ? "text-[#059669] bg-[#ECFDF5]"
-    : key.includes("delay") || key.includes("risk") ? "text-[#DC2626] bg-[#FEF2F2]"
-    : "text-[#6B7280] bg-[#F3F4F6]";
-  return (
-    <span className={`inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-[11px] font-semibold ${styles}`}>
-      <span className="size-1.5 rounded-full bg-current opacity-70" /> {status}
-    </span>
-  );
+  const color =
+    key.includes("progress") ? "text-[#2563EB]"
+    : key.includes("track") ? "text-[#059669]"
+    : key.includes("complete") || key.includes("done") ? "text-[#0F766E]"
+    : key.includes("delay") || key.includes("risk") ? "text-[#DC2626]"
+    : key.includes("hold") ? "text-[#B45309]"
+    : "text-[#6B7280]";
+  return <span className={`text-[13px] font-semibold ${color}`}>{status}</span>;
 }
 
 function formatInr(n?: number) {

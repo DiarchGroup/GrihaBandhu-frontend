@@ -3,90 +3,125 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Building2, Folder, Loader2, Search, RotateCcw, X, Plus,
+  Building2, Loader2, Search, RotateCcw, X, Plus,
   MoreVertical, ChevronLeft, ChevronRight,
-  Pencil, Trash2, Check, ChevronDown,
+  Pencil, Trash2, ChevronDown, SlidersHorizontal, Activity,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { deleteProject, fetchOrganizations, fetchProjectsForOrg, type Organization, type Project } from "@/lib/projects";
-import { useScope } from "@/lib/scope";
+import { deleteProject, fetchOrganizations, fetchProjects, fetchProjectsForOrg, orgLabel, type Organization, type Project } from "@/lib/projects";
+import { setProjectStatus, useProjectStatuses } from "@/lib/project-status-store";
 import AddProjectModal from "./AddProjectModal";
 
 const PAGE_SIZE = 10;
 
-export default function ProjectsView() {
-  const router = useRouter();
-  const { selectedOrg, setSelectedOrg } = useScope();
-  // Depend on the id string, not the object — useScope() rebuilds selectedOrg from the URL each render.
-  const selectedOrgId = selectedOrg?.id ?? null;
+// Progress-filter option label -> inclusive [min, max] percent range.
+const PROGRESS_RANGES: Record<string, [number, number]> = {
+  "0–25%": [0, 25],
+  "26–50%": [26, 50],
+  "51–75%": [51, 75],
+  "76–100%": [76, 100],
+};
+const PROGRESS_OPTIONS = Object.keys(PROGRESS_RANGES);
 
-  const [organizations, setOrganizations] = useState<Organization[] | null>(null);
+// Scoped to the admin's own org (myOrgId). No org switcher — projects from
+// other orgs are never fetched; the org name is shown, not the id.
+export default function ProjectsView({ myOrgId, orgName, isSuperAdmin = false }: { myOrgId: string | null; orgName: string; isSuperAdmin?: boolean }) {
+  const router = useRouter();
+
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
+  // UI-only filters (not wired to the data yet).
+  const [statusFilter, setStatusFilter] = useState("");
+  const [progressFilter, setProgressFilter] = useState("");
   const [page, setPage] = useState(1);
   const [editProject, setEditProject] = useState<Project | null>(null);
   const [addOpen, setAddOpen] = useState(false);
 
-  const handleSelectOrg = useCallback(
-    (orgId: string | null) => {
-      setSelectedOrg(orgId ? organizations?.find((o) => o.id === orgId) ?? null : null);
-    },
-    [organizations, setSelectedOrg],
-  );
+  // Superadmin can scope to any org via the dropdown; org-admins are fixed to
+  // their own org. null (superadmin default) = all organizations.
+  const [organizations, setOrganizations] = useState<Organization[] | null>(null);
+  const [orgFilter, setOrgFilter] = useState<string>("");
+  const defaultOrgId = isSuperAdmin ? null : (myOrgId ?? null);
+  const scopedOrgId = orgFilter ? orgFilter : defaultOrgId;
 
+  // Frontend-only statuses set in the UI, shared with the dashboard.
+  const statusOverrides = useProjectStatuses();
+
+  // Org used by AddProjectModal + the scope chip. For superadmin it follows the
+  // dropdown selection; for org-admins it's their own org.
+  const myOrg: Organization | null =
+    scopedOrgId
+      ? { id: scopedOrgId, label: organizations?.find((o) => o.id === scopedOrgId)?.label || orgName || orgLabel(scopedOrgId) }
+      : null;
+
+  // Superadmin needs the org list for the dropdown.
   useEffect(() => {
+    if (!isSuperAdmin) return;
     let active = true;
     fetchOrganizations().then((orgs) => active && setOrganizations(orgs));
     return () => { active = false; };
-  }, []);
+  }, [isSuperAdmin]);
+
+  // Org-admins load via GET /projects (org-scoped, any member). Superadmin uses
+  // the platform-only per-org endpoint: a picked org, or fan-out for "all".
+  const fetchScopedProjects = useCallback(async (): Promise<Project[]> => {
+    if (!isSuperAdmin) return fetchProjects();
+    if (scopedOrgId) return fetchProjectsForOrg(scopedOrgId);
+    const orgs = await fetchOrganizations();
+    const perOrg = await Promise.all(orgs.map((o) => fetchProjectsForOrg(o.id)));
+    return perOrg.flat();
+  }, [scopedOrgId, isSuperAdmin]);
 
   const loadProjects = useCallback(async () => {
     setLoading(true);
-    let list: Project[];
-    if (selectedOrgId) {
-      list = await fetchProjectsForOrg(selectedOrgId);
-    } else {
-      const orgs = await fetchOrganizations();
-      const perOrg = await Promise.all(orgs.map((o) => fetchProjectsForOrg(o.id)));
-      list = perOrg.flat();
-    }
+    const list = await fetchScopedProjects();
     setProjects(list);
     setLoading(false);
-  }, [selectedOrgId]);
+  }, [fetchScopedProjects]);
 
   useEffect(() => {
     let active = true;
     setPage(1);
     (async () => {
       setLoading(true);
-      let list: Project[];
-      if (selectedOrgId) {
-        list = await fetchProjectsForOrg(selectedOrgId);
-      } else {
-        const orgs = await fetchOrganizations();
-        const perOrg = await Promise.all(orgs.map((o) => fetchProjectsForOrg(o.id)));
-        list = perOrg.flat();
-      }
+      const list = await fetchScopedProjects();
       if (active) { setProjects(list); setLoading(false); }
     })();
     return () => { active = false; };
-  }, [selectedOrgId]);
+  }, [fetchScopedProjects]);
+
+  // Frontend-only status change: write to the shared store (not the backend).
+  const handleStatusChange = useCallback((projectId: string, status: string) => {
+    setProjectStatus(projectId, status);
+  }, []);
+
+  // Overlay the UI-set statuses on top of whatever the backend returned.
+  const withStatus = useMemo(
+    () => projects.map((p) => (statusOverrides[p.id] ? { ...p, status: statusOverrides[p.id] } : p)),
+    [projects, statusOverrides],
+  );
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return projects;
-    return projects.filter((p) =>
-      [p.name, p.customerName, p.location].some((v) => v?.toLowerCase().includes(q))
-    );
-  }, [projects, query]);
+    const range = PROGRESS_RANGES[progressFilter];
+    const status = statusFilter.toLowerCase();
+    return withStatus.filter((p) => {
+      const matchesQuery =
+        !q || [p.name, p.customerName, p.location].some((v) => v?.toLowerCase().includes(q));
+      const matchesProgress =
+        !range || (p.progressPercent !== undefined && p.progressPercent >= range[0] && p.progressPercent <= range[1]);
+      const matchesStatus = !status || (p.status ?? "").toLowerCase() === status;
+      return matchesQuery && matchesProgress && matchesStatus;
+    });
+  }, [withStatus, query, progressFilter, statusFilter]);
 
   const totalProjects = projects.length;
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const pageStart = (page - 1) * PAGE_SIZE;
   const pageRows = filtered.slice(pageStart, pageStart + PAGE_SIZE);
 
-  const scopeLabel = selectedOrg ? selectedOrg.label : "All Organizations";
+  const scopeLabel = myOrg ? myOrg.label : isSuperAdmin ? "All Organizations" : "—";
 
   return (
     <div className="flex flex-1 flex-col gap-5">
@@ -96,29 +131,22 @@ export default function ProjectsView() {
             Projects
           </h1>
           <p className="text-sm text-[#6B7280] leading-relaxed mt-1.5">
-            All projects across the platform.
+            Projects in your organization.
           </p>
         </div>
 
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6 shrink-0">
-          <div className="flex items-center gap-3.5">
-            <span className="grid size-11 place-items-center rounded-lg bg-[#EFF5FF] shrink-0 ring-1 ring-[#DCE9FE]">
-              <Folder className="size-[22px] text-[#5B9BF5]" strokeWidth={1.75} />
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4 shrink-0">
+          <div className="flex h-11 items-center gap-1.5 rounded-lg border border-[#E8EAED] bg-[#FAFBFC] px-4">
+            <span className="text-lg font-bold text-[#111111] tabular-nums">
+              {loading ? "—" : totalProjects}
             </span>
-            <div className="min-w-0">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#9CA3AF] leading-tight">
-                No. of Projects
-              </p>
-              <p className="text-2xl font-extrabold text-[#111111] leading-tight mt-0.5">
-                {loading ? "—" : totalProjects}
-              </p>
-            </div>
+            <span className="text-[13px] font-medium text-[#6B7280]">Projects</span>
           </div>
 
           <Button
             type="button"
             onClick={() => setAddOpen(true)}
-            className="h-11 gap-2 rounded-md bg-[#2E6BD6] px-5 text-[13px] font-semibold text-white shadow-[0_4px_12px_-2px_rgba(46,107,214,0.4)] hover:bg-[#2559B8] cursor-pointer shrink-0"
+            className="h-11 gap-2 rounded-lg bg-[#2B5D97] px-5 text-[13px] font-semibold text-white hover:bg-[#254F81] cursor-pointer shrink-0"
           >
             <Plus className="size-4" strokeWidth={2.5} /> Add Project
           </Button>
@@ -126,13 +154,28 @@ export default function ProjectsView() {
       </div>
 
       <div className="flex flex-col gap-2.5 rounded-lg border border-[#E8EAED] bg-white p-2.5 shadow-[0_1px_3px_rgba(17,17,17,0.04)] lg:flex-row lg:items-center lg:gap-0">
-        <div className="lg:pr-2.5 lg:mr-2.5 lg:border-r lg:border-[#EDEEF1]">
-          <ScopeDropdown
-            icon={<Building2 className="size-4 text-[#2E6BD6]" strokeWidth={1.75} />}
-            allLabel="All Organizations" emptyLabel="No organizations"
-            loading={organizations === null}
-            options={(organizations ?? []).map((o) => ({ id: o.id, label: o.label }))}
-            selectedId={selectedOrgId} onSelect={handleSelectOrg}
+        <div className="flex items-center gap-2 lg:pr-2.5 lg:mr-2.5 lg:border-r lg:border-[#EDEEF1]">
+          {isSuperAdmin && (
+            <OrgSelect
+              value={orgFilter}
+              onChange={(v) => { setOrgFilter(v); setPage(1); }}
+              loading={organizations === null}
+              options={organizations ?? []}
+            />
+          )}
+          <FilterSelect
+            icon={<SlidersHorizontal className="size-4" strokeWidth={1.75} />}
+            value={statusFilter}
+            onChange={(v) => { setStatusFilter(v); setPage(1); }}
+            placeholder="All Status"
+            options={[...STATUS_OPTIONS]}
+          />
+          <FilterSelect
+            icon={<Activity className="size-4" strokeWidth={1.75} />}
+            value={progressFilter}
+            onChange={(v) => { setProgressFilter(v); setPage(1); }}
+            placeholder="Any Progress"
+            options={PROGRESS_OPTIONS}
           />
         </div>
 
@@ -160,8 +203,8 @@ export default function ProjectsView() {
           <Button
             type="button"
             variant="ghost"
-            onClick={() => { setQuery(""); setPage(1); }}
-            disabled={!query}
+            onClick={() => { setQuery(""); setStatusFilter(""); setProgressFilter(""); setOrgFilter(""); setPage(1); }}
+            disabled={!query && !statusFilter && !progressFilter && !orgFilter}
             className="h-10 gap-1.5 rounded-md px-3.5 text-[13px] font-semibold text-[#DC2626] hover:bg-[#FEF2F2] hover:text-[#B91C1C] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0"
           >
             <RotateCcw className="size-4" /> Reset
@@ -202,16 +245,18 @@ export default function ProjectsView() {
                 </td></tr>
               ) : pageRows.length === 0 ? (
                 <tr><td colSpan={11} className="py-14 text-center text-sm text-[#9CA3AF]">
-                  {query ? "No projects match your search." : "No projects found."}
+                  {query || progressFilter || statusFilter ? "No projects match your filters." : "No projects found."}
                 </td></tr>
               ) : (
                 pageRows.map((p) => (
                   <Row
                     key={p.id}
                     p={p}
+                    canOpen={!isSuperAdmin}
                     onOpen={() => router.push(`/admin-projects/${encodeURIComponent(p.id)}`)}
                     onEdit={() => setEditProject(p)}
                     onDeleted={loadProjects}
+                    onStatusChange={handleStatusChange}
                   />
                 ))
               )}
@@ -240,8 +285,8 @@ export default function ProjectsView() {
       <AddProjectModal
         open={addOpen || !!editProject}
         onClose={() => { setAddOpen(false); setEditProject(null); }}
-        organizations={organizations ?? []}
-        defaultOrgId={selectedOrgId}
+        organizations={myOrg ? [myOrg] : []}
+        defaultOrgId={myOrgId}
         editProject={editProject}
         onSaved={loadProjects}
       />
@@ -249,14 +294,23 @@ export default function ProjectsView() {
   );
 }
 
-function Row({ p, onOpen, onEdit, onDeleted }: { p: Project; onOpen: () => void; onEdit: () => void; onDeleted: () => void }) {
+function Row({ p, canOpen, onOpen, onEdit, onDeleted, onStatusChange }: { p: Project; canOpen: boolean; onOpen: () => void; onEdit: () => void; onDeleted: () => void; onStatusChange: (id: string, status: string) => void }) {
   const progress = p.progressPercent;
   return (
-    <tr
-      onClick={onOpen}
-      className="text-[13px] hover:bg-[#F5F8FE] transition-colors cursor-pointer"
-    >
-      <Td className="pl-5 font-semibold text-[#111111]">{p.name}</Td>
+    <tr className="text-[13px] hover:bg-[#F5F8FE] transition-colors">
+      <Td className="pl-5">
+        {canOpen ? (
+          <button
+            type="button"
+            onClick={onOpen}
+            className="font-semibold text-[#111111] text-left hover:text-[#2E6BD6] hover:underline underline-offset-2 cursor-pointer transition-colors"
+          >
+            {p.name}
+          </button>
+        ) : (
+          <span className="font-semibold text-[#111111]">{p.name}</span>
+        )}
+      </Td>
       <Td className="text-[#374151]">{p.customerName ?? "—"}</Td>
       <Td className="text-[#6B7280] max-w-[180px] truncate">{p.location ?? "—"}</Td>
       <Td>
@@ -269,8 +323,8 @@ function Row({ p, onOpen, onEdit, onDeleted }: { p: Project; onOpen: () => void;
       <Td className="text-[#374151]">{formatInr(p.amountPaidInr)}</Td>
       <Td className="text-[#374151]">{formatInr(p.totalBudgetInr)}</Td>
       <Td className="text-[#6B7280] whitespace-nowrap">{formatDate(p.lastUpdatedAt)}</Td>
-      <Td><StatusPill status={p.status} /></Td>
-      <Td className="pr-5 text-right" onClick={(e) => e.stopPropagation()}>
+      <Td><StatusSelect status={p.status} onChange={(s) => onStatusChange(p.id, s)} /></Td>
+      <Td className="pr-5 text-right">
         <RowActions p={p} onEdit={onEdit} onDeleted={onDeleted} />
       </Td>
     </tr>
@@ -416,69 +470,66 @@ function RowActions({ p, onEdit, onDeleted }: { p: Project; onEdit: () => void; 
   );
 }
 
-function useDismiss(on: boolean, ref: React.RefObject<HTMLElement | null>, set: (v: false) => void) {
-  useEffect(() => {
-    if (!on) return;
-    const onDown = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) set(false); };
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") set(false); };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => { document.removeEventListener("mousedown", onDown); document.removeEventListener("keydown", onKey); };
-  }, [on, ref, set]);
-}
-
-function ScopeDropdown({
-  icon, allLabel, emptyLabel, loading, options, selectedId, onSelect,
+// Native select styled as a compact toolbar filter chip. UI-only for now.
+function FilterSelect({
+  icon, value, onChange, placeholder, options,
 }: {
-  icon: React.ReactNode; allLabel: string; emptyLabel: string; loading: boolean;
-  options: { id: string; label: string }[]; selectedId: string | null;
-  onSelect: (id: string | null) => void;
+  icon: React.ReactNode; value: string; onChange: (v: string) => void;
+  placeholder: string; options: string[];
 }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useDismiss(open, ref, setOpen);
-
-  const selected = selectedId ? options.find((o) => o.id === selectedId) : null;
-  const label = selected ? selected.label : allLabel;
-  const choose = (id: string | null) => { onSelect(id); setOpen(false); };
-
+  const active = value !== "";
   return (
-    <div ref={ref} className="relative w-full lg:w-auto lg:shrink-0">
-      <button type="button" onClick={() => setOpen((o) => !o)}
-        aria-haspopup="listbox" aria-expanded={open}
-        className="flex items-center gap-2.5 h-10 pl-3 pr-2.5 rounded-md bg-transparent hover:bg-[#F5F6F8] transition-colors cursor-pointer w-full lg:w-56">
+    <div
+      className={`group relative flex items-center rounded-sm border bg-white transition-colors ${
+        active ? "border-[#D3DAE3]" : "border-[#E8EAED] hover:border-[#D3DAE3]"
+      }`}
+    >
+      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#9CA3AF] transition-colors group-hover:text-[#6B7280]">
         {icon}
-        <span className="text-[13px] font-semibold text-[#111111] whitespace-nowrap max-w-[160px] truncate">{label}</span>
-        <ChevronDown className={`size-4 text-[#4B5563] ml-0.5 transition-transform ${open ? "rotate-180" : ""}`} />
-      </button>
-
-      {open && (
-        <div role="listbox" className="absolute left-0 top-[calc(100%+6px)] w-60 max-h-[320px] overflow-y-auto rounded-md border border-[#EBEDF1] bg-white shadow-[0_8px_24px_-10px_rgba(17,17,17,0.15)] p-1 z-50">
-          <ScopeOption label={allLabel} selected={selectedId === null} onClick={() => choose(null)} />
-          {loading ? (
-            <p className="px-2.5 py-2 text-xs text-[#6B7280]">Loading…</p>
-          ) : options.length === 0 ? (
-            <p className="px-2.5 py-2 text-xs text-[#6B7280]">{emptyLabel}</p>
-          ) : (
-            options.map((o) => (
-              <ScopeOption key={o.id} label={o.label} selected={o.id === selectedId} onClick={() => choose(o.id)} />
-            ))
-          )}
-        </div>
-      )}
+      </span>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="h-9 appearance-none rounded-sm bg-transparent pl-9 pr-8 text-[13px] font-medium text-[#6B7280] outline-none cursor-pointer"
+      >
+        <option value="">{placeholder}</option>
+        {options.map((o) => (
+          <option key={o} value={o}>{o}</option>
+        ))}
+      </select>
+      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 size-3.5 text-[#9CA3AF] transition-colors group-hover:text-[#6B7280]" />
     </div>
   );
 }
 
-function ScopeOption({ label, selected, onClick }: { label: string; selected: boolean; onClick: () => void }) {
+// Org scope selector (superadmin only). "" = All Organizations.
+function OrgSelect({
+  value, onChange, loading, options,
+}: {
+  value: string; onChange: (v: string) => void; loading: boolean; options: Organization[];
+}) {
+  const active = value !== "";
   return (
-    <button type="button" role="option" aria-selected={selected} onClick={onClick}
-      className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left text-xs transition-colors cursor-pointer ${
-        selected ? "text-[#111111] font-semibold bg-[#F3F4F6]" : "text-[#374151] hover:bg-[#F7F7F8]"
-      }`}>
-      <span className="flex-1 truncate">{label}</span>
-      {selected && <Check className="size-3 text-[#111111] shrink-0" strokeWidth={2.5} />}
-    </button>
+    <div
+      className={`group relative flex items-center rounded-sm border bg-white transition-colors ${
+        active ? "border-[#D3DAE3]" : "border-[#E8EAED] hover:border-[#D3DAE3]"
+      }`}
+    >
+      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#9CA3AF] transition-colors group-hover:text-[#6B7280]">
+        <Building2 className="size-4" strokeWidth={1.75} />
+      </span>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="h-9 appearance-none rounded-sm bg-transparent pl-9 pr-8 text-[13px] font-medium text-[#6B7280] outline-none cursor-pointer"
+      >
+        <option value="">{loading ? "Loading…" : "All Organizations"}</option>
+        {options.map((o) => (
+          <option key={o.id} value={o.id}>{o.label}</option>
+        ))}
+      </select>
+      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 size-3.5 text-[#9CA3AF] transition-colors group-hover:text-[#6B7280]" />
+    </div>
   );
 }
 
@@ -504,20 +555,40 @@ function PagerButton({ children, disabled, onClick, ...rest }: React.ButtonHTMLA
   );
 }
 
-function StatusPill({ status }: { status?: string }) {
-  if (!status) return <Dash />;
-  const key = status.toLowerCase();
-  const styles =
-    key.includes("progress") ? "text-[#2563EB] bg-[#EFF5FF]"
-    : key.includes("track") ? "text-[#059669] bg-[#ECFDF5]"
-    : key.includes("not started") || key.includes("pending") ? "text-[#6B7280] bg-[#F3F4F6]"
-    : key.includes("complete") || key.includes("done") ? "text-[#059669] bg-[#ECFDF5]"
-    : key.includes("delay") || key.includes("risk") ? "text-[#DC2626] bg-[#FEF2F2]"
-    : "text-[#6B7280] bg-[#F3F4F6]";
+// Selectable status options and their pill colors.
+const STATUS_OPTIONS = ["On Track", "In Progress", "Delayed", "Completed", "On Hold"] as const;
+
+function statusStyles(status?: string): string {
+  const key = (status ?? "").toLowerCase();
+  if (key.includes("progress")) return "text-[#2563EB] bg-[#EFF5FF] ring-[#DCE9FE]";
+  if (key.includes("track")) return "text-[#059669] bg-[#ECFDF5] ring-[#C7EDD9]";
+  if (key.includes("complete") || key.includes("done")) return "text-[#0F766E] bg-[#ECFDF7] ring-[#C3EDE4]";
+  if (key.includes("delay") || key.includes("risk")) return "text-[#DC2626] bg-[#FEF2F2] ring-[#FBD5D5]";
+  if (key.includes("hold")) return "text-[#B45309] bg-[#FFF7ED] ring-[#FBE2C0]";
+  return "text-[#6B7280] bg-[#F3F4F6] ring-[#E5E7EB]";
+}
+
+// Editable status pill: a colored native select the admin can change inline.
+function StatusSelect({ status, onChange }: { status?: string; onChange: (status: string) => void }) {
+  const value = STATUS_OPTIONS.find((o) => o.toLowerCase() === (status ?? "").toLowerCase()) ?? "";
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-[11px] font-semibold ${styles}`}>
-      <span className="size-1.5 rounded-full bg-current opacity-70" /> {status}
-    </span>
+    <div
+      className={`relative inline-flex items-center rounded-sm ring-1 ring-inset ${statusStyles(value)}`}
+      onClick={(e) => e.stopPropagation()}
+    >
+      <span className="pointer-events-none absolute left-2 size-1.5 rounded-full bg-current opacity-70" />
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="appearance-none bg-transparent pl-5 pr-6 py-1 text-[11px] font-semibold text-current outline-none cursor-pointer"
+      >
+        <option value="" disabled>Set status</option>
+        {STATUS_OPTIONS.map((o) => (
+          <option key={o} value={o} className="text-[#111111]">{o}</option>
+        ))}
+      </select>
+      <ChevronDown className="pointer-events-none absolute right-1.5 size-3 text-current opacity-70" />
+    </div>
   );
 }
 

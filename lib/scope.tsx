@@ -2,7 +2,7 @@
 
 import { Suspense, useCallback, useMemo, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import type { Organization } from "@/lib/projects";
+import { orgLabel as resolveOrgLabel, type Organization } from "@/lib/projects";
 
 type Scope = {
   selectedOrg: Organization | null;
@@ -17,11 +17,13 @@ export function useScope(): Scope {
   const searchParams = useSearchParams();
 
   const orgId = searchParams.get("org");
-  const orgLabel = searchParams.get("orgLabel");
+  const orgLabelParam = searchParams.get("orgLabel");
   const projectId = searchParams.get("project");
 
+  // Prefer the label passed via the URL, else the registered org name
+  // (resolveOrgLabel), never the raw id.
   const selectedOrg: Organization | null = orgId
-    ? { id: orgId, label: orgLabel ?? orgId }
+    ? { id: orgId, label: orgLabelParam ?? resolveOrgLabel(orgId) }
     : null;
   const selectedProjectId = projectId;
 

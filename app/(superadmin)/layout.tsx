@@ -6,7 +6,7 @@ import DashboardNavbar from "@/components/layout/Dashboard-navbar";
 import { ScopeProvider } from "@/lib/scope";
 import SessionSync from "@/components/auth/SessionSync";
 import ExternalRedirect from "@/components/auth/ExternalRedirect";
-import { isSuperAdminUser } from "@/lib/roles";
+import { isAdminUser } from "@/lib/roles";
 
 export const dynamic = "force-dynamic";
 
@@ -14,10 +14,10 @@ export default async function SuperadminLayout({ children }: { children: ReactNo
   const user = await getAuthenticatedUser();
 
   if (!user) {
-    return <ExternalRedirect to="/api/v1/auth/login?returnTo=/admin-dashboard" />;
+    return <ExternalRedirect to="/api/v1/auth/login" preserveReturnTo />;
   }
 
-  if (!isSuperAdminUser(user)) {
+  if (!isAdminUser(user)) {
     redirect("/dashboard");
   }
 

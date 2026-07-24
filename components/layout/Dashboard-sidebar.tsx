@@ -1,48 +1,30 @@
 "use client";
 
 import {
-  LayoutDashboard,
-  Sparkles,
-  Crown,
-  Home,
-  DraftingCompass,
-  Boxes,
-  CircleDollarSign,
-  Camera,
-  ClipboardList,
-  Menu,
-  X,
-  ChevronLeft,
-  ChevronRight,
+  LayoutDashboard, Sparkles, LogOut, Crown, Home, DraftingCompass, Boxes,
+  CircleDollarSign, Camera, ClipboardList, Menu, X, ChevronLeft, ChevronRight,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
+import { logout } from "@/lib/logout";
+import { isAdminUser } from "@/lib/roles";
 
-const portalNav: {
-  href: string;
-  label: string;
-  icon: typeof Home;
-  badge?: string;
-}[] = [
-    { href: "/", label: "Home", icon: Home },
-    { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/designs", label: "Designs", icon: DraftingCompass },
-    { href: "/materials", label: "Material Hub", icon: Boxes },
-    { href: "/payments", label: "Payments", icon: CircleDollarSign },
-    { href: "/live-monitor", label: "Live Monitor", icon: Camera },
-    { href: "/ai-planner", label: "AI Planner", icon: Sparkles, badge: "NEW" },
-    { href: "/boq", label: "BOQ Estimator", icon: ClipboardList },
-
-  ];
+const portalNav: { href: string; label: string; icon: typeof Home; badge?: string }[] = [
+  { href: "/", label: "Home", icon: Home },
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/designs", label: "Designs", icon: DraftingCompass },
+  { href: "/materials", label: "Material Hub", icon: Boxes },
+  { href: "/payments", label: "Payments", icon: CircleDollarSign },
+  { href: "/live-monitor", label: "Live Monitor", icon: Camera },
+  { href: "/ai-planner", label: "AI Planner", icon: Sparkles, badge: "NEW" },
+  { href: "/boq", label: "BOQ Estimator", icon: ClipboardList },
+];
 
 type PortalUser = {
-  id: string;
-  name: string;
-  email: string;
-  phone?: string | null;
-  project_id: string;
+  id: string; name: string; email: string; phone?: string | null; project_id: string;
+  orgRoles?: string[]; isPlatformAdmin?: boolean;
 };
 
 export function PortalSidebar({ user }: { user?: PortalUser }) {
@@ -50,51 +32,41 @@ export function PortalSidebar({ user }: { user?: PortalUser }) {
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
 
-  // Close the mobile drawer whenever the route changes.
-  useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
+  const isAdmin = isAdminUser(user);
+  const nav = isAdmin
+    ? portalNav.map((item) => (item.href === "/dashboard" ? { ...item, href: "/admin-dashboard" } : item))
+    : portalNav;
 
-  // Prevent background scroll while the mobile drawer is open.
+  useEffect(() => { setOpen(false); }, [pathname]);
+
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
-    return () => {
-      document.body.style.overflow = "";
-    };
+    return () => { document.body.style.overflow = ""; };
   }, [open]);
+
+  const handleLogout = () => logout();
 
   return (
     <>
-      {/* Mobile hamburger trigger (hidden on lg+) */}
-      <button
-        onClick={() => setOpen(true)}
-        aria-label="Open menu"
-        className="lg:hidden fixed top-3 left-3 z-50 grid size-9 place-items-center rounded-xl border border-[#E5E7EB] bg-white shadow-sm text-zinc-700 hover:bg-zinc-50 transition-colors cursor-pointer"
-      >
+      <button onClick={() => setOpen(true)} aria-label="Open menu"
+        className="lg:hidden fixed top-3 left-3 z-50 grid size-9 place-items-center rounded-xl border border-[#E5E7EB] bg-white shadow-sm text-zinc-700 hover:bg-zinc-50 transition-colors cursor-pointer">
         <Menu className="size-5" />
       </button>
 
-      {/* Mobile backdrop */}
       {open && (
-        <div
-          onClick={() => setOpen(false)}
-          className="lg:hidden fixed inset-0 z-40 bg-black/40 backdrop-blur-[1px] animate-fadeIn"
-          aria-hidden="true"
-        />
+        <div onClick={() => setOpen(false)} aria-hidden="true"
+          className="lg:hidden fixed inset-0 z-40 bg-black/40 backdrop-blur-[1px] animate-fadeIn" />
       )}
 
       <aside
         className={cn(
           "relative bg-white border-r border-[#E5E7EB] flex flex-col",
-          // Desktop: static column in the flex layout — width depends on collapsed state
           collapsed ? "lg:w-[72px]" : "lg:w-[220px] xl:w-[240px]",
           "lg:shrink-0 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 lg:transition-[width] lg:duration-300",
-          // Mobile: off-canvas drawer
           "fixed inset-y-0 left-0 z-50 w-[260px] h-screen transition-transform duration-300 ease-out lg:transition-none",
           open ? "translate-x-0 shadow-2xl" : "-translate-x-full lg:shadow-none"
         )}
       >
-
         {/* Collapse toggle — floats on the right border, near the top (desktop only) */}
         <button
           onClick={() => setCollapsed((c) => !c)}
@@ -126,12 +98,10 @@ export function PortalSidebar({ user }: { user?: PortalUser }) {
           </button>
         </div>
 
-
         {/* Navigation Items */}
         <nav className="flex-1 px-2.5 py-3 space-y-0.5 overflow-y-auto scrollbar-none">
-          {portalNav.map((item, idx) => {
+          {nav.map((item, idx) => {
             const Icon = item.icon;
-            // Unique key using href + index since some hrefs repeat for placeholder items
             const active = pathname === item.href;
 
             return (

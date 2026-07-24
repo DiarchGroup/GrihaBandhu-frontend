@@ -15,6 +15,7 @@ import {
   FileText
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
+import { fetchCurrentUser } from "@/lib/me";
 
 type ProjectSettingsData = {
   projectName: string;
@@ -34,11 +35,7 @@ export default function SettingsPage() {
   // Load user data
   const { data: user } = useQuery<any>({
     queryKey: ["auth-me"],
-    queryFn: async () => {
-      const res = await fetch("/api/auth/me");
-      if (!res.ok) return null;
-      return res.json();
-    }
+    queryFn: fetchCurrentUser,
   });
 
   // Settings states

@@ -58,6 +58,9 @@ jobs:
       - name: Seed test database
         run: npx prisma db seed
 
+      - name: Validate agent harness
+        run: npm run harness:check
+
       - name: Build production bundle
         run: npm run build
 

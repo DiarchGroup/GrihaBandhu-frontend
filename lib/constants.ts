@@ -12,6 +12,8 @@ import {
   Sparkles,
 } from "lucide-react";
 
+export { ADMIN_EMAIL } from "./roles";
+
 export const MARKETING_STATS = [
   ["500+", "Projects managed"],
   ["12", "Active cities"],

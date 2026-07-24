@@ -12,16 +12,6 @@ import {
 } from "lucide-react";
 import { Select } from "@/components/ui/select";
 
-const franchiseCityOptions = [
-  { value: "Varanasi", label: "Varanasi" },
-  { value: "Agra", label: "Agra" },
-  { value: "Raipur", label: "Raipur" },
-  { value: "Prayagraj", label: "Prayagraj" },
-  { value: "Guwahati", label: "Guwahati" },
-  { value: "Jodhpur", label: "Jodhpur" },
-  { value: "Bhubaneswar", label: "Bhubaneswar" },
-];
-
 const cities = [
   { name: "Patna", status: "live", label: "Taken" },
   { name: "Ranchi", status: "live", label: "Taken" },
@@ -37,6 +27,12 @@ const cities = [
   { name: "Bhubaneswar", status: "open", label: "Available", desc: "Bhubaneswar franchise: Market ₹14,000 Cr/yr · Smart city · IT hub growth" },
 ];
 
+// Every city appears in the dropdown, with its availability shown in the label.
+const franchiseCityOptions = cities.map((c) => ({
+  value: c.name,
+  label: `${c.name} — ${c.label}`,
+}));
+
 const Franchise = () => {
   const [toastText, setToastText] = useState<string | null>(null);
   const [franchiseData, setFranchiseData] = useState({ name: "", phone: "", city: "" });
@@ -48,8 +44,17 @@ const Franchise = () => {
   };
 
   const franchiseMutation = useMutation({
-    mutationFn: async (payload: typeof franchiseData) => {
-      const res = await fetch("/api/franchise/applications", {
+    mutationFn: async (data: typeof franchiseData) => {
+      // Backend contract (POST /api/v1/franchise/applications, proxied
+      // same-origin via the Next.js rewrite): name/phone are required, city is
+      // optional — omit it when blank.
+      const payload: Record<string, string> = {
+        name: data.name.trim(),
+        phone: data.phone.trim(),
+      };
+      if (data.city.trim()) payload.city = data.city.trim();
+
+      const res = await fetch("/api/v1/franchise/applications", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),

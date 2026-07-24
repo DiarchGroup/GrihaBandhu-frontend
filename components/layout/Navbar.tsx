@@ -5,6 +5,10 @@ import { useState, useEffect } from "react";
 import { Menu, ShieldCheck, X, Search, Bell, ChevronDown, LayoutDashboard, Settings } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
+import { login } from "@/lib/login";
+import { logout } from "@/lib/logout";
+import { fetchCurrentUser } from "@/lib/me";
+import { POST_LOGIN_REDIRECT_KEY } from "@/components/auth/PostLoginRedirect";
 
 const navLinks = [
   ["Features", "/#features"],
@@ -61,11 +65,7 @@ export default function Navbar() {
 
   const { data: user, isLoading } = useQuery({
     queryKey: ["auth-me"],
-    queryFn: async () => {
-      const res = await fetch("/api/auth/me");
-      if (!res.ok) return null;
-      return res.json();
-    },
+    queryFn: fetchCurrentUser,
     retry: false
   });
 
@@ -81,6 +81,24 @@ export default function Navbar() {
         history.replaceState(null, "", `/#${sectionId}`);
       }
     }
+  };
+
+  // Logout via the backend contract (POST /api/v1/auth/logout): revokes the
+  // WorkOS session, clears the cookie, then lands on the homepage.
+  const handleLogout = () => logout();
+
+  // Backend-driven WorkOS sign-in: redirect to the backend login entrypoint.
+  // Mark the intent to land on /post-login so that when the backend returns the
+  // visitor to the frontend after login, PostLoginRedirect forwards them there
+  // — and /post-login resolves the real destination server-side (admin →
+  // /admin-dashboard, everyone else → /dashboard) in a single hop.
+  const handleLogin = () => {
+    try {
+      sessionStorage.setItem(POST_LOGIN_REDIRECT_KEY, "/post-login");
+    } catch {
+      // sessionStorage unavailable (private mode/SSR) — proceed with login anyway.
+    }
+    login("/post-login");
   };
 
   return (
@@ -201,21 +219,14 @@ export default function Navbar() {
 
           {/* Logged Out Actions */}
           {!isLoading && !user && (
-            <>
-              <Link
-                href="/login"
-                className="font-satoshi text-xs font-bold text-[#5F6368] hover:text-[#111111] transition-colors uppercase tracking-[0.06em] hidden sm:inline-block"
-              >
-                Login
-              </Link>
-              <Link
-                href="/signup"
-                className="premium-nav-cta font-satoshi text-xs font-bold bg-[#111111] hover:bg-neutral-800 text-[#ffffff] px-4 py-2 rounded-xl transition-all duration-200 shadow-sm uppercase tracking-[0.06em] shrink-0"
-                style={{ color: '#ffffff' }}
-              >
-                Start Building
-              </Link>
-            </>
+            <button
+              type="button"
+              onClick={handleLogin}
+              className="premium-nav-cta font-satoshi text-xs font-bold bg-[#111111] hover:bg-neutral-800 text-[#ffffff] px-4 py-2 rounded-xl transition-all duration-200 shadow-sm uppercase tracking-[0.06em] shrink-0 cursor-pointer"
+              style={{ color: '#ffffff' }}
+            >
+              Login
+            </button>
           )}
 
         </div>
@@ -319,23 +330,14 @@ export default function Navbar() {
                 Go to Dashboard
               </Link>
             ) : (
-              <div className="grid grid-cols-2 gap-2">
-                <Link
-                  href="/login"
-                  className="inline-flex items-center justify-center rounded-xl border border-[#E5E7EB] bg-white text-xs font-bold uppercase tracking-wider py-3 hover:bg-neutral-50 transition-all text-[#111111]"
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  Login
-                </Link>
-                <Link
-                  href="/signup"
-                  className="premium-nav-cta inline-flex items-center justify-center rounded-xl bg-[#111111] hover:bg-neutral-800 text-white text-xs font-bold uppercase tracking-wider py-3 transition-all shadow-sm"
-                  style={{ color: '#ffffff' }}
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  Start Building
-                </Link>
-              </div>
+              <button
+                type="button"
+                className="premium-nav-cta w-full inline-flex items-center justify-center rounded-xl bg-[#111111] hover:bg-neutral-800 text-white text-xs font-bold uppercase tracking-wider py-3 transition-all shadow-sm cursor-pointer"
+                style={{ color: '#ffffff' }}
+                onClick={() => { setMobileMenuOpen(false); handleLogin(); }}
+              >
+                Login
+              </button>
             )}
           </div>
         </div>

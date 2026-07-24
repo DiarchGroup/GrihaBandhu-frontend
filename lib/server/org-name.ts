@@ -1,0 +1,25 @@
+import { backendGet } from "./backend";
+import { orgLabel } from "@/lib/projects";
+
+// Resolve an org's human name from the backend. Uses the list endpoint
+// (GET /api/v1/organizations) — proven to return names — and matches by id.
+// Falls back to the derived label ("Org XXXXXXXX") only if that fails.
+export async function resolveOrgName(organizationId: string | undefined | null): Promise<string> {
+  if (!organizationId) return "—";
+  const fallback = orgLabel(organizationId);
+  try {
+    const raw = await backendGet<any>(`/api/v1/organizations`);
+    const list: any[] = Array.isArray(raw)
+      ? raw
+      : raw?.data ?? raw?.organizations ?? raw?.items ?? [];
+    const match = list.find((o) => {
+      const id = o?.id ?? o?.organizationId ?? o?.organization_id ?? o?.orgId ?? o?.org_id;
+      return String(id) === organizationId;
+    });
+    const name =
+      match?.organization_name ?? match?.organizationName ?? match?.name ?? match?.title;
+    return name ? String(name) : fallback;
+  } catch {
+    return fallback;
+  }
+}

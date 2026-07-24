@@ -4,6 +4,7 @@ import { Check, Star, Camera, Lock, Sparkles, ArrowRight, ArrowLeft, CheckCircle
 import Link from "next/link";
 import Franchise from "./franchise/page";
 import ContactPage from "./contact/page";
+import PostLoginRedirect from "@/components/auth/PostLoginRedirect";
 
 export default function MarketingPage() {
   const testimonialsRef = useRef<HTMLDivElement>(null);
@@ -17,6 +18,8 @@ export default function MarketingPage() {
 
   return (
     <main className="bg-white text-[#0D0B0E] overflow-x-hidden pt-[72px] sm:pt-[96px] font-satoshi">
+      {/* After a backend-driven login the visitor lands here; forward to /dashboard. */}
+      <PostLoginRedirect />
       {/* HERO SECTION */}
       <section id="hero" className="w-full bg-white relative pt-2 pb-8 md:pt-16 md:pb-28 lg:pt-20 lg:pb-20 min-h-[640px] flex items-center">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-12 lg:gap-16 items-center">

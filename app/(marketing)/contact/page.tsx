@@ -23,8 +23,21 @@ const ContactPage = () => {
   };
 
   const contactMutation = useMutation({
-    mutationFn: async (payload: typeof contactData) => {
-      const res = await fetch("/api/contact", {
+    mutationFn: async (data: typeof contactData) => {
+      // Backend contract (POST /api/v1/contact, proxied same-origin via the
+      // Next.js rewrite): name/phone/helpType are required; email/city/message
+      // are optional, so omit them when blank — an empty string fails the
+      // backend's email-format validation.
+      const payload: Record<string, string> = {
+        name: data.name.trim(),
+        phone: data.phone.trim(),
+        helpType: data.helpType,
+      };
+      if (data.email.trim()) payload.email = data.email.trim();
+      if (data.city.trim()) payload.city = data.city.trim();
+      if (data.message.trim()) payload.message = data.message.trim();
+
+      const res = await fetch("/api/v1/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -124,10 +137,10 @@ const ContactPage = () => {
                   <label className={labelClass}>Email Address</label>
                   <input
                     type="email"
-                    className={inputClass}
+                    className={`${inputClass} !lowercase`}
                     placeholder="your@email.com"
                     value={contactData.email}
-                    onChange={(e) => setContactData({ ...contactData, email: e.target.value })}
+                    onChange={(e) => setContactData({ ...contactData, email: e.target.value.toLowerCase() })}
                   />
                 </div>
                 <div>

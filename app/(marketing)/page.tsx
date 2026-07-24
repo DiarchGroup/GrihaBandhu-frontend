@@ -26,6 +26,11 @@ export default function MarketingPage() {
 
           <div className="lg:col-span-6 flex flex-col items-center lg:items-start text-center lg:text-left relative z-10 animate-fadeIn">
 
+            {/* Positioning eyebrow — SEO keyword */}
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#F3C516]/40 bg-[#F3C516]/10 px-3.5 py-1 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#0B3B25] mb-4">
+              India's First Live Construction Ecosystem
+            </span>
+
             {/* Heading */}
             <h1
               className="

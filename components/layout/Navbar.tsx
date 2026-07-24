@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useState, useEffect } from "react";
-import { Menu, ShieldCheck, X, Search, Bell, ChevronDown, LogOut, LayoutDashboard, Settings } from "lucide-react";
-import { useRouter, usePathname } from "next/navigation";
+import { Menu, ShieldCheck, X, Search, Bell, ChevronDown, LayoutDashboard, Settings } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { login } from "@/lib/login";
 import { logout } from "@/lib/logout";
@@ -25,7 +25,6 @@ export default function Navbar() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
-  const router = useRouter();
   const pathname = usePathname();
   const [activeSection, setActiveSection] = useState<string>("features");
 
@@ -103,7 +102,7 @@ export default function Navbar() {
   };
 
   return (
-    <header className={`fixed left-1/2 -translate-x-1/2 z-50 w-[calc(100%-24px)] sm:w-[calc(100%-32px)] max-w-7xl border border-black/[0.06] bg-white/75 backdrop-blur-lg shadow-[0_8px_30px_rgba(0,0,0,0.05)] rounded-xl sm:rounded-2xl flex items-center px-3 sm:px-4 lg:px-6 transition-all duration-300 ${scrolled ? "top-1.5 sm:top-2 h-12 sm:h-[60px]" : "top-2.5 sm:top-3.5 h-[52px] sm:h-[68px]"
+    <header className={`premium-navbar fixed left-1/2 -translate-x-1/2 z-50 w-[calc(100%-24px)] sm:w-[calc(100%-32px)] max-w-7xl border border-[#C9A24D]/20 bg-[#FFFCF6]/90 backdrop-blur-lg shadow-[0_8px_30px_rgba(43,18,60,0.08)] rounded-xl sm:rounded-2xl flex items-center px-3 sm:px-4 lg:px-6 transition-all duration-300 ${scrolled ? "top-1.5 sm:top-2 h-12 sm:h-[60px]" : "top-2.5 sm:top-3.5 h-[52px] sm:h-[68px]"
       }`}>
       <div className="w-full flex items-center justify-between h-full relative">
 
@@ -111,13 +110,13 @@ export default function Navbar() {
         <div className="flex items-center gap-3 shrink-0">
           <Link href="/" className="select-none hover:opacity-90 transition-opacity shrink-0">
             <img
-              src="logo.png"
+              src="/grihabandhu-blue-gold-logo.png"
               alt="Griha Bandhu"
-              className={`w-auto object-contain transition-all duration-300 ${scrolled ? "h-6 sm:h-8 xl:h-9" : "h-7 sm:h-10 xl:h-11"
+              className={`w-auto object-contain transition-all duration-300 ${scrolled ? "h-5 sm:h-6 xl:h-7" : "h-5 sm:h-7 xl:h-8"
                 }`}
             />
           </Link>
-          <span className="h-4 w-px bg-neutral-200 hidden lg:inline" />
+          <span className="premium-logo-divider h-4 w-px bg-neutral-200 hidden lg:inline" />
         </div>
 
         {/* Center Nav Links */}
@@ -133,13 +132,13 @@ export default function Navbar() {
                 <Link
                   href={href}
                   onClick={(e) => handleSectionNav(e, href)}
-                  className={`font-satoshi text-[9px] xl:text-[11px] font-bold transition-all uppercase tracking-[0.08em] py-1.5 ${isActive ? "text-[#111111]" : "text-[#5F6368] hover:text-[#111111]"
+                  className={`premium-nav-link font-satoshi text-[9px] xl:text-[11px] font-bold transition-all uppercase tracking-[0.08em] py-1.5 ${isActive ? "text-[#111111]" : "text-[#5F6368] hover:text-[#111111]"
                     }`}
                 >
                   {label}
                 </Link>
                 {isActive && (
-                  <div className="absolute bottom-4 left-0 right-0 h-[2px] bg-[#111111] rounded-full animate-fadeIn" />
+                  <div className="premium-nav-active absolute bottom-4 left-0 right-0 h-[2px] bg-[#111111] rounded-full animate-fadeIn" />
                 )}
               </div>
             );
@@ -151,7 +150,7 @@ export default function Navbar() {
 
           {/* Notifications Button */}
           <button
-            className="p-1.5 hover:bg-neutral-100/80 rounded-full transition-all text-[#6B7280] hover:text-[#111111] relative cursor-pointer"
+            className="premium-nav-icon p-1.5 hover:bg-neutral-100/80 rounded-full transition-all text-[#6B7280] hover:text-[#111111] relative cursor-pointer"
             title="Notifications"
           >
             <Bell className="size-5" />
@@ -167,7 +166,7 @@ export default function Navbar() {
                 onClick={() => setAvatarMenuOpen(!avatarMenuOpen)}
                 className="flex items-center gap-1 hover:bg-neutral-100/80 p-1 rounded-xl transition-all cursor-pointer select-none"
               >
-                <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#0B3B25] to-[#0d472c] text-white flex items-center justify-center text-sm font-bold font-mono ring-2 ring-white shadow-sm">
+                <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#2B123C] to-[#3D1A52] text-white flex items-center justify-center text-sm font-bold font-mono ring-2 ring-white shadow-sm">
                   {user.name.split(" ").map((n: string) => n[0]).join("")}
                 </div>
                 <span className="text-sm font-bold text-[#5F6368] hidden xl:inline-block">
@@ -177,11 +176,11 @@ export default function Navbar() {
               </button>
 
               {avatarMenuOpen && (
-                <div className="absolute right-0 top-full mt-2 w-56 bg-white border border-[#ECECEC] rounded-2xl shadow-[0_24px_70px_rgba(0,0,0,0.14)] p-1.5 z-50 animate-fadeIn text-left overflow-hidden">
+                <div className="absolute right-0 top-full mt-2 w-56 bg-white border border-[#E7DDCF] rounded-2xl shadow-[0_24px_70px_rgba(0,0,0,0.14)] p-1.5 z-50 animate-fadeIn text-left overflow-hidden">
 
                   {/* User identity block */}
-                  <div className="relative flex items-center gap-2.5 px-2.5 py-2 mb-0.5 rounded-xl bg-gradient-to-br from-[#F5EBD8]/50 to-[#FAFAF8] border border-[#F0EAD9]">
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#0B3B25] to-[#0d472c] text-white flex items-center justify-center text-sm font-bold font-mono shrink-0 ring-2 ring-white shadow-md">
+                  <div className="relative flex items-center gap-2.5 px-2.5 py-2 mb-0.5 rounded-xl bg-gradient-to-br from-[#F5EBD8]/50 to-[#FFFCF6] border border-[#F0EAD9]">
+                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#2B123C] to-[#3D1A52] text-white flex items-center justify-center text-sm font-bold font-mono shrink-0 ring-2 ring-white shadow-md">
                       {user.name.split(" ").map((n: string) => n[0]).join("")}
                     </div>
                     <div className="min-w-0">
@@ -195,9 +194,9 @@ export default function Navbar() {
                     <Link
                       href="/dashboard"
                       onClick={() => setAvatarMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-2.5 py-1.5 text-[13px] font-semibold text-[#111111] hover:bg-[#F5F7F5] rounded-lg transition-colors group"
+                      className="flex items-center gap-2.5 px-2.5 py-1.5 text-[13px] font-normal text-[#111111] hover:bg-[#F5F7F5] rounded-lg transition-colors group"
                     >
-                      <span className="grid size-7 place-items-center rounded-lg bg-[#F4F4F4] text-[#6B7280] group-hover:bg-[#0B3B25] group-hover:text-white transition-colors">
+                      <span className="grid size-7 place-items-center rounded-lg bg-[#F4F4F4] text-[#6B7280] group-hover:bg-[#2B123C] group-hover:text-white transition-colors">
                         <LayoutDashboard className="size-4" />
                       </span>
                       Dashboard
@@ -205,30 +204,14 @@ export default function Navbar() {
                     <Link
                       href="/settings"
                       onClick={() => setAvatarMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-2.5 py-1.5 text-[13px] font-semibold text-[#111111] hover:bg-[#F5F7F5] rounded-lg transition-colors group"
+                      className="flex items-center gap-2.5 px-2.5 py-1.5 text-[13px] font-normal text-[#111111] hover:bg-[#F5F7F5] rounded-lg transition-colors group"
                     >
-                      <span className="grid size-7 place-items-center rounded-lg bg-[#F4F4F4] text-[#6B7280] group-hover:bg-[#0B3B25] group-hover:text-white transition-colors">
+                      <span className="grid size-7 place-items-center rounded-lg bg-[#F4F4F4] text-[#6B7280] group-hover:bg-[#2B123C] group-hover:text-white transition-colors">
                         <Settings className="size-4" />
                       </span>
                       Settings
                     </Link>
                   </div>
-
-                  <div className="h-px bg-[#EFEFEF] mx-1 my-1" />
-
-                  {/* Logout */}
-                  <button
-                    onClick={() => {
-                      setAvatarMenuOpen(false);
-                      handleLogout();
-                    }}
-                    className="w-full text-left flex items-center gap-2.5 px-2.5 py-1.5 text-[13px] font-semibold text-red-500 hover:bg-red-50 rounded-lg transition-colors cursor-pointer group"
-                  >
-                    <span className="grid size-7 place-items-center rounded-lg bg-red-50 text-red-500 group-hover:bg-red-500 group-hover:text-white transition-colors">
-                      <LogOut className="size-4" />
-                    </span>
-                    Sign Out
-                  </button>
                 </div>
               )}
             </div>
@@ -239,7 +222,7 @@ export default function Navbar() {
             <button
               type="button"
               onClick={handleLogin}
-              className="font-satoshi text-xs font-bold bg-[#111111] hover:bg-neutral-800 text-[#ffffff] px-4 py-2 rounded-xl transition-all duration-200 shadow-sm uppercase tracking-[0.06em] shrink-0 cursor-pointer"
+              className="premium-nav-cta font-satoshi text-xs font-bold bg-[#111111] hover:bg-neutral-800 text-[#ffffff] px-4 py-2 rounded-xl transition-all duration-200 shadow-sm uppercase tracking-[0.06em] shrink-0 cursor-pointer"
               style={{ color: '#ffffff' }}
             >
               Login
@@ -253,7 +236,7 @@ export default function Navbar() {
           {user && (
             <Link
               href="/dashboard"
-              className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gradient-to-br from-[#0B3B25] to-[#0d472c] flex items-center justify-center text-[10px] sm:text-xs font-bold font-mono ring-2 ring-white shadow-sm shrink-0"
+              className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gradient-to-br from-[#2B123C] to-[#3D1A52] flex items-center justify-center text-[10px] sm:text-xs font-bold font-mono ring-2 ring-white shadow-sm shrink-0"
             >
               <span className="text-white">
                 {user.name.split(" ").map((n: string) => n[0]).join("")}
@@ -277,8 +260,8 @@ export default function Navbar() {
           }`}>
           {/* Profile Section on Top */}
           {user && (
-            <div className="flex items-center gap-3 p-3 rounded-2xl bg-gradient-to-br from-[#F5EBD8]/40 to-[#FAFAF8] border border-[#F0EAD9]/60">
-              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#0B3B25] to-[#0d472c] text-white flex items-center justify-center text-sm font-bold font-mono shrink-0 ring-2 ring-white shadow-sm">
+            <div className="flex items-center gap-3 p-3 rounded-2xl bg-gradient-to-br from-[#F5EBD8]/40 to-[#FFFCF6] border border-[#F0EAD9]/60">
+              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#2B123C] to-[#3D1A52] text-white flex items-center justify-center text-sm font-bold font-mono shrink-0 ring-2 ring-white shadow-sm">
                 {user.name.split(" ").map((n: string) => n[0]).join("")}
               </div>
               <div className="min-w-0 flex-1">
@@ -292,18 +275,18 @@ export default function Navbar() {
           <div className="grid grid-cols-2 gap-2.5">
             <Link
               href="/dashboard"
-              className="flex items-center justify-between px-3.5 py-3 bg-[#FAFAF8] rounded-xl border border-[#E5E7EB] hover:bg-neutral-50 transition-all"
+              className="flex items-center justify-between px-3.5 py-3 bg-[#FFFCF6] rounded-xl border border-[#E5E7EB] hover:bg-neutral-50 transition-all"
               onClick={() => setMobileMenuOpen(false)}
             >
               <div className="flex items-center gap-2">
                 <Bell className="size-4 text-[#6B7280]" />
                 <span className="text-xs font-bold text-[#111111]">Alerts</span>
               </div>
-              <span className="size-2 bg-[#F3C516] rounded-full animate-pulse" />
+              <span className="size-2 bg-[#C9A24D] rounded-full animate-pulse" />
             </Link>
             <Link
               href="/settings"
-              className="flex items-center justify-between px-3.5 py-3 bg-[#FAFAF8] rounded-xl border border-[#E5E7EB] hover:bg-neutral-50 transition-all"
+              className="flex items-center justify-between px-3.5 py-3 bg-[#FFFCF6] rounded-xl border border-[#E5E7EB] hover:bg-neutral-50 transition-all"
               onClick={() => setMobileMenuOpen(false)}
             >
               <div className="flex items-center gap-2">
@@ -314,7 +297,7 @@ export default function Navbar() {
             </Link>
           </div>
 
-          <hr className="border-[#EAEAEA]" />
+          <hr className="border-[#E7DDCF]" />
 
           {/* Links as hover-active cards */}
           <div className="flex flex-col gap-1">
@@ -323,7 +306,7 @@ export default function Navbar() {
               <Link
                 key={label}
                 href={href}
-                className="font-satoshi text-xs font-bold uppercase tracking-wider text-[#5F6368] hover:text-[#111111] hover:bg-[#FAFAF8] transition-all px-3 py-2.5 rounded-xl flex items-center justify-between group border border-transparent hover:border-[#E5E7EB]"
+                className="font-satoshi text-xs font-bold uppercase tracking-wider text-[#5F6368] hover:text-[#111111] hover:bg-[#FFFCF6] transition-all px-3 py-2.5 rounded-xl flex items-center justify-between group border border-transparent hover:border-[#E5E7EB]"
                 onClick={(e) => { handleSectionNav(e, href); setMobileMenuOpen(false); }}
               >
                 <span>{label}</span>
@@ -332,36 +315,24 @@ export default function Navbar() {
             ))}
           </div>
 
-          <hr className="border-[#EAEAEA]" />
+          <hr className="border-[#E7DDCF]" />
 
           {/* Action Buttons at Bottom */}
           <div className="flex flex-col gap-2 mt-1">
             {isLoading ? (
               <span className="text-xs text-[#5F6368]/45 text-center font-mono">Loading...</span>
             ) : user ? (
-              <>
-                <Link
-                  href="/dashboard"
-                  className="w-full inline-flex items-center justify-center rounded-xl border border-[#E5E7EB] bg-white text-xs font-bold uppercase tracking-wider py-3 hover:bg-neutral-50 transition-all text-[#111111]"
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  Go to Dashboard
-                </Link>
-                <button
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    handleLogout();
-                  }}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-red-50 text-red-600 hover:bg-red-100 text-xs font-bold uppercase tracking-wider py-3 transition-all cursor-pointer"
-                >
-                  <LogOut className="size-4" />
-                  <span>Sign Out</span>
-                </button>
-              </>
+              <Link
+                href="/dashboard"
+                className="w-full inline-flex items-center justify-center rounded-xl border border-[#E5E7EB] bg-white text-xs font-bold uppercase tracking-wider py-3 hover:bg-neutral-50 transition-all text-[#111111]"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                Go to Dashboard
+              </Link>
             ) : (
               <button
                 type="button"
-                className="w-full inline-flex items-center justify-center rounded-xl bg-[#111111] hover:bg-neutral-800 text-white text-xs font-bold uppercase tracking-wider py-3 transition-all shadow-sm cursor-pointer"
+                className="premium-nav-cta w-full inline-flex items-center justify-center rounded-xl bg-[#111111] hover:bg-neutral-800 text-white text-xs font-bold uppercase tracking-wider py-3 transition-all shadow-sm cursor-pointer"
                 style={{ color: '#ffffff' }}
                 onClick={() => { setMobileMenuOpen(false); handleLogin(); }}
               >

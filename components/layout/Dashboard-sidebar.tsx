@@ -67,53 +67,93 @@ export function PortalSidebar({ user }: { user?: PortalUser }) {
           open ? "translate-x-0 shadow-2xl" : "-translate-x-full lg:shadow-none"
         )}
       >
-        <button onClick={() => setCollapsed((c) => !c)} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className="hidden lg:grid absolute right-0 top-[30px] translate-x-1/2 -translate-y-1/2 z-30 size-7 place-items-center rounded-full border border-[#E5E7EB] bg-white text-zinc-500 shadow-sm hover:bg-zinc-50 hover:text-zinc-800 transition-colors cursor-pointer">
+        {/* Collapse toggle — floats on the right border, near the top (desktop only) */}
+        <button
+          onClick={() => setCollapsed((c) => !c)}
+          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          className="hidden lg:grid absolute right-0 top-[30px] translate-x-1/2 -translate-y-1/2 z-30 size-7 place-items-center rounded-full border border-[#E5E7EB] bg-white text-zinc-500 shadow-sm hover:bg-zinc-50 hover:text-zinc-800 transition-colors cursor-pointer"
+        >
           {collapsed ? <ChevronRight className="size-4" /> : <ChevronLeft className="size-4" />}
         </button>
 
+        {/* Logo Area */}
         <div className={cn("relative flex items-center h-[60px] border-b border-[#E5E7EB] shrink-0", collapsed ? "lg:px-2 px-5" : "px-5")}>
           <Link href="/" aria-label="Go to home" className="mx-auto flex items-center">
-            <img src="logo.png" alt="GrihaBandhu"
-              className={cn("w-auto object-contain transition-all duration-300", collapsed ? "h-9 lg:h-10" : "h-13")} />
+            <img
+              src="/grihabandhu-blue-gold-logo.png"
+              alt="GrihaBandhu"
+              className={cn(
+                "w-auto object-contain transition-all duration-300",
+                collapsed ? "h-7" : "h-8"
+              )}
+            />
           </Link>
-          <button onClick={() => setOpen(false)} aria-label="Close menu"
-            className="lg:hidden absolute right-3 top-1/2 -translate-y-1/2 grid size-8 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-100 transition-colors cursor-pointer">
+          {/* Close button (mobile only) */}
+          <button
+            onClick={() => setOpen(false)}
+            aria-label="Close menu"
+            className="lg:hidden absolute right-3 top-1/2 -translate-y-1/2 grid size-8 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-100 transition-colors cursor-pointer"
+          >
             <X className="size-[18px]" />
           </button>
         </div>
 
+        {/* Navigation Items */}
         <nav className="flex-1 px-2.5 py-3 space-y-0.5 overflow-y-auto scrollbar-none">
           {nav.map((item, idx) => {
             const Icon = item.icon;
             const active = pathname === item.href;
+
             return (
-              <Link key={`${item.href}-${idx}`} href={item.href} title={collapsed ? item.label : undefined}
+              <Link
+                key={`${item.href}-${idx}`}
+                href={item.href}
+                title={collapsed ? item.label : undefined}
                 className={cn(
                   "flex items-center gap-3 px-3 py-2.5 rounded-sm text-[12.5px] font-medium transition-all duration-150 select-none group",
                   collapsed && "lg:justify-center lg:px-0",
-                  active ? "bg-[#0B3B25] text-white font-semibold shadow-sm" : "text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900"
-                )}>
-                <Icon className={cn("shrink-0 transition-all", collapsed ? "size-[20px]" : "size-[15px]", active ? "text-white" : "text-zinc-400 group-hover:text-zinc-600")} />
+                  active
+                    ? "bg-[#2B123C] text-white font-semibold shadow-[0_5px_14px_rgba(43,18,60,0.18)]"
+                    : "text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900"
+                )}
+              >
+                <Icon
+                  className={cn(
+                    "shrink-0 transition-all",
+                    collapsed ? "size-[20px]" : "size-[15px]",
+                    active ? "text-white" : "text-zinc-400 group-hover:text-zinc-600"
+                  )}
+                />
                 <span className={cn("truncate flex-1 leading-relaxed", active && "text-white", collapsed && "lg:hidden")}>{item.label}</span>
                 {item.badge && (
-                  <span className={cn("text-[8px] font-bold bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-md uppercase tracking-wide shrink-0", collapsed && "lg:hidden")}>{item.badge}</span>
+                  <span className={cn("text-[8px] font-bold bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-md uppercase tracking-wide shrink-0", collapsed && "lg:hidden")}>
+                    {item.badge}
+                  </span>
                 )}
               </Link>
             );
           })}
         </nav>
 
+        {/* Upgrade to Pro Card */}
         <div className={cn("px-2.5 pb-2 shrink-0", collapsed && "lg:hidden")}>
           <div className="bg-zinc-50 border border-zinc-100 rounded-sm p-4">
             <p className="text-zinc-900 text-[12px] font-bold leading-tight">Upgrade to Pro</p>
-            <p className="text-zinc-500 text-[10px] mt-1 mb-3 leading-relaxed">Unlock advanced analytics, custom reports and more.</p>
-            <Link href="/pricing" style={{ color: "#ffffff" }}
-              className="w-full flex items-center justify-center gap-1.5 bg-[#0B3B25] hover:bg-[#0d472c] text-white text-[11px] font-bold py-2 rounded-sm transition-colors cursor-pointer">
-              <Crown className="size-3.5 text-white" /> Upgrade Now
+            <p className="text-zinc-500 text-[10px] mt-1 mb-3 leading-relaxed">
+              Unlock advanced analytics, custom reports and more.
+            </p>
+            <Link href="/pricing" style={{ color: "#ffffff" }} className="w-full flex items-center justify-center gap-1.5 bg-[#2B123C] hover:bg-[#3D1A52] text-white text-[11px] font-bold py-2 rounded-sm transition-colors cursor-pointer">
+              <Crown className="size-3.5 text-white" />
+              Upgrade Now
             </Link>
           </div>
         </div>
+
+        {/* Brand footer */}
+        <div className={cn("px-5 py-2 text-[10px] text-zinc-400 font-medium tracking-wide", collapsed && "lg:hidden")}>
+          <span>Grihabandhu Portal v0.1</span>
+        </div>
+
       </aside>
     </>
   );

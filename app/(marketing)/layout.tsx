@@ -4,7 +4,7 @@ import { Footer } from "@/components/layout/Footer";
 
 export default function MarketingLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-screen bg-[#ffffff] flex flex-col font-satoshi text-[#111111]">
+    <div className="marketing-site min-h-screen bg-white flex flex-col font-satoshi text-[#0D0B0E]">
       <Navbar />
       <div className="flex-1">
         {children}

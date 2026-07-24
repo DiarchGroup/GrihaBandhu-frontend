@@ -36,6 +36,7 @@ const franchiseCityOptions = cities.map((c) => ({
 const Franchise = () => {
   const [toastText, setToastText] = useState<string | null>(null);
   const [franchiseData, setFranchiseData] = useState({ name: "", phone: "", city: "" });
+  const [selectedTier, setSelectedTier] = useState("Gold");
 
   const showToast = (msg: string) => {
     setToastText(msg);
@@ -83,16 +84,23 @@ const Franchise = () => {
     } else if (city.status === "new") {
       showToast(`${city.name} territory is activating.`);
     } else {
+      setFranchiseData((current) => ({ ...current, city: city.name }));
       showToast(city.desc || `${city.name} is available for franchise allocation.`);
     }
+  };
+
+  const handlePhoneChange = (value: string) => {
+    const digits = value.replace(/\D/g, "").slice(0, 10);
+    const formatted = digits.length > 5 ? `${digits.slice(0, 5)} ${digits.slice(5)}` : digits;
+    setFranchiseData((current) => ({ ...current, phone: formatted }));
   };
 
   return (
     <main className="text-[#111111] overflow-x-hidden font-satoshi">
       {/* TOAST SYSTEM */}
       {toastText && (
-        <div className="fixed top-20 sm:top-24 right-3 sm:right-5 left-3 sm:left-auto z-9999 flex sm:max-w-[320px] items-center gap-2.5 bg-[#0B3B25] text-white px-4 sm:px-5 py-3.5 sm:py-4 rounded-xl border border-[#F3C516]/30 shadow-2xl animate-fadeIn">
-          <span className="grid size-6 place-items-center rounded-full bg-[#F3C516] text-[#0B3B25] shrink-0">
+        <div role="status" aria-live="polite" className="fixed top-20 sm:top-24 right-3 sm:right-5 left-3 sm:left-auto z-[9999] flex sm:max-w-[320px] items-center gap-2.5 bg-[#2B123C] text-white px-4 sm:px-5 py-3.5 sm:py-4 rounded-xl border border-[#C9A24D]/30 shadow-2xl animate-fadeIn">
+          <span className="grid size-6 place-items-center rounded-full bg-[#C9A24D] text-[#2B123C] shrink-0">
             <Check className="size-4" />
           </span>
           <span className="text-xs font-bold uppercase tracking-wider">{toastText}</span>
@@ -100,21 +108,19 @@ const Franchise = () => {
       )}
 
       {/* FRANCHISE SECTION */}
-      <section id="franchise" className="bg-[#F7F7F5] py-14 sm:py-20 md:py-28 border-b border-[#ECECEC] relative overflow-hidden">
+      <section id="franchise" className="franchise-section scroll-mt-24 sm:scroll-mt-28 bg-[#F7F2E8] pt-20 pb-14 sm:pt-24 sm:pb-20 md:pt-28 md:pb-28 border-b border-[#E7DDCF] relative overflow-hidden">
         {/* Faded watermark */}
-        <div className="hidden md:block absolute -top-8 left-1/2 -translate-x-1/2 font-satoshi font-black text-[160px] md:text-[240px] text-[#0B3B25]/3 tracking-normal select-none pointer-events-none uppercase leading-none z-0">
+        <div className="hidden md:block absolute top-4 md:top-6 left-1/2 -translate-x-1/2 font-satoshi font-black text-[160px] md:text-[240px] text-[#2B123C]/[0.03] tracking-normal select-none pointer-events-none uppercase leading-none z-0">
           FRANCHISE
         </div>
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12 lg:px-20 relative z-10">
           {/* Header */}
           <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-16">
-            <h2 className="font-satoshi font-black text-[32px] xs:text-4xl sm:text-5xl md:text-6xl uppercase text-[#0B3B25] tracking-[-0.03em] leading-none sm:leading-[0.95] mt-3 sm:mt-5">
-              PARTNER TIERS &amp; <span className="relative inline-block">EXPANSION
-                <span className="absolute -bottom-1 left-0 w-full h-[6px] bg-[#F3C516] rounded-full -z-10" />
-              </span>
+            <h2 className="section-display-heading font-satoshi font-black text-[32px] xs:text-4xl sm:text-5xl md:text-6xl uppercase text-[#2B123C] tracking-[-0.03em] leading-[1] sm:leading-[0.95] mt-3 sm:mt-5">
+              PARTNER TIERS &amp; <span className="relative inline-block">EXPANSION</span>
             </h2>
-            <p className="text-sm sm:text-base text-[#5F6368] mt-4 sm:mt-5 font-medium">
+            <p className="section-heading-copy text-sm sm:text-base text-[#5F6368] mt-4 sm:mt-5 font-medium">
               Exclusive territory setups, proven logistics, and 70% partner revenue share.
             </p>
           </div>
@@ -123,13 +129,12 @@ const Franchise = () => {
             {/* Left side: Tiers & Benefits */}
             <div className="flex flex-col gap-5 sm:gap-6">
               {/* Investment details */}
-              <div className="relative overflow-hidden bg-white border border-[#ECECEC] p-5 sm:p-7 rounded-2xl sm:rounded-3xl shadow-[0_15px_45px_rgba(0,0,0,0.03)]">
-                <span className="absolute top-0 left-8 right-8 h-1 rounded-b-full bg-linear-to-r from-[#0B3B25] via-[#0B3B25] to-[#F3C516]" />
-                <div className="mb-4 sm:mb-5 flex items-center gap-2.5 sm:gap-3">
-                  <span className="grid size-8 sm:size-9 shrink-0 place-items-center rounded-xl bg-[#0B3B25]/8 text-[#0B3B25]">
+              <div className="franchise-card franchise-card--investment relative overflow-hidden bg-white border border-[#E7DDCF] p-5 sm:p-7 rounded-[20px] sm:rounded-[24px]">
+                <div className="franchise-card-heading mb-4 sm:mb-5 flex items-center gap-2.5 sm:gap-3">
+                  <span className="franchise-card-icon grid size-8 sm:size-9 shrink-0 place-items-center rounded-xl bg-[#2B123C]/8 text-[#2B123C]">
                     <BadgeIndianRupee className="size-4" />
                   </span>
-                  <h3 className="font-bold text-base sm:text-lg uppercase tracking-wider text-[#0B3B25] leading-none">
+                  <h3 className="font-bold text-base sm:text-lg text-[#2B123C] leading-none">
                     Investment Details
                   </h3>
                 </div>
@@ -142,14 +147,14 @@ const Franchise = () => {
                   ].map(([Icon, label, value]) => {
                     const IconComp = Icon as typeof MapPin;
                     return (
-                      <div key={label as string} className="flex items-center justify-between gap-3 border-b border-[#F2F2F0] py-2.5 last:border-b-0 font-satoshi text-[11px] sm:text-xs font-semibold text-[#4B4B4B]">
+                      <div key={label as string} className="investment-row flex items-center justify-between gap-3 border-b border-[#F2F2F0] py-3 last:border-b-0 font-satoshi text-[11px] sm:text-xs font-semibold text-[#4B4B4B]">
                         <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-                          <span className="grid size-6 sm:size-7 shrink-0 place-items-center rounded-lg bg-[#0B3B25]/5 text-[#0B3B25]">
+                          <span className="investment-row-icon grid size-6 sm:size-7 shrink-0 place-items-center rounded-lg bg-[#2B123C]/5 text-[#2B123C]">
                             <IconComp className="size-3.5" />
                           </span>
-                          <span className="truncate">{label as string}</span>
+                          <span className="investment-label truncate">{label as string}</span>
                         </div>
-                        <strong className="text-right font-bold text-[#0B3B25] shrink-0">{value as string}</strong>
+                        <strong className="investment-value text-right font-bold text-[#2B123C] shrink-0">{value as string}</strong>
                       </div>
                     );
                   })}
@@ -157,58 +162,72 @@ const Franchise = () => {
               </div>
 
               {/* Tiers summary */}
-              <div className="bg-white border border-[#ECECEC] p-5 sm:p-7 rounded-[20px] sm:rounded-[24px] shadow-[0_15px_45px_rgba(0,0,0,0.03)]">
-                <h3 className="font-bold text-base sm:text-lg uppercase tracking-wider text-[#0B3B25] mb-4 sm:mb-5">
+              <div className="franchise-card franchise-card--tiers bg-white border border-[#E7DDCF] p-5 sm:p-7 rounded-[20px] sm:rounded-[24px]">
+                <h3 className="franchise-card-title font-bold text-base sm:text-lg text-[#2B123C] mb-4 sm:mb-5">
                   Franchise Tiers
                 </h3>
                 <div className="grid grid-cols-3 gap-2 sm:gap-3">
-                  <div className="bg-[#FAFAF8] border border-[#ECECEC] p-2.5 sm:p-4 rounded-xl text-center">
-                    <div className="font-bold text-[#0B3B25] text-xs sm:text-sm">Silver</div>
-                    <div className="text-[8px] sm:text-[9px] text-[#757575] font-bold mt-1 sm:mt-1.5 uppercase tracking-wider">₹0-49L/mo</div>
-                  </div>
-                  <div className="bg-[#F3C516]/20 border border-[#F3C516]/50 p-2.5 sm:p-4 rounded-xl text-center">
-                    <div className="font-bold text-[#0B3B25] text-xs sm:text-sm">Gold</div>
-                    <div className="text-[8px] sm:text-[9px] text-[#8A6D12] font-bold mt-1 sm:mt-1.5 uppercase tracking-wider">₹50L-1.5Cr/mo</div>
-                  </div>
-                  <div className="bg-[#0B3B25]/8 border border-[#0B3B25]/15 p-2.5 sm:p-4 rounded-xl text-center">
-                    <div className="font-bold text-[#0B3B25] text-xs sm:text-sm">Platinum</div>
-                    <div className="text-[8px] sm:text-[9px] text-[#5F6368] font-bold mt-1 sm:mt-1.5 uppercase tracking-wider">₹1.5Cr+/mo</div>
-                  </div>
+                  {[
+                    { name: "Silver", price: "₹0-49L/mo", tone: "silver" },
+                    { name: "Gold", price: "₹50L-1.5Cr/mo", tone: "gold" },
+                    { name: "Platinum", price: "₹1.5Cr+/mo", tone: "platinum" },
+                  ].map((tier) => {
+                    const isSelected = selectedTier === tier.name;
+                    return (
+                      <button
+                        key={tier.name}
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => setSelectedTier(tier.name)}
+                        className={`franchise-tier franchise-tier--${tier.tone} ${isSelected ? "is-selected" : ""}`}
+                      >
+                        {isSelected && (
+                          <span className="franchise-tier-check" aria-hidden="true">
+                            <Check size={12} strokeWidth={3} />
+                          </span>
+                        )}
+                        <span className="franchise-tier-name">{tier.name}</span>
+                        <span className="franchise-tier-price">{tier.price}</span>
+                      </button>
+                    );
+                  })}
                 </div>
-                <div className="mt-4 sm:mt-5 pt-4 border-t border-[#F2F2F0] flex items-center gap-2 text-[11px] font-semibold text-[#5F6368]">
-                  <Check className="size-3.5 shrink-0 text-[#0B3B25]" />
-                  70% partner revenue share across all tiers
+                <div className="franchise-benefit mt-4 sm:mt-5 pt-4 border-t border-[#F2F2F0] flex items-center gap-2 text-[11px] font-semibold text-[#5F6368]">
+                  <span className="franchise-benefit-icon" aria-hidden="true">
+                    <Check className="size-3.5 shrink-0 text-[#2B123C]" />
+                  </span>
+                  <span><strong>70%</strong> partner revenue share across all tiers</span>
                 </div>
               </div>
             </div>
 
             {/* Right side: Opportunity Form */}
-            <div className="relative overflow-hidden bg-white border border-[#ECECEC] border-t-[3px] border-t-[#F3C516] p-5 sm:p-7 md:p-8 rounded-[20px] sm:rounded-[24px] shadow-[0_15px_45px_rgba(0,0,0,0.03)] flex flex-col justify-between">
+            <div className="franchise-card franchise-card--application relative overflow-hidden bg-white border border-[#E7DDCF] p-5 sm:p-7 md:p-8 rounded-[20px] sm:rounded-[24px] flex flex-col justify-between">
               <div className="relative">
-                <div className="mb-5 sm:mb-6 pb-4 border-b border-[#F2F2F0] flex items-center justify-between gap-3 flex-wrap">
+                <div className="franchise-card-heading mb-5 sm:mb-6 pb-4 border-b border-[#F2F2F0] flex items-center justify-between gap-3 flex-wrap">
                   <div className="flex items-center gap-2.5 sm:gap-3">
-                    <span className="grid size-8 sm:size-9 shrink-0 place-items-center rounded-xl bg-[#0B3B25]/8 text-[#0B3B25]">
+                    <span className="franchise-card-icon grid size-8 sm:size-9 shrink-0 place-items-center rounded-xl bg-[#2B123C]/8 text-[#2B123C]">
                       <Send className="size-4" />
                     </span>
-                    <h3 className="font-bold text-base sm:text-lg uppercase tracking-wider text-[#0B3B25] leading-none">
+                    <h3 className="font-bold text-base sm:text-lg text-[#2B123C] leading-none">
                       Apply for Territory
                     </h3>
                   </div>
-                  <span className="text-[9px] font-bold px-2.5 py-1 bg-[#F3C516]/20 border border-[#F3C516]/50 text-[#0B3B25] rounded-full uppercase tracking-wider shrink-0">
+                  <span className="text-[9px] font-bold px-2.5 py-1 bg-[#C9A24D]/20 border border-[#C9A24D]/50 text-[#2B123C] rounded-full uppercase tracking-wider shrink-0">
                     Phase 2 — 2027
                   </span>
                 </div>
 
-                <p className="text-[11px] text-[#9A9A9A] font-semibold mb-3 uppercase tracking-wider">Available territories</p>
-                <div className="flex flex-wrap gap-1.5 mb-5 sm:mb-6">
+                <p className="territory-label text-[11px] text-[#9A9A9A] font-semibold mb-3 uppercase tracking-wider">Available territories</p>
+                <div className="territory-list flex flex-wrap gap-1.5 mb-5 sm:mb-6">
                   {cities.slice(5, 12).map((city) => (
                     <button
                       key={city.name}
                       onClick={() => handleCityClick(city)}
                       type="button"
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#FAFAF8] border border-[#ECECEC] px-2.5 py-1 text-[9px] font-bold  tracking-wider text-[#5F6368] hover:bg-[#0B3B25] hover:text-white hover:border-[#0B3B25] transition-all cursor-pointer"
+                      aria-pressed={franchiseData.city === city.name}
+                      className={`territory-chip inline-flex items-center rounded-full bg-[#FFFCF6] border border-[#E7DDCF] px-2.5 py-1 text-[11px] sm:text-xs font-bold tracking-wide text-[#5F6368] transition-all cursor-pointer ${franchiseData.city === city.name ? "territory-chip--selected" : ""}`}
                     >
-                      <span className="size-1 bg-[#0B3B25] rounded-full" />
                       {city.name}
                     </button>
                   ))}
@@ -216,33 +235,42 @@ const Franchise = () => {
 
                 <form onSubmit={handleFranchiseSubmit} className="space-y-2.5 sm:space-y-4">
                   <div>
-                    <label className="block text-[8px] sm:text-[9px] uppercase tracking-wider text-[#0B3B25] font-bold mb-1 sm:mb-1.5">
+                    <label htmlFor="franchise-name" className="block text-[8px] sm:text-[9px] uppercase tracking-wider text-[#2B123C] font-bold mb-1 sm:mb-1.5">
                       Your Name
                     </label>
                     <input
+                      id="franchise-name"
                       type="text"
-                      className="h-8 sm:h-11 w-full rounded-lg sm:rounded-xl border border-[#E0E0E0] bg-[#FAFAF8] px-2.5 sm:px-3.5 py-0 leading-8 sm:leading-[44px] text-[10px] sm:text-xs uppercase tracking-wide sm:tracking-wider text-[#111111] outline-none transition-all focus:border-[#0B3B25] focus:bg-white focus:ring-2 focus:ring-[#0B3B25]/10 placeholder:text-[10px] sm:placeholder:text-xs placeholder:normal-case placeholder:text-[#B0B0B0] placeholder:tracking-normal"
-                      placeholder="Full Name"
+                      autoComplete="name"
+                      className="franchise-input h-11 sm:h-12 w-full rounded-xl sm:rounded-[14px] border border-[#DED1BF] bg-[#FFFCF6] px-3.5 py-0 text-xs sm:text-sm text-[#111111] outline-none transition-all placeholder:text-xs sm:placeholder:text-sm placeholder:text-[#A6AAA7]"
+                      placeholder="Full name"
                       value={franchiseData.name}
                       onChange={(e) => setFranchiseData({ ...franchiseData, name: e.target.value })}
                       required
                     />
                   </div>
                   <div>
-                    <label className="block text-[8px] sm:text-[9px] uppercase tracking-wider text-[#0B3B25] font-bold mb-1 sm:mb-1.5">
+                    <label htmlFor="franchise-phone" className="block text-[8px] sm:text-[9px] uppercase tracking-wider text-[#2B123C] font-bold mb-1 sm:mb-1.5">
                       Phone Number
                     </label>
-                    <input
-                      type="tel"
-                      className="h-8 sm:h-11 w-full rounded-lg sm:rounded-xl border border-[#E0E0E0] bg-[#FAFAF8] px-2.5 sm:px-3.5 py-0 leading-8 sm:leading-[44px] text-[10px] sm:text-xs uppercase tracking-wide sm:tracking-wider text-[#111111] outline-none transition-all focus:border-[#0B3B25] focus:bg-white focus:ring-2 focus:ring-[#0B3B25]/10 placeholder:text-[10px] sm:placeholder:text-xs placeholder:normal-case placeholder:text-[#B0B0B0] placeholder:tracking-normal"
-                      placeholder="+91 98765 43210"
-                      value={franchiseData.phone}
-                      onChange={(e) => setFranchiseData({ ...franchiseData, phone: e.target.value })}
-                      required
-                    />
+                    <div className="franchise-phone-field relative">
+                      <span className="franchise-phone-prefix" aria-hidden="true">+91</span>
+                      <input
+                        id="franchise-phone"
+                        type="tel"
+                        inputMode="numeric"
+                        autoComplete="tel-national"
+                        className="franchise-input h-11 sm:h-12 w-full rounded-xl sm:rounded-[14px] border border-[#DED1BF] bg-[#FFFCF6] pl-14 pr-3.5 py-0 text-xs sm:text-sm text-[#111111] outline-none transition-all placeholder:text-xs sm:placeholder:text-sm placeholder:text-[#A6AAA7]"
+                        placeholder="98765 43210"
+                        value={franchiseData.phone}
+                        onChange={(e) => handlePhoneChange(e.target.value)}
+                        maxLength={11}
+                        required
+                      />
+                    </div>
                   </div>
                   <div>
-                    <label className="block text-[8px] sm:text-[9px] uppercase tracking-wider text-[#0B3B25] font-bold mb-1 sm:mb-1.5">
+                    <label className="block text-[8px] sm:text-[9px] uppercase tracking-wider text-[#2B123C] font-bold mb-1 sm:mb-1.5">
                       Preferred City
                     </label>
                     <Select
@@ -251,14 +279,14 @@ const Franchise = () => {
                       onChange={(v) => setFranchiseData({ ...franchiseData, city: v })}
                       placeholder="Select territory city"
                       aria-label="Preferred City"
-                      buttonClassName="h-8 sm:h-11 rounded-lg sm:rounded-xl border-[#E0E0E0] bg-[#FAFAF8] px-2.5 sm:px-3.5 text-[10px] sm:text-xs uppercase tracking-wide sm:tracking-wider text-[#111111] focus:border-[#0B3B25] focus:ring-[#0B3B25]/10"
+                      buttonClassName="franchise-select h-11 sm:h-12 rounded-xl sm:rounded-[14px] border-[#DED1BF] bg-[#FFFCF6] px-3.5 text-xs sm:text-sm text-[#111111]"
                       optionClassName="text-[11px] sm:text-sm py-2 sm:py-2.5 uppercase tracking-wide"
                     />
                   </div>
 
                   <button
                     type="submit"
-                    className="group w-full flex items-center justify-center gap-2 rounded-lg sm:rounded-xl bg-[#0B3B25] hover:bg-[#0d472c] text-white h-9 sm:h-12 text-[10px] sm:text-xs font-bold uppercase tracking-wider cursor-pointer transition-all shadow-sm hover:shadow-lg disabled:opacity-60"
+                    className="franchise-submit group w-full flex items-center justify-center gap-2 rounded-xl sm:rounded-[14px] bg-[#2B123C] text-white h-11 sm:h-[50px] text-[10px] sm:text-xs font-bold uppercase tracking-wider cursor-pointer transition-all disabled:opacity-60"
                     disabled={franchiseMutation.isPending}
                   >
                     <Send className="size-3.5 sm:size-4 transition-transform duration-300 group-hover:translate-x-0.5" />

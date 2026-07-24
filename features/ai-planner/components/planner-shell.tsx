@@ -1,10 +1,9 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { Bot, RefreshCw, Send, ArrowRight, ChevronDown, Check } from "lucide-react";
+import { Bot, RefreshCw, Send, ArrowRight, ChevronDown, Check, Sparkles, Star, ChevronLeft, Layout, Ruler, Shield } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import { Select } from "@/components/ui/select";
 
 type Message = {
   id: string;
@@ -31,88 +30,36 @@ const specialOptions = ["Pooja room", "Study room", "Home office", "Guest room",
 const featureOptions = ["Solar panels", "EV charging", "Rainwater harvesting", "Smart home / IoT", "Swimming pool", "Terrace garden"];
 const vastuOptions = ["Yes - full Vastu", "Partial - main entrance only", "No"];
 
-// Chip button used across all option groups.
-function Chip({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "rounded-lg border px-3.5 py-2 text-[12.5px] font-semibold transition-all cursor-pointer",
-        active
-          ? "border-[#0B7A4B] bg-[#0B7A4B]/8 text-[#0B7A4B]"
-          : "border-[#E5E7EB] bg-white text-[#374151] hover:border-[#0B7A4B]/40 hover:text-[#0B7A4B]"
-      )}
-    >
-      {label}
-    </button>
-  );
-}
-
-// Multi-select dropdown (mobile) — button shows count, opens a checklist panel.
-function MultiSelect({ options, selected, onToggle, placeholder }: { options: string[]; selected: string[]; onToggle: (v: string) => void; placeholder: string }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, [open]);
-
-  const label = selected.length ? `${selected.length} selected` : placeholder;
-
-  return (
-    <div ref={ref} className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        className="flex h-11 w-full items-center justify-between gap-2 rounded-xl border border-[#E5E7EB] bg-white px-3.5 text-left text-[13px] text-[#111111] outline-none focus:border-[#0B7A4B] transition-all shadow-sm"
-      >
-        <span className={cn("truncate", !selected.length && "text-[#9CA3AF]")}>{label}</span>
-        <ChevronDown className={cn("size-4 shrink-0 text-[#6B7280] transition-transform", open && "rotate-180")} />
-      </button>
-      {open && (
-        <ul className="absolute z-50 mt-2 max-h-60 w-full overflow-auto rounded-xl border border-[#E5E7EB] bg-white py-1 shadow-lg">
-          {options.map((opt) => {
-            const isSel = selected.includes(opt);
-            return (
-              <li
-                key={opt}
-                onClick={() => onToggle(opt)}
-                className={cn(
-                  "flex cursor-pointer items-center justify-between gap-2 px-3.5 py-2.5 text-[13px] transition-colors",
-                  isSel ? "bg-[#0B7A4B]/8 text-[#0B7A4B]" : "text-[#374151] hover:bg-[#FAFAF8]"
-                )}
-              >
-                <span className="truncate">{opt}</span>
-                {isSel && <Check className="size-4 shrink-0 text-[#0B7A4B]" />}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </div>
-  );
-}
-
 export function PlannerShell() {
+  const [step, setStep] = useState<number>(1);
   const [bhk, setBhk] = useState("3 BHK");
   const [kitchen, setKitchen] = useState("Modular - open");
   const [specials, setSpecials] = useState<string[]>(["Pooja room", "Home office", "Gym"]);
   const [features, setFeatures] = useState<string[]>(["Solar panels", "EV charging"]);
   const [vastu, setVastu] = useState("Yes - full Vastu");
-  const [plotSize, setPlotSize] = useState("");
-  const [budget, setBudget] = useState("");
+  const [plotSize, setPlotSize] = useState("1800");
+  const [budget, setBudget] = useState("8500000");
   const [chatInput, setChatInput] = useState("");
+  const [toastText, setToastText] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setToastText(msg);
+    setTimeout(() => setToastText(null), 3500);
+  };
+
+  // Flash visual "Updating..." overlay state on selection changes:
+  const [updatingPreview, setUpdatingPreview] = useState(false);
+
+  const triggerPreviewFlash = () => {
+    setUpdatingPreview(true);
+    setTimeout(() => setUpdatingPreview(false), 600);
+  };
+
   const [messages, setMessages] = useState<Message[]>([
     {
       id: "init",
       sender: "bot",
-      text: "Hello! I'm your GrihaBandhu AI planner. Select your preferences on the left and hit Generate AI home plan. I'll create a custom home concept for your plot.",
+      text: "Good morning, Ranjan. I'm your GrihaBandhu AI architect. Select your home preferences on the left, and I will generate a custom concept and optimized Vastu-compliant layout for you.",
     },
   ]);
   const [sessionId, setSessionId] = useState<string | null>(null);
@@ -168,6 +115,7 @@ export function PlannerShell() {
 
   const toggle = (value: string, list: string[], setList: (v: string[]) => void) => {
     setList(list.includes(value) ? list.filter((x) => x !== value) : [...list, value]);
+    triggerPreviewFlash();
   };
 
   const handleSend = () => {
@@ -178,207 +126,447 @@ export function PlannerShell() {
     chatMutation.mutate(text);
   };
 
+  // Helper custom option pill selector
+  const renderSelectionChip = (label: string, isSelected: boolean, onClick: () => void) => (
+    <button
+      key={label}
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "px-4 py-2.5 rounded-full text-xs font-semibold hover:-translate-y-0.5 transition-all duration-200 cursor-pointer flex items-center gap-1.5 shadow-sm",
+        isSelected
+          ? "bg-[#2B123C] text-white border border-[#2B123C]"
+          : "bg-white text-zinc-550 border border-zinc-200 hover:border-zinc-350"
+      )}
+    >
+      {isSelected && <Check className="size-3.5" />}
+      {label}
+    </button>
+  );
+
   return (
-    <section className="grid gap-4 sm:gap-5 lg:grid-cols-2 text-[#111111] items-start">
+    <div className="space-y-8 text-left">
 
-      {/* LEFT: Preference form */}
-      <div className="bg-white border border-[#E5E7EB] rounded-lg p-4 sm:p-6 shadow-sm">
-        <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-4">
-          <h2 className="font-sans text-base sm:text-lg font-bold text-[#111111]">Tell us about your home</h2>
-          <span className="text-[11px] font-semibold text-[#0B7A4B] bg-[#0B7A4B]/8 px-2.5 py-1 rounded-full whitespace-nowrap">Step 1 of 2</span>
-        </div>
-
-        <div className="space-y-5 pt-5">
-          {/* Bedrooms */}
+      {/* ── 1. HERO SECTION: AI Workspace Header ─────────────────────────── */}
+      <div className="pt-2 pb-4 space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
           <div>
-            <label className="block text-[12px] font-semibold text-[#6B7280] mb-2.5">How many bedrooms?</label>
-            <div className="sm:hidden">
-              <Select
-                options={bhkOptions.map((o) => ({ value: o, label: o }))}
-                value={bhk}
-                onChange={setBhk}
-                aria-label="Bedrooms"
-                buttonClassName="rounded-xl border-[#E5E7EB] text-[13px] text-[#111111] shadow-sm focus:border-[#0B7A4B] focus:ring-[#0B7A4B]/10"
-              />
-            </div>
-            <div className="hidden sm:flex flex-wrap gap-2">
-              {bhkOptions.map((o) => (
-                <Chip key={o} label={o} active={bhk === o} onClick={() => setBhk(o)} />
-              ))}
-            </div>
-          </div>
-
-          {/* Kitchen */}
-          <div>
-            <label className="block text-[12px] font-semibold text-[#6B7280] mb-2.5">Kitchen preference</label>
-            <div className="sm:hidden">
-              <Select
-                options={kitchenOptions.map((o) => ({ value: o, label: o }))}
-                value={kitchen}
-                onChange={setKitchen}
-                aria-label="Kitchen preference"
-                buttonClassName="rounded-xl border-[#E5E7EB] text-[13px] text-[#111111] shadow-sm focus:border-[#0B7A4B] focus:ring-[#0B7A4B]/10"
-              />
-            </div>
-            <div className="hidden sm:flex flex-wrap gap-2">
-              {kitchenOptions.map((o) => (
-                <Chip key={o} label={o} active={kitchen === o} onClick={() => setKitchen(o)} />
-              ))}
-            </div>
-          </div>
-
-          {/* Special rooms */}
-          <div>
-            <label className="block text-[12px] font-semibold text-[#6B7280] mb-2.5">Special rooms needed</label>
-            <div className="sm:hidden">
-              <MultiSelect options={specialOptions} selected={specials} onToggle={(o) => toggle(o, specials, setSpecials)} placeholder="Select special rooms" />
-            </div>
-            <div className="hidden sm:flex flex-wrap gap-2">
-              {specialOptions.map((o) => (
-                <Chip key={o} label={o} active={specials.includes(o)} onClick={() => toggle(o, specials, setSpecials)} />
-              ))}
-            </div>
-          </div>
-
-          {/* Future-ready features */}
-          <div>
-            <label className="block text-[12px] font-semibold text-[#6B7280] mb-2.5">Future-ready features</label>
-            <div className="sm:hidden">
-              <MultiSelect options={featureOptions} selected={features} onToggle={(o) => toggle(o, features, setFeatures)} placeholder="Select features" />
-            </div>
-            <div className="hidden sm:flex flex-wrap gap-2">
-              {featureOptions.map((o) => (
-                <Chip key={o} label={o} active={features.includes(o)} onClick={() => toggle(o, features, setFeatures)} />
-              ))}
-            </div>
-          </div>
-
-          {/* Vastu */}
-          <div>
-            <label className="block text-[12px] font-semibold text-[#6B7280] mb-2.5">Vastu Shastra compliance</label>
-            <div className="sm:hidden">
-              <Select
-                options={vastuOptions.map((o) => ({ value: o, label: o }))}
-                value={vastu}
-                onChange={setVastu}
-                aria-label="Vastu compliance"
-                buttonClassName="rounded-xl border-[#E5E7EB] text-[13px] text-[#111111] shadow-sm focus:border-[#0B7A4B] focus:ring-[#0B7A4B]/10"
-              />
-            </div>
-            <div className="hidden sm:flex flex-wrap gap-2">
-              {vastuOptions.map((o) => (
-                <Chip key={o} label={o} active={vastu === o} onClick={() => setVastu(o)} />
-              ))}
-            </div>
-          </div>
-
-          {/* Plot size + budget */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-[12px] font-semibold text-[#6B7280] mb-2">Plot size (sqft)</label>
-              <input
-                type="number"
-                value={plotSize}
-                onChange={(e) => setPlotSize(e.target.value)}
-                placeholder="Enter plot size"
-                className="h-11 w-full rounded-xl border border-[#E5E7EB] bg-white px-3.5 text-[13px] text-[#111111] outline-none focus:border-[#0B7A4B] transition-all placeholder-[#9CA3AF] shadow-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-[12px] font-semibold text-[#6B7280] mb-2">Approximate budget (INR)</label>
-              <input
-                type="text"
-                value={budget}
-                onChange={(e) => setBudget(e.target.value)}
-                placeholder="Enter budget"
-                className="h-11 w-full rounded-xl border border-[#E5E7EB] bg-white px-3.5 text-[13px] text-[#111111] outline-none focus:border-[#0B7A4B] transition-all placeholder-[#9CA3AF] shadow-sm"
-              />
-            </div>
-          </div>
-
-          {/* Next step */}
-          <div className="flex justify-end pt-2">
-            <button
-              onClick={() => generateMutation.mutate()}
-              disabled={isThinking}
-              className="inline-flex items-center justify-center gap-2 rounded-sm bg-[#0B3B25] hover:bg-[#0d472c] text-white text-[13px] font-bold px-6 py-3 transition-colors cursor-pointer shadow-sm disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto"
-            >
-              {generateMutation.isPending ? (
-                <><RefreshCw className="size-4 animate-spin" /> Generating...</>
-              ) : (
-                <>Next Step <ArrowRight className="size-4" /></>
-              )}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* RIGHT: AI design assistant */}
-      <div className="bg-white border border-[#E5E7EB] rounded-lg shadow-sm flex flex-col lg:sticky lg:top-4 h-[520px] sm:h-[600px] lg:h-[calc(100vh-140px)]">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#E5E7EB] px-4 sm:px-6 py-4 shrink-0">
-          <div className="flex items-center gap-2">
-            <span className="grid size-8 place-items-center bg-[#0B7A4B]/10 border border-[#0B7A4B]/15 rounded-lg text-[#0B7A4B]">
-              <Bot className="size-4" />
+            <span className="text-[10px] font-bold tracking-widest text-[#C9A24D] uppercase leading-none block mb-1">
+              Architectural Co-Pilot
             </span>
-            <h3 className="text-sm font-bold text-[#111111]">AI design assistant</h3>
-          </div>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#22C55E]/10 text-[#0B7A4B] border border-[#22C55E]/20 rounded-full text-[9px] font-bold uppercase font-mono">
-            <span className="size-1.5 bg-[#22C55E] rounded-full animate-pulse" /> Live
-          </span>
-        </div>
+            <h1 className="font-serif font-medium text-[38px] sm:text-[56px] tracking-[-0.03em] leading-[0.95] text-[#0D0B0E]">
+              AI Home Planner
+            </h1>
+            <p className="mt-3 text-[14px] sm:text-[16px] text-zinc-500 font-sans leading-normal">
+              Design your dream home with AI. • Personalized layouts • Smart recommendations • Vastu-aware planning
+            </p>
 
-        {/* Messages */}
-        <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-3">
-          {messages.map((m) => (
-            <div key={m.id} className={cn("flex", m.sender === "user" ? "justify-end" : "justify-start")}>
-              <div
-                className={cn(
-                  "max-w-[85%] rounded-2xl px-4 py-3 text-[13px] leading-relaxed whitespace-pre-line",
-                  m.sender === "user"
-                    ? "bg-[#0B3B25] text-white rounded-br-sm"
-                    : "bg-[#0B7A4B]/8 text-[#374151] rounded-bl-sm"
-                )}
-              >
-                {m.text}
-              </div>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mt-4 text-[11.5px] text-zinc-400 font-mono">
+              <span>Project <strong className="text-[#0D0B0E] font-bold">Villa Ranchi</strong></span>
+              <span className="size-1 bg-zinc-300 rounded-full" />
+              <span>Step <strong className="text-[#0D0B0E] font-bold">{step} of 5</strong></span>
             </div>
-          ))}
-          {isThinking && (
-            <div className="flex justify-start">
-              <div className="bg-[#0B7A4B]/8 text-[#6B7280] rounded-2xl rounded-bl-sm px-4 py-3 text-[13px] inline-flex items-center gap-2">
-                <RefreshCw className="size-3.5 animate-spin" /> Thinking...
-              </div>
-            </div>
-          )}
-          <div ref={chatEndRef} />
-        </div>
-
-        {/* Input */}
-        <div className="border-t border-[#E5E7EB] px-4 sm:px-6 py-4 shrink-0">
-          <div className="group flex items-center gap-2 rounded-sm border border-[#E5E7EB] bg-[#FAFAF8] pl-5 pr-2 py-1.5 shadow-sm transition-all focus-within:border-[#0B7A4B] focus-within:bg-white focus-within:ring-4 focus-within:ring-[#0B7A4B]/10">
-            <input
-              value={chatInput}
-              onChange={(e) => setChatInput(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter") handleSend(); }}
-              placeholder="Ask anything – room sizes, Vastu, budget tips..."
-              className="flex-1 min-w-0 bg-transparent text-[13px] text-[#111111] outline-none placeholder-[#9CA3AF]"
-            />
-            <button
-              onClick={handleSend}
-              disabled={isThinking || !chatInput.trim()}
-              className="grid size-9 place-items-center rounded-full bg-[#0B7A4B] hover:bg-[#0a6b42] text-white transition-all cursor-pointer shrink-0 shadow-sm hover:scale-105 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100"
-              type="button"
-              aria-label="Send message"
-            >
-              <Send className="size-4 -translate-x-px translate-y-px" />
-            </button>
           </div>
-          <p className="text-[10px] text-[#9CA3AF] text-center mt-3 leading-relaxed">
-            AI advice is preliminary. Final design is done by our registered architect team.
-          </p>
+
+          <div className="flex flex-wrap gap-2.5 shrink-0 select-none">
+            <span className="px-3.5 py-1.5 bg-white border border-black/[0.04] text-[11px] font-sans font-medium text-zinc-550 rounded-full shadow-sm flex items-center gap-1.5">
+              <span className="size-1.5 bg-[#2B123C] rounded-full animate-pulse" />
+              ✨ AI Ready
+            </span>
+            <span className="px-3.5 py-1.5 bg-white border border-black/[0.04] text-[11px] font-sans font-medium text-zinc-550 rounded-full shadow-sm flex items-center gap-1.5">
+              95% Accuracy
+            </span>
+            <span className="px-3.5 py-1.5 bg-white border border-black/[0.04] text-[11px] font-sans font-medium text-zinc-550 rounded-full shadow-sm flex items-center gap-1.5">
+              Personalized Design
+            </span>
+          </div>
         </div>
       </div>
-    </section>
+
+      {/* ── 2. TWO PANEL WORKSPACE LAYOUT ─────────────────────────────────── */}
+      <div className="grid gap-8 lg:grid-cols-2">
+
+        {/* LEFT PANEL: Preference Form Questions */}
+        <div className="bg-white border border-black/[0.06] rounded-[24px] p-7 shadow-sm flex flex-col justify-between h-[650px] relative select-none">
+
+          <div className="space-y-6">
+            <div className="flex items-center justify-between border-b border-black/[0.04] pb-4">
+              <div>
+                <h3 className="font-serif font-medium text-[20px] tracking-[-0.03em] text-[#0D0B0E]">Preferences</h3>
+                <p className="text-[10px] text-zinc-400 font-mono tracking-widest uppercase mt-0.5">Lifestyle Questionnaire</p>
+              </div>
+
+              {/* Progress Tracker bar */}
+              <div className="text-right">
+                <span className="text-[11px] font-mono font-bold text-zinc-400">Design Progress</span>
+                <div className="flex items-center gap-1 mt-1 text-[11px] font-mono text-[#2B123C] font-bold">
+                  <span>●</span>
+                  <div className="w-16 h-[2px] bg-zinc-200 relative overflow-hidden">
+                    <div className="absolute inset-y-0 left-0 bg-[#2B123C] transition-all duration-300" style={{ width: `${step * 20}%` }} />
+                  </div>
+                  <span>{step * 20}%</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Modular Question Cards */}
+            <div className="min-h-[360px] flex flex-col justify-center">
+
+              {step === 1 && (
+                <div className="space-y-4 animate-fadeIn">
+                  <h4 className="font-serif font-medium text-[18px] tracking-[-0.02em] text-[#0D0B0E]">Bedrooms</h4>
+                  <p className="text-[13px] text-[#6B7280]">Select the target BHK count suitable for your family requirements.</p>
+                  <div className="flex flex-wrap gap-2.5 pt-2">
+                    {bhkOptions.map((o) => renderSelectionChip(o, bhk === o, () => { setBhk(o); triggerPreviewFlash(); }))}
+                  </div>
+                </div>
+              )}
+
+              {step === 2 && (
+                <div className="space-y-4 animate-fadeIn">
+                  <h4 className="font-serif font-medium text-[18px] tracking-[-0.02em] text-[#0D0B0E]">Kitchen Layout</h4>
+                  <p className="text-[13px] text-[#6B7280]">Choose kitchen accessibility configurations (open style, traditional partitioned, etc.).</p>
+                  <div className="flex flex-wrap gap-2.5 pt-2">
+                    {kitchenOptions.map((o) => renderSelectionChip(o, kitchen === o, () => { setKitchen(o); triggerPreviewFlash(); }))}
+                  </div>
+                </div>
+              )}
+
+              {step === 3 && (
+                <div className="space-y-4 animate-fadeIn">
+                  <h4 className="font-serif font-medium text-[18px] tracking-[-0.02em] text-[#0D0B0E]">Special Utility Rooms</h4>
+                  <p className="text-[13px] text-[#6B7280]">Select custom luxury zones and compliance spaces to add to the blueprints.</p>
+                  <div className="flex flex-wrap gap-2.5 pt-2">
+                    {specialOptions.map((o) => renderSelectionChip(o, specials.includes(o), () => toggle(o, specials, setSpecials)))}
+                  </div>
+                </div>
+              )}
+
+              {step === 4 && (
+                <div className="space-y-4 animate-fadeIn">
+                  <h4 className="font-serif font-medium text-[18px] tracking-[-0.02em] text-[#0D0B0E]">Future-Ready Systems</h4>
+                  <p className="text-[13px] text-[#6B7280]">Add eco-friendly green details and automated systems to secure pricing reserves.</p>
+                  <div className="flex flex-wrap gap-2.5 pt-2">
+                    {featureOptions.map((o) => renderSelectionChip(o, features.includes(o), () => toggle(o, features, setFeatures)))}
+                  </div>
+                </div>
+              )}
+
+              {step === 5 && (
+                <div className="space-y-4 animate-fadeIn">
+                  <h4 className="font-serif font-medium text-[18px] tracking-[-0.02em] text-[#0D0B0E]">Vastu Compliance &amp; Limits</h4>
+                  <p className="text-[13px] text-[#6B7280]">Select regulatory Vastu coverage along with exact structural measurements.</p>
+
+                  <div className="flex flex-wrap gap-2.5">
+                    {vastuOptions.map((o) => renderSelectionChip(o, vastu === o, () => { setVastu(o); triggerPreviewFlash(); }))}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4 pt-2 text-left">
+                    <div>
+                      <span className="text-[10px] font-bold text-zinc-400 uppercase block mb-1.5">Plot Size (sqft)</span>
+                      <input
+                        type="number"
+                        value={plotSize}
+                        onChange={(e) => { setPlotSize(e.target.value); triggerPreviewFlash(); }}
+                        className="h-11 w-full rounded-xl border border-black/[0.06] bg-white px-3.5 text-xs text-[#0D0B0E] outline-none focus:border-[#2B123C] transition-all"
+                      />
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-bold text-zinc-400 uppercase block mb-1.5">Max Budget Limits (INR)</span>
+                      <input
+                        type="text"
+                        value={budget}
+                        onChange={(e) => { setBudget(e.target.value); triggerPreviewFlash(); }}
+                        className="h-11 w-full rounded-xl border border-black/[0.06] bg-white px-3.5 text-xs text-[#0D0B0E] outline-none focus:border-[#2B123C] transition-all"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+            </div>
+          </div>
+
+          {/* Bottom control row */}
+          <div className="border-t border-black/[0.04] pt-4.5 flex justify-between gap-3">
+            <div className="flex gap-2">
+              {step > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setStep((s) => s - 1)}
+                  className="h-11 px-4.5 rounded-full bg-white border border-black/[0.04] text-[11.5px] font-bold text-zinc-650 hover:bg-zinc-50 transition-all flex items-center gap-1 cursor-pointer"
+                >
+                  <ChevronLeft className="size-4" /> Previous
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => showToast("Progress saved to draft storage.")}
+                className="h-11 px-4.5 rounded-full bg-white border border-black/[0.04] text-[11.5px] font-bold text-zinc-650 hover:bg-zinc-50 transition-all cursor-pointer"
+              >
+                Save Draft
+              </button>
+            </div>
+
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  if (step < 5) {
+                    setStep((s) => s + 1);
+                  } else {
+                    generateMutation.mutate();
+                  }
+                }}
+                className="h-11 px-4.5 rounded-full bg-white border border-black/[0.04] text-[11.5px] font-bold text-zinc-650 hover:bg-zinc-50 transition-all cursor-pointer"
+              >
+                Skip
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (step < 5) {
+                    setStep((s) => s + 1);
+                  } else {
+                    generateMutation.mutate();
+                  }
+                }}
+                disabled={isThinking}
+                className="h-11 px-5 rounded-full bg-[#2B123C] text-white hover:bg-[#1B1023] text-[11.5px] font-bold transition-all flex items-center gap-1 cursor-pointer shadow-sm disabled:opacity-50"
+              >
+                {step < 5 ? (
+                  <>Next Card <ArrowRight className="size-4" /></>
+                ) : generateMutation.isPending ? (
+                  <><RefreshCw className="size-3.5 animate-spin" /> Compiling...</>
+                ) : (
+                  "Generate Layout"
+                )}
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+        {/* RIGHT PANEL: AI Conversational Architect */}
+        <div className="bg-white border border-black/[0.06] rounded-[24px] shadow-sm flex flex-col justify-between h-[650px] overflow-hidden select-none">
+          {/* Conversational Header */}
+          <div className="flex items-center justify-between border-b border-black/[0.04] px-6 py-4 shrink-0">
+            <div className="flex items-center gap-2">
+              <span className="grid size-8 place-items-center bg-[#2B123C]/5 text-[#2B123C] rounded-lg">
+                <Bot className="size-4.5" />
+              </span>
+              <div>
+                <h3 className="text-sm font-bold text-[#0D0B0E] leading-none">AI Assistant</h3>
+                <p className="text-[8px] text-zinc-400 font-mono tracking-widest uppercase mt-0.5">Surveillance &amp; Design Agent</p>
+              </div>
+            </div>
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-emerald-50 text-emerald-600 border border-emerald-100 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider animate-pulse">
+              ● Live Chat
+            </span>
+          </div>
+
+          {/* ChatGPT Style message list */}
+          <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
+
+            {/* ChatGPT welcome greeting block */}
+            <div className="flex justify-start">
+              <div className="max-w-[85%] rounded-2xl px-4 py-3 text-xs leading-relaxed bg-[#FFFCF6] border border-black/[0.03] text-zinc-650 rounded-bl-sm space-y-3">
+                <p className="font-bold text-[#0D0B0E]">👋 Good morning, Ranjan.</p>
+                <p>I&apos;ll help design the perfect home. Based on your current options, I&apos;ve noticed you selected:</p>
+                <ul className="list-disc list-inside space-y-0.5 font-mono text-[11px] text-zinc-500">
+                  <li>{bhk}</li>
+                  <li>Home Office</li>
+                  <li>Modular Kitchen</li>
+                </ul>
+                <div className="pt-2 border-t border-black/[0.03] space-y-1 text-[#2B123C] font-bold">
+                  <p>✓ Walk-in wardrobe</p>
+                  <p>✓ Utility room</p>
+                  <p>✓ EV parking</p>
+                  <p>✓ Home automation</p>
+                </div>
+              </div>
+            </div>
+
+            {messages.map((m) => (
+              <div key={m.id} className={cn("flex", m.sender === "user" ? "justify-end" : "justify-start")}>
+                <div
+                  className={cn(
+                    "max-w-[85%] rounded-2xl px-4 py-3 text-xs leading-relaxed whitespace-pre-line border",
+                    m.sender === "user"
+                      ? "bg-[#2B123C] text-white border-[#2B123C] rounded-br-sm shadow-sm"
+                      : "bg-[#FFFCF6] border-black/[0.03] text-zinc-650 rounded-bl-sm"
+                  )}
+                >
+                  {m.text}
+                </div>
+              </div>
+            ))}
+
+            {isThinking && (
+              <div className="flex justify-start animate-pulse">
+                <div className="bg-[#FFFCF6] border border-black/[0.03] text-zinc-400 rounded-2xl rounded-bl-sm px-4 py-3 text-xs inline-flex items-center gap-2">
+                  <RefreshCw className="size-3.5 animate-spin text-[#2B123C]" /> AI is thinking...
+                </div>
+              </div>
+            )}
+            <div ref={chatEndRef} />
+          </div>
+
+          {/* ChatGPT Input Bar */}
+          <div className="border-t border-black/[0.04] px-6 py-4.5 shrink-0 bg-white">
+            <div className="flex items-center gap-2 rounded-full border border-black/[0.04] bg-[#FFFCF6] pl-5 pr-1.5 py-1.5 focus-within:border-[#2B123C] focus-within:bg-white transition-all">
+              <input
+                value={chatInput}
+                onChange={(e) => setChatInput(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter") handleSend(); }}
+                placeholder="Ask anything – room sizes, Vastu compliance..."
+                className="flex-1 min-w-0 bg-transparent text-xs text-[#0D0B0E] outline-none placeholder-zinc-400"
+              />
+              <button
+                onClick={handleSend}
+                disabled={isThinking || !chatInput.trim()}
+                className="grid size-8 place-items-center rounded-full bg-[#2B123C] hover:bg-[#1B1023] text-white transition-all cursor-pointer shrink-0 disabled:opacity-40"
+                type="button"
+              >
+                <Send className="size-3.5" />
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+      {/* ── 3. AI DESIGN PREVIEWS & METRIC STATS ──────────────────────────── */}
+      <div className="grid gap-8 lg:grid-cols-[1fr_320px] xl:grid-cols-[1fr_380px] pt-4">
+
+        {/* LEFT COLUMN: Blueprint Concept Preview & Recommendations */}
+        <div className="space-y-8 text-left select-none">
+
+          {/* Live Preview Card */}
+          <div className="bg-white border border-black/[0.06] rounded-[24px] p-7 shadow-sm relative overflow-hidden min-h-[300px]">
+            {updatingPreview && (
+              <div className="absolute inset-0 bg-white/70 backdrop-blur-[1px] flex items-center justify-center z-45 animate-fadeIn">
+                <div className="flex items-center gap-2 text-xs font-mono font-bold text-[#2B123C] uppercase tracking-wider">
+                  <RefreshCw className="size-4 animate-spin" /> Updating Preview...
+                </div>
+              </div>
+            )}
+
+            <div className="flex items-center justify-between border-b border-black/[0.04] pb-4.5 mb-6">
+              <div>
+                <h3 className="font-serif font-medium text-[20px] tracking-[-0.03em] text-[#0D0B0E]">Generated Floor Plan Preview</h3>
+                <p className="text-[10px] text-zinc-450 font-mono tracking-widest uppercase mt-0.5">Concept Blueprints</p>
+              </div>
+              <span className="px-3 py-1 bg-[#2B123C]/5 text-[#2B123C] border border-[#2B123C]/15 rounded-full text-[9px] font-extrabold uppercase tracking-wider leading-none">
+                AI CONCEPT PREVIEW
+              </span>
+            </div>
+
+            <div className="grid md:grid-cols-2 gap-6 items-center">
+              {/* Concept Details */}
+              <div className="space-y-4">
+                <span className="text-[10px] font-bold text-[#C9A24D] uppercase tracking-wider block">Target Concept Layout</span>
+                <p className="text-xs text-zinc-550 leading-relaxed font-sans">
+                  Optimized <strong className="text-[#0D0B0E]">{bhk} structure</strong> layout tailored for your <strong className="text-[#0D0B0E]">{plotSize} sqft plot size</strong>. Highlights include a luxury modular kitchen, integrated study rooms, solar-ready energy systems, and an open layout centered around custom courtyards.
+                </p>
+                <div className="flex gap-3 text-[11px] font-mono font-bold pt-2">
+                  <span className="text-[#2B123C] border border-[#2B123C]/15 bg-[#2B123C]/5 px-2 py-1 rounded">Vastu compliant</span>
+                  <span className="text-[#0D0B0E] border border-black/[0.05] bg-zinc-50 px-2 py-1 rounded">Solar ready</span>
+                </div>
+              </div>
+
+              {/* Layout Visual blueprint rendering mock */}
+              <div className="aspect-video relative overflow-hidden rounded-2xl border border-black/[0.04] bg-[#FFFCF6]">
+                <img
+                  src="/images/luxury_villa_landscape.png"
+                  alt="AI concept layout"
+                  className="absolute inset-0 w-full h-full object-cover"
+                />
+                <div className="absolute inset-0 bg-black/5" />
+                <span className="absolute bottom-2 left-2 text-[8.5px] font-bold text-white bg-black/55 backdrop-blur-sm px-2 py-0.5 rounded uppercase leading-none">
+                  Concept Rendering
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* AI Recommendation Cards */}
+          <div className="bg-white border border-black/[0.06] rounded-[24px] p-7 shadow-sm space-y-4">
+            <div className="flex items-center gap-2 border-b border-black/[0.04] pb-4 mb-2">
+              <span className="grid size-8 place-items-center bg-[#C9A24D]/10 text-[#C9A24D] rounded-lg">
+                <Sparkles className="size-4.5" />
+              </span>
+              <div>
+                <h3 className="font-serif font-medium text-[18px] tracking-[-0.02em] text-[#0D0B0E]">Recommended Layout Suggestions</h3>
+                <p className="text-[10px] text-zinc-400 font-mono tracking-widest uppercase mt-0.5">AI Insights Highlights</p>
+              </div>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-4">
+              {[
+                { title: "Ground Floor Master Suite", desc: `Because you selected ${bhk} layout and Home office workspace, a secluded rear-facing suite maintains focus.`, rating: 5 },
+                { title: "Integrated Terrace Garden", desc: `Leveraging your green solar-ready specifications, a custom rooftop setup saves up to 14% AC load.`, rating: 5 }
+              ].map((rec, idx) => (
+                <div key={idx} className="border border-black/[0.03] bg-[#FFFCF6] rounded-[18px] p-5 flex flex-col justify-between text-left hover:-translate-y-0.5 transition-all duration-200">
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center">
+                      <h4 className="font-serif font-medium text-[14px] text-[#0D0B0E] tracking-tight">{rec.title}</h4>
+                      <div className="flex gap-0.5">
+                        {Array.from({ length: rec.rating }).map((_, i) => (
+                          <Star key={i} className="size-2 text-[#C9A24D] fill-[#C9A24D]" />
+                        ))}
+                      </div>
+                    </div>
+                    <p className="text-[12px] text-zinc-550 leading-relaxed font-sans">{rec.desc}</p>
+                  </div>
+                  <button onClick={() => { triggerPreviewFlash(); showToast(`Applying ${rec.title} suggestion...`); }} className="text-[11px] font-bold text-[#2B123C] hover:underline flex items-center gap-1 mt-4 cursor-pointer">
+                    View Preview →
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+        </div>
+
+        {/* RIGHT COLUMN: Smart Insights Metrics */}
+        <div className="bg-white border border-black/[0.06] rounded-[24px] p-7 shadow-sm space-y-4 self-start lg:sticky lg:top-4 select-none text-left">
+
+          <div className="border-b border-black/[0.04] pb-4 mb-2 flex items-center gap-2">
+            <span className="grid size-8 place-items-center bg-[#2B123C]/5 text-[#2B123C] rounded-lg">
+              <Layout className="size-4.5" />
+            </span>
+            <div>
+              <h3 className="font-serif font-medium text-[18px] tracking-[-0.02em] text-[#0D0B0E]">Smart Insights</h3>
+              <p className="text-[10px] text-zinc-400 font-mono tracking-widest uppercase mt-0.5">Layout Telemetry</p>
+            </div>
+          </div>
+
+          <div className="space-y-3.5 pt-2">
+            {[
+              { label: "Estimated Budget", val: "₹82L", desc: "Based on options & plot", color: "#2B123C" },
+              { label: "Build Time", val: "13 Months", desc: "Standard schedule target", color: "#0D0B0E" },
+              { label: "Natural Lighting", val: "Excellent", desc: "AI shadows angle projection", color: "#2B123C" },
+              { label: "Energy Efficiency", val: "92%", desc: "Solar & insulation ready", color: "#2B123C" },
+              { label: "Vastu Score", val: "95%", desc: "Entrance & kitchen compliance", color: "#C9A24D" }
+            ].map((insight) => (
+              <div key={insight.label} className="border-b border-black/[0.03] last:border-b-0 pb-3 last:pb-0 flex items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <span className="text-[10.5px] font-sans font-medium uppercase tracking-[0.08em] text-[#8B8B8B] block leading-none">{insight.label}</span>
+                  <span className="text-[11.5px] text-zinc-400 mt-1 block truncate leading-none">{insight.desc}</span>
+                </div>
+                <strong className={cn("text-[20px] font-mono font-semibold tracking-tight", insight.label === "Vastu Score" ? "text-[#C9A24D]" : "text-[#0D0B0E]")}>
+                  {insight.val}
+                </strong>
+              </div>
+            ))}
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
   );
 }

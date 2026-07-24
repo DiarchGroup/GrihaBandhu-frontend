@@ -4,7 +4,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "postinstall": "prisma generate",
     "predev": "node scripts/ensure-db.mjs",
     "dev": "next dev -p 3001",
     "db:up": "node scripts/ensure-db.mjs",
@@ -26,6 +25,8 @@
     "@workos-inc/authkit-nextjs": "^4.2.0",
     "better-sqlite3": "^12.11.1",
     "clsx": "^2.1.1",
+    "framer-motion": "^12.42.2",
+    "geist": "^1.7.2",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.8",
     "lucide-react": "^0.468.0",

@@ -1,23 +1,22 @@
+import { Suspense } from "react";
 import { BoqPanel } from "@/features/boq-estimator/components/boq-panel";
+import { Loader2 } from "lucide-react";
 
 export default function BoqPage() {
   return (
-    <div className="space-y-5 sm:space-y-6 font-sans pb-8 sm:pb-12 text-[#111111] animate-fadeIn">
-      {/* HEADER */}
-      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-        <div>
-           <h1 className="font-sans text-[20px] sm:text-[29px] lg:text-[30px] font-extrabold tracking-[-0.04em] text-[#111111] leading-none uppercase">
-                BOQ Estimator
-          </h1>
-          <p className="mt-2 text-xs sm:text-sm text-[#6B7280] leading-relaxed max-w-xl">
-            Live estimates, custom allocations, and project tax reports based on active parameters.
-          </p>
+    <div className="min-h-screen bg-[#FFFCF6] bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-white/40 via-[#FFFCF6] to-[#FFFCF6] p-8 space-y-8 font-sans pb-16 text-[#0D0B0E] animate-fadeIn select-none rounded-[24px] border border-black/[0.04] shadow-sm">
+
+      <Suspense fallback={
+        <div className="flex h-[40vh] items-center justify-center bg-transparent">
+          <div className="flex flex-col items-center gap-3">
+            <Loader2 className="size-6 animate-spin text-[#2B123C]" />
+            <span className="text-[10px] text-zinc-400 font-extrabold uppercase tracking-widest font-mono">Syncing BOQ estimator...</span>
+          </div>
         </div>
-        <div className="font-mono text-[10px] sm:text-[11px] text-[#6B7280] tracking-wide shrink-0">
-          Last updated: Today, 11:45 AM · Ref: GRB-2026-0412
-        </div>
-      </div>
-      <BoqPanel />
+      }>
+        <BoqPanel />
+      </Suspense>
+
     </div>
   );
 }

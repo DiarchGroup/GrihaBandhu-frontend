@@ -55,6 +55,9 @@ jobs:
       - name: Apply database migrations
         run: npx prisma migrate deploy
 
+      - name: Seed test database
+        run: npx prisma db seed
+
       - name: Build production bundle
         run: npm run build
 

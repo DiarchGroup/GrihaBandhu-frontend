@@ -24,12 +24,12 @@ export default async function PortalLayout({ children }: { children: ReactNode }
   }
 
   return (
-    <div className="flex h-screen bg-[#F3F4F6] font-sans overflow-hidden dashboard-portal">
+    <div className="portal-shell flex h-screen bg-[#F8F6FB] font-sans overflow-hidden dashboard-portal">
       <SessionSync />
       <PortalSidebar user={user} />
       <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
         <DashboardNavbar user={user} />
-        <main className="flex-1 overflow-y-auto">
+        <main className="portal-main flex-1 overflow-y-auto">
           <div className="p-4 sm:p-6 max-w-[1400px]">
             {children}
           </div>

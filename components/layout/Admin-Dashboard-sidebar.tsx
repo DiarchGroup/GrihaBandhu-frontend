@@ -87,7 +87,7 @@ export function AdminSidebar({ user }: { user?: AdminUser }) {
             return (
               <Link key={item.href} href={item.href} title={collapsed ? item.label : undefined}
                 className={cn(
-                  "relative flex items-center gap-3 rounded-sm px-4 py-2.5 text-[13px] transition-all duration-150 select-none group",
+                  "portal-side-link relative flex items-center gap-3 rounded-lg px-4 py-2.5 text-[13px] transition-all duration-150 select-none group",
                   collapsed && "lg:justify-center lg:px-0",
                   active
                     ? "bg-[#2B123C] text-white font-semibold shadow-sm"

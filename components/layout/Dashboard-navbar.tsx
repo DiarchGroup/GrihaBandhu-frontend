@@ -46,65 +46,15 @@ export default function DashboardNavbar({ user }: { user: SessionUser }) {
   }, [menuOpen]);
 
   return (
-    <header className="h-[68px] bg-white border-b border-[#E5E7EB] flex items-center justify-between px-3 sm:px-4 lg:px-5 shrink-0 z-30 relative">
-      {/* Left: Brand Logo */}
-      <div className="flex items-center gap-3 shrink-0">
-        <Link
-          href={role === "PLATFORM_ADMIN" ? "/admin-dashboard" : "/dashboard"}
-          className="flex items-center gap-2 select-none hover:opacity-90 transition-opacity"
-        >
-          <img
-            src="/grihabandhu-blue-gold-logo.png"
-            alt="Griha Bandhu"
-            className="h-8 sm:h-9 w-auto object-contain"
-          />
-        </Link>
-      </div>
-
-      {/* Right Group: Floating White Nav Pill + Bell + User Profile */}
-      <div className="flex items-center gap-3 sm:gap-4 shrink-0 ml-auto z-20">
-        {/* White Navigation Pill Bar */}
-        <nav className="hidden md:flex items-center gap-1.5 bg-white rounded-2xl p-1.5 border border-[#E5E7EB] shadow-sm max-w-full overflow-x-auto scrollbar-none">
-          {adminNavLinks.map((link) => {
-            const Icon = link.icon;
-            const active =
-              pathname === link.href ||
-              (link.href === "/admin-dashboard" && (pathname === "/" || pathname === "/dashboard"));
-
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={
-                  active
-                    ? "bg-[#D9822B] text-white rounded-xl px-4 py-2 text-xs font-semibold flex items-center gap-2 shadow-sm transition-all select-none"
-                    : "text-[#374151] hover:text-[#111827] hover:bg-[#F3F4F6] rounded-xl px-3.5 py-2 text-xs font-medium flex items-center gap-2 transition-all select-none"
-                }
-              >
-                {link.label === "Overview" && active ? (
-                  <svg className="size-4 shrink-0 fill-white" viewBox="0 0 24 24">
-                    <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" />
-                  </svg>
-                ) : (
-                  <Icon className={active ? "size-4 text-white" : "size-4 text-[#4B5563]"} strokeWidth={1.75} />
-                )}
-                <span className={active ? "text-white font-semibold text-xs" : "text-[#374151] font-medium text-xs"}>{link.label}</span>
-              </Link>
-            );
-          })}
-        </nav>
-
-        {/* Notification Bell */}
-        <button
-          type="button"
-          aria-label="Notifications"
-          className="size-10 rounded-xl bg-[#F5EEFE] hover:bg-[#E9D5FF] text-[#7C3AED] grid place-items-center transition-colors cursor-pointer relative shrink-0"
-        >
-          <Bell className="size-5 text-[#7C3AED]" />
+    <header className="portal-topbar h-[60px] bg-white border-b border-[#E9E1EC] flex items-center pl-16 pr-4 sm:px-6 gap-4 shrink-0 z-30">
+      <div className="flex items-center gap-2 ml-auto">
+        <button className="relative size-9 grid place-items-center rounded-xl border border-[#E9E1EC] bg-white hover:bg-[#F8F4FA] transition-colors cursor-pointer">
+          <Bell className="size-4 text-[#2B123C]" />
+          <span className="absolute top-1.5 right-1.5 size-2 bg-[#C9A24D] rounded-full border border-white" />
         </button>
 
-        {/* User Profile Avatar with Chevron */}
-        <div ref={menuRef} className="relative shrink-0">
+        {/* User account dropdown */}
+        <div ref={menuRef} className="relative border-l border-[#E9E1EC] pl-3">
           <button
             type="button"
             aria-haspopup="menu"

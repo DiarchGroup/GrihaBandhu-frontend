@@ -66,7 +66,7 @@ export function PortalSidebar({ user }: { user?: PortalUser }) {
 
       <aside
         className={cn(
-          "relative bg-white border-r border-[#E5E7EB] flex flex-col h-full shrink-0",
+          "portal-sidebar relative bg-white border-r border-[#E9E1EC] flex flex-col",
           collapsed ? "lg:w-[72px]" : "lg:w-[220px] xl:w-[240px]",
           "lg:translate-x-0 lg:transition-[width] lg:duration-300",
           "fixed top-[68px] bottom-0 left-0 z-50 w-[260px] transition-transform duration-300 ease-out lg:static lg:z-auto",
@@ -82,19 +82,27 @@ export function PortalSidebar({ user }: { user?: PortalUser }) {
           {collapsed ? <ChevronRight className="size-4" /> : <ChevronLeft className="size-4" />}
         </button>
 
-        {/* Mobile menu close header */}
-        {open && (
-          <div className="lg:hidden flex items-center justify-between px-4 py-3 border-b border-[#E5E7EB]">
-            <span className="text-xs font-bold text-zinc-700 uppercase tracking-wider">Navigation</span>
-            <button
-              onClick={() => setOpen(false)}
-              aria-label="Close menu"
-              className="grid size-8 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-100 transition-colors cursor-pointer"
-            >
-              <X className="size-[18px]" />
-            </button>
-          </div>
-        )}
+        {/* Logo Area */}
+        <div className={cn("relative flex items-center h-[60px] border-b border-[#E5E7EB] shrink-0", collapsed ? "lg:px-2 px-5" : "px-5")}>
+          <Link href="/" aria-label="Go to home" className="mx-auto flex items-center">
+            <img
+              src="/grihabandhu-blue-gold-logo.png"
+              alt="GrihaBandhu"
+              className={cn(
+                "w-auto object-contain transition-all duration-300",
+                collapsed ? "h-5" : "h-6"
+              )}
+            />
+          </Link>
+          {/* Close button (mobile only) */}
+          <button
+            onClick={() => setOpen(false)}
+            aria-label="Close menu"
+            className="lg:hidden absolute right-3 top-1/2 -translate-y-1/2 grid size-8 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-100 transition-colors cursor-pointer"
+          >
+            <X className="size-[18px]" />
+          </button>
+        </div>
 
         {/* Navigation Items */}
         <nav className="flex-1 px-2.5 py-3 space-y-0.5 overflow-y-auto scrollbar-none">
@@ -108,11 +116,11 @@ export function PortalSidebar({ user }: { user?: PortalUser }) {
                 href={item.href}
                 title={collapsed ? item.label : undefined}
                 className={cn(
-                  "flex items-center gap-3 px-3 py-2.5 rounded-sm text-[12.5px] font-medium transition-all duration-150 select-none group",
+                  "portal-side-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-[12.5px] font-medium transition-all duration-150 select-none group",
                   collapsed && "lg:justify-center lg:px-0",
                   active
-                    ? "bg-[#2B123C] text-white font-semibold shadow-[0_5px_14px_rgba(43,18,60,0.18)]"
-                    : "text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900"
+                    ? "is-active bg-[#2B123C] text-white font-semibold shadow-[0_5px_14px_rgba(43,18,60,0.18)]"
+                    : "text-zinc-500 hover:bg-[#F8F4FA] hover:text-[#2B123C]"
                 )}
               >
                 <Icon
@@ -135,7 +143,7 @@ export function PortalSidebar({ user }: { user?: PortalUser }) {
 
         {/* Upgrade to Pro Card */}
         <div className={cn("px-2.5 pb-2 shrink-0", collapsed && "lg:hidden")}>
-          <div className="bg-zinc-50 border border-zinc-100 rounded-sm p-4">
+          <div className="portal-upgrade-card bg-[#FBF9FC] border border-[#E9E1EC] rounded-xl p-4">
             <p className="text-zinc-900 text-[12px] font-bold leading-tight">Upgrade to Pro</p>
             <p className="text-zinc-500 text-[10px] mt-1 mb-3 leading-relaxed">
               Unlock advanced analytics, custom reports and more.

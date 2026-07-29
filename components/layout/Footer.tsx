@@ -1,129 +1,76 @@
 import Link from "next/link";
-import { Facebook, Instagram, Linkedin, ShieldCheck, Youtube } from "lucide-react";
+import { ArrowUpRight, Instagram, Linkedin, Youtube } from "lucide-react";
 
-const footerSections = [
-  {
-    title: "Platform",
-    links: [
-      ["AI home planner", "/ai-planner"],
-      ["Customer dashboard", "/dashboard"],
-      ["Design and drawings", "/designs"],
-      ["Material selection", "/materials"],
-      ["Payments and EMI", "/payments"],
-      ["Live site cameras", "/live-monitor"],
-    ],
-  },
-  {
-    title: "Company",
-    links: [
-      ["About Diarch Group", "/contact"],
-      ["Franchise network", "/franchise"],
-      ["Careers", "/contact"],
-      ["Diarch News", "/contact"],
-      ["Contact us", "/contact"],
-      ["Press and media", "/contact"],
-    ],
-  },
+const links = [
+  ["About", "/about"],
+  ["Projects", "/portfolio"],
+  ["Services", "/services"],
+  ["Locations", "/locations"],
+  ["Contact", "/contact"],
 ];
 
-const legalLinks = ["Privacy policy", "Terms of service", "Refund policy", "RERA compliance"];
-
-const socialPlatforms = [
-  [Facebook, "Facebook"],
-  [Instagram, "Instagram"],
-  [Youtube, "YouTube"],
-  [Linkedin, "LinkedIn"],
+const companyLinks = [
+  ["Franchise", "/franchise"],
+  ["Careers", "/contact"],
+  ["Privacy", "/"],
+  ["Terms", "/"],
 ];
 
 export function Footer() {
   return (
-    <footer className="site-footer relative overflow-hidden text-white">
-      <div className="site-footer-accent" aria-hidden="true" />
+    <footer className="lux-footer lux-footer-premium">
+        <div className="lux-footer-shell">
+          <div className="lux-footer-divider" />
 
-      <div className="site-footer-main mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-14 lg:px-10 lg:py-16">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 sm:gap-x-10 lg:grid-cols-[minmax(320px,1.45fr)_repeat(3,minmax(140px,0.7fr))] lg:gap-12">
-          <div className="col-span-2 sm:col-span-3 lg:col-span-1 lg:pr-8">
-            <div className="site-footer-brand-name">Grihabandhu.com</div>
-            <p className="site-footer-tagline mt-2.5">
-              &quot;From Empty Land to Happy Home — Everything in One Place.&quot;
-            </p>
-            <p className="site-footer-description mt-5 max-w-md">
-              India&apos;s first end-to-end home construction platform by Diarch Group. Connecting homeowners with
-              architects, engineers, contractors, and finance — through one trusted digital interface with 24×7
-              live monitoring.
-            </p>
-            <div className="site-footer-rera mt-6 inline-flex items-center gap-2 rounded-full px-3.5 py-2">
-              <ShieldCheck className="size-4" strokeWidth={1.8} />
-              <span>RERA Registered · GRB-BIHAR-2026</span>
+          <div className="lux-footer-grid">
+          <div className="lux-footer-brand">
+            <img src="/grihabandhu-blue-gold-logo.png" alt="GrihaBandhu" style={{ filter: "brightness(0) invert(1)" }} />
+            <p>Architecture, construction, and transparent project delivery—considered as one seamless experience.</p>
+          </div>
+          <nav className="lux-footer-explore" aria-label="Explore">
+            <h3>Explore</h3>
+            {links.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
+          </nav>
+          <nav className="lux-footer-company" aria-label="Company">
+            <h3>Company</h3>
+            {companyLinks.map(([label, href]) => <Link key={label} href={href}>{label}</Link>)}
+          </nav>
+          <div className="lux-footer-contact">
+            <h3>Contact</h3>
+            <div>
+              <span>Studio</span>
+              <p>Basant Vihar Colony<br />Anandpuri<br />Patna 800001</p>
+            </div>
+            <div>
+              <span>Email</span>
+              <a href="mailto:info@grihabandhu.com">info@grihabandhu.com</a>
+            </div>
+            <div>
+              <span>Phone</span>
+              <a href="tel:+919031845736">+91 90318 45736</a>
             </div>
           </div>
-
-          {footerSections.map((section) => (
-            <nav key={section.title} aria-label={`${section.title} footer links`}>
-              <h4 className="site-footer-heading">{section.title}</h4>
-              <ul className="site-footer-links mt-6 list-none space-y-3 p-0">
-                {section.links.map(([label, href]) => (
-                  <li key={label}>
-                    <Link href={href} className="site-footer-link no-underline">
-                      {label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          ))}
-
-          <div>
-            <nav aria-label="Legal footer links">
-              <h4 className="site-footer-heading">Legal &amp; Follow</h4>
-              <ul className="site-footer-links mt-6 list-none space-y-3 p-0">
-                {legalLinks.map((label) => (
-                  <li key={label}>
-                    <Link href="/contact" className="site-footer-link no-underline">
-                      {label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-
-            <div className="site-footer-follow mt-7 border-t pt-5">
-              <h5 className="text-[10px] font-bold uppercase tracking-[0.18em]">Follow us</h5>
-              <div className="mt-3 flex flex-wrap gap-2.5">
-                {socialPlatforms.map(([Icon, label]) => {
-                  const IconComp = Icon as typeof Facebook;
-                  return (
-                    <button
-                      key={label as string}
-                      className="site-footer-social grid size-9 place-items-center rounded-full"
-                      type="button"
-                      title={label as string}
-                      aria-label={label as string}
-                    >
-                      <IconComp className="size-[15px]" strokeWidth={1.8} />
-                    </button>
-                  );
-                })}
-              </div>
+          <div className="lux-footer-social">
+            <h3>Follow</h3>
+            <div className="lux-socials">
+              <a href="#" aria-label="Instagram"><Instagram size={17} /></a>
+              <a href="#" aria-label="LinkedIn"><Linkedin size={17} /></a>
+              <a href="#" aria-label="YouTube"><Youtube size={17} /></a>
             </div>
           </div>
-        </div>
-      </div>
+          <div className="lux-footer-portal-wrap">
+            <span>Already building with us?</span>
+            <Link href="/dashboard" className="lux-footer-portal">Client portal <ArrowUpRight size={15} /></Link>
+          </div>
+          </div>
 
-      <div className="site-footer-bottom-shell">
-        <div className="site-footer-bottom mx-auto grid max-w-7xl gap-3 px-5 py-6 text-[11px] leading-relaxed sm:px-8 md:grid-cols-[1.1fr_0.9fr] md:items-center md:gap-8 lg:px-10">
-          <div className="site-footer-copyright">
-            © 2026 Grihabandhu.com · A Diarch Group Platform · Patna, Bihar, India · All rights reserved.
-          </div>
-          <div className="site-footer-credentials flex flex-wrap gap-x-2 gap-y-1 md:justify-end md:text-right">
-            <span>CIN: U70109BR2026PTC123456</span>
-            <span aria-hidden="true">·</span>
-            <span>GST: 10AAACD1234F1Z5</span>
-            <span aria-hidden="true">·</span>
-            <span>RERA: GRB-BIHAR-2026</span>
+          <div className="lux-footer-watermark" aria-hidden="true">GRIHA<br />BANDHU.</div>
+
+          <div className="lux-footer-bottom">
+            <div><strong>© 2026 GrihaBandhu</strong><span>A DiArch Group Platform</span></div>
+            <div><strong>RERA Registered</strong><span>Thoughtfully Built in India</span></div>
           </div>
         </div>
-      </div>
     </footer>
   );
 }

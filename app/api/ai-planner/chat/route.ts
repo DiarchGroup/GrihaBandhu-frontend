@@ -1,6 +1,6 @@
 import { chatWithPlanner } from "@/lib/server/ai";
 import { ok, handleApiError } from "@/lib/server/http";
-import { DEFAULT_PROJECT_ID } from "@/lib/server/repositories";
+import { DEFAULT_PROJECT_ID } from "@/lib/server/project-context";
 import { plannerChatSchema } from "@/lib/server/validation";
 import { getAuthenticatedUser } from "@/lib/server/auth";
 

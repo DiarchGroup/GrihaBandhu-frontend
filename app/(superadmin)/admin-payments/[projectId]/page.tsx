@@ -10,5 +10,8 @@ export default async function ProjectPaymentsPage({
 }) {
   const { projectId } = await params;
   const user = await getAuthenticatedUser();
-  return <ProjectPaymentsLoader projectId={projectId} myOrgId={user?.organizationId ?? null} />;
+  return <ProjectPaymentsLoader
+    projectId={projectId}
+    myOrgId={user?.organizationId ?? null}
+  />;
 }

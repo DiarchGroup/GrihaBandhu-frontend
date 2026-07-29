@@ -20,15 +20,15 @@ export default async function PortalLayout({ children }: { children: ReactNode }
     // same origin (proxied to the backend via next.config.ts rewrites). It's a
     // proxied external endpoint, not an RSC route, so navigate the browser
     // directly rather than server-redirect (see ExternalRedirect).
-    return <ExternalRedirect to="/api/v1/auth/login" preserveReturnTo />;
+    return <ExternalRedirect loginRedirect />;
   }
 
   return (
-    <div className="flex h-screen bg-[#F3F4F6] font-sans overflow-hidden dashboard-portal">
+    <div className="flex flex-col h-screen bg-[#EFEAF2] font-sans overflow-hidden dashboard-portal">
       <SessionSync />
-      <PortalSidebar user={user} />
-      <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
-        <DashboardNavbar user={user} />
+      <DashboardNavbar user={user} />
+      <div className="flex flex-1 min-h-0 overflow-hidden">
+        <PortalSidebar user={user} />
         <main className="flex-1 overflow-y-auto">
           <div className="p-4 sm:p-6 max-w-[1400px]">
             {children}

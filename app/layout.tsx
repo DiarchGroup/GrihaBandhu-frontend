@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { ReactNode } from "react";
 import Script from "next/script";
-import { AuthKitProvider } from "@workos-inc/authkit-nextjs/components";
 import { QueryProvider } from "@/components/providers/query-provider";
 import "./globals.css";
 
@@ -47,9 +46,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             </Script>
           </>
         )}
-        <AuthKitProvider>
-          <QueryProvider>{children}</QueryProvider>
-        </AuthKitProvider>
+        <QueryProvider>{children}</QueryProvider>
       </body>
     </html>
   );

@@ -3,17 +3,18 @@
 import { useEffect, useRef, useState } from "react";
 import {
   X, User, Building2, MapPin, IndianRupee, Clock, Calendar, Hourglass,
-  Bell, Save, Loader2, ChevronDown,
+  Bell, Save, Loader2, Mail, UserCog,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { createProject, updateProject, type NewProjectPayload, type Organization, type Project, type UpdateProjectPayload } from "@/lib/projects";
+import { createProject, fetchMyOrganization, updateProject, type NewProjectPayload, type Organization, type Project, type UpdateProjectPayload } from "@/lib/projects";
 
 // Numeric fields are kept as strings while typing and coerced on submit.
 export type NewProjectDraft = {
   customerName: string;
+  clientEmail: string;
+  projectManagerUserId: string;
   projectName: string;
   location: string;
-  organizationId: string;
   totalBudgetInr: string;
   progressPercent: string;
   daysOnSite: string;
@@ -23,7 +24,8 @@ export type NewProjectDraft = {
 };
 
 const EMPTY: NewProjectDraft = {
-  customerName: "", projectName: "", location: "", organizationId: "",
+  customerName: "", clientEmail: "", projectManagerUserId: "",
+  projectName: "", location: "",
   totalBudgetInr: "", progressPercent: "", daysOnSite: "", daysRemaining: "",
   amountPaidInr: "", alertText: "",
 };
@@ -32,9 +34,10 @@ function draftFromProject(p: Project): NewProjectDraft {
   const s = (v: unknown) => (v === undefined || v === null ? "" : String(v));
   return {
     customerName: s(p.customerName),
+    clientEmail: s(p.clientEmail),
+    projectManagerUserId: s(p.projectManagerUserId),
     projectName: s(p.name),
     location: s(p.location),
-    organizationId: s(p.organizationId),
     totalBudgetInr: s(p.totalBudgetInr),
     progressPercent: s(p.progressPercent),
     daysOnSite: s(p.daysOnSite),
@@ -44,18 +47,19 @@ function draftFromProject(p: Project): NewProjectDraft {
   };
 }
 
+// Required per CreateProjectDto (the *-marked fields). organizationId is NOT part
+// of the create form — the org is the caller's own (GET /organizations/me). The
+// numeric extras below are optional and omitted when blank.
 const REQUIRED: (keyof NewProjectDraft)[] = [
-  "customerName", "projectName", "location", "organizationId",
-  "totalBudgetInr", "progressPercent", "daysOnSite", "daysRemaining", "amountPaidInr",
+  "customerName", "clientEmail", "projectManagerUserId", "projectName", "location",
+  "totalBudgetInr",
 ];
 
 export default function AddProjectModal({
-  open, onClose, organizations, defaultOrgId, editProject, onSaved,
+  open, onClose, editProject, onSaved,
 }: {
   open: boolean;
   onClose: () => void;
-  organizations: Organization[];
-  defaultOrgId?: string | null;
   // When provided, the modal opens in edit mode: prefilled and PATCHing on save.
   editProject?: Project | null;
   onSaved?: () => void;
@@ -65,18 +69,28 @@ export default function AddProjectModal({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  // The caller's own org (GET /organizations/me), used for edit-mode PATCH.
+  const [myOrg, setMyOrg] = useState<Organization | null>(null);
   const firstFieldRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (open) {
-      setForm(editProject ? draftFromProject(editProject) : { ...EMPTY, organizationId: defaultOrgId ?? "" });
+      setForm(editProject ? draftFromProject(editProject) : { ...EMPTY });
       setSubmitting(false);
       setError(null);
       setConfirmOpen(false);
       const t = setTimeout(() => firstFieldRef.current?.focus(), 50);
       return () => clearTimeout(t);
     }
-  }, [open, defaultOrgId, editProject]);
+  }, [open, editProject]);
+
+  // Resolve the caller's org from /organizations/me once the modal opens.
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    fetchMyOrganization().then((org) => { if (active) setMyOrg(org); });
+    return () => { active = false; };
+  }, [open]);
 
   // When the confirmation step is open, Escape dismisses that first, not the whole modal.
   useEffect(() => {
@@ -100,7 +114,8 @@ export default function AddProjectModal({
   if (!open) return null;
 
   const set = (k: keyof NewProjectDraft) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
-  const isValid = REQUIRED.every((k) => form[k].trim() !== "");
+  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.clientEmail.trim());
+  const isValid = REQUIRED.every((k) => form[k].trim() !== "") && emailOk;
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -114,20 +129,32 @@ export default function AddProjectModal({
     setSubmitting(true);
     setError(null);
 
+    // Only attach an optional numeric field when the user actually entered a value.
+    const addOptional = (target: Record<string, unknown>) => {
+      const opt = (k: "progressPercent" | "daysOnSite" | "daysRemaining" | "amountPaidInr") => {
+        const raw = form[k].trim();
+        if (raw !== "") target[k] = Number(raw);
+      };
+      opt("progressPercent");
+      opt("daysOnSite");
+      opt("daysRemaining");
+      opt("amountPaidInr");
+      if (form.alertText.trim()) target.alertText = form.alertText.trim();
+    };
+
     if (isEdit && editProject) {
-      const num = (v: string) => Number(v);
       const payload: UpdateProjectPayload = {
         customerName: form.customerName.trim(),
+        clientEmail: form.clientEmail.trim(),
+        projectManagerUserId: form.projectManagerUserId.trim(),
         projectName: form.projectName.trim(),
         location: form.location.trim(),
-        organizationId: form.organizationId,
-        totalBudgetInr: num(form.totalBudgetInr),
-        progressPercent: num(form.progressPercent),
-        daysOnSite: num(form.daysOnSite),
-        daysRemaining: num(form.daysRemaining),
-        amountPaidInr: num(form.amountPaidInr),
+        totalBudgetInr: Number(form.totalBudgetInr),
       };
-      if (form.alertText.trim()) payload.alertText = form.alertText.trim();
+      // Preserve the project's org on PATCH; fall back to the caller's own org.
+      const orgId = editProject.organizationId || myOrg?.id;
+      if (orgId) payload.organizationId = orgId;
+      addOptional(payload);
 
       try {
         await updateProject(editProject.id, payload);
@@ -143,19 +170,17 @@ export default function AddProjectModal({
       return;
     }
 
-    const num = (v: string) => Number(v);
+    // organizationId is NOT part of CreateProjectDto (the backend whitelist rejects it);
+    // the org is derived server-side, so only collect it in the form for UX.
     const payload: NewProjectPayload = {
       customerName: form.customerName.trim(),
+      clientEmail: form.clientEmail.trim(),
+      projectManagerUserId: form.projectManagerUserId.trim(),
       projectName: form.projectName.trim(),
       location: form.location.trim(),
-      organizationId: form.organizationId,
-      totalBudgetInr: num(form.totalBudgetInr),
-      progressPercent: num(form.progressPercent),
-      daysOnSite: num(form.daysOnSite),
-      daysRemaining: num(form.daysRemaining),
-      amountPaidInr: num(form.amountPaidInr),
+      totalBudgetInr: Number(form.totalBudgetInr),
     };
-    if (form.alertText.trim()) payload.alertText = form.alertText.trim();
+    addOptional(payload);
 
     try {
       await createProject(payload);
@@ -208,6 +233,16 @@ export default function AddProjectModal({
               inputRef={firstFieldRef} value={form.customerName} onChange={set("customerName")}
               placeholder="e.g. Vikki Malhotra" />
 
+            <Field label="Client Email" required type="email"
+              icon={<Mail className="size-4 text-[#9CA3AF]" />}
+              value={form.clientEmail} onChange={set("clientEmail")}
+              placeholder="e.g. vikki@example.com" />
+
+            <Field label="Project Manager User ID" required
+              icon={<UserCog className="size-4 text-[#9CA3AF]" />}
+              value={form.projectManagerUserId} onChange={set("projectManagerUserId")}
+              placeholder="e.g. user_01K…" />
+
             <Field label="Project Name" required
               icon={<Building2 className="size-4 text-[#9CA3AF]" />}
               value={form.projectName} onChange={set("projectName")}
@@ -218,27 +253,23 @@ export default function AddProjectModal({
               value={form.location} onChange={set("location")}
               placeholder="e.g. Pune, Maharashtra" />
 
-            <OrgSelect label="Organization Name" required
-              organizations={organizations}
-              value={form.organizationId} onChange={set("organizationId")} />
-
             <Field label="Total Budget (₹)" required type="number"
               icon={<IndianRupee className="size-4 text-[#9CA3AF]" />}
               value={form.totalBudgetInr} onChange={set("totalBudgetInr")} placeholder="5000000" />
 
-            <Field label="Progress Percent (%)" required type="number"
+            <Field label="Progress Percent (%)" type="number"
               icon={<Clock className="size-4 text-[#9CA3AF]" />} suffix="%"
               value={form.progressPercent} onChange={set("progressPercent")} placeholder="0" />
 
-            <Field label="Days On Site" required type="number"
+            <Field label="Days On Site" type="number"
               icon={<Calendar className="size-4 text-[#9CA3AF]" />} suffix="days"
               value={form.daysOnSite} onChange={set("daysOnSite")} placeholder="0" />
 
-            <Field label="Days Remaining" required type="number"
+            <Field label="Days Remaining" type="number"
               icon={<Hourglass className="size-4 text-[#9CA3AF]" />} suffix="days"
               value={form.daysRemaining} onChange={set("daysRemaining")} placeholder="0" />
 
-            <Field label="Amount Paid (₹)" required type="number"
+            <Field label="Amount Paid (₹)" type="number"
               icon={<IndianRupee className="size-4 text-[#9CA3AF]" />}
               value={form.amountPaidInr} onChange={set("amountPaidInr")} placeholder="0" />
 
@@ -348,34 +379,6 @@ function Field({
         {suffix && (
           <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-[#9CA3AF]">{suffix}</span>
         )}
-      </div>
-    </div>
-  );
-}
-
-// Native select styled to match the fields (keeps the modal dependency-free).
-function OrgSelect({
-  label, required, organizations, value, onChange,
-}: {
-  label: string; required?: boolean; organizations: Organization[];
-  value: string; onChange: (v: string) => void;
-}) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <Label text={label} required={required} />
-      <div className="relative">
-        <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-[#9CA3AF] pointer-events-none" />
-        <select
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className="h-11 w-full appearance-none rounded-sm border border-[#E5E7EB] bg-[#FAFBFC] pl-10 pr-9 text-[13px] text-[#111111] shadow-[0_1px_2px_rgba(17,17,17,0.03)] outline-none transition-all focus:border-[#2E6BD6] focus:bg-white focus:ring-4 focus:ring-[#2E6BD6]/10 cursor-pointer"
-        >
-          <option value="" disabled>Select an organization</option>
-          {organizations.map((o) => (
-            <option key={o.id} value={o.id}>{o.label}</option>
-          ))}
-        </select>
-        <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-[#9CA3AF] pointer-events-none" />
       </div>
     </div>
   );

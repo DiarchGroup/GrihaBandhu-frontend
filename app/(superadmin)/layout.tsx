@@ -14,7 +14,7 @@ export default async function SuperadminLayout({ children }: { children: ReactNo
   const user = await getAuthenticatedUser();
 
   if (!user) {
-    return <ExternalRedirect to="/api/v1/auth/login" preserveReturnTo />;
+    return <ExternalRedirect loginRedirect />;
   }
 
   if (!isAdminUser(user)) {
@@ -23,15 +23,12 @@ export default async function SuperadminLayout({ children }: { children: ReactNo
 
   return (
     <ScopeProvider>
-      <div className="flex h-screen bg-[#F3F4F6] font-sans overflow-hidden dashboard-portal">
+      <div className="flex flex-col h-screen bg-[#EFEAF2] font-sans overflow-hidden dashboard-portal">
         <SessionSync />
-        <AdminSidebar user={{ name: user.name, email: user.email }} />
-        <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
-          <DashboardNavbar user={user} />
-          <main className="flex-1 min-h-0 overflow-y-auto">
-            <div className="flex min-h-full flex-col px-2 pt-1 pb-6 sm:px-2 sm:pt-1.5 sm:pb-8 max-w-[1400px]">{children}</div>
-          </main>
-        </div>
+        <DashboardNavbar user={user} />
+        <main className="flex-1 min-h-0 overflow-y-auto">
+          <div className="flex min-h-full flex-col w-full max-w-full px-1.5 sm:px-3 pt-3 pb-10">{children}</div>
+        </main>
       </div>
     </ScopeProvider>
   );

@@ -98,7 +98,7 @@ export default function Navbar() {
     } catch {
       // sessionStorage unavailable (private mode/SSR) — proceed with login anyway.
     }
-    login("/post-login");
+    login();
   };
 
   return (

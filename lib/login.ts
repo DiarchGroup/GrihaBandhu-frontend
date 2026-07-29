@@ -1,7 +1,7 @@
 // The backend owns WorkOS login; the browser hits it on the backend host.
 const BACKEND_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(/\/$/, "");
 
-export type LoginMode = "development" | "production";
+type LoginMode = "development" | "production";
 
 export function loginUrl(mode?: LoginMode): string {
   const base = BACKEND_BASE || (typeof window !== "undefined" ? window.location.origin : "");
@@ -25,4 +25,3 @@ export function loginUrl(mode?: LoginMode): string {
 export function login(mode?: LoginMode): void {
   window.location.href = loginUrl(mode);
 }
-

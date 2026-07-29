@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { createProject, fetchMyOrganization, updateProject, type NewProjectPayload, type Organization, type Project, type UpdateProjectPayload } from "@/lib/projects";
 
 // Numeric fields are kept as strings while typing and coerced on submit.
-export type NewProjectDraft = {
+type NewProjectDraft = {
   customerName: string;
   clientEmail: string;
   projectManagerUserId: string;

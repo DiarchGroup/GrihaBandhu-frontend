@@ -115,5 +115,3 @@ export function AdminSidebar({ user }: { user?: AdminUser }) {
     </>
   );
 }
-
-export default AdminSidebar;

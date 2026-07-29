@@ -20,7 +20,7 @@ const DB_UNAVAILABLE_CODES = new Set([
   "ETIMEDOUT",
 ]);
 
-export function isDatabaseUnavailableError(error: unknown) {
+function isDatabaseUnavailableError(error: unknown) {
   const code = (error as { code?: string })?.code;
   if (typeof code === "string" && DB_UNAVAILABLE_CODES.has(code)) return true;
 

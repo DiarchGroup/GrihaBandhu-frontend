@@ -52,9 +52,9 @@ function getSnapshot(): StatusMap {
   return cache;
 }
 
-// Server render has no localStorage; start empty and hydrate on the client.
+const EMPTY_SNAPSHOT: StatusMap = {};
 function getServerSnapshot(): StatusMap {
-  return {};
+  return EMPTY_SNAPSHOT;
 }
 
 // Subscribe to the whole status map.

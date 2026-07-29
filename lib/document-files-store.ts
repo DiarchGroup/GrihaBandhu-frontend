@@ -58,9 +58,9 @@ function getSnapshot(): OverrideMap {
   return cache;
 }
 
-// Server render has no localStorage; start empty and hydrate on the client.
+const EMPTY_SNAPSHOT: OverrideMap = {};
 function getServerSnapshot(): OverrideMap {
-  return {};
+  return EMPTY_SNAPSHOT;
 }
 
 export function useDocumentOverrides(): OverrideMap {

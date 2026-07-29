@@ -22,6 +22,7 @@ import {
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import type { Role } from "@/lib/roles";
+import NoProjectAvailable from "@/components/dashboard/NoProjectAvailable";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 type ProjectSummary = {
@@ -182,16 +183,8 @@ export default function OwnerDashboard({ role = "" }: { role?: Role } = {}) {
     );
   }
 
-  if (error || !data) {
-    return (
-      <div className="flex h-[60vh] flex-col items-center justify-center gap-4">
-        <AlertCircle className="size-8 text-[#EF4444]" />
-        <span className="text-sm text-[#EF4444] font-semibold">Failed to load dashboard</span>
-        <button onClick={() => window.location.reload()} className="border border-[#EF4444]/30 px-4 py-2 rounded-xl text-xs font-bold text-[#EF4444] hover:bg-[#EF4444]/5 transition-colors cursor-pointer">
-          Retry
-        </button>
-      </div>
-    );
+  if (error || !data || !data.project) {
+    return <NoProjectAvailable onRetry={() => window.location.reload()} />;
   }
 
   const p = data.project;

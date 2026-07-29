@@ -285,8 +285,6 @@ export default function ProjectsView({ myOrgId, orgName, isSuperAdmin = false }:
       <AddProjectModal
         open={addOpen || !!editProject}
         onClose={() => { setAddOpen(false); setEditProject(null); }}
-        organizations={myOrg ? [myOrg] : []}
-        defaultOrgId={myOrgId}
         editProject={editProject}
         onSaved={loadProjects}
       />

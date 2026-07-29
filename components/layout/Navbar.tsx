@@ -99,7 +99,7 @@ export default function Navbar() {
     } catch {
       // Continue when storage is unavailable; the backend still owns sign-in.
     }
-    login("/post-login");
+    login();
   };
 
   const dashboardHref = user ? homeRouteForUser(user) : "/dashboard";

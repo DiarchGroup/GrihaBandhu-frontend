@@ -48,8 +48,8 @@ export default function ProjectDetailView({ project }: { project: Project }) {
         </div>
       </div>
 
-      <div className="rounded-lg border border-[#E8EAED] bg-white px-2 shadow-[0_1px_3px_rgba(17,17,17,0.04)]">
-        <nav className="flex items-center gap-1 overflow-x-auto">
+      <div className="bg-white rounded-2xl p-1.5 border border-[#E5E7EB] shadow-sm">
+        <nav className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
           {TABS.map((t) => {
             const Icon = t.icon;
             const active = tab === t.key;
@@ -58,12 +58,20 @@ export default function ProjectDetailView({ project }: { project: Project }) {
                 key={t.key}
                 type="button"
                 onClick={() => setTab(t.key)}
-                className={`relative inline-flex items-center gap-2 whitespace-nowrap px-3.5 py-3 text-[13px] font-semibold transition-colors cursor-pointer ${
-                  active ? "text-[#2E6BD6]" : "text-[#6B7280] hover:text-[#374151]"
-                }`}
+                className={
+                  active
+                    ? "bg-[#D9822B] text-white rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-sm transition-all select-none cursor-pointer shrink-0"
+                    : "text-[#374151] hover:text-[#111827] hover:bg-[#F3F4F6] rounded-xl px-3.5 py-2 text-xs sm:text-sm font-medium flex items-center gap-2 transition-all select-none cursor-pointer shrink-0"
+                }
               >
-                <Icon className="size-4" strokeWidth={1.75} /> {t.label}
-                {active && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-[#2E6BD6]" />}
+                {t.key === "overview" && active ? (
+                  <svg className="size-4 shrink-0 fill-white" viewBox="0 0 24 24">
+                    <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" />
+                  </svg>
+                ) : (
+                  <Icon className={active ? "size-4 text-white" : "size-4 text-[#4B5563]"} strokeWidth={1.75} />
+                )}
+                <span>{t.label}</span>
               </button>
             );
           })}

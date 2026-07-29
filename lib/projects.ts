@@ -1,8 +1,12 @@
+import { loginUrl } from "./login";
+
 export type Project = {
   id: string;
   name: string;
   organizationId: string;
   customerName?: string;
+  clientEmail?: string;
+  projectManagerUserId?: string;
   location?: string;
   progressPercent?: number;
   daysOnSite?: number;
@@ -82,6 +86,8 @@ function toProjects(raw: any): Project[] {
         name: String(name),
         organizationId,
         customerName: str(pick(p, "customer_name", "customerName", "customer")),
+        clientEmail: str(pick(p, "client_email", "clientEmail", "email")),
+        projectManagerUserId: str(pick(p, "project_manager_user_id", "projectManagerUserId", "pm_user_id")),
         location: str(pick(p, "location", "site_location", "city")),
         progressPercent: num(pick(p, "progress_percent", "progressPercent", "progress")),
         daysOnSite: num(pick(p, "days_on_site", "daysOnSite")),
@@ -124,6 +130,8 @@ export async function fetchProjects(): Promise<Project[]> {
 // camelCase to match the backend PATCH DTO whitelist (it rejects snake_case).
 export type UpdateProjectPayload = {
   customerName?: string;
+  clientEmail?: string;
+  projectManagerUserId?: string;
   projectName?: string;
   location?: string;
   organizationId?: string;
@@ -139,14 +147,16 @@ export type UpdateProjectPayload = {
 // camelCase to match the backend create DTO whitelist (same rules as PATCH).
 export type NewProjectPayload = {
   customerName: string;
+  clientEmail: string;
+  projectManagerUserId: string;
   projectName: string;
   location: string;
-  organizationId: string;
   totalBudgetInr: number;
-  progressPercent: number;
-  daysOnSite: number;
-  daysRemaining: number;
-  amountPaidInr: number;
+  // Optional per CreateProjectDto — omitted when the field is left blank.
+  progressPercent?: number;
+  daysOnSite?: number;
+  daysRemaining?: number;
+  amountPaidInr?: number;
   alertText?: string;
 };
 
@@ -174,7 +184,7 @@ export async function createProject(payload: NewProjectPayload): Promise<Project
   }
   const body = await res.json().catch(() => null);
   const [project] = toProjects(body?.data ? body : { data: [body?.data ?? body] });
-  return project ?? { id: "", name: payload.projectName, organizationId: payload.organizationId };
+  return project ?? { id: "", name: payload.projectName, organizationId: "" };
 }
 
 export async function updateProject(
@@ -229,10 +239,7 @@ async function mutationError(res: Response, fallbackVerb: string): Promise<Error
 
   if (res.status === 401 || /invalid[_ ]?jwt|unauthor/i.test(String(message))) {
     if (typeof window !== "undefined") {
-      const returnTo = window.location.pathname + window.location.search;
-      const url = new URL("/api/v1/auth/login", window.location.origin);
-      url.searchParams.set("returnTo", returnTo);
-      window.location.href = url.toString();
+      window.location.href = loginUrl();
     }
     return new Error("Your session expired. Redirecting you to sign in again…");
   }
@@ -248,12 +255,19 @@ export async function fetchOrganizations(): Promise<Organization[]> {
       headers: { accept: "application/json" },
       cache: "no-store",
     });
-    if (!res.ok) return [];
-    const body = await res.json().catch(() => null);
-    return toOrganizations(body);
+    if (res.ok) {
+      const body = await res.json().catch(() => null);
+      const orgs = toOrganizations(body);
+      if (orgs.length > 0) return orgs;
+    }
   } catch {
-    return [];
+    /* fall through to /api/v1/organizations/me */
   }
+
+  // Non-superadmins (org admins) do not have access to GET /api/v1/organizations.
+  // Fall back to fetching their own organization from /api/v1/organizations/me.
+  const myOrg = await fetchMyOrganization();
+  return myOrg ? [myOrg] : [];
 }
 
 // The caller's own organization, from GET /api/v1/organizations/me. Used by the

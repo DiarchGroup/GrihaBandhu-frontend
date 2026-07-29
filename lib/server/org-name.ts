@@ -7,6 +7,23 @@ import { orgLabel } from "@/lib/projects";
 export async function resolveOrgName(organizationId: string | undefined | null): Promise<string> {
   if (!organizationId) return "—";
   const fallback = orgLabel(organizationId);
+
+  // Try the user's own organization endpoint first (/api/v1/organizations/me)
+  try {
+    const rawMe = await backendGet<any>(`/api/v1/organizations/me`);
+    const data = rawMe?.data ?? rawMe;
+    if (data) {
+      const id = data?.id ?? data?.organizationId ?? data?.organization_id ?? data?.orgId ?? data?.org_id;
+      const name = data?.organization_name ?? data?.organizationName ?? data?.name ?? data?.title;
+      if (name && (!organizationId || String(id) === String(organizationId))) {
+        return String(name);
+      }
+    }
+  } catch {
+    /* fall through to superadmin list endpoint */
+  }
+
+  // Fall back to the platform list endpoint (GET /api/v1/organizations)
   try {
     const raw = await backendGet<any>(`/api/v1/organizations`);
     const list: any[] = Array.isArray(raw)

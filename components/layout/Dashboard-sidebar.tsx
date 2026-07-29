@@ -48,30 +48,36 @@ export function PortalSidebar({ user }: { user?: PortalUser }) {
 
   return (
     <>
-      <button onClick={() => setOpen(true)} aria-label="Open menu"
-        className="lg:hidden fixed top-3 left-3 z-50 grid size-9 place-items-center rounded-xl border border-[#E5E7EB] bg-white shadow-sm text-zinc-700 hover:bg-zinc-50 transition-colors cursor-pointer">
+      <button
+        onClick={() => setOpen(true)}
+        aria-label="Open menu"
+        className="lg:hidden fixed top-[14px] left-3.5 z-40 grid size-10 place-items-center rounded-xl border border-[#E5E7EB] bg-white shadow-sm text-zinc-700 hover:bg-zinc-50 transition-colors cursor-pointer"
+      >
         <Menu className="size-5" />
       </button>
 
       {open && (
-        <div onClick={() => setOpen(false)} aria-hidden="true"
-          className="lg:hidden fixed inset-0 z-40 bg-black/40 backdrop-blur-[1px] animate-fadeIn" />
+        <div
+          onClick={() => setOpen(false)}
+          aria-hidden="true"
+          className="lg:hidden fixed inset-x-0 top-[68px] bottom-0 z-40 bg-black/40 backdrop-blur-[1px] animate-fadeIn"
+        />
       )}
 
       <aside
         className={cn(
           "portal-sidebar relative bg-white border-r border-[#E9E1EC] flex flex-col",
           collapsed ? "lg:w-[72px]" : "lg:w-[220px] xl:w-[240px]",
-          "lg:shrink-0 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 lg:transition-[width] lg:duration-300",
-          "fixed inset-y-0 left-0 z-50 w-[260px] h-screen transition-transform duration-300 ease-out lg:transition-none",
+          "lg:translate-x-0 lg:transition-[width] lg:duration-300",
+          "fixed top-[68px] bottom-0 left-0 z-50 w-[260px] transition-transform duration-300 ease-out lg:static lg:z-auto",
           open ? "translate-x-0 shadow-2xl" : "-translate-x-full lg:shadow-none"
         )}
       >
-        {/* Collapse toggle — floats on the right border, near the top (desktop only) */}
+        {/* Collapse toggle */}
         <button
           onClick={() => setCollapsed((c) => !c)}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className="hidden lg:grid absolute right-0 top-[30px] translate-x-1/2 -translate-y-1/2 z-30 size-7 place-items-center rounded-full border border-[#E5E7EB] bg-white text-zinc-500 shadow-sm hover:bg-zinc-50 hover:text-zinc-800 transition-colors cursor-pointer"
+          className="hidden lg:grid absolute right-0 top-[24px] translate-x-1/2 -translate-y-1/2 z-30 size-7 place-items-center rounded-full border border-[#E5E7EB] bg-white text-zinc-500 shadow-sm hover:bg-zinc-50 hover:text-zinc-800 transition-colors cursor-pointer"
         >
           {collapsed ? <ChevronRight className="size-4" /> : <ChevronLeft className="size-4" />}
         </button>

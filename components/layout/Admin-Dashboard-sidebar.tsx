@@ -36,43 +36,49 @@ export function AdminSidebar({ user }: { user?: AdminUser }) {
 
   return (
     <>
-      <button onClick={() => setOpen(true)} aria-label="Open menu"
-        className="lg:hidden fixed top-3 left-3 z-50 grid size-9 place-items-center rounded-sm border border-[#E5E7EB] bg-white shadow-sm text-zinc-700 hover:bg-zinc-50 transition-colors cursor-pointer">
+      <button
+        onClick={() => setOpen(true)}
+        aria-label="Open menu"
+        className="lg:hidden fixed top-[14px] left-3.5 z-40 grid size-10 place-items-center rounded-xl border border-[#E5E7EB] bg-white shadow-sm text-zinc-700 hover:bg-zinc-50 transition-colors cursor-pointer"
+      >
         <Menu className="size-5" />
       </button>
 
       {open && (
-        <div onClick={() => setOpen(false)} aria-hidden="true"
-          className="lg:hidden fixed inset-0 z-40 bg-black/40 backdrop-blur-[1px] animate-fadeIn" />
+        <div
+          onClick={() => setOpen(false)}
+          aria-hidden="true"
+          className="lg:hidden fixed inset-x-0 top-[68px] bottom-0 z-40 bg-black/40 backdrop-blur-[1px] animate-fadeIn"
+        />
       )}
 
       <aside
         className={cn(
-          "portal-sidebar relative bg-white border-r border-[#E9E1EC] flex flex-col",
+          "relative bg-white border-r border-[#E5E7EB] flex flex-col h-full shrink-0",
           collapsed ? "lg:w-[68px]" : "lg:w-[200px] xl:w-[216px]",
-          "lg:shrink-0 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 lg:transition-[width] lg:duration-300",
-          "fixed inset-y-0 left-0 z-50 w-[240px] h-screen transition-transform duration-300 ease-out lg:transition-none",
+          "lg:translate-x-0 lg:transition-[width] lg:duration-300",
+          "fixed top-[68px] bottom-0 left-0 z-50 w-[240px] transition-transform duration-300 ease-out lg:static lg:z-auto",
           open ? "translate-x-0 shadow-2xl" : "-translate-x-full lg:shadow-none"
         )}
       >
-        <button onClick={() => setCollapsed((c) => !c)} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className="hidden lg:grid absolute right-0 top-[34px] translate-x-1/2 -translate-y-1/2 z-30 size-7 place-items-center rounded-sm border border-[#E5E7EB] bg-white text-zinc-500 shadow-sm hover:bg-zinc-50 hover:text-zinc-800 transition-colors cursor-pointer">
+        <button
+          onClick={() => setCollapsed((c) => !c)}
+          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          className="hidden lg:grid absolute right-0 top-[24px] translate-x-1/2 -translate-y-1/2 z-30 size-7 place-items-center rounded-sm border border-[#E5E7EB] bg-white text-zinc-500 shadow-sm hover:bg-zinc-50 hover:text-zinc-800 transition-colors cursor-pointer"
+        >
           {collapsed ? <ChevronRight className="size-4" /> : <ChevronLeft className="size-4" />}
         </button>
 
-        <div className={cn("relative flex items-center justify-center border-b border-[#E5E7EB] shrink-0 h-15", collapsed ? "lg:px-2 px-4" : "px-4")}>
-          <Link href="/admin-dashboard" aria-label="Go to dashboard" className="flex items-center justify-center w-full min-w-0">
-            <img src="/grihabandhu-blue-gold-logo.png" alt="GrihaBandhu"
-              className={cn(
-                "object-contain transition-all duration-300",
-                collapsed ? "h-5 w-auto" : "w-auto max-w-full max-h-6"
-              )} />
-          </Link>
-          <button onClick={() => setOpen(false)} aria-label="Close menu"
-            className="lg:hidden absolute right-3 top-1/2 -translate-y-1/2 grid size-8 place-items-center rounded-sm text-zinc-500 hover:bg-zinc-100 transition-colors cursor-pointer">
-            <X className="size-[18px]" />
-          </button>
-        </div>
+        {/* Mobile menu close header */}
+        {open && (
+          <div className="lg:hidden flex items-center justify-between px-4 py-3 border-b border-[#E5E7EB]">
+            <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">Navigation</span>
+            <button onClick={() => setOpen(false)} aria-label="Close menu"
+              className="grid size-8 place-items-center rounded-sm text-zinc-500 hover:bg-zinc-100 transition-colors cursor-pointer">
+              <X className="size-[18px]" />
+            </button>
+          </div>
+        )}
 
         <nav className="flex-1 px-3 py-4 space-y-1.5 overflow-y-auto scrollbar-none">
           {nav.map((item) => {
@@ -84,8 +90,8 @@ export function AdminSidebar({ user }: { user?: AdminUser }) {
                   "portal-side-link relative flex items-center gap-3 rounded-lg px-4 py-2.5 text-[13px] transition-all duration-150 select-none group",
                   collapsed && "lg:justify-center lg:px-0",
                   active
-                    ? "is-active bg-[#2B123C] text-white font-semibold shadow-[0_5px_14px_rgba(43,18,60,0.18)]"
-                    : "text-slate-600 font-medium hover:bg-[#F8F4FA] hover:text-[#2B123C]"
+                    ? "bg-[#2B123C] text-white font-semibold shadow-sm"
+                    : "text-slate-600 font-medium hover:bg-slate-50 hover:text-slate-900"
                 )}>
                 <Icon className={cn(
                   "shrink-0 transition-colors",

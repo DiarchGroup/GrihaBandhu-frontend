@@ -9,7 +9,7 @@ export default async function PostLoginPage() {
   const user = await getAuthenticatedUser();
 
   if (!user) {
-    return <ExternalRedirect to="/api/v1/auth/login?returnTo=/post-login" />;
+    return <ExternalRedirect loginRedirect />;
   }
 
   redirect(homeRouteForUser(user));

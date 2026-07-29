@@ -1,0 +1,96 @@
+import Link from "next/link";
+import type { LucideIcon } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+
+export type EditorialFeature = {
+  icon: LucideIcon;
+  title: string;
+  copy: string;
+};
+
+type EditorialPageProps = {
+  pageClassName?: string;
+  eyebrow: string;
+  title: string;
+  accent: string;
+  intro: string;
+  image: string;
+  imageAlt: string;
+  imageClassName?: string;
+  heroBackground?: string;
+  heroHighlights?: string[];
+  statement: string;
+  statementCopy: string;
+  features: EditorialFeature[];
+};
+
+export default function EditorialPage({
+  pageClassName,
+  eyebrow,
+  title,
+  accent,
+  intro,
+  image,
+  imageAlt,
+  statement,
+  statementCopy,
+  features,
+  imageClassName,
+  heroBackground,
+  heroHighlights,
+}: EditorialPageProps) {
+  return (
+    <main className={`lux-site lux-inner-page ${pageClassName ?? ""}`}>
+      <section
+        className={`lux-page-hero ${heroBackground ? "lux-page-hero--background" : ""}`}
+      >
+        {heroBackground ? (
+          <>
+            <img className="lux-page-hero-bg" src={heroBackground} alt="" aria-hidden="true" />
+            <div className="lux-page-hero-bg-shade" aria-hidden="true" />
+          </>
+        ) : null}
+        <div className="lux-page-hero-copy lux-reveal">
+          <p className="lux-kicker">{eyebrow}</p>
+          <h1>{title}<br /><em>{accent}</em></h1>
+          <p>{intro}</p>
+          <Link href="/contact" className="lux-button lux-button-dark">
+            Start a conversation <ArrowRight size={16} />
+          </Link>
+          {heroHighlights?.length ? (
+            <div className="lux-page-hero-highlights" aria-label="Service disciplines">
+              {heroHighlights.map((highlight) => <span key={highlight}>{highlight}</span>)}
+            </div>
+          ) : null}
+        </div>
+        {!heroBackground ? (
+          <div className={`lux-page-hero-image lux-reveal lux-delay-1 ${imageClassName ?? ""}`}>
+            <img src={image} alt={imageAlt} />
+            <span>GrihaBandhu / 2026</span>
+          </div>
+        ) : null}
+      </section>
+
+      <section className="lux-statement">
+        <p className="lux-kicker">Our point of view</p>
+        <div>
+          <h2>{statement}</h2>
+          <p>{statementCopy}</p>
+        </div>
+      </section>
+
+      <section className="lux-editorial-features">
+        {features.map(({ icon: Icon, title: featureTitle, copy }, index) => (
+          <article key={featureTitle}>
+            <div className="lux-feature-topline">
+              <span>0{index + 1}</span>
+              <Icon size={25} strokeWidth={1.35} />
+            </div>
+            <h3>{featureTitle}</h3>
+            <p>{copy}</p>
+          </article>
+        ))}
+      </section>
+    </main>
+  );
+}

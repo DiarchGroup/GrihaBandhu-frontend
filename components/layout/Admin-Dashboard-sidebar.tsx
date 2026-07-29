@@ -48,7 +48,7 @@ export function AdminSidebar({ user }: { user?: AdminUser }) {
 
       <aside
         className={cn(
-          "relative bg-white border-r border-[#E5E7EB] flex flex-col",
+          "portal-sidebar relative bg-white border-r border-[#E9E1EC] flex flex-col",
           collapsed ? "lg:w-[68px]" : "lg:w-[200px] xl:w-[216px]",
           "lg:shrink-0 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 lg:transition-[width] lg:duration-300",
           "fixed inset-y-0 left-0 z-50 w-[240px] h-screen transition-transform duration-300 ease-out lg:transition-none",
@@ -62,10 +62,10 @@ export function AdminSidebar({ user }: { user?: AdminUser }) {
 
         <div className={cn("relative flex items-center justify-center border-b border-[#E5E7EB] shrink-0 h-15", collapsed ? "lg:px-2 px-4" : "px-4")}>
           <Link href="/admin-dashboard" aria-label="Go to dashboard" className="flex items-center justify-center w-full min-w-0">
-            <img src="/logo.png" alt="GrihaBandhu"
+            <img src="/grihabandhu-blue-gold-logo.png" alt="GrihaBandhu"
               className={cn(
                 "object-contain transition-all duration-300",
-                collapsed ? "h-8 w-auto" : "w-auto max-w-full max-h-9"
+                collapsed ? "h-5 w-auto" : "w-auto max-w-full max-h-6"
               )} />
           </Link>
           <button onClick={() => setOpen(false)} aria-label="Close menu"
@@ -81,11 +81,11 @@ export function AdminSidebar({ user }: { user?: AdminUser }) {
             return (
               <Link key={item.href} href={item.href} title={collapsed ? item.label : undefined}
                 className={cn(
-                  "relative flex items-center gap-3 rounded-sm px-4 py-2.5 text-[13px] transition-all duration-150 select-none group",
+                  "portal-side-link relative flex items-center gap-3 rounded-lg px-4 py-2.5 text-[13px] transition-all duration-150 select-none group",
                   collapsed && "lg:justify-center lg:px-0",
                   active
-                    ? "bg-[#2B5D97] text-white font-semibold shadow-sm"
-                    : "text-slate-600 font-medium hover:bg-slate-50 hover:text-slate-900"
+                    ? "is-active bg-[#2B123C] text-white font-semibold shadow-[0_5px_14px_rgba(43,18,60,0.18)]"
+                    : "text-slate-600 font-medium hover:bg-[#F8F4FA] hover:text-[#2B123C]"
                 )}>
                 <Icon className={cn(
                   "shrink-0 transition-colors",

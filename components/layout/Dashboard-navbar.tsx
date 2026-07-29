@@ -25,15 +25,15 @@ export default function DashboardNavbar({ user }: { user: SessionUser }) {
   }, [menuOpen]);
 
   return (
-    <header className="h-[60px] bg-white border-b border-[#E5E7EB] flex items-center pl-16 pr-4 sm:px-6 gap-4 shrink-0 z-30">
+    <header className="portal-topbar h-[60px] bg-white border-b border-[#E9E1EC] flex items-center pl-16 pr-4 sm:px-6 gap-4 shrink-0 z-30">
       <div className="flex items-center gap-2 ml-auto">
-        <button className="relative size-9 grid place-items-center rounded-xl border border-[#E5E7EB] bg-white hover:bg-[#F9FAFB] transition-colors cursor-pointer">
-          <Bell className="size-4 text-[#6B7280]" />
-          <span className="absolute top-1.5 right-1.5 size-2 bg-[#EF4444] rounded-full border border-white" />
+        <button className="relative size-9 grid place-items-center rounded-xl border border-[#E9E1EC] bg-white hover:bg-[#F8F4FA] transition-colors cursor-pointer">
+          <Bell className="size-4 text-[#2B123C]" />
+          <span className="absolute top-1.5 right-1.5 size-2 bg-[#C9A24D] rounded-full border border-white" />
         </button>
 
         {/* User account dropdown */}
-        <div ref={menuRef} className="relative border-l border-[#E5E7EB] pl-3">
+        <div ref={menuRef} className="relative border-l border-[#E9E1EC] pl-3">
           <button
             type="button"
             aria-haspopup="menu"

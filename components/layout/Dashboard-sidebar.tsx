@@ -60,7 +60,7 @@ export function PortalSidebar({ user }: { user?: PortalUser }) {
 
       <aside
         className={cn(
-          "relative bg-white border-r border-[#E5E7EB] flex flex-col",
+          "portal-sidebar relative bg-white border-r border-[#E9E1EC] flex flex-col",
           collapsed ? "lg:w-[72px]" : "lg:w-[220px] xl:w-[240px]",
           "lg:shrink-0 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 lg:transition-[width] lg:duration-300",
           "fixed inset-y-0 left-0 z-50 w-[260px] h-screen transition-transform duration-300 ease-out lg:transition-none",
@@ -84,7 +84,7 @@ export function PortalSidebar({ user }: { user?: PortalUser }) {
               alt="GrihaBandhu"
               className={cn(
                 "w-auto object-contain transition-all duration-300",
-                collapsed ? "h-7" : "h-8"
+                collapsed ? "h-5" : "h-6"
               )}
             />
           </Link>
@@ -110,11 +110,11 @@ export function PortalSidebar({ user }: { user?: PortalUser }) {
                 href={item.href}
                 title={collapsed ? item.label : undefined}
                 className={cn(
-                  "flex items-center gap-3 px-3 py-2.5 rounded-sm text-[12.5px] font-medium transition-all duration-150 select-none group",
+                  "portal-side-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-[12.5px] font-medium transition-all duration-150 select-none group",
                   collapsed && "lg:justify-center lg:px-0",
                   active
-                    ? "bg-[#2B123C] text-white font-semibold shadow-[0_5px_14px_rgba(43,18,60,0.18)]"
-                    : "text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900"
+                    ? "is-active bg-[#2B123C] text-white font-semibold shadow-[0_5px_14px_rgba(43,18,60,0.18)]"
+                    : "text-zinc-500 hover:bg-[#F8F4FA] hover:text-[#2B123C]"
                 )}
               >
                 <Icon
@@ -137,7 +137,7 @@ export function PortalSidebar({ user }: { user?: PortalUser }) {
 
         {/* Upgrade to Pro Card */}
         <div className={cn("px-2.5 pb-2 shrink-0", collapsed && "lg:hidden")}>
-          <div className="bg-zinc-50 border border-zinc-100 rounded-sm p-4">
+          <div className="portal-upgrade-card bg-[#FBF9FC] border border-[#E9E1EC] rounded-xl p-4">
             <p className="text-zinc-900 text-[12px] font-bold leading-tight">Upgrade to Pro</p>
             <p className="text-zinc-500 text-[10px] mt-1 mb-3 leading-relaxed">
               Unlock advanced analytics, custom reports and more.

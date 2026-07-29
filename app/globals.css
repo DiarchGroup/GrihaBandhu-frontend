@@ -1,30 +1,5 @@
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@200..800&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Quicksand:wght@300..700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400..700&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap');
 @import "tailwindcss";
-
-/* Playfair Numerals Overrides for numerical characters (0-9, ₹, %, ., ,) */
-@font-face {
-  font-family: 'PlayfairNumerals';
-  src: local('Playfair Display'), local('PlayfairDisplay-Regular');
-  unicode-range: U+30-39, U+20B9, U+25, U+2E, U+2C;
-}
-
-@font-face {
-  font-family: 'Manrope';
-  src: local('Playfair Display'), local('PlayfairDisplay-Regular');
-  unicode-range: U+30-39, U+20B9, U+25, U+2E, U+2C;
-}
-
-@font-face {
-  font-family: 'Quicksand';
-  src: local('Playfair Display'), local('PlayfairDisplay-Regular');
-  unicode-range: U+30-39, U+20B9, U+25, U+2E, U+2C;
-}
-
-@font-face {
-  font-family: 'Canela';
-  src: local('Playfair Display'), local('PlayfairDisplay-Regular');
-  unicode-range: U+30-39, U+20B9, U+25, U+2E, U+2C;
-}
 
 /* Canela Font Face Rules */
 @font-face {
@@ -145,13 +120,13 @@
   --color-mediumgray: #757575;
   --color-lightgray: #D9D9D9;
 
-  --font-sans: "PlayfairNumerals", "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --font-mono: "PlayfairNumerals", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-  --font-header: "PlayfairNumerals", "Playfair Display", Georgia, serif;
-  --font-anton: "PlayfairNumerals", "Playfair Display", Georgia, serif;
-  --font-satoshi: "PlayfairNumerals", "Manrope", sans-serif;
-  --font-space: "PlayfairNumerals", "Manrope", sans-serif;
-  --font-inter: "PlayfairNumerals", "Manrope", sans-serif;
+  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --font-header: "Canela", "Playfair Display", Georgia, serif;
+  --font-anton: "Canela", "Playfair Display", Georgia, serif;
+  --font-satoshi: "DM Sans", sans-serif;
+  --font-space: "DM Sans", sans-serif;
+  --font-inter: "DM Sans", sans-serif;
 
   /* Unified premium 16px border-radius system */
   --radius-xs: 4px;
@@ -209,7 +184,7 @@
     0 16px 34px rgba(32, 38, 34, 0.07),
     0 36px 76px rgba(43, 18, 60, 0.065);
 
-  --font-sans: "PlayfairNumerals", "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
 * {
@@ -229,9 +204,9 @@ body {
   font-family: var(--font-sans);
 }
 
-/* Quicksand is reserved for the Features introduction copy. */
+/* DM Sans keeps body and UI copy calm and legible at text sizes. */
 .feature-intro-copy {
-  font-family: "Quicksand", "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
   font-optical-sizing: auto;
   text-rendering: optimizeLegibility;
   font-kerning: normal;
@@ -442,6 +417,93 @@ button {
   white-space: nowrap;
 }
 
+.lux-account-menu {
+  position: relative;
+}
+
+.lux-account-trigger {
+  max-width: 230px;
+  gap: 8px;
+  padding: 0 11px 0 6px;
+}
+
+.lux-account-trigger svg {
+  flex: 0 0 auto;
+  transition: transform 180ms ease;
+}
+
+.lux-account-trigger svg.is-open {
+  transform: rotate(180deg);
+}
+
+.lux-account-initials {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+  color: inherit;
+  font-size: 9px;
+  letter-spacing: 0;
+}
+
+.lux-account-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lux-account-dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 10;
+  display: grid;
+  width: 230px;
+  gap: 3px;
+  padding: 8px;
+  border: 1px solid rgba(216, 192, 141, 0.3);
+  border-radius: 14px;
+  background: rgba(24, 15, 30, 0.97);
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.25);
+}
+
+.lux-account-email {
+  overflow: hidden;
+  margin: 2px 5px 6px;
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lux-account-dropdown a,
+.lux-account-dropdown button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 37px;
+  padding: 0 8px;
+  border-radius: 8px;
+  color: rgba(255, 255, 255, 0.9);
+  font-family: "DM Sans", sans-serif;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-align: left;
+}
+
+.lux-account-dropdown a:hover,
+.lux-account-dropdown button:hover {
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.lux-account-dropdown button {
+  color: #f2b5ad;
+}
+
 .lux-login-button {
   display: inline-flex;
   align-items: center;
@@ -453,7 +515,7 @@ button {
   border-radius: 7px;
   background: transparent;
   color: var(--lux-deep);
-  font-family: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
   font-size: 9px !important;
   font-weight: 800 !important;
   line-height: 1 !important;
@@ -1360,6 +1422,206 @@ button {
     margin: 0;
     border-radius: 22px;
   }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Marketing typography and enquiry system                                    */
+/* A restrained editorial serif gives the brand its architectural character;  */
+/* DM Sans carries all reading, navigation, and form interactions.            */
+/* -------------------------------------------------------------------------- */
+.marketing-site {
+  --type-caption: 0.75rem;
+  --type-label: 0.8125rem;
+  --type-body: 1rem;
+  --type-lede: clamp(1.0625rem, 1vw + 0.78rem, 1.25rem);
+  --type-section: clamp(2.25rem, 4vw, 4.5rem);
+  font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.marketing-site :is(input, select, textarea, button) {
+  font-family: inherit;
+}
+
+.marketing-site .lux-kicker {
+  font-size: var(--type-caption);
+  letter-spacing: 0.14em;
+}
+
+.marketing-site .lux-contact-page .lux-contact-intro h1 {
+  font-size: clamp(3.35rem, 6vw, 6.25rem);
+  line-height: 0.98;
+}
+
+.marketing-site .lux-contact-intro > p:last-child {
+  font-size: var(--type-lede);
+  line-height: 1.65;
+}
+
+.marketing-site .lux-contact-page .lux-contact-layout {
+  grid-template-columns: minmax(0, 1.55fr) minmax(296px, 0.45fr);
+  gap: clamp(24px, 3vw, 42px);
+  padding-bottom: 116px;
+}
+
+.marketing-site .lux-contact-page .lux-contact-form {
+  gap: 22px;
+  padding: clamp(24px, 3.2vw, 44px);
+  border: 1px solid rgba(43, 18, 60, 0.13);
+  border-radius: 28px;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(213, 186, 118, 0.14), transparent 30%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.96), rgba(249, 245, 250, 0.96));
+  box-shadow: 0 24px 70px rgba(43, 18, 60, 0.1);
+}
+
+.marketing-site .lux-contact-page .lux-contact-form-head {
+  align-items: center;
+  margin-bottom: 0;
+  padding-bottom: 20px;
+}
+
+.marketing-site .lux-contact-page .lux-contact-form-head > div > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #8c6519;
+  font-size: var(--type-caption);
+  font-weight: 700;
+}
+
+.lux-contact-form-head > div > span i {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #c79b42;
+  box-shadow: 0 0 0 4px rgba(199, 155, 66, 0.14);
+}
+
+.marketing-site .lux-contact-page .lux-contact-form-head h2 {
+  font-size: clamp(2rem, 2.4vw, 2.75rem);
+  line-height: 1;
+}
+
+.lux-contact-form-head > p {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 12px;
+  color: #665b6a;
+  font-size: var(--type-caption);
+  font-weight: 500;
+}
+
+.lux-form-helper {
+  margin: -3px 0 0;
+  color: #756a78;
+  font-size: var(--type-caption);
+  line-height: 1.5;
+}
+
+.lux-form-helper span { color: #9b6c1c; font-weight: 700; }
+
+.lux-form-fieldset {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.lux-form-fieldset legend {
+  margin: 0 0 -2px;
+  padding: 0;
+  color: #2b123c;
+  font-size: var(--type-label);
+  font-weight: 700;
+}
+
+.marketing-site .lux-contact-page .lux-form-row { gap: 18px; }
+
+.marketing-site .lux-contact-page .lux-contact-form label { gap: 7px; }
+
+.marketing-site .lux-contact-page .lux-contact-form label > span {
+  color: #4e4453;
+  font-size: var(--type-label);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.marketing-site .lux-contact-page .lux-contact-form input,
+.marketing-site .lux-contact-page .lux-contact-form select,
+.marketing-site .lux-contact-page .lux-contact-form textarea {
+  border: 1px solid #d8cedc;
+  border-radius: 12px;
+  color: #25182d;
+  background: rgba(255, 255, 255, 0.92);
+  font-size: 1rem;
+  line-height: 1.45;
+  transition: border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
+}
+
+.marketing-site .lux-contact-page .lux-contact-form input,
+.marketing-site .lux-contact-page .lux-contact-form select {
+  height: 54px;
+  padding-inline: 15px;
+}
+
+.marketing-site .lux-contact-page .lux-contact-form textarea {
+  min-height: 136px;
+  padding: 14px 15px;
+}
+
+.marketing-site .lux-contact-page .lux-contact-form :is(input, select, textarea):hover {
+  border-color: #bcaac3;
+}
+
+.marketing-site .lux-contact-page .lux-contact-form :is(input, select, textarea):focus {
+  border-color: #79528a;
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(121, 82, 138, 0.14);
+}
+
+.marketing-site .lux-contact-page .lux-contact-form ::placeholder { color: #918795; opacity: 1; }
+
+.marketing-site .lux-contact-page .lux-contact-submit {
+  min-height: 56px;
+  border-radius: 14px;
+  font-size: var(--type-label);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.marketing-site .lux-contact-page .lux-form-status {
+  font-size: var(--type-caption);
+  line-height: 1.55;
+}
+
+.marketing-site .lux-contact-page .lux-contact-info > div {
+  padding: 30px 28px;
+  border-radius: 20px;
+}
+
+.marketing-site .lux-contact-page .lux-contact-info .lux-kicker {
+  font-family: "Canela", "Playfair Display", Georgia, serif;
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+
+.marketing-site .lux-contact-page .lux-contact-info a,
+.marketing-site .lux-contact-page .lux-contact-info > div > p:not(.lux-kicker) {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 860px) {
+  .marketing-site .lux-contact-page .lux-contact-layout { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 600px) {
+  .marketing-site .lux-contact-page .lux-contact-form-head { align-items: flex-start; }
+  .marketing-site .lux-contact-page .lux-contact-form-head h2 { font-size: 2rem; }
+  .marketing-site .lux-contact-page .lux-form-row { grid-template-columns: 1fr; gap: 16px; }
 }
 
 /* Contextual imagery for the six service disciplines. */
@@ -2595,7 +2857,7 @@ button {
 
   .lux-mobile-nav a span {
     color: #9b9d94;
-    font-family: "Manrope", sans-serif;
+    font-family: "DM Sans", sans-serif;
     font-size: 7px;
   }
 
@@ -2607,7 +2869,7 @@ button {
     border-radius: 7px;
     background: var(--lux-deep);
     color: white;
-    font-family: "Manrope", sans-serif;
+    font-family: "DM Sans", sans-serif;
     font-size: 9px;
     font-weight: 800;
     letter-spacing: 0.12em;
@@ -2625,7 +2887,33 @@ button {
     border-radius: 7px;
     background: var(--lux-deep);
     color: white;
-    font-family: "Manrope", sans-serif;
+    font-family: "DM Sans", sans-serif;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .lux-mobile-account-actions {
+    display: grid;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .lux-mobile-account-actions .lux-mobile-login {
+    margin-top: 0;
+  }
+
+  .lux-mobile-signout {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 43px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 7px;
+    color: #f2b5ad;
+    font-family: "DM Sans", sans-serif;
     font-size: 9px;
     font-weight: 800;
     letter-spacing: 0.12em;
@@ -3017,7 +3305,7 @@ button {
     radial-gradient(circle at 88% 8%, rgba(122, 91, 131, 0.2), transparent 28rem),
     linear-gradient(145deg, #221628 0%, #151117 72%);
   color: #ffffff;
-  font-family: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   box-shadow: 0 32px 90px rgba(43, 18, 60, 0.18);
 }
 
@@ -3061,7 +3349,7 @@ button {
 .royal-evidence-head h3 {
   margin: 30px 0 0;
   color: #ffffff;
-  font-family: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
   font-size: clamp(43px, 4vw, 60px);
   font-weight: 300;
   letter-spacing: -0.07em;
@@ -3070,7 +3358,7 @@ button {
 
 .royal-evidence-head h3 em {
   color: #cdb47e;
-  font-family: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
   font-style: normal;
   font-weight: 420;
   white-space: nowrap;
@@ -3176,7 +3464,7 @@ button {
 
 .royal-evidence-caption strong {
   max-width: 290px;
-  font-family: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
   font-size: clamp(16px, 1.6vw, 22px);
   font-weight: 300;
   text-align: right;
@@ -3527,7 +3815,7 @@ h6 *,
 .franchise-section label,
 .franchise-section input,
 .franchise-section button {
-  font-family: "Quicksand", "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 .franchise-card {
@@ -3720,7 +4008,7 @@ h6 *,
   padding-right: 10px;
   border-right: 1px solid rgba(43, 18, 60, 0.12);
   color: var(--gb-forest);
-  font-family: "Quicksand", "Manrope", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-size: 0.78rem;
   font-weight: 700;
 }
@@ -3745,7 +4033,7 @@ h6 *,
 .site-footer {
   border-top: 1px solid rgba(201, 162, 77, 0.48);
   background: linear-gradient(145deg, #0D0B0E 0%, #1B1023 58%, #2B123C 100%);
-  font-family: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 .site-footer-accent {
@@ -3771,7 +4059,7 @@ h6 *,
 
 .site-footer-tagline {
   color: #D7B96E;
-  font-family: "Quicksand", "Manrope", sans-serif !important;
+  font-family: "DM Sans", sans-serif !important;
   font-size: 0.78rem;
   font-weight: 650;
   line-height: 1.65;
@@ -3779,7 +4067,7 @@ h6 *,
 
 .site-footer-description {
   color: rgba(245, 247, 242, 0.68);
-  font-family: "Quicksand", "Manrope", sans-serif !important;
+  font-family: "DM Sans", sans-serif !important;
   font-size: 0.78rem;
   font-weight: 500;
   line-height: 1.8;
@@ -3864,7 +4152,7 @@ h6 *,
 
 .site-footer-follow h5 {
   color: rgba(245, 247, 242, 0.72);
-  font-family: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
 }
 
 .site-footer-social {
@@ -3893,7 +4181,7 @@ h6 *,
 
 .site-footer-bottom {
   color: rgba(239, 242, 236, 0.66);
-  font-family: "Quicksand", "Manrope", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-weight: 550;
 }
 
@@ -3975,7 +4263,7 @@ h6 *,
 /* Dashboard Portal Custom Typography: Manrope for body */
 .dashboard-portal,
 .dashboard-portal * {
-  font-family: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
+  font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
 }
 
 /* Enforce monospaced text to use standard monospace */
@@ -4064,7 +4352,7 @@ h6 *,
     radial-gradient(circle at 72% 12%, rgba(86, 31, 119, 0.18), transparent 26%),
     var(--royal-black);
   color: var(--royal-white);
-  font-family: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 .royal-site h1,
@@ -4154,7 +4442,7 @@ h6 *,
   align-items: center;
   margin: 0;
   color: white;
-  font-family: "Manrope", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-size: clamp(76px, 9.6vw, 150px);
   font-weight: 300;
   letter-spacing: -0.085em;
@@ -4316,7 +4604,7 @@ h6 *,
 .royal-section-title h2 {
   margin: 0;
   color: var(--royal-white);
-  font-family: "Manrope", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-size: clamp(48px, 6vw, 88px);
   font-weight: 300;
   letter-spacing: -0.04em;
@@ -4818,7 +5106,7 @@ h6 *,
 }
 
 .lux-card-title {
-  font-family: "Manrope", sans-serif !important;
+  font-family: "DM Sans", sans-serif !important;
   font-size: 20px !important;
   font-weight: 500 !important;
   color: #2b123c !important;
@@ -5155,7 +5443,7 @@ h6 *,
 
 .royal-trust h2 {
   margin: 14px 0 0;
-  font-family: "Manrope", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-size: clamp(51px, 6.2vw, 92px);
   font-weight: 300;
   letter-spacing: -0.075em;
@@ -5246,7 +5534,7 @@ h6 *,
 }
 
 .marketing-site .lux-brand b {
-  font-family: "Manrope", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-size: 13px;
   font-weight: 750;
   letter-spacing: -0.02em;
@@ -5360,7 +5648,7 @@ h6 *,
 
 .marketing-site .lux-site h1,
 .marketing-site .lux-site h2 {
-  font-family: "Manrope", sans-serif;
+  font-family: "DM Sans", sans-serif;
   letter-spacing: -0.065em;
 }
 
@@ -5493,7 +5781,7 @@ h6 *,
     padding: 0 10px;
     border-color: rgba(255, 255, 255, 0.09);
     color: rgba(255, 255, 255, 0.9);
-    font-family: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     font-size: 14px;
     font-weight: 450;
     letter-spacing: -0.01em;
@@ -6480,7 +6768,7 @@ h6 *,
 .royal-proof-copy h3 {
   margin: 0;
   color: white;
-  font-family: "Manrope", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-size: clamp(45px, 4.4vw, 68px);
   font-weight: 350;
   letter-spacing: -0.07em;
@@ -6878,7 +7166,7 @@ h6 *,
   display: block;
   margin: 0;
   color: #ffffff;
-  font-family: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
   font-size: clamp(43px, 4.8vw, 72px);
   font-weight: 300;
   letter-spacing: -0.065em;

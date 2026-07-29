@@ -20,6 +20,7 @@ export default function Navbar() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const hasLightHero = pathname !== "/" && pathname !== "/services";
 
   useEffect(() => {
     const update = () => setScrolled(window.scrollY > 20);
@@ -40,7 +41,7 @@ export default function Navbar() {
   };
 
   return (
-    <header className={`lux-nav-shell ${scrolled ? "is-scrolled" : ""}`}>
+    <header className={`lux-nav-shell ${scrolled ? "is-scrolled" : ""} ${hasLightHero ? "is-light" : ""}`}>
       <div className="lux-nav">
         <Link href="/" className="lux-brand" aria-label="GrihaBandhu home">
           <img src="/grihabandhu-blue-gold-logo.png" alt="GrihaBandhu" style={{ filter: "brightness(0) invert(1)" }} />

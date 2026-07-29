@@ -18,21 +18,7 @@ const companyLinks = [
 
 export function Footer() {
   return (
-    <>
-      <section className="lux-prefooter-cta">
-        <div className="lux-prefooter-cta-inner">
-          <p>Ready to begin?</p>
-          <h2><span>Let&apos;s build your</span><br /><em>forever home.</em></h2>
-          <div className="lux-prefooter-copy">
-            <p>Bring us your site, your aspirations, or simply an idea. We&apos;ll help turn the next step into a clear, considered plan.</p>
-          </div>
-          <Link href="/contact">
-            Start your inquiry <ArrowUpRight size={18} />
-          </Link>
-        </div>
-      </section>
-
-      <footer className="lux-footer lux-footer-premium">
+    <footer className="lux-footer lux-footer-premium">
         <div className="lux-footer-shell">
           <div className="lux-footer-divider" />
 
@@ -85,7 +71,6 @@ export function Footer() {
             <div><strong>RERA Registered</strong><span>Thoughtfully Built in India</span></div>
           </div>
         </div>
-      </footer>
-    </>
+    </footer>
   );
 }

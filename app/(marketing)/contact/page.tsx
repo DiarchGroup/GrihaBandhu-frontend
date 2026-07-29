@@ -129,27 +129,6 @@ export default function ContactPage() {
           <span>Patna · Bihar</span>
         </div>
       </section>
-
-      <section className="lux-contact-closing">
-        <div>
-          <p className="lux-kicker">Hello, we&apos;re listening</p>
-          <h2>Let&apos;s talk about<br /><em>your forever home.</em></h2>
-        </div>
-        <div className="lux-contact-closing-details">
-          <div>
-            <span>Phone</span>
-            <a href="tel:+919031845736">+91 90318 45736</a>
-          </div>
-          <div>
-            <span>Email</span>
-            <a href="mailto:info@grihabandhu.com">info@grihabandhu.com</a>
-          </div>
-          <div>
-            <span>Studio hours</span>
-            <p>Monday–Saturday<br />9:00 AM–6:00 PM</p>
-          </div>
-        </div>
-      </section>
     </main>
   );
 }

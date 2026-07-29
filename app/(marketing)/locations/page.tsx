@@ -1,4 +1,4 @@
-import { ArrowUpRight, Building2, MapPin, Radio, Route } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 
 const cities = [
@@ -19,12 +19,6 @@ export default function LocationsPage() {
           <h1>Local expertise.<br /><em>One standard.</em></h1>
         </div>
         <p>Our city teams combine local contractor and material knowledge with GrihaBandhu&apos;s shared design, quality, and transparency systems.</p>
-      </section>
-      <section className="lux-location-band">
-        <span><MapPin size={18} /> 7 cities</span>
-        <span><Radio size={18} /> 36 active sites</span>
-        <span><Building2 size={18} /> 120+ homes delivered</span>
-        <span><Route size={18} /> Expanding thoughtfully</span>
       </section>
       <section className="lux-city-grid">
         {cities.map((city, index) => (

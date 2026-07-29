@@ -133,7 +133,7 @@ export function toPaymentProject(p: Project, index: number): PaymentProject {
   return base;
 }
 
-export type Rollup = {
+type Rollup = {
   collected: number;
   dueNow: number;
   upcoming: number;

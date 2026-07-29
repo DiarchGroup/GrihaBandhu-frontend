@@ -17,7 +17,7 @@ const adminNavLinks = [
   { href: "/admin-settings", label: "Settings", icon: TrendingUp },
 ];
 
-export function AdminDashboardNavbar({ user }: { user: SessionUser }) {
+function AdminDashboardNavbar({ user }: { user: SessionUser }) {
   const pathname = usePathname();
   const role = getRoleFromUser(user);
 

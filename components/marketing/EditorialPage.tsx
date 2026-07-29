@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { ArrowRight } from "lucide-react";
 
-export type EditorialFeature = {
+type EditorialFeature = {
   icon: LucideIcon;
   title: string;
   copy: string;

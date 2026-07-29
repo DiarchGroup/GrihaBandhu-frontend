@@ -26,10 +26,6 @@ export type Organization = {
 // return the human name anywhere, without threading it through every caller.
 const orgNames = new Map<string, string>();
 
-export function registerOrgNames(orgs: Organization[]): void {
-  for (const o of orgs) if (o.id && o.label) orgNames.set(o.id, o.label);
-}
-
 // Prefer the registered name; fall back to a readable id, e.g.
 // "org_01KWMVQ4H1WXDWM1VHKF938QM7" -> "Org 01KWMVQ4".
 export function orgLabel(id: string): string {
@@ -99,16 +95,6 @@ function toProjects(raw: any): Project[] {
       };
     })
     .filter((p): p is Project => p !== null);
-}
-
-export function deriveOrganizations(projects: Project[]): Organization[] {
-  const seen = new Map<string, Organization>();
-  for (const p of projects) {
-    if (p.organizationId && !seen.has(p.organizationId)) {
-      seen.set(p.organizationId, { id: p.organizationId, label: orgLabel(p.organizationId) });
-    }
-  }
-  return [...seen.values()];
 }
 
 export async function fetchProjects(): Promise<Project[]> {
@@ -291,47 +277,6 @@ export async function fetchMyOrganization(): Promise<Organization | null> {
   }
 }
 
-
-export type ProjectRole = { id: string; name: string };
-export type ProjectAccess = {
-  roles: ProjectRole[];
-  permissions: string[];
-};
-
-export async function fetchMyProjectAccess(projectId: string): Promise<ProjectAccess | null> {
-  try {
-    const res = await fetchWithSessionRetry(
-      `/api/v1/projects/${encodeURIComponent(projectId)}/me`,
-      {
-        method: "GET",
-        credentials: "include",
-        headers: { accept: "application/json" },
-        cache: "no-store",
-      }
-    );
-    if (!res.ok) return null;
-    const body = await res.json().catch(() => null);
-    const data = body?.data ?? body;
-    if (!data) return null;
-    const roles: ProjectRole[] = Array.isArray(data.roles)
-      ? data.roles
-          .map((r: any) => ({ id: String(r?.id ?? ""), name: String(r?.name ?? "") }))
-          .filter((r: ProjectRole) => r.id || r.name)
-      : [];
-    const permissions: string[] = Array.isArray(data.permissions)
-      ? data.permissions.map(String)
-      : [];
-    return { roles, permissions };
-  } catch {
-    return null;
-  }
-}
-
-// Convenience: does the caller hold a given permission on this project?
-export async function hasProjectPermission(projectId: string, permission: string): Promise<boolean> {
-  const access = await fetchMyProjectAccess(projectId);
-  return access?.permissions.includes(permission) ?? false;
-}
 
 export async function fetchProjectsForOrg(organizationId: string): Promise<Project[]> {
   try {

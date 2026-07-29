@@ -3,7 +3,7 @@ import { Home, Milestone, CreditCard, FileText, Image as ImageIcon, MessageSquar
 import type { Project } from "@/lib/projects";
 
 // FNV-1a hash → non-negative int.
-export function seedFrom(s: string): number {
+function seedFrom(s: string): number {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) {
     h ^= s.charCodeAt(i);

@@ -1,12 +1,10 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
   "entry": [
-    "app/**/*.tsx",
-    "features/**/*.tsx",
-    "lib/**/*.ts",
-    "components/**/*.tsx"
+    "app/**/{page,layout,template,loading,error,global-error,not-found,route}.{ts,tsx}",
+    "app/{sitemap,robots}.{ts,tsx}",
+    "scripts/**/*.mjs"
   ],
   "project": ["**/*.{ts,tsx}"],
-  "ignoreDependencies": ["tailwindcss"],
-  "ignore": [".next/**"]
+  "ignoreDependencies": ["@prisma/client", "tailwindcss"]
 }

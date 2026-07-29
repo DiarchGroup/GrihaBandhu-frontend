@@ -17,8 +17,6 @@ The frontend currently has two data paths:
 2. App-owned feature APIs under `app/api/**` use repositories in
    `lib/server/repositories/**`, backed by Prisma/PostgreSQL.
 
-`lib/server/db.ts` is a legacy SQLite implementation. Do not extend it for new behavior; migration
-or removal should be handled through an execution plan because existing callers may remain.
 
 ## Runtime flow
 
@@ -30,9 +28,9 @@ Browser
         -> /api/v1 rewrite -> standalone backend
 ```
 
-WorkOS session state is owned by the standalone backend. `proxy.ts` applies AuthKit handling, while
-protected layouts call `getAuthenticatedUser()`. The portal requires a signed-in user; superadmin
-routes additionally require `isAdminUser()`.
+WorkOS session state is owned by the standalone backend. Protected layouts call
+`getAuthenticatedUser()`. The portal requires a signed-in user; superadmin routes additionally
+require `isAdminUser()`.
 
 ## Dependency direction
 

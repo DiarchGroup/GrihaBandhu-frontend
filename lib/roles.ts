@@ -3,13 +3,13 @@
 // comes from isPlatformAdmin (the API never sends it in orgRoles).
 export type Role = string;
 
-export type RoleContext = {
+type RoleContext = {
   email?: string | null;
   orgRoles?: string[];
   isPlatformAdmin?: boolean;
 };
 
-export const SUPERADMIN_ROLE = "superadmin";
+const SUPERADMIN_ROLE = "superadmin";
 
 // Roles that get the /admin-dashboard section. This is an access rule over the
 // raw org-role values — not a relabel. Superadmin sees platform-wide data; org
@@ -34,10 +34,10 @@ export function getRoleFromUser(user: RoleContext | null | undefined): Role {
   return getRole(user.email);
 }
 
-export const ADMIN_EMAIL = "info@grihabandhu.com";
+const ADMIN_EMAIL = "info@grihabandhu.com";
 
 // Email → role fallback, only used when the caller has no org roles at all.
-export function getRole(email: string | null | undefined): Role {
+function getRole(email: string | null | undefined): Role {
   const e = email?.toLowerCase().trim();
   if (!e) return "";
   if (e === ADMIN_EMAIL) return SUPERADMIN_ROLE;

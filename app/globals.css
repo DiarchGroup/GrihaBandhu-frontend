@@ -5238,19 +5238,11 @@ h6 *,
 }
 
 .marketing-site .lux-brand {
-  padding: 9px 18px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 999px;
-  transition: border-color 220ms ease, background 220ms ease;
-}
-
-.marketing-site .lux-brand:hover {
-  border-color: rgba(255, 255, 255, 0.42);
-  background: rgba(255, 255, 255, 0.06);
+  padding: 0;
 }
 
 .marketing-site .lux-brand img {
-  filter: brightness(0) invert(1);
+  filter: none;
 }
 
 .marketing-site .lux-brand b {
@@ -8881,8 +8873,14 @@ h6 *,
 }
 
 .marketing-site .lux-brand {
-  padding: 9px 0;
-  border-color: transparent;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.marketing-site .lux-brand:hover {
+  border: 0;
   background: transparent;
 }
 
@@ -8895,8 +8893,10 @@ h6 *,
 }
 
 .marketing-site .lux-nav-shell.is-scrolled .lux-brand {
-  padding: 9px 18px;
-  border-color: rgba(255, 255, 255, 0.22);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 /* Inner pages start on light editorial surfaces, but the bar stays transparent. */
@@ -8905,8 +8905,8 @@ h6 *,
 }
 
 .marketing-site .lux-nav-shell.is-light:not(.is-scrolled) .lux-brand:hover {
-  border-color: transparent;
-  background: rgba(43, 18, 60, 0.06);
+  border: 0;
+  background: transparent;
 }
 
 .marketing-site .lux-nav-shell.is-light:not(.is-scrolled) .lux-nav-links a,

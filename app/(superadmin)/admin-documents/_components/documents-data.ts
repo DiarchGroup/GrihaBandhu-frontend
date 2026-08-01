@@ -117,7 +117,7 @@ export function toDocumentProject(p: Project, index: number): DocumentProject {
   return base;
 }
 
-export type DocRollup = {
+type DocRollup = {
   total: number;
   approved: number;
   pending: number;

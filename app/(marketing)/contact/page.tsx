@@ -47,31 +47,35 @@ export default function ContactPage() {
         <form onSubmit={submit} className="lux-contact-form">
           <div className="lux-contact-form-head">
             <div>
-              <span>Project enquiry</span>
+              <span><i aria-hidden="true" /> Project enquiry</span>
               <h2>Tell us about your vision.</h2>
             </div>
-            <p>Usually takes 2 minutes</p>
+            <p><Clock3 size={14} aria-hidden="true" /> Usually takes 2 minutes</p>
           </div>
-          <div className="lux-form-row">
-            <label>
+          <p className="lux-form-helper"><span aria-hidden="true">*</span> Required fields. We&apos;ll only use these details to respond to your enquiry.</p>
+          <fieldset className="lux-form-fieldset">
+            <legend>Your details</legend>
+            <div className="lux-form-row">
+              <label>
               <span>Your name *</span>
-              <input required value={form.name} onChange={(e) => update("name", e.target.value)} placeholder="Your full name" />
-            </label>
-            <label>
+                <input required autoComplete="name" value={form.name} onChange={(e) => update("name", e.target.value)} placeholder="Your full name" />
+              </label>
+              <label>
               <span>Email address</span>
-              <input type="email" value={form.email} onChange={(e) => update("email", e.target.value)} placeholder="you@example.com" />
-            </label>
-          </div>
-          <div className="lux-form-row">
-            <label>
+                <input type="email" autoComplete="email" value={form.email} onChange={(e) => update("email", e.target.value)} placeholder="you@example.com" />
+              </label>
+            </div>
+            <div className="lux-form-row">
+              <label>
               <span>Phone number *</span>
-              <input required type="tel" value={form.phone} onChange={(e) => update("phone", e.target.value)} placeholder="+91 98765 43210" />
-            </label>
-            <label>
+                <input required type="tel" inputMode="tel" autoComplete="tel" value={form.phone} onChange={(e) => update("phone", e.target.value)} placeholder="+91 98765 43210" />
+              </label>
+              <label>
               <span>Project city</span>
-              <input value={form.city} onChange={(e) => update("city", e.target.value)} placeholder="Where are you building?" />
-            </label>
-          </div>
+                <input autoComplete="address-level2" value={form.city} onChange={(e) => update("city", e.target.value)} placeholder="Where are you building?" />
+              </label>
+            </div>
+          </fieldset>
           <label>
             <span>How can we help?</span>
             <select value={form.helpType} onChange={(e) => update("helpType", e.target.value)}>

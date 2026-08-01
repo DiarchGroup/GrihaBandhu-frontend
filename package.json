@@ -24,19 +24,13 @@
   "dependencies": {
     "@prisma/adapter-pg": "^7.8.0",
     "@prisma/client": "^7.8.0",
-    "@tailwindcss/vite": "^4.3.2",
     "@tanstack/react-query": "^5.83.0",
-    "@workos-inc/authkit-nextjs": "^4.2.0",
-    "better-sqlite3": "^12.11.1",
     "clsx": "^2.1.1",
-    "framer-motion": "^12.42.2",
-    "geist": "^1.7.2",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.8",
     "lucide-react": "^0.468.0",
     "next": "^16.0.0",
     "openai": "^6.45.0",
-    "pg": "^8.22.0",
     "prisma": "^7.8.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
@@ -48,9 +42,7 @@
     "@playwright/test": "^1.49.0",
     "@tailwindcss/postcss": "^4.0.0",
     "@testing-library/jest-dom": "^6.6.3",
-    "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^22.10.2",
-    "@types/pg": "^8.20.0",
     "@types/react": "^19.0.1",
     "@types/react-dom": "^19.0.2",
     "jsdom": "^25.0.1",
@@ -59,6 +51,7 @@
     "tailwindcss": "^4.3.2",
     "tsx": "^4.23.1",
     "typescript": "^5.7.2",
-    "vitest": "^2.1.8"
+    "vitest": "^2.1.8",
+    "dotenv": "^17.4.2"
   }
 }

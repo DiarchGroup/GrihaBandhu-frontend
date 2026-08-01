@@ -8,7 +8,7 @@ import { createProject, fetchMyOrganization, updateProject, type NewProjectPaylo
 import ProjectFormIllustration from "./ProjectFormIllustration";
 
 // Numeric fields are kept as strings while typing and coerced on submit.
-export type NewProjectDraft = {
+type NewProjectDraft = {
   customerName: string;
   clientEmail: string;
   projectManagerUserId: string;

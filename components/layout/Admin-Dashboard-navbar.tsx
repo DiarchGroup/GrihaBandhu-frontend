@@ -44,7 +44,7 @@ const adminNavItems = [
   { label: "Settings", href: "/admin-settings" },
 ];
 
-export function AdminDashboardNavbar({ user }: { user: SessionUser }) {
+function AdminDashboardNavbar({ user }: { user: SessionUser }) {
   const pathname = usePathname();
   const roleLabel = getRoleFromUser(user);
   const initials =

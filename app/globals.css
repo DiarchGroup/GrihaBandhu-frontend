@@ -1396,27 +1396,27 @@ button {
 }
 
 .marketing-site .lux-services-page .lux-editorial-features article:nth-child(1)::before {
-  background-image: url("/images/floor_plan_3d.png");
+  background-image: url("/images/floor_plan_3d.webp");
 }
 
 .marketing-site .lux-services-page .lux-editorial-features article:nth-child(2)::before {
-  background-image: url("/images/walkthrough_preview.png");
+  background-image: url("/images/walkthrough_preview.webp");
 }
 
 .marketing-site .lux-services-page .lux-editorial-features article:nth-child(3)::before {
-  background-image: url("/images/construction_site.png");
+  background-image: url("/images/construction_site.webp");
 }
 
 .marketing-site .lux-services-page .lux-editorial-features article:nth-child(4)::before {
-  background-image: url("/images/luxury_penthouse_sunset.png");
+  background-image: url("/images/luxury_penthouse_sunset.webp");
 }
 
 .marketing-site .lux-services-page .lux-editorial-features article:nth-child(5)::before {
-  background-image: url("/images/drone_view.png");
+  background-image: url("/images/drone_view.webp");
 }
 
 .marketing-site .lux-services-page .lux-editorial-features article:nth-child(6)::before {
-  background-image: url("/images/floor_plan.png");
+  background-image: url("/images/floor_plan.webp");
 }
 
 .marketing-site .lux-services-page .lux-editorial-features article > * {
@@ -6383,27 +6383,27 @@ h6 *,
 }
 
 .marketing-site .lux-about-page .lux-editorial-features article:nth-child(1)::before {
-  background-image: url("/images/floor_plan_3d.png");
+  background-image: url("/images/floor_plan_3d.webp");
 }
 
 .marketing-site .lux-about-page .lux-editorial-features article:nth-child(2)::before {
-  background-image: url("/images/drone_view.png");
+  background-image: url("/images/drone_view.webp");
 }
 
 .marketing-site .lux-about-page .lux-editorial-features article:nth-child(3)::before {
-  background-image: url("/images/construction_site.png");
+  background-image: url("/images/construction_site.webp");
 }
 
 .marketing-site .lux-about-page .lux-editorial-features article:nth-child(4)::before {
-  background-image: url("/images/modern_homebuilding_future.png");
+  background-image: url("/images/modern_homebuilding_future.webp");
 }
 
 .marketing-site .lux-about-page .lux-editorial-features article:nth-child(5)::before {
-  background-image: url("/images/walkthrough_preview.png");
+  background-image: url("/images/walkthrough_preview.webp");
 }
 
 .marketing-site .lux-about-page .lux-editorial-features article:nth-child(6)::before {
-  background-image: url("/images/luxury_villa_daylight.png");
+  background-image: url("/images/luxury_villa_daylight.webp");
 }
 
 .marketing-site .lux-about-page .lux-editorial-features article > * {

@@ -34,7 +34,7 @@ export default function MarketingPage() {
       <section className="royal-hero">
         <img
           className="royal-hero-image"
-          src="/images/hero-villa-construction.png"
+          src="/images/hero-villa-construction.webp"
           alt="Homeowners and an architect reviewing plans beside a modern GrihaBandhu villa under construction"
         />
         <div className="royal-hero-shade" />
@@ -81,7 +81,7 @@ export default function MarketingPage() {
             <p>Homes delivered</p>
           </article>
           <div className="royal-bento-image">
-            <img src="/images/modern_homebuilding_future.png" alt="Architect and family reviewing digital blueprints in a modern luxury home" />
+            <img src="/images/modern_homebuilding_future.webp" alt="Architect and family reviewing digital blueprints in a modern luxury home" />
           </div>
           <article className="royal-stat">
             <span>02</span>
@@ -111,7 +111,7 @@ export default function MarketingPage() {
 
         <div className="royal-tech-layout">
           <div className="royal-tech-visual">
-            <img src="/images/walkthrough_preview.png" alt="Digital architectural walkthrough preview" />
+            <img src="/images/walkthrough_preview.webp" alt="Digital architectural walkthrough preview" />
             <div className="royal-tech-orbit">
               <Cpu size={24} />
               <span>One connected<br />building system</span>

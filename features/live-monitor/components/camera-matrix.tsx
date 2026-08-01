@@ -89,10 +89,10 @@ export function CameraMatrix() {
 
   // Camera images matching mockups/site aesthetics:
   const cameraImages = [
-    "/images/luxury_villa_landscape.png",
-    "/images/luxury_facade_golden_hour.png",
-    "/images/luxury_courtyard_twilight.png",
-    "/images/luxury_penthouse_sunset.png"
+    "/images/luxury_villa_landscape.webp",
+    "/images/luxury_facade_golden_hour.webp",
+    "/images/luxury_courtyard_twilight.webp",
+    "/images/luxury_penthouse_sunset.webp"
   ];
 
   const activeCamera = cameras[activeCamIdx] ?? cameras[0];

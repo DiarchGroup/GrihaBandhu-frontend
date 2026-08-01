@@ -9,9 +9,9 @@ export default function ServicesPage() {
       title="From possibility"
       accent="to place."
       intro="Architecture, engineering, interiors, procurement, and construction—planned as one connected journey and delivered by one accountable team."
-      image="/images/luxury_villa_landscape.png"
+      image="/images/luxury_villa_landscape.webp"
       imageAlt="Contemporary luxury villa integrated into a lush landscape"
-      heroBackground="/images/construction_site.png"
+      heroBackground="/images/construction_site.webp"
       heroHighlights={[
         "Architecture + Vastu",
         "Turnkey construction",

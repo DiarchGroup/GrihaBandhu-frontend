@@ -479,7 +479,7 @@ export function PlannerShell() {
               {/* Layout Visual blueprint rendering mock */}
               <div className="aspect-video relative overflow-hidden rounded-2xl border border-black/[0.04] bg-[#FFFCF6]">
                 <img
-                  src="/images/luxury_villa_landscape.png"
+                  src="/images/luxury_villa_landscape.webp"
                   alt="AI concept layout"
                   className="absolute inset-0 w-full h-full object-cover"
                 />

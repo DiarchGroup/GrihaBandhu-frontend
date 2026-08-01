@@ -3,6 +3,9 @@
 import { useState } from "react";
 import { ArrowRight, Check, Clock3, Mail, MapPin, Phone } from "lucide-react";
 
+// Contact enquiries go straight to the backend, not through a Next.js route.
+const BACKEND_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(/\/$/, "");
+
 const initialForm = { name: "", phone: "", email: "", city: "", helpType: "Build a new home", message: "" };
 
 export default function ContactPage() {
@@ -15,7 +18,7 @@ export default function ContactPage() {
     const payload = Object.fromEntries(Object.entries(form).filter(([, value]) => value.trim()));
 
     try {
-      const response = await fetch("/api/contact", {
+      const response = await fetch(`${BACKEND_BASE}/api/v1/contact`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),

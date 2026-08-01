@@ -24,7 +24,7 @@ export function Footer() {
 
           <div className="lux-footer-grid">
           <div className="lux-footer-brand">
-            <img src="/grihabandhu-blue-gold-logo.png" alt="GrihaBandhu" style={{ filter: "brightness(0) invert(1)" }} />
+            <img src="/grihabandhu-blue-gold-logo.webp" alt="GrihaBandhu" style={{ filter: "brightness(0) invert(1)" }} />
             <p>Architecture, construction, and transparent project delivery—considered as one seamless experience.</p>
           </div>
           <nav className="lux-footer-explore" aria-label="Explore">

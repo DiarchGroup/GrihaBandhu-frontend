@@ -29,7 +29,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${anton.variable} ${jetbrainsMono.variable} ${spaceGrotesk.variable} ${inter.variable}`}>
-      <body>
+      {/* Extensions (Grammarly et al.) add attributes to <body> before React
+          hydrates; suppress the resulting one-level attribute mismatch. */}
+      <body suppressHydrationWarning>
         {GA_MEASUREMENT_ID && (
           <>
             <Script

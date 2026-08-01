@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { DEFAULT_PROJECT_ID } from "./project-context";
 
@@ -108,7 +109,7 @@ function fetchMe(cookieHeader: string): Promise<Response> {
     method: "GET",
     headers: { cookie: cookieHeader, accept: "application/json" },
     cache: "no-store",
-    signal: AbortSignal.timeout(8_000),
+    signal: AbortSignal.timeout(3_000),
   });
 }
 
@@ -121,7 +122,7 @@ function replaceSessionCookie(cookieHeader: string, value: string): string {
   return parts.join("; ");
 }
 
-export async function getAuthenticatedUser(): Promise<SessionUser | null> {
+export const getAuthenticatedUser = cache(async function getAuthenticatedUser(): Promise<SessionUser | null> {
   try {
     if (process.env.PLAYWRIGHT_TEST === "true") {
       return {
@@ -171,4 +172,4 @@ export async function getAuthenticatedUser(): Promise<SessionUser | null> {
     console.error("Error fetching authenticated user:", error);
     return null;
   }
-}
+});

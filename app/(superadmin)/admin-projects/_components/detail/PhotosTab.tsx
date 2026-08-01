@@ -2,8 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { Camera, Upload } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { placeholderImage, type Photo } from "./data";
+import { TabSection, GoldButton } from "./shared";
 
 export default function PhotosTab({ photos }: { photos: Photo[] }) {
   const [filter, setFilter] = useState<string | null>(null); // null = All
@@ -24,21 +24,16 @@ export default function PhotosTab({ photos }: { photos: Photo[] }) {
   const visible = filter ? photos.filter((p) => `${p.name}·${p.role}` === filter) : photos;
 
   return (
-    <section className="rounded-lg border border-[#E8EAED] bg-white overflow-hidden shadow-[0_1px_3px_rgba(17,17,17,0.04)]">
-      <header className="flex flex-col gap-3 px-5 py-3.5 border-b border-[#F0F1F3] sm:flex-row sm:items-center sm:justify-between">
-        <h2 className="inline-flex items-center gap-2 text-[15px] font-bold text-[#111111]">
-          <Camera className="size-4 text-[#2E6BD6]" strokeWidth={1.75} /> Photos submitted by Site Team
-        </h2>
-        <Button
-          type="button"
-          onClick={() => alert("Upload photo — wire this to your file storage.")}
-          className="h-9 gap-2 rounded-md bg-[#2E6BD6] px-4 text-[13px] font-semibold text-white hover:bg-[#2559B8] cursor-pointer shrink-0"
-        >
-          <Upload className="size-4" strokeWidth={2} /> Upload Photo
-        </Button>
-      </header>
-
-      <div className="flex flex-wrap items-center gap-2 px-5 pt-4">
+    <TabSection
+      title="Photos submitted by Site Team"
+      icon={<Camera className="size-4" strokeWidth={1.75} />}
+      action={
+        <GoldButton onClick={() => alert("Upload photo — wire this to your file storage.")}>
+          <Upload className="size-3.5" strokeWidth={2} /> Upload Photo
+        </GoldButton>
+      }
+    >
+      <div className="flex flex-wrap items-center gap-2 px-5">
         {chips.map((c) => {
           const active = filter === c.key;
           return (
@@ -46,10 +41,10 @@ export default function PhotosTab({ photos }: { photos: Photo[] }) {
               key={c.key ?? "all"}
               type="button"
               onClick={() => setFilter(c.key)}
-              className={`rounded-full border px-3.5 py-1.5 text-[13px] font-semibold transition-colors cursor-pointer ${
+              className={`rounded-full border px-3.5 py-1.5 text-[12px] font-semibold transition-colors cursor-pointer ${
                 active
-                  ? "border-[#2E6BD6] bg-[#EFF5FF] text-[#2E6BD6]"
-                  : "border-[#E5E7EB] bg-white text-[#6B7280] hover:bg-[#FAFBFC] hover:text-[#374151]"
+                  ? "border-[#C9A24D]/60 bg-[#241E12] text-[#C9A24D]"
+                  : "border-white/[0.09] bg-[#161514] text-white/60 hover:bg-[#1B1A19] hover:text-white"
               }`}
             >
               {c.label} ({c.count})
@@ -63,19 +58,19 @@ export default function PhotosTab({ photos }: { photos: Photo[] }) {
           <PhotoCard key={i} photo={photo} />
         ))}
       </div>
-    </section>
+    </TabSection>
   );
 }
 
 function PhotoCard({ photo }: { photo: Photo }) {
   return (
-    <figure className="group relative overflow-hidden rounded-lg border border-[#E8EAED] aspect-[4/3]">
+    <figure className="relative aspect-[4/3] overflow-hidden rounded-xl border border-white/[0.08]">
       <img src={placeholderImage(photo.caption)} alt={photo.caption} className="h-full w-full object-cover" />
-      <span className="absolute left-2.5 top-2.5 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
+      <span className="absolute left-2.5 top-2.5 rounded-full bg-black/60 px-2.5 py-1 text-[10.5px] font-semibold text-[#E5C158] backdrop-blur-sm">
         {photo.role}
       </span>
-      <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-3 pb-3 pt-8">
-        <p className="text-[13px] font-semibold text-white leading-snug">{photo.caption}</p>
+      <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent px-3 pb-3 pt-8">
+        <p className="text-[12.5px] font-semibold leading-snug text-white">{photo.caption}</p>
       </figcaption>
     </figure>
   );

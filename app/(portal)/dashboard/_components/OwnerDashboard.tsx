@@ -275,7 +275,7 @@ export default function OwnerDashboard({ role = "" }: { role?: Role } = {}) {
         {/* Right: Villa render image */}
         <div className="relative rounded-2xl overflow-hidden border border-[#E5E7EB] shadow-sm min-h-[220px] group bg-neutral-900">
           <img
-            src="dashboard-img.png"
+            src="dashboard-img.webp"
             alt="Villa Ranchi Elevation"
             className="absolute inset-0 w-full h-full object-cover object-[center_30%] transition-transform duration-700 group-hover:scale-105"
           />
@@ -423,8 +423,8 @@ export default function OwnerDashboard({ role = "" }: { role?: Role } = {}) {
               GF slab casting is 70% complete. Steel binding and shuttering in progress at Zone B.
             </p>
             <div className="flex items-center gap-2">
-              <img src="/images/construction_site.png" alt="Site photo 1" className="size-14 rounded-lg object-cover border border-[#E5E7EB]" />
-              <img src="/images/drone_view.png" alt="Site photo 2" className="size-14 rounded-lg object-cover border border-[#E5E7EB]" />
+              <img src="/images/construction_site.webp" alt="Site photo 1" className="size-14 rounded-lg object-cover border border-[#E5E7EB]" />
+              <img src="/images/drone_view.webp" alt="Site photo 2" className="size-14 rounded-lg object-cover border border-[#E5E7EB]" />
               <div className="size-14 rounded-lg bg-[#111111] flex items-center justify-center text-white text-[10px] font-bold border border-[#E5E7EB] cursor-pointer hover:bg-[#1A1A1A] transition-colors">
                 +24<br />
                 <span className="text-[8px] font-medium opacity-70">More</span>
@@ -442,10 +442,10 @@ export default function OwnerDashboard({ role = "" }: { role?: Role } = {}) {
             </Link>
           </div>
           <div className="grid grid-cols-2 gap-2.5">
-            <CamCard label="CAM 01" sublabel="Entrance View" src="/images/construction_site.png" />
-            <CamCard label="CAM 02" sublabel="Slab Area" src="/images/drone_view.png" />
-            <CamCard label="CAM 03" sublabel="Material Yard" src="/images/construction_site.png" />
-            <CamCard label="DRONE VIEW" sublabel="Aerial Progress" src="/images/drone_view.png" />
+            <CamCard label="CAM 01" sublabel="Entrance View" src="/images/construction_site.webp" />
+            <CamCard label="CAM 02" sublabel="Slab Area" src="/images/drone_view.webp" />
+            <CamCard label="CAM 03" sublabel="Material Yard" src="/images/construction_site.webp" />
+            <CamCard label="DRONE VIEW" sublabel="Aerial Progress" src="/images/drone_view.webp" />
           </div>
         </div>
       </div>

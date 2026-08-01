@@ -2,12 +2,12 @@ import { ArrowUpRight, Building2, MapPin, Radio, Route } from "lucide-react";
 import Link from "next/link";
 
 const cities = [
-  { name: "Patna", region: "Bihar", status: "Studio + active sites", image: "/images/luxury_villa_daylight.png" },
-  { name: "Ranchi", region: "Jharkhand", status: "Active projects", image: "/images/luxury_villa_landscape.png" },
-  { name: "Lucknow", region: "Uttar Pradesh", status: "Now onboarding", image: "/images/luxury_facade_golden_hour.png" },
-  { name: "Bhopal", region: "Madhya Pradesh", status: "Now onboarding", image: "/images/luxury_pool_sunset.png" },
-  { name: "Varanasi", region: "Uttar Pradesh", status: "Consultations open", image: "/images/luxury_facade_dusk.png" },
-  { name: "Bhubaneswar", region: "Odisha", status: "Consultations open", image: "/images/luxury_courtyard_twilight.png" },
+  { name: "Patna", region: "Bihar", status: "Studio + active sites", image: "/images/luxury_villa_daylight.webp" },
+  { name: "Ranchi", region: "Jharkhand", status: "Active projects", image: "/images/luxury_villa_landscape.webp" },
+  { name: "Lucknow", region: "Uttar Pradesh", status: "Now onboarding", image: "/images/luxury_facade_golden_hour.webp" },
+  { name: "Bhopal", region: "Madhya Pradesh", status: "Now onboarding", image: "/images/luxury_pool_sunset.webp" },
+  { name: "Varanasi", region: "Uttar Pradesh", status: "Consultations open", image: "/images/luxury_facade_dusk.webp" },
+  { name: "Bhubaneswar", region: "Odisha", status: "Consultations open", image: "/images/luxury_courtyard_twilight.webp" },
 ];
 
 export default function LocationsPage() {

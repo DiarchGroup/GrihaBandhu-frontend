@@ -61,12 +61,12 @@ async function submitRevision(input: { drawingType: string; details: string }) {
 }
 
 const designImageUrls: Record<string, string> = {
-  "2d floor plans": "/images/floor_plan.png",
-  "3d elevation": "/images/villa_render.png",
-  "3d walkthrough": "/images/walkthrough_preview.png",
-  "electrical layout": "/images/electrical_layout.png",
-  "plumbing layout": "/images/plumbing_layout.png",
-  "vastu plan": "/images/vastu_plan.png",
+  "2d floor plans": "/images/floor_plan.webp",
+  "3d elevation": "/images/villa_render.webp",
+  "3d walkthrough": "/images/walkthrough_preview.webp",
+  "electrical layout": "/images/electrical_layout.webp",
+  "plumbing layout": "/images/plumbing_layout.webp",
+  "vastu plan": "/images/vastu_plan.webp",
 };
 
 // ─── Local metadata repository for drawings ──────────────────────────────────

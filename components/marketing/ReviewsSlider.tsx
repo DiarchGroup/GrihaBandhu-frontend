@@ -12,8 +12,8 @@ const reviews = [
     author: "Abhinav Sharma",
     location: "Patna Residence",
     rating: 5,
-    image: "/images/luxury_courtyard_twilight.png",
-    avatar: "/images/luxury_courtyard_twilight.png",
+    image: "/images/luxury_courtyard_twilight.webp",
+    avatar: "/images/luxury_courtyard_twilight.webp",
   },
   {
     id: 2,
@@ -23,8 +23,8 @@ const reviews = [
     author: "Dr. Rajesh Verma",
     location: "Ranchi Villa",
     rating: 5,
-    image: "/images/luxury_villa_landscape.png",
-    avatar: "/images/luxury_villa_landscape.png",
+    image: "/images/luxury_villa_landscape.webp",
+    avatar: "/images/luxury_villa_landscape.webp",
   },
   {
     id: 3,
@@ -34,8 +34,8 @@ const reviews = [
     author: "Priya Malhotra",
     location: "Lucknow Estate",
     rating: 5,
-    image: "/images/luxury_facade_golden_hour.png",
-    avatar: "/images/luxury_facade_golden_hour.png",
+    image: "/images/luxury_facade_golden_hour.webp",
+    avatar: "/images/luxury_facade_golden_hour.webp",
   },
   {
     id: 4,
@@ -45,8 +45,8 @@ const reviews = [
     author: "Amitabh Roy",
     location: "Bhopal Residence",
     rating: 5,
-    image: "/images/luxury_pool_sunset.png",
-    avatar: "/images/luxury_pool_sunset.png",
+    image: "/images/luxury_pool_sunset.webp",
+    avatar: "/images/luxury_pool_sunset.webp",
   },
   {
     id: 5,
@@ -56,8 +56,8 @@ const reviews = [
     author: "Col. S. K. Sengupta",
     location: "Patna Bungalow",
     rating: 5,
-    image: "/images/modern_homebuilding_future.png",
-    avatar: "/images/modern_homebuilding_future.png",
+    image: "/images/modern_homebuilding_future.webp",
+    avatar: "/images/modern_homebuilding_future.webp",
   },
 ];
 

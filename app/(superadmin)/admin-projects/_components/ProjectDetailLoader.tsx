@@ -22,7 +22,7 @@ export default function ProjectDetailLoader({ projectId }: { projectId: string }
 
   if (loading) {
     return (
-      <div className="flex flex-1 items-center justify-center py-24 text-sm text-[#9CA3AF]">
+      <div className="flex flex-1 items-center justify-center py-24 text-sm text-white/45">
         <span className="inline-flex items-center gap-2">
           <Loader2 className="size-4 animate-spin" /> Loading project…
         </span>
@@ -33,12 +33,12 @@ export default function ProjectDetailLoader({ projectId }: { projectId: string }
   if (!project) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-3 py-24 text-center">
-        <p className="text-[15px] font-semibold text-[#111111]">Project not found</p>
-        <p className="text-[13px] text-[#6B7280]">This project may have been removed or you don&apos;t have access.</p>
+        <p className="text-[15px] font-semibold text-white">Project not found</p>
+        <p className="text-[13px] text-white/55">This project may have been removed or you don&apos;t have access.</p>
         <button
           type="button"
           onClick={() => router.push("/admin-projects")}
-          className="mt-1 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#2E6BD6] hover:underline cursor-pointer"
+          className="mt-1 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#C9A24D] hover:underline cursor-pointer"
         >
           <ArrowLeft className="size-4" /> Back to Projects
         </button>

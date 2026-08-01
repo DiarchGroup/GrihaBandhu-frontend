@@ -2,13 +2,16 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Building2, MapPin, ChevronRight } from "lucide-react";
+import { Building2, MapPin, ChevronRight, CalendarDays, Home, CircleDollarSign } from "lucide-react";
 import type { Project } from "@/lib/projects";
-import { inr, useProjectModel, TABS, DOCUMENTS, PHOTOS, UPDATES, ACTIVITY } from "./detail/data";
+import { inr, useProjectModel, TABS, DOCUMENTS, PHOTOS, UPDATES, ACTIVITY, PLANNER_SUGGESTIONS, MATERIALS, FLOOR_PLANS } from "./detail/data";
 import { StatusBadge, HeroStat, HeroProgressCard } from "./detail/shared";
 import OverviewTab from "./detail/OverviewTab";
 import MilestonesTab from "./detail/MilestonesTab";
 import PaymentsTab from "./detail/PaymentsTab";
+import AiPlannerTab from "./detail/AiPlannerTab";
+import MaterialsTab from "./detail/MaterialsTab";
+import FloorPlansTab from "./detail/FloorPlansTab";
 import DocumentsTab from "./detail/DocumentsTab";
 import PhotosTab from "./detail/PhotosTab";
 import UpdatesTab from "./detail/UpdatesTab";
@@ -21,35 +24,48 @@ export default function ProjectDetailView({ project }: { project: Project }) {
 
   return (
     <div className="flex flex-1 flex-col gap-5">
-      <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-[14px]">
-        <button type="button" onClick={() => router.push("/admin-projects")} className="font-medium text-[#9CA3AF] hover:text-[#374151] transition-colors cursor-pointer">Projects</button>
-        <ChevronRight className="size-4 text-[#C7CBD1]" />
-        <span className="font-bold text-[#111111] truncate">{m.name}</span>
+      <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-[13px]">
+        <button
+          type="button"
+          onClick={() => router.push("/admin-projects")}
+          className="inline-flex items-center gap-1.5 font-medium text-white/55 transition-colors hover:text-white cursor-pointer"
+        >
+          <span className="grid size-4 place-items-center rounded-[5px] bg-[#C9A24D] text-[9px] font-bold text-black">P</span>
+          Project
+        </button>
+        <ChevronRight className="size-3.5 text-white/30" />
+        <span className="truncate font-semibold text-white">{m.name}</span>
       </nav>
 
-      <div className="rounded-xl border border-[#E8EAED] bg-white p-5 sm:p-6 shadow-[0_1px_3px_rgba(17,17,17,0.04)]">
-        <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0">
-            <h1 className="text-[22px] sm:text-[26px] font-extrabold tracking-tight text-[#111111] leading-tight truncate">{m.name}</h1>
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] text-[#6B7280]">
-              <span className="inline-flex items-center gap-1.5"><Building2 className="size-4 text-[#2E6BD6]" strokeWidth={1.75} /> {m.organization}</span>
-              <span className="inline-flex items-center gap-1.5"><MapPin className="size-4 text-[#2E6BD6]" strokeWidth={1.75} /> {m.location}</span>
-            </div>
-          </div>
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="font-[Canela,serif] text-[24px] font-bold leading-none tracking-tight text-white! lg:text-[28px]">
+            {m.name}
+          </h1>
           <StatusBadge status={m.status} />
         </div>
 
-        <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-5">
-          <HeroProgressCard percent={m.progress} note="On schedule" />
-          <HeroStat label="Days on Site" value={String(m.daysOnSite)} unit="days" />
-          <HeroStat label="Days Left" value={String(m.daysLeft)} unit="days" accent />
-          <HeroStat label="Amount Paid" value={inr(m.amountPaid)} />
-          <HeroStat label="Total Budget" value={inr(m.totalBudget)} />
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[12.5px] text-white/60">
+          <span className="inline-flex items-center gap-1.5">
+            <Building2 className="size-3.5 text-[#C9A24D]" strokeWidth={1.75} /> {m.organization}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <MapPin className="size-3.5 text-[#C9A24D]" strokeWidth={1.75} /> {m.location}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+          <HeroProgressCard percent={m.progress} note="On Schedule" />
+          <HeroStat label="Days on site" value={String(m.daysOnSite)} icon={<Home className="size-4" strokeWidth={1.75} />} />
+          <HeroStat label="Days left" value={String(m.daysLeft)} icon={<CalendarDays className="size-4" strokeWidth={1.75} />} />
+          <HeroStat label="Amount paid" value={inr(m.amountPaid)} icon={<CircleDollarSign className="size-4" strokeWidth={1.75} />} />
+          <HeroStat label="Total budget" value={inr(m.totalBudget)} icon={<CircleDollarSign className="size-4" strokeWidth={1.75} />} />
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl p-1.5 border border-[#E5E7EB] shadow-sm">
-        <nav className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
+      {/* Gold capsule tab bar, mirroring the dashboard navbar's pill nav. */}
+      <div className="rounded-full border border-[#C9A24D]/40 bg-[#0F0E0D] p-1.5 shadow-[0_0_26px_-8px_rgba(201,162,77,0.35)]">
+        <nav className="flex items-center gap-1 overflow-x-auto scrollbar-none">
           {TABS.map((t) => {
             const Icon = t.icon;
             const active = tab === t.key;
@@ -58,19 +74,13 @@ export default function ProjectDetailView({ project }: { project: Project }) {
                 key={t.key}
                 type="button"
                 onClick={() => setTab(t.key)}
-                className={
+                className={`flex shrink-0 select-none items-center gap-2 rounded-full px-4 py-2 text-[12.5px] transition-colors cursor-pointer ${
                   active
-                    ? "bg-[#D9822B] text-white rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-sm transition-all select-none cursor-pointer shrink-0"
-                    : "text-[#374151] hover:text-[#111827] hover:bg-[#F3F4F6] rounded-xl px-3.5 py-2 text-xs sm:text-sm font-medium flex items-center gap-2 transition-all select-none cursor-pointer shrink-0"
-                }
+                    ? "bg-[#241E12] text-[#C9A24D] ring-1 ring-inset ring-[#C9A24D]/60"
+                    : "text-white/70 hover:bg-white/[0.05] hover:text-white"
+                }`}
               >
-                {t.key === "overview" && active ? (
-                  <svg className="size-4 shrink-0 fill-white" viewBox="0 0 24 24">
-                    <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" />
-                  </svg>
-                ) : (
-                  <Icon className={active ? "size-4 text-white" : "size-4 text-[#4B5563]"} strokeWidth={1.75} />
-                )}
+                <Icon className="size-3.5 shrink-0" strokeWidth={1.75} />
                 <span>{t.label}</span>
               </button>
             );
@@ -81,6 +91,9 @@ export default function ProjectDetailView({ project }: { project: Project }) {
       {tab === "overview" ? <OverviewTab m={m} />
         : tab === "milestones" ? <MilestonesTab milestones={m.milestones} />
         : tab === "payments" ? <PaymentsTab payments={m.payments} />
+        : tab === "ai-planner" ? <AiPlannerTab suggestions={PLANNER_SUGGESTIONS} progress={m.progress} />
+        : tab === "materials" ? <MaterialsTab materials={MATERIALS} />
+        : tab === "floor-plans" ? <FloorPlansTab plans={FLOOR_PLANS} />
         : tab === "documents" ? <DocumentsTab documents={DOCUMENTS} />
         : tab === "photos" ? <PhotosTab photos={PHOTOS} />
         : tab === "updates" ? <UpdatesTab updates={UPDATES} />

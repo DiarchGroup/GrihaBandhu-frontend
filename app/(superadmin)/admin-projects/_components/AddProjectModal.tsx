@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  X, User, Building2, MapPin, IndianRupee, Clock, Calendar, Hourglass,
-  Bell, Save, Loader2, Mail, UserCog,
-} from "lucide-react";
+import { createPortal } from "react-dom";
+import { X, Building2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { createProject, fetchMyOrganization, updateProject, type NewProjectPayload, type Organization, type Project, type UpdateProjectPayload } from "@/lib/projects";
+import ProjectFormIllustration from "./ProjectFormIllustration";
 
 // Numeric fields are kept as strings while typing and coerced on submit.
 export type NewProjectDraft = {
@@ -72,6 +71,11 @@ export default function AddProjectModal({
   // The caller's own org (GET /organizations/me), used for edit-mode PATCH.
   const [myOrg, setMyOrg] = useState<Organization | null>(null);
   const firstFieldRef = useRef<HTMLInputElement>(null);
+  // The modal renders into document.body, escaping .dashboard-portal — its
+  // persisted animation transform would otherwise make `fixed` resolve to it
+  // instead of the viewport, pushing the dialog off-centre.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
   useEffect(() => {
     if (open) {
@@ -111,7 +115,7 @@ export default function AddProjectModal({
     return () => { document.body.style.overflow = prev; };
   }, [open]);
 
-  if (!open) return null;
+  if (!open || !mounted) return null;
 
   const set = (k: keyof NewProjectDraft) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
   const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.clientEmail.trim());
@@ -195,114 +199,146 @@ export default function AddProjectModal({
     }
   }
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-[2px] p-4 sm:p-6"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/65 backdrop-blur-[3px] p-0 sm:p-4"
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
       role="dialog"
       aria-modal="true"
       aria-label={isEdit ? "Edit project" : "Add project"}
     >
-      <div className="relative flex max-h-[calc(100dvh-2rem)] w-full max-w-[1040px] flex-col overflow-hidden rounded-sm bg-white shadow-[0_24px_70px_-15px_rgba(17,17,17,0.4)] ring-1 ring-black/5 animate-[fadeIn_0.15s_ease-out]">
-        <div className="flex shrink-0 items-start justify-between gap-4 px-7 py-5 border-b border-[#EEF0F3] bg-gradient-to-b from-[#F7F9FC] to-white">
-          <div className="flex items-center gap-3.5">
-            <span className="grid size-11 place-items-center rounded-sm bg-[#2E6BD6] text-white shadow-[0_4px_12px_-2px_rgba(46,107,214,0.5)] shrink-0">
-              <Building2 className="size-5" strokeWidth={2} />
-            </span>
-            <div>
-              <h2 className="text-[17px] font-bold text-[#111111] leading-tight">
-                {isEdit ? "Edit Project" : "Project Information"}
-              </h2>
-              <p className="text-[13px] text-[#6B7280] mt-0.5">
-                {isEdit ? "Update the details for this project." : "Provide all the details for the project."}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button" onClick={onClose} aria-label="Close"
-            className="grid size-9 place-items-center rounded-sm text-[#9CA3AF] hover:bg-[#EEF0F3] hover:text-[#374151] transition-colors cursor-pointer shrink-0"
-          >
-            <X className="size-5" />
-          </button>
-        </div>
+      <div className="relative flex h-full max-h-full w-full max-w-[1010px] flex-col overflow-hidden rounded-none bg-[#0E0D0C] ring-1 ring-white/[0.07] sm:h-auto sm:rounded-3xl shadow-[0_40px_90px_-20px_rgba(0,0,0,0.9)] animate-[fadeIn_0.15s_ease-out]">
+        {/* Warm top-edge glow, matching the reference's lit bezel. */}
+        <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#C9A24D]/40 to-transparent" />
+
+        <button
+          type="button" onClick={onClose} aria-label="Close"
+          className="absolute right-3 top-3 z-10 grid size-9 place-items-center rounded-full text-[#8A8178] hover:bg-white/[0.06] hover:text-[#EDE7DE] transition-colors cursor-pointer"
+        >
+          <X className="size-[18px]" />
+        </button>
 
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-          <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5 overflow-y-auto px-7 py-7">
-            <Field label="Customer Name" required
-              icon={<User className="size-4 text-[#9CA3AF]" />}
-              inputRef={firstFieldRef} value={form.customerName} onChange={set("customerName")}
-              placeholder="e.g. Vikki Malhotra" />
+          <div className="grid min-h-0 flex-1 gap-5 overflow-y-auto p-4 sm:p-5 lg:grid-cols-[minmax(0,290px)_minmax(0,1fr)]">
+            {/* Header + illustration share the left panel; hidden where the form needs the width. */}
+            <aside className="relative hidden flex-col overflow-hidden rounded-2xl bg-[#191817] px-6 py-7 lg:flex">
+              <div className="flex items-center gap-3">
+                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white/[0.06] text-[#C9A24D] ring-1 ring-white/10">
+                  <Building2 className="size-[21px]" strokeWidth={1.75} />
+                </span>
+                <div>
+                  <h2 className="whitespace-nowrap font-[Canela,serif] text-[17px] font-semibold leading-tight text-white!">
+                    {isEdit ? "Edit Project" : "Project Information"}
+                  </h2>
+                  <p className="mt-0.5 text-[12px] text-white/70!">
+                    {isEdit ? "Update the fields below" : "Enter your details"}
+                  </p>
+                </div>
+              </div>
 
-            <Field label="Client Email" required type="email"
-              icon={<Mail className="size-4 text-[#9CA3AF]" />}
-              value={form.clientEmail} onChange={set("clientEmail")}
-              placeholder="e.g. vikki@example.com" />
+              <div className="flex flex-1 flex-col items-center justify-center py-6">
+                <ProjectFormIllustration className="w-full max-w-[190px]" />
+                <h3 className="mt-9 text-center font-[Canela,serif] text-[19px] font-bold leading-tight text-[#C9A24D]">
+                  {isEdit ? "Update the details" : "Let's get started!"}
+                </h3>
+                <p className="mt-2.5 text-center text-[12.5px] leading-relaxed text-white/75">
+                  {isEdit
+                    ? "Adjust the project details — changes apply as soon as you save."
+                    : "Fill in the project details to help us plan and track everything in one place."}
+                </p>
+              </div>
+            </aside>
 
-            <Field label="Project Manager User ID" required
-              icon={<UserCog className="size-4 text-[#9CA3AF]" />}
-              value={form.projectManagerUserId} onChange={set("projectManagerUserId")}
-              placeholder="e.g. user_01K…" />
+            <div className="flex min-w-0 flex-col">
+              {/* The left panel carries the header from lg up; this stands in below that. */}
+              <div className="mb-4 flex items-center gap-3 pr-12 lg:hidden">
+                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white/[0.06] text-[#C9A24D] ring-1 ring-white/10">
+                  <Building2 className="size-[21px]" strokeWidth={1.75} />
+                </span>
+                <div>
+                  <h2 className="whitespace-nowrap font-[Canela,serif] text-[17px] font-semibold leading-tight text-white!">
+                    {isEdit ? "Edit Project" : "Project Information"}
+                  </h2>
+                  <p className="mt-0.5 text-[12px] text-white/70!">
+                    {isEdit ? "Update the fields below" : "Enter your details"}
+                  </p>
+                </div>
+              </div>
 
-            <Field label="Project Name" required
-              icon={<Building2 className="size-4 text-[#9CA3AF]" />}
-              value={form.projectName} onChange={set("projectName")}
-              placeholder="e.g. Villa Ranchi - Phase 2" />
+              <div className="grid grid-cols-1 gap-x-5 gap-y-5 sm:grid-cols-2">
+                <Field label="Customer name" required
+                  inputRef={firstFieldRef} value={form.customerName} onChange={set("customerName")}
+                  placeholder="Eg:- John Doe" />
 
-            <Field label="Location" required
-              icon={<MapPin className="size-4 text-[#9CA3AF]" />}
-              value={form.location} onChange={set("location")}
-              placeholder="e.g. Pune, Maharashtra" />
+                <Field label="Email" required type="email"
+                  value={form.clientEmail} onChange={set("clientEmail")}
+                  placeholder="Eg:- johndoe11@gmail.com" />
 
-            <Field label="Total Budget (₹)" required type="number"
-              icon={<IndianRupee className="size-4 text-[#9CA3AF]" />}
-              value={form.totalBudgetInr} onChange={set("totalBudgetInr")} placeholder="5000000" />
+                <Field label="Project manager user ID" required
+                  value={form.projectManagerUserId} onChange={set("projectManagerUserId")}
+                  placeholder="Eg:- user_01K…" />
 
-            <Field label="Progress Percent (%)" type="number"
-              icon={<Clock className="size-4 text-[#9CA3AF]" />} suffix="%"
-              value={form.progressPercent} onChange={set("progressPercent")} placeholder="0" />
+                <Field label="Project name" required
+                  value={form.projectName} onChange={set("projectName")}
+                  placeholder="Eg:- Villa Patna" />
 
-            <Field label="Days On Site" type="number"
-              icon={<Calendar className="size-4 text-[#9CA3AF]" />} suffix="days"
-              value={form.daysOnSite} onChange={set("daysOnSite")} placeholder="0" />
+                <Field label="Location" required
+                  value={form.location} onChange={set("location")}
+                  placeholder="Eg:- Patna, Bihar" />
 
-            <Field label="Days Remaining" type="number"
-              icon={<Hourglass className="size-4 text-[#9CA3AF]" />} suffix="days"
-              value={form.daysRemaining} onChange={set("daysRemaining")} placeholder="0" />
+                <Field label="Total budget" required type="number"
+                  value={form.totalBudgetInr} onChange={set("totalBudgetInr")}
+                  placeholder="Eg:- ₹18,00,000" />
 
-            <Field label="Amount Paid (₹)" type="number"
-              icon={<IndianRupee className="size-4 text-[#9CA3AF]" />}
-              value={form.amountPaidInr} onChange={set("amountPaidInr")} placeholder="0" />
+                <Field label="Progress percent" type="number" suffix="%"
+                  value={form.progressPercent} onChange={set("progressPercent")}
+                  placeholder="Eg:- 100" />
 
-            <div className="flex flex-col gap-1.5">
-              <Label text="Alert Text" />
-              <div className="relative">
-                <Bell className="absolute left-3 top-3 size-4 text-[#9CA3AF]" />
-                <textarea
-                  value={form.alertText}
-                  onChange={(e) => set("alertText")(e.target.value)}
-                  placeholder="Enter alert message (optional)"
-                  rows={1}
-                  className="w-full rounded-sm border border-[#E5E7EB] bg-[#FAFBFC] pl-10 pr-3 py-2.5 text-[13px] text-[#111111] placeholder:text-[#9CA3AF] shadow-[0_1px_2px_rgba(17,17,17,0.03)] outline-none transition-all resize-y focus:border-[#2E6BD6] focus:bg-white focus:ring-4 focus:ring-[#2E6BD6]/10"
-                />
+                <Field label="Days on site" type="number" suffix="days"
+                  value={form.daysOnSite} onChange={set("daysOnSite")}
+                  placeholder="Eg:- 365" />
+
+                <Field label="Amount paid" type="number"
+                  value={form.amountPaidInr} onChange={set("amountPaidInr")}
+                  placeholder="Eg:- ₹24,759" />
+
+                <Field label="Days remaining" type="number" suffix="days"
+                  value={form.daysRemaining} onChange={set("daysRemaining")}
+                  placeholder="Eg:- 365" />
+
+                <div className="flex flex-col gap-1.5 sm:col-span-2">
+                  <Label text="Alert text" />
+                  <textarea
+                    value={form.alertText}
+                    onChange={(e) => set("alertText")(e.target.value)}
+                    placeholder="Eg:- Need premium exotic interior design for living room"
+                    rows={2}
+                    className="w-full resize-y rounded-xl border border-white/[0.07] bg-[#131211] px-3.5 py-2.5 text-[13px] text-[#F3EEE6] placeholder:text-[#5F5A55] outline-none transition-colors focus:border-[#C9A24D]/50 focus:ring-2 focus:ring-[#C9A24D]/12"
+                  />
+                </div>
               </div>
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center justify-end gap-2.5 px-7 py-4 border-t border-[#EEF0F3] bg-[#FAFBFC]">
+          {/* Pinned outside the scroll area so the actions are never cropped. */}
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-3 px-4 pb-5 pt-1 sm:px-5">
             {error && (
-              <p className="mr-auto text-[13px] font-medium text-[#DC2626]">{error}</p>
+              <p className="mr-auto text-[12.5px] font-medium text-[#F87171]">{error}</p>
             )}
-            <Button type="button" variant="secondary" onClick={onClose} className="rounded-sm">
-              Cancel
+            <Button
+              type="button" variant="ghost" onClick={() => setForm({ ...EMPTY })}
+              disabled={submitting}
+              className="h-[46px] gap-2.5 rounded-[18px] border border-[#F2D17D]/16 bg-[#1E1D1D] px-[22px] text-[14px] font-semibold text-[#F04438] transition-colors hover:bg-[#282626] hover:text-[#F04438] disabled:opacity-50 cursor-pointer"
+            >
+              Clear
             </Button>
             <Button
               type="submit"
-              variant="secondary"
               disabled={!isValid || submitting}
-              className="rounded-sm bg-[#2E6BD6] text-white border-transparent hover:bg-[#2559B8] disabled:opacity-50 disabled:cursor-not-allowed"
+              className="h-[46px] gap-2.5 rounded-[18px] border border-white/16 bg-[linear-gradient(360deg,#C09C5E_0.48%,#C18827_48.08%,#C09C5E_100%)] px-[22px] text-[14px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
             >
-              {submitting ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
-              {isEdit ? "Save Changes" : "Add Project"}
+              {submitting && <Loader2 className="size-4 animate-spin" />}
+              {isEdit ? "Save changes" : "Add project"}
             </Button>
           </div>
         </form>
@@ -310,32 +346,33 @@ export default function AddProjectModal({
 
       {confirmOpen && (
         <div
-          className="fixed inset-0 z-[110] flex items-center justify-center bg-black/40 p-4 animate-[fadeIn_0.12s_ease-out]"
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-black/60 p-4 animate-[fadeIn_0.12s_ease-out]"
           onMouseDown={(e) => { if (e.target === e.currentTarget && !submitting) setConfirmOpen(false); }}
           role="alertdialog"
           aria-modal="true"
           aria-label={isEdit ? "Confirm save changes" : "Confirm add project"}
         >
-          <div className="w-full max-w-[380px] rounded-lg bg-white p-6 shadow-[0_20px_50px_-15px_rgba(17,24,39,0.35)] ring-1 ring-black/5 animate-[popIn_0.14s_cubic-bezier(0.16,1,0.3,1)]">
-            <h3 className="text-[15px] font-semibold text-[#111111]">
+          <div className="w-full max-w-[390px] rounded-2xl bg-[#141210] p-6 ring-1 ring-[#C9A24D]/20 shadow-[0_30px_70px_-20px_rgba(0,0,0,0.85)] animate-[popIn_0.14s_cubic-bezier(0.16,1,0.3,1)]">
+            <h3 className="text-[15.5px] font-semibold text-[#F3EEE6]">
               {isEdit ? "Save changes?" : "Add this project?"}
             </h3>
-            <p className="text-[13px] text-[#6B7280] mt-1.5 leading-relaxed">
+            <p className="mt-2 text-[13px] leading-relaxed text-[#9A928A]">
               {isEdit
-                ? <>This will update <span className="font-medium text-[#374151]">{form.projectName || "this project"}</span> with your edits.</>
+                ? <>This will update <span className="font-medium text-[#C9A24D]">{form.projectName || "this project"}</span> with your edits.</>
                 : "A new project will be created with the details you entered."}
             </p>
 
-            <div className="flex justify-end gap-2 mt-6">
+            <div className="mt-6 flex justify-end gap-2.5">
               <Button
-                type="button" variant="secondary" onClick={() => setConfirmOpen(false)}
-                disabled={submitting} className="rounded-md"
+                type="button" variant="ghost" onClick={() => setConfirmOpen(false)}
+                disabled={submitting}
+                className="h-10 rounded-full border border-white/[0.09] px-5 text-[13px] font-semibold text-[#C4BCB2] hover:bg-white/[0.05] hover:text-[#F3EEE6] disabled:opacity-50 cursor-pointer"
               >
                 Cancel
               </Button>
               <Button
-                type="button" variant="secondary" onClick={doSave} disabled={submitting}
-                className="rounded-md bg-[#2E6BD6] text-white border-transparent hover:bg-[#2559B8] disabled:opacity-60 disabled:cursor-not-allowed"
+                type="button" onClick={doSave} disabled={submitting}
+                className="h-10 gap-2 rounded-full bg-[#C9A24D] px-6 text-[13px] font-semibold text-[#1A1409] hover:bg-[#D8B25C] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
               >
                 {submitting && <Loader2 className="size-4 animate-spin" />}
                 {isEdit ? "Save" : "Add"}
@@ -344,40 +381,40 @@ export default function AddProjectModal({
           </div>
         </div>
       )}
-    </div>
+    </div>,
+    document.body,
   );
 }
 
 function Label({ text, required }: { text: string; required?: boolean }) {
   return (
-    <label className="text-[13px] font-semibold text-[#374151]">
-      {text} {required && <span className="text-[#EF4444]">*</span>}
+    <label className="text-[12.5px] font-medium text-white/85">
+      {text} {required && <span className="text-[#F04438]">*</span>}
     </label>
   );
 }
 
 function Field({
-  label, required, icon, suffix, type = "text", value, onChange, placeholder, inputRef,
+  label, required, suffix, type = "text", value, onChange, placeholder, inputRef,
 }: {
-  label: string; required?: boolean; icon?: React.ReactNode; suffix?: string;
+  label: string; required?: boolean; suffix?: string;
   type?: string; value: string; onChange: (v: string) => void; placeholder?: string;
   inputRef?: React.RefObject<HTMLInputElement | null>;
 }) {
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex min-w-0 flex-col gap-1.5">
       <Label text={label} required={required} />
       <div className="relative">
-        {icon && <span className="absolute left-3 top-1/2 -translate-y-1/2">{icon}</span>}
         <input
           ref={inputRef}
           type={type}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
-          className={`h-11 w-full rounded-sm border border-[#E5E7EB] bg-[#FAFBFC] ${icon ? "pl-10" : "pl-3"} ${suffix ? "pr-12" : "pr-3"} text-[13px] text-[#111111] placeholder:text-[#9CA3AF] shadow-[0_1px_2px_rgba(17,17,17,0.03)] outline-none transition-all focus:border-[#2E6BD6] focus:bg-white focus:ring-4 focus:ring-[#2E6BD6]/10`}
+          className={`h-10 w-full rounded-xl border border-white/[0.07] bg-[#131211] pl-3.5 ${suffix ? "pr-14" : "pr-3.5"} text-[13px] text-[#F3EEE6] placeholder:text-[#5F5A55] outline-none transition-colors focus:border-[#C9A24D]/50 focus:ring-2 focus:ring-[#C9A24D]/12`}
         />
         {suffix && (
-          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-[#9CA3AF]">{suffix}</span>
+          <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[12px] text-[#6F6862]">{suffix}</span>
         )}
       </div>
     </div>

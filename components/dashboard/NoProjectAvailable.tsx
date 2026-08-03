@@ -57,7 +57,7 @@ export default function NoProjectAvailable({
       <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_50%_40%,rgba(255,247,232,0.28),transparent_42%)]" aria-hidden="true" />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-28 bg-gradient-to-t from-[#130817]/55 to-transparent" aria-hidden="true" />
 
-      <div className="w-full max-w-[600px] rounded-[24px] border border-[#DDD9DE] bg-[#FDFCFB] px-6 py-9 text-left shadow-[0_18px_50px_rgba(25,17,28,0.08)] sm:px-12 sm:py-10">
+      <div className="w-full max-w-[600px] rounded-[24px] border border-white/55 bg-[rgba(253,252,251,0.58)] px-6 py-9 text-left shadow-[0_18px_50px_rgba(25,17,28,0.08)] backdrop-blur-[4px] sm:px-12 sm:py-10">
           <div className="mb-6 w-[88px] text-[#2B123C]/35" aria-hidden="true">
             <ConstructionMark />
           </div>

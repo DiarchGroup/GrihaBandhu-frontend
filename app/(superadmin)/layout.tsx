@@ -1,7 +1,6 @@
 import { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { getAuthenticatedUser } from "@/lib/server/auth";
-import { AdminSidebar } from "@/components/layout/Admin-Dashboard-sidebar";
 import AdminDashboardNavbar from "@/components/layout/Admin-Dashboard-navbar";
 import { ScopeProvider } from "@/lib/scope";
 import SessionSync from "@/components/auth/SessionSync";
@@ -22,14 +21,17 @@ export default async function SuperadminLayout({ children }: { children: ReactNo
   }
 
   return (
-    <ScopeProvider>
-      <div className="flex flex-col h-screen bg-[#EFEAF2] font-sans overflow-hidden dashboard-portal">
-        <SessionSync />
-        <AdminDashboardNavbar user={user} />
-        <main className="flex-1 min-h-0 overflow-y-auto">
-          <div className="flex min-h-full flex-col w-full max-w-full px-1.5 sm:px-3 pt-3 pb-10">{children}</div>
-        </main>
-      </div>
-    </ScopeProvider>
+  <ScopeProvider>
+    {/* no overflow clipping/scroll container here — the document scrolls so the navbar's sticky top-0 works */}
+    <div className="flex flex-col min-h-screen bg-black text-white font-sans dashboard-portal">
+      <SessionSync />
+      <AdminDashboardNavbar user={user} />
+      <main className="flex-1 bg-black">
+        <div className="flex min-h-full flex-col w-full max-w-full px-3 sm:px-6 lg:px-8 pt-4 pb-12 bg-black">
+          {children}
+        </div>
+      </main>
+    </div>
+  </ScopeProvider>
   );
 }

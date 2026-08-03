@@ -3,13 +3,17 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Plus, Pencil, Trash2, ChevronRight, Building2, MapPin, X, FileText, Download,
+  Plus, Pencil, Trash2, ChevronRight, ChevronLeft, Building2, MapPin, X,
+  Eye, Home, CalendarDays, CircleDollarSign,
 } from "lucide-react";
 import { setFiles } from "@/lib/document-files-store";
-import { StatusBadge as ProjectStatusBadge, HeroStat, HeroProgressCard } from "../../admin-projects/_components/detail/shared";
+import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
+import {
+  StatusBadge as ProjectStatusBadge, HeroStat, HeroProgressCard, GoldButton,
+} from "../../admin-projects/_components/detail/shared";
 import {
   rollup, approvedPercent, formatSize, formatDate, inr,
-  CATEGORIES, CATEGORY_TINT, STATUS_META,
+  CATEGORIES, STATUS_META,
   type DocumentProject, type DocFile, type DocCategory, type DocStatus,
 } from "./documents-data";
 
@@ -18,6 +22,7 @@ export default function ProjectDocumentsView({ project }: { project: DocumentPro
   const [editing, setEditing] = useState<DocFile | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [deleting, setDeleting] = useState<DocFile | null>(null);
+  const [confirmProjectDelete, setConfirmProjectDelete] = useState(false);
 
   const r = rollup(project.files);
   const pct = approvedPercent(project);
@@ -39,130 +44,145 @@ export default function ProjectDocumentsView({ project }: { project: DocumentPro
   return (
     <section className="flex flex-1 flex-col gap-5">
       {/* Breadcrumb */}
-      <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-[14px]">
+      <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-[13px]">
         <button
           type="button"
           onClick={() => router.push("/admin-documents")}
-          className="font-medium text-[#9CA3AF] hover:text-[#374151] transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 font-medium text-[#C9A24D] transition-colors hover:text-[#E5C158] cursor-pointer"
         >
-          Documents
+          <ChevronLeft className="size-3.5" /> Document
         </button>
-        <ChevronRight className="size-4 text-[#C7CBD1]" />
-        <span className="font-bold text-[#111111] truncate">{project.name}</span>
+        <ChevronRight className="size-3.5 text-white/30" />
+        <span className="truncate font-medium text-white/70">{project.name}</span>
       </nav>
 
       {/* Hero — mirrors the project detail header */}
-      <div className="rounded-xl border border-[#E8EAED] bg-white p-5 sm:p-6 shadow-[0_1px_3px_rgba(17,17,17,0.04)]">
-        <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="text-[22px] sm:text-[26px] font-extrabold tracking-tight text-[#111111] leading-tight truncate">{project.name}</h1>
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] text-[#6B7280]">
-              <span className="inline-flex items-center gap-1.5"><Building2 className="size-4 text-[#2E6BD6]" strokeWidth={1.75} /> {project.organization}</span>
-              {project.location && <span className="inline-flex items-center gap-1.5"><MapPin className="size-4 text-[#2E6BD6]" strokeWidth={1.75} /> {project.location}</span>}
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="truncate font-[Canela,serif] text-[24px] font-bold leading-none tracking-tight text-white! lg:text-[28px]">
+                {project.name}
+              </h1>
+              <ProjectStatusBadge status={project.status} />
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[12.5px] text-white/60">
+              <span className="inline-flex items-center gap-1.5">
+                <Building2 className="size-3.5 text-[#C9A24D]" strokeWidth={1.75} /> {project.organization}
+              </span>
+              {project.location && (
+                <span className="inline-flex items-center gap-1.5">
+                  <MapPin className="size-3.5 text-[#C9A24D]" strokeWidth={1.75} /> {project.location}
+                </span>
+              )}
             </div>
           </div>
-          <ProjectStatusBadge status={project.status} />
+          <button
+            type="button"
+            onClick={() => setConfirmProjectDelete(true)}
+            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-[#F04438]/40 bg-[#F04438]/10 px-4 text-[12.5px] font-bold text-[#F04438] transition-colors hover:bg-[#F04438]/20 cursor-pointer"
+          >
+            <Trash2 className="size-4" /> Delete project
+          </button>
         </div>
 
-        <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-5">
-          <HeroProgressCard percent={project.progress} note="On schedule" />
-          <HeroStat label="Days on Site" value={String(project.daysOnSite)} unit="days" />
-          <HeroStat label="Days Left" value={String(project.daysLeft)} unit="days" accent />
-          <HeroStat label="Amount Paid" value={inr(project.amountPaid)} />
-          <HeroStat label="Total Budget" value={inr(project.totalBudget)} />
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+          <HeroProgressCard percent={project.progress} note="On Schedule" />
+          <HeroStat label="Days on site" value={String(project.daysOnSite)} icon={<Home className="size-4" strokeWidth={1.75} />} />
+          <HeroStat label="Days left" value={String(project.daysLeft)} icon={<CalendarDays className="size-4" strokeWidth={1.75} />} />
+          <HeroStat label="Amount paid" value={inr(project.amountPaid)} icon={<CircleDollarSign className="size-4" strokeWidth={1.75} />} />
+          <HeroStat label="Total budget" value={inr(project.totalBudget)} icon={<CircleDollarSign className="size-4" strokeWidth={1.75} />} />
         </div>
       </div>
 
-      {/* Documents sub-header + add action */}
-      <div className="flex flex-col gap-3 rounded-xl border border-[#E8EAED] bg-white px-5 py-4 shadow-[0_1px_3px_rgba(17,17,17,0.04)] sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-[17px] font-extrabold tracking-tight text-[#111111]">Project Documents</h2>
-          <p className="text-[13px] text-[#6B7280]">Manage designs, contracts, and files for this project</p>
+      {/* Project documentation — sub-header, add action, and the rollup strip */}
+      <section className="rounded-2xl border border-[#C9A24D]/50 bg-[#0D0C0B] px-5 py-5 shadow-[0_0_22px_-4px_rgba(201,162,77,0.25)]">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h2 className="font-[Canela,serif] text-[17px] font-bold text-white!">Project documentation</h2>
+            <p className="mt-1 text-[12.5px] text-white/50">Manage designs, contract, and files for this project</p>
+          </div>
+          <GoldButton onClick={() => { setEditing(null); setAddOpen(true); }}>
+            <Plus className="size-3.5" strokeWidth={2.5} /> Add documents
+          </GoldButton>
         </div>
-        <button
-          type="button"
-          onClick={() => { setEditing(null); setAddOpen(true); }}
-          className="inline-flex h-10 items-center gap-1.5 self-start rounded-lg bg-[#2B5D97] px-4 text-[13px] font-semibold text-white hover:bg-[#254F81] cursor-pointer transition-colors sm:self-auto"
-        >
-          <Plus className="size-4" strokeWidth={2.5} /> Add Document
-        </button>
-      </div>
 
-      {/* Rollup strip */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <MiniStat tone="slate" label="Total" value={String(r.total)} sub={`${pct}% approved`} />
-        <MiniStat tone="green" label="Approved" value={String(r.approved)} sub="Signed off" />
-        <MiniStat tone="amber" label="Pending" value={String(r.pending)} sub="Awaiting review" />
-        <MiniStat tone="red" label="Rejected" value={String(r.rejected)} sub={r.rejected ? "Needs attention" : "None"} />
-      </div>
+        <div className="mt-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <MiniStat tone="plain" label="Total documents" value={String(r.total)} sub={`${pct}% approved`} image="/doc-total.webp" />
+          <MiniStat tone="green" label="Approved" value={String(r.approved)} sub={share(r.approved, r.total)} image="/doc-approved.webp" />
+          <MiniStat tone="amber" label="Pending reviews" value={String(r.pending)} sub={share(r.pending, r.total)} image="/doc-pending.webp" />
+          <MiniStat tone="red" label="Rejected" value={String(r.rejected)} sub={share(r.rejected, r.total)} image="/doc-rejected.webp" />
+        </div>
+      </section>
 
       {/* Documents table */}
-      <div className="rounded-xl border border-[#E8EAED] bg-white overflow-hidden shadow-[0_1px_3px_rgba(17,17,17,0.04)]">
-        <header className="px-5 py-3.5 border-b border-[#F0F1F3]">
-          <h2 className="text-[15px] font-bold text-[#111111]">Documents</h2>
+      <div className="rounded-2xl border border-[#C9A24D]/50 bg-[#0D0C0B] px-4 pb-4 pt-5 shadow-[0_0_22px_-4px_rgba(201,162,77,0.25)]">
+        <header className="px-2 pb-4">
+          <h2 className="font-[Canela,serif] text-[16px] font-bold text-white!">Documents</h2>
         </header>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] text-left">
+        {/* Height follows the data, capped so long document sets scroll
+            internally instead of stretching the page. */}
+        <div className="no-scrollbar max-h-[520px] overflow-auto">
+          <table className="w-full min-w-[760px] border-separate border-spacing-0 text-left">
             <thead>
-              <tr className="text-[12px] font-semibold uppercase tracking-wide text-[#9CA3AF] border-b border-[#F0F1F3]">
-                <th className="px-5 py-3">Name</th>
-                <th className="px-3 py-3">Category</th>
-                <th className="px-3 py-3">Size</th>
-                <th className="px-3 py-3">Uploaded</th>
-                <th className="px-3 py-3">Status</th>
-                <th className="px-5 py-3 text-right">Actions</th>
+              <tr className="text-[12.5px] font-semibold tracking-wide text-[#C9A24D]">
+                <Th className="rounded-l-xl pl-5">Name</Th>
+                <Th>Category</Th>
+                <Th>Size</Th>
+                <Th>Uploaded on</Th>
+                <Th>Status</Th>
+                <Th className="rounded-r-xl pr-5 text-center">Actions</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#F1F2F4]">
+            <tbody>
               {project.files.length === 0 ? (
-                <tr><td colSpan={6} className="py-12 text-center text-sm text-[#9CA3AF]">No documents yet.</td></tr>
+                <tr><td colSpan={6} className="py-12 text-center text-sm text-white/45">No documents yet.</td></tr>
               ) : (
-                project.files.map((f) => (
-                  <tr key={f.id} className="text-[13px] hover:bg-[#FAFBFC] transition-colors">
-                    <td className="px-5 py-4">
-                      <div className="flex items-center gap-3">
-                        <div className={`grid size-9 shrink-0 place-items-center rounded-md ${CATEGORY_TINT[f.category]}`}>
-                          <FileText className="size-4" strokeWidth={1.75} />
-                        </div>
-                        <div className="min-w-0">
-                          <p className="font-semibold text-[#111111] truncate">{f.name}</p>
-                          <p className="text-[11px] text-[#9CA3AF]">by {f.uploadedBy}</p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-3 py-4 text-[#374151]">{f.category}</td>
-                    <td className="px-3 py-4 text-[#6B7280]">{formatSize(f.sizeKb)}</td>
-                    <td className="px-3 py-4 text-[#6B7280] whitespace-nowrap">{formatDate(f.uploadedAt)}</td>
-                    <td className="px-3 py-4"><StatusBadge status={f.status} /></td>
-                    <td className="px-5 py-4 text-right">
-                      <div className="inline-flex items-center gap-1">
-                        <button
-                          type="button"
-                          aria-label={`Download ${f.name}`}
-                          className="grid size-7 place-items-center rounded-md text-[#6B7280] hover:bg-[#F0F1F3] hover:text-[#374151] cursor-pointer transition-colors"
-                        >
-                          <Download className="size-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { setAddOpen(false); setEditing(f); }}
-                          aria-label={`Edit ${f.name}`}
-                          className="grid size-7 place-items-center rounded-md text-[#2B5D97] hover:bg-[#EEF3FA] cursor-pointer transition-colors"
-                        >
-                          <Pencil className="size-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDeleting(f)}
-                          aria-label={`Delete ${f.name}`}
-                          className="grid size-7 place-items-center rounded-md text-[#DC2626] hover:bg-[#FEF2F2] cursor-pointer transition-colors"
-                        >
-                          <Trash2 className="size-3.5" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
+                project.files.map((f, i) => {
+                  // Zebra stripe on cells: border-separate won't paint a <tr> background.
+                  const cell = `transition-colors group-hover:bg-white/[0.05] ${i % 2 === 1 ? "bg-white/[0.022]" : ""}`;
+                  return (
+                    <tr key={f.id} className="group text-[12.5px]">
+                      <Td className={`${cell} pl-5`}>
+                        <span className="font-medium text-white">{f.name}</span>
+                      </Td>
+                      <Td className={`${cell} text-white/70`}>{f.category}</Td>
+                      <Td className={`${cell} text-white/70`}>{formatSize(f.sizeKb)}</Td>
+                      <Td className={`${cell} whitespace-nowrap text-white/70`}>{formatDate(f.uploadedAt)}</Td>
+                      <Td className={cell}><StatusBadge status={f.status} /></Td>
+                      <Td className={`${cell} pr-5`}>
+                        <span className="flex items-center justify-center gap-0.5">
+                          <button
+                            type="button"
+                            aria-label={`Download ${f.name}`}
+                            title="Download"
+                            className="p-1 text-[#C77DFF] transition-colors hover:text-[#E0AAFF] cursor-pointer"
+                          >
+                            <Eye className="size-4" strokeWidth={2.25} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => { setAddOpen(false); setEditing(f); }}
+                            aria-label={`Edit ${f.name}`}
+                            title="Edit"
+                            className="p-1 text-[#22C55E] transition-colors hover:text-[#4ADE80] cursor-pointer"
+                          >
+                            <Pencil className="size-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeleting(f)}
+                            aria-label={`Delete ${f.name}`}
+                            title="Delete"
+                            className="p-1 text-[#EF4444] transition-colors hover:text-[#F87171] cursor-pointer"
+                          >
+                            <Trash2 className="size-4" />
+                          </button>
+                        </span>
+                      </Td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
@@ -184,6 +204,21 @@ export default function ProjectDocumentsView({ project }: { project: DocumentPro
           file={deleting}
           onCancel={() => setDeleting(null)}
           onConfirm={() => handleDelete(deleting.id)}
+        />
+      )}
+
+      {confirmProjectDelete && (
+        <ConfirmDeleteModal
+          eyebrow="Delete project"
+          body={<><span className="font-medium text-white/85">{project.name}</span> and its documents will be removed. This can&apos;t be undone.</>}
+          onCancel={() => setConfirmProjectDelete(false)}
+          onConfirm={() => {
+            // No project-delete endpoint is wired for the documents view yet;
+            // clearing the file set is the only local effect available.
+            setFiles(project.id, []);
+            setConfirmProjectDelete(false);
+            router.push("/admin-documents");
+          }}
         />
       )}
     </section>
@@ -231,7 +266,7 @@ function DocumentModal({
 
   return (
     <div
-      className="fixed inset-0 z-[110] flex items-center justify-center bg-black/40 p-4 animate-[fadeIn_0.12s_ease-out]"
+      className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 p-4 animate-[fadeIn_0.12s_ease-out]"
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
       role="dialog"
       aria-modal="true"
@@ -239,18 +274,18 @@ function DocumentModal({
     >
       <form
         onSubmit={submit}
-        className="w-full max-w-[440px] rounded-xl bg-white p-6 shadow-[0_20px_50px_-15px_rgba(17,24,39,0.35)] ring-1 ring-black/5"
+        className="w-full max-w-[440px] rounded-2xl border border-white/[0.09] bg-[#141312] p-6 shadow-[0_30px_70px_-20px_rgba(0,0,0,0.85)] animate-[popIn_0.14s_cubic-bezier(0.16,1,0.3,1)]"
       >
         <div className="flex items-start justify-between">
           <div>
-            <h3 className="text-[16px] font-bold text-[#111111]">{editing ? "Edit document" : "Add document"}</h3>
-            <p className="mt-1 text-[13px] text-[#6B7280]">Documents are stored locally for now.</p>
+            <h3 className="font-[Canela,serif] text-[16px] font-bold text-white!">{editing ? "Edit document" : "Add document"}</h3>
+            <p className="mt-1 text-[12.5px] text-white/50">Documents are stored locally for now.</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="grid size-8 place-items-center rounded-md text-[#9CA3AF] hover:bg-[#F0F1F3] hover:text-[#374151] cursor-pointer transition-colors"
+            className="grid size-8 place-items-center rounded-lg text-white/45 transition-colors hover:bg-white/[0.06] hover:text-white cursor-pointer"
           >
             <X className="size-4" />
           </button>
@@ -262,7 +297,7 @@ function DocumentModal({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Structural Drawing.dwg"
-              className="h-11 w-full rounded-lg border border-[#E8EAED] bg-white px-3.5 text-[13px] text-[#111111] outline-none focus:border-[#2B5D97] focus:ring-4 focus:ring-[#2B5D97]/10"
+              className="h-11 w-full rounded-lg border border-white/[0.09] bg-[#1A1918] px-3.5 text-[13px] text-white outline-none placeholder:text-white/35 focus:border-[#C9A24D]/60 focus:ring-4 focus:ring-[#C9A24D]/10"
             />
           </ModalField>
 
@@ -271,7 +306,7 @@ function DocumentModal({
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as DocCategory)}
-                className="h-11 w-full rounded-lg border border-[#E8EAED] bg-white px-3 text-[13px] text-[#111111] outline-none focus:border-[#2B5D97] focus:ring-4 focus:ring-[#2B5D97]/10 cursor-pointer"
+                className="h-11 w-full rounded-lg border border-white/[0.09] bg-[#1A1918] px-3 text-[13px] text-white outline-none focus:border-[#C9A24D]/60 focus:ring-4 focus:ring-[#C9A24D]/10 cursor-pointer"
               >
                 {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
@@ -284,7 +319,7 @@ function DocumentModal({
                 value={sizeMb}
                 onChange={(e) => setSizeMb(e.target.value)}
                 placeholder="0.00"
-                className="h-11 w-full rounded-lg border border-[#E8EAED] bg-white px-3.5 text-[13px] text-[#111111] outline-none focus:border-[#2B5D97] focus:ring-4 focus:ring-[#2B5D97]/10"
+                className="h-11 w-full rounded-lg border border-white/[0.09] bg-[#1A1918] px-3.5 text-[13px] text-white outline-none placeholder:text-white/35 focus:border-[#C9A24D]/60 focus:ring-4 focus:ring-[#C9A24D]/10"
               />
             </ModalField>
           </div>
@@ -295,14 +330,14 @@ function DocumentModal({
                 type="date"
                 value={uploadedAt}
                 onChange={(e) => setUploadedAt(e.target.value)}
-                className="h-11 w-full rounded-lg border border-[#E8EAED] bg-white px-3 text-[13px] text-[#111111] outline-none focus:border-[#2B5D97] focus:ring-4 focus:ring-[#2B5D97]/10"
+                className="h-11 w-full rounded-lg border border-white/[0.09] bg-[#1A1918] px-3 text-[13px] text-white outline-none focus:border-[#C9A24D]/60 focus:ring-4 focus:ring-[#C9A24D]/10"
               />
             </ModalField>
             <ModalField label="Status">
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as DocStatus)}
-                className="h-11 w-full rounded-lg border border-[#E8EAED] bg-white px-3 text-[13px] text-[#111111] outline-none focus:border-[#2B5D97] focus:ring-4 focus:ring-[#2B5D97]/10 cursor-pointer"
+                className="h-11 w-full rounded-lg border border-white/[0.09] bg-[#1A1918] px-3 text-[13px] text-white outline-none focus:border-[#C9A24D]/60 focus:ring-4 focus:ring-[#C9A24D]/10 cursor-pointer"
               >
                 {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{STATUS_META[s].label}</option>)}
               </select>
@@ -314,24 +349,24 @@ function DocumentModal({
               value={uploadedBy}
               onChange={(e) => setUploadedBy(e.target.value)}
               placeholder="e.g. Arun Kumar"
-              className="h-11 w-full rounded-lg border border-[#E8EAED] bg-white px-3.5 text-[13px] text-[#111111] outline-none focus:border-[#2B5D97] focus:ring-4 focus:ring-[#2B5D97]/10"
+              className="h-11 w-full rounded-lg border border-white/[0.09] bg-[#1A1918] px-3.5 text-[13px] text-white outline-none placeholder:text-white/35 focus:border-[#C9A24D]/60 focus:ring-4 focus:ring-[#C9A24D]/10"
             />
           </ModalField>
 
-          {error && <p className="text-[13px] font-medium text-[#DC2626]">{error}</p>}
+          {error && <p className="text-[13px] font-medium text-[#F04438]">{error}</p>}
         </div>
 
         <div className="mt-6 flex justify-end gap-2.5">
           <button
             type="button"
             onClick={onClose}
-            className="h-10 rounded-lg border border-[#E8EAED] bg-white px-4 text-[13px] font-semibold text-[#374151] hover:bg-[#F9FAFB] cursor-pointer transition-colors"
+            className="h-10 rounded-full border border-white/[0.09] px-5 text-[13px] font-semibold text-white/75 transition-colors hover:bg-white/[0.05] hover:text-white cursor-pointer"
           >
             Cancel
           </button>
           <button
             type="submit"
-            className="h-10 rounded-lg bg-[#2B5D97] px-5 text-[13px] font-semibold text-white hover:bg-[#254F81] cursor-pointer transition-colors"
+            className="h-10 rounded-full border border-[#F5C77E]/40 bg-gradient-to-r from-[#C8953C] via-[#D4A345] to-[#B8852C] px-5 text-[13px] font-bold text-white shadow-[0_4px_16px_rgba(200,149,60,0.30)] transition-all hover:brightness-110 cursor-pointer"
           >
             {editing ? "Save changes" : "Add document"}
           </button>
@@ -347,43 +382,20 @@ function ConfirmDelete({
   file: DocFile; onCancel: () => void; onConfirm: () => void;
 }) {
   return (
-    <div
-      className="fixed inset-0 z-[110] flex items-center justify-center bg-black/40 p-4 animate-[fadeIn_0.12s_ease-out]"
-      onMouseDown={(e) => { if (e.target === e.currentTarget) onCancel(); }}
-      role="alertdialog"
-      aria-modal="true"
-      aria-label="Confirm delete document"
-    >
-      <div className="w-full max-w-[380px] rounded-xl bg-white p-6 shadow-[0_20px_50px_-15px_rgba(17,24,39,0.35)] ring-1 ring-black/5">
-        <h3 className="text-[15px] font-semibold text-[#111111]">Delete this document?</h3>
-        <p className="mt-1.5 text-[13px] text-[#6B7280] leading-relaxed">
-          <span className="font-medium text-[#374151]">{file.name}</span> will be removed. This can&apos;t be undone.
-        </p>
-        <div className="mt-6 flex justify-end gap-2.5">
-          <button
-            type="button"
-            onClick={onCancel}
-            className="h-10 rounded-lg border border-[#E8EAED] bg-white px-4 text-[13px] font-semibold text-[#374151] hover:bg-[#F9FAFB] cursor-pointer transition-colors"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={onConfirm}
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#DC2626] px-4 text-[13px] font-semibold text-white hover:bg-[#B91C1C] cursor-pointer transition-colors"
-          >
-            <Trash2 className="size-4" /> Delete
-          </button>
-        </div>
-      </div>
-    </div>
+    <ConfirmDeleteModal
+      eyebrow="Delete document"
+      title="Sure you want to delete this document?"
+      body={<><span className="font-medium text-white/85">{file.name}</span> will be removed. This can&apos;t be undone.</>}
+      onCancel={onCancel}
+      onConfirm={onConfirm}
+    />
   );
 }
 
 function ModalField({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="text-[12px] font-semibold text-[#6B7280]">{label}</span>
+      <span className="text-[12px] font-semibold text-white/55">{label}</span>
       {children}
     </label>
   );
@@ -392,28 +404,55 @@ function ModalField({ label, children }: { label: string; children: React.ReactN
 /* ---------- Small presentational pieces ---------- */
 
 const TONES = {
-  slate: "text-[#111111]", green: "text-[#059669]", amber: "text-[#B45309]", red: "text-[#DC2626]",
+  plain: "text-white", green: "text-[#22C55E]", amber: "text-[#F0B429]", red: "text-[#F04438]",
 } as const;
 
+// Share of the project's documents, matching the list page's sub-labels.
+function share(n: number, total: number): string {
+  return total ? `${((n / total) * 100).toFixed(2)}% of total` : "—";
+}
+
 function MiniStat({
-  tone, label, value, sub,
+  tone, label, value, sub, image,
 }: {
-  tone: keyof typeof TONES; label: string; value: string; sub: string;
+  tone: keyof typeof TONES; label: string; value: string; sub: string; image: string;
 }) {
   return (
-    <div className="rounded-xl border border-[#E8EAED] bg-white px-4 py-3 shadow-[0_1px_3px_rgba(17,17,17,0.04)]">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-[#9CA3AF]">{label}</p>
-      <p className={`mt-1 text-[20px] font-extrabold tracking-tight tabular-nums ${TONES[tone]}`}>{value}</p>
-      <p className="mt-0.5 text-[11px] text-[#6B7280]">{sub}</p>
+    <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#C9A24D]/30 bg-[linear-gradient(150deg,#191510_0%,#121110_55%,#0F0E0D_100%)] px-4 py-4">
+      <div className="min-w-0">
+        <p className="text-[12px] text-white/60">{label}</p>
+        <p className={`mt-1.5 text-[26px] font-bold leading-none tabular-nums ${TONES[tone]}`}>{value}</p>
+        <p className="mt-2 text-[11px] text-white/40">{sub}</p>
+      </div>
+      <img
+        src={image}
+        alt=""
+        aria-hidden
+        className="pointer-events-none max-h-[92px] w-auto max-w-[45%] shrink-0 select-none object-contain"
+      />
     </div>
   );
 }
 
+// Sticky so the column labels survive the table area's internal scroll.
+function Th({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return <th className={`sticky top-0 z-10 bg-[#191817] px-3 py-3.5 font-semibold ${className}`}>{children}</th>;
+}
+function Td({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return <td className={`px-3 py-5 align-middle ${className}`}>{children}</td>;
+}
+
+const DARK_STATUS: Record<DocStatus, string> = {
+  approved: "text-[#22C55E]",
+  pending: "text-[#F0B429]",
+  rejected: "text-[#F04438]",
+};
+
 function StatusBadge({ status }: { status: DocStatus }) {
-  const m = STATUS_META[status];
   return (
-    <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ${m.cls}`}>
-      {m.label}
+    <span className={`inline-flex items-center gap-1.5 text-[12.5px] font-medium ${DARK_STATUS[status]}`}>
+      <span className="size-1 shrink-0 rounded-full bg-current" />
+      {STATUS_META[status].label}
     </span>
   );
 }

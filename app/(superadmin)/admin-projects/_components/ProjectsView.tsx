@@ -1,18 +1,20 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
-  Building2, Loader2, Search, RotateCcw, X, Plus,
-  MoreVertical, ChevronLeft, ChevronRight,
-  Pencil, Trash2, ChevronDown, SlidersHorizontal, Activity,
+  Building2, Loader2, Search, RotateCcw, X,
+  Eye, ChevronLeft, ChevronRight,
+  Pencil, Trash2, ChevronDown, Check, SlidersHorizontal, Activity,
+  MapPin, IndianRupee, Wallet, User,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
 import { deleteProject, fetchOrganizations, fetchProjects, fetchProjectsForOrg, orgLabel, type Organization, type Project } from "@/lib/projects";
 import { setProjectStatus, useProjectStatuses } from "@/lib/project-status-store";
 import AddProjectModal from "./AddProjectModal";
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 8;
 
 // Progress-filter option label -> inclusive [min, max] percent range.
 const PROGRESS_RANGES: Record<string, [number, number]> = {
@@ -26,7 +28,6 @@ const PROGRESS_OPTIONS = Object.keys(PROGRESS_RANGES);
 // Scoped to the admin's own org (myOrgId). No org switcher — projects from
 // other orgs are never fetched; the org name is shown, not the id.
 export default function ProjectsView({ myOrgId, orgName, isSuperAdmin = false }: { myOrgId: string | null; orgName: string; isSuperAdmin?: boolean }) {
-  const router = useRouter();
 
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
@@ -37,6 +38,7 @@ export default function ProjectsView({ myOrgId, orgName, isSuperAdmin = false }:
   const [page, setPage] = useState(1);
   const [editProject, setEditProject] = useState<Project | null>(null);
   const [addOpen, setAddOpen] = useState(false);
+  const [view, setView] = useState<"list" | "grid">("list");
 
   // Superadmin can scope to any org via the dropdown; org-admins are fixed to
   // their own org. null (superadmin default) = all organizations.
@@ -68,9 +70,7 @@ export default function ProjectsView({ myOrgId, orgName, isSuperAdmin = false }:
   const fetchScopedProjects = useCallback(async (): Promise<Project[]> => {
     if (!isSuperAdmin) return fetchProjects();
     if (scopedOrgId) return fetchProjectsForOrg(scopedOrgId);
-    const orgs = await fetchOrganizations();
-    const perOrg = await Promise.all(orgs.map((o) => fetchProjectsForOrg(o.id)));
-    return perOrg.flat();
+    return fetchProjects();
   }, [scopedOrgId, isSuperAdmin]);
 
   const loadProjects = useCallback(async () => {
@@ -125,36 +125,43 @@ export default function ProjectsView({ myOrgId, orgName, isSuperAdmin = false }:
 
   return (
     <div className="flex flex-1 flex-col gap-5">
-      <div className="flex flex-col gap-4 rounded-lg border border-[#E8EAED] bg-white px-5 py-4 shadow-[0_1px_3px_rgba(17,17,17,0.04)] sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-5">
-        <div>
-          <h1 className="text-[28px] lg:text-[34px] font-extrabold tracking-tight text-[#111111] leading-none">
-            Projects
-          </h1>
-          <p className="text-sm text-[#6B7280] leading-relaxed mt-1.5">
-            Projects in your organization.
-          </p>
-        </div>
+      <div className="flex flex-col gap-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:py-5">
+        <h1 className="font-[Canela,serif] text-[26px] lg:text-[30px] font-bold tracking-tight text-white! leading-none">
+          Projects
+        </h1>
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4 shrink-0">
-          <div className="flex h-11 items-center gap-1.5 rounded-lg border border-[#E8EAED] bg-[#FAFBFC] px-4">
-            <span className="text-lg font-bold text-[#111111] tabular-nums">
-              {loading ? "—" : totalProjects}
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          {/* List / Grid toggle — one dark pill; the active view is a gold inner pill. */}
+          <div className="flex items-center gap-1 rounded-full bg-[#141312] p-1">
+            <ViewToggle active={view === "list"} onClick={() => setView("list")} icon={<ChecklistIcon />} label="List View" />
+            <ViewToggle active={view === "grid"} onClick={() => setView("grid")} icon={<GridIcon />} label="Grid View" />
+          </div>
+
+          <div className="flex h-[62px] items-center gap-3 rounded-2xl border border-[#C9A24D]/55 bg-[#0E0D0C] px-4">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/[0.06] text-[#C9A24D]">
+              <ChecklistBoxIcon />
             </span>
-            <span className="text-[13px] font-medium text-[#6B7280]">Projects</span>
+            <span className="leading-tight">
+              <span className="block text-[13px] font-medium text-white/85">Total Projects</span>
+              <span className="block text-[19px] font-bold text-[#C9A24D] tabular-nums">
+                {loading ? "—" : totalProjects}
+              </span>
+            </span>
           </div>
 
           <Button
             type="button"
             onClick={() => setAddOpen(true)}
-            className="h-11 gap-2 rounded-lg bg-[#2B5D97] px-5 text-[13px] font-semibold text-white hover:bg-[#254F81] cursor-pointer shrink-0"
+            className="h-[46px] shrink-0 rounded-full border border-[#F5C77E]/40 bg-gradient-to-r from-[#C8953C] via-[#D4A345] to-[#B8852C] px-6 text-sm font-bold text-white shadow-[0_4px_20px_rgba(200,149,60,0.35)] transition-all hover:brightness-110 cursor-pointer"
           >
-            <Plus className="size-4" strokeWidth={2.5} /> Add Project
+            + Add new project
           </Button>
         </div>
       </div>
 
-      <div className="flex flex-col gap-2.5 rounded-lg border border-[#E8EAED] bg-white p-2.5 shadow-[0_1px_3px_rgba(17,17,17,0.04)] lg:flex-row lg:items-center lg:gap-0">
-        <div className="flex items-center gap-2 lg:pr-2.5 lg:mr-2.5 lg:border-r lg:border-[#EDEEF1]">
+      {/* z-30 keeps this above the table card so the filter dropdowns overlay it. */}
+      <div className="relative z-30 flex flex-col gap-2.5 rounded-2xl border border-[#C9A24D]/55 bg-[#100F0E] p-2.5 shadow-[0_0_0_1px_rgba(201,162,77,0.18),0_0_18px_0_rgba(201,162,77,0.42),0_0_38px_4px_rgba(201,162,77,0.20)] lg:flex-row lg:items-center lg:rounded-full">
+        <div className="flex items-center gap-2">
           {isSuperAdmin && (
             <OrgSelect
               value={orgFilter}
@@ -164,14 +171,14 @@ export default function ProjectsView({ myOrgId, orgName, isSuperAdmin = false }:
             />
           )}
           <FilterSelect
-            icon={<SlidersHorizontal className="size-4" strokeWidth={1.75} />}
+            icon={<SlidersHorizontal className="size-3.5" strokeWidth={1.75} />}
             value={statusFilter}
             onChange={(v) => { setStatusFilter(v); setPage(1); }}
-            placeholder="All Status"
+            placeholder="Status"
             options={[...STATUS_OPTIONS]}
           />
           <FilterSelect
-            icon={<Activity className="size-4" strokeWidth={1.75} />}
+            icon={<Activity className="size-3.5" strokeWidth={1.75} />}
             value={progressFilter}
             onChange={(v) => { setProgressFilter(v); setPage(1); }}
             placeholder="Any Progress"
@@ -180,106 +187,133 @@ export default function ProjectsView({ myOrgId, orgName, isSuperAdmin = false }:
         </div>
 
         <div className="group relative flex-1">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 size-[18px] text-[#4B5563] transition-colors group-focus-within:text-[#2E6BD6]" />
+          <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 size-4 text-white/35 transition-colors group-focus-within:text-[#C9A24D]" />
           <input
             value={query}
             onChange={(e) => { setQuery(e.target.value); setPage(1); }}
-            placeholder="Search projects by name, customer or location..."
-            className="h-10 w-full rounded-md bg-transparent pl-11 pr-10 text-[13px] font-medium text-[#111111] placeholder:text-[#6B7280] outline-none transition-all focus:bg-[#FAFBFC]"
+            placeholder="Search projects by name, properties, customer or location..."
+            className="h-11 w-full rounded-full bg-[#161514] pl-11 pr-10 text-[12.5px] text-white placeholder:text-white/40 outline-none transition-colors focus:bg-[#1B1A19]"
           />
           {query && (
             <button
               type="button"
               onClick={() => { setQuery(""); setPage(1); }}
               aria-label="Clear search"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 grid size-6 place-items-center rounded-full text-[#4B5563] hover:bg-[#F0F1F3] hover:text-[#111111] transition-colors cursor-pointer"
+              className="absolute right-3 top-1/2 -translate-y-1/2 grid size-6 place-items-center rounded-full text-white/45 hover:bg-white/[0.08] hover:text-white transition-colors cursor-pointer"
             >
               <X className="size-4" />
             </button>
           )}
         </div>
 
-        <div className="lg:pl-2.5 lg:ml-2.5 lg:border-l lg:border-[#EDEEF1]">
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => { setQuery(""); setStatusFilter(""); setProgressFilter(""); setOrgFilter(""); setPage(1); }}
-            disabled={!query && !statusFilter && !progressFilter && !orgFilter}
-            className="h-10 gap-1.5 rounded-md px-3.5 text-[13px] font-semibold text-[#DC2626] hover:bg-[#FEF2F2] hover:text-[#B91C1C] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0"
-          >
-            <RotateCcw className="size-4" /> Reset
-          </Button>
-        </div>
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={() => { setQuery(""); setStatusFilter(""); setProgressFilter(""); setOrgFilter(""); setPage(1); }}
+          disabled={!query && !statusFilter && !progressFilter && !orgFilter}
+          className="h-11 shrink-0 gap-2 rounded-full px-5 text-[12.5px] font-bold tracking-wide text-[#F04438] hover:bg-[#F04438]/10 hover:text-[#F04438] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+        >
+          <RotateCcw className="size-4" /> RESET
+        </Button>
       </div>
 
-      <section className="flex flex-col rounded-lg border border-[#E8EAED] bg-white overflow-hidden shadow-[0_1px_3px_rgba(17,17,17,0.04)]">
-        <header className="flex items-center justify-between px-5 py-3.5 border-b border-[#F0F1F3]">
-          <h2 className="text-[15px] font-bold text-[#111111]">Projects</h2>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F3F4F6] px-3 py-1 text-[12px] font-semibold text-[#6B7280]">
-            <Building2 className="size-3.5 text-[#9CA3AF]" strokeWidth={1.75} />
-            {scopeLabel}
-          </span>
-        </header>
+      {view === "list" ? (
+        <section className="relative z-10 flex flex-col rounded-2xl border border-[#C9A24D]/60 bg-[#0D0C0B] px-4 pb-4 pt-5 shadow-[0_0_22px_-2px_rgba(201,162,77,0.22),0_18px_40px_-12px_rgba(0,0,0,0.85)]">
+          <header className="px-2 pb-4">
+            <h2 className="font-[Canela,serif] text-[16px] font-bold text-white!">Top Projects</h2>
+          </header>
 
-        <div className="min-h-85 overflow-x-auto">
-          <table className="w-full min-w-[900px] text-left">
-            <thead className="sticky top-0 z-10 bg-white shadow-[inset_0_-1px_0_#EDEEF1]">
-              <tr className="text-[13px] font-semibold tracking-wide text-[#6B7280]">
-                <Th className="pl-5">ProjectName</Th>
-                <Th>Customer</Th>
-                <Th>Location</Th>
-                <Th>Progress</Th>
-                <Th>DaysOnSite</Th>
-                <Th>DaysLeft</Th>
-                <Th>AmountPaid</Th>
-                <Th>TotalBudget</Th>
-                <Th>LastUpdated</Th>
-                <Th>Status</Th>
-                <Th className="pr-5 text-right">Action</Th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#F1F2F4]">
-              {loading ? (
-                <tr><td colSpan={11} className="py-14 text-center text-sm text-[#9CA3AF]">
-                  <span className="inline-flex items-center gap-2"><Loader2 className="size-4 animate-spin" /> Loading projects…</span>
-                </td></tr>
-              ) : pageRows.length === 0 ? (
-                <tr><td colSpan={11} className="py-14 text-center text-sm text-[#9CA3AF]">
-                  {query || progressFilter || statusFilter ? "No projects match your filters." : "No projects found."}
-                </td></tr>
-              ) : (
-                pageRows.map((p) => (
-                  <Row
-                    key={p.id}
-                    p={p}
-                    canOpen={!isSuperAdmin}
-                    onOpen={() => router.push(`/admin-projects/${encodeURIComponent(p.id)}`)}
-                    onEdit={() => setEditProject(p)}
-                    onDeleted={loadProjects}
-                    onStatusChange={handleStatusChange}
-                  />
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
+          {/* Fixed height (header + a full 8-row page) so the card doesn't
+              resize on short or filtered pages. */}
+          <div className="no-scrollbar h-[542px] overflow-auto">
+            <table className="w-full min-w-[900px] border-separate border-spacing-0 text-left">
+              <thead>
+                <tr className="text-[12.5px] font-semibold tracking-wide text-[#C9A24D]">
+                  <Th className="rounded-l-xl pl-5">Project</Th>
+                  <Th>Customer name</Th>
+                  <Th>Location</Th>
+                  <Th>Progress</Th>
+                  <Th>Amount Paid</Th>
+                  <Th>Total Budget</Th>
+                  <Th>Status</Th>
+                  <Th className="rounded-r-xl pr-5 text-center">Actions</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {loading ? (
+                  <tr><td colSpan={8} className="py-14 text-center text-sm text-white/45">
+                    <span className="inline-flex items-center gap-2"><Loader2 className="size-4 animate-spin" /> Loading projects…</span>
+                  </td></tr>
+                ) : pageRows.length === 0 ? (
+                  <tr><td colSpan={8} className="py-14 text-center text-sm text-white/45">
+                    {query || progressFilter || statusFilter ? "No projects match your filters." : "No projects found."}
+                  </td></tr>
+                ) : (
+                  pageRows.map((p, i) => (
+                    <Row
+                      key={p.id}
+                      p={p}
+                      index={i}
+                      onEdit={() => setEditProject(p)}
+                      onDeleted={loadProjects}
+                      onStatusChange={handleStatusChange}
+                    />
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : (
+        <section className="min-h-85">
+          {loading ? (
+            <div className="flex items-center justify-center gap-2 rounded-2xl border border-white/[0.07] bg-[#111010] py-20 text-sm text-white/45">
+              <Loader2 className="size-4 animate-spin" /> Loading projects…
+            </div>
+          ) : pageRows.length === 0 ? (
+            <div className="rounded-2xl border border-white/[0.07] bg-[#111010] py-20 text-center text-sm text-white/45">
+              {query || progressFilter || statusFilter ? "No projects match your filters." : "No projects found."}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {pageRows.map((p) => (
+                <ProjectCard
+                  key={p.id}
+                  p={p}
+                  orgName={scopeLabel}
+                  onStatusChange={handleStatusChange}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
-      <div className="flex items-center justify-between rounded-lg border border-[#E8EAED] bg-white px-5 py-3 shadow-[0_1px_3px_rgba(17,17,17,0.04)]">
-        <p className="text-[12px] text-[#6B7280]">
-          {filtered.length === 0
-            ? "No projects"
-            : `Showing ${pageStart + 1} to ${Math.min(pageStart + PAGE_SIZE, filtered.length)} of ${filtered.length} projects`}
-        </p>
-        <div className="flex items-center gap-1.5">
-          <PagerButton disabled={page <= 1} onClick={() => setPage((p) => p - 1)} aria-label="Previous page">
-            <ChevronLeft className="size-4" />
-          </PagerButton>
-          <span className="grid h-8 min-w-8 place-items-center rounded-sm bg-[#111111] px-2 text-[12px] font-bold text-white">{page}</span>
-          <PagerButton disabled={page >= pageCount} onClick={() => setPage((p) => p + 1)} aria-label="Next page">
-            <ChevronRight className="size-4" />
-          </PagerButton>
-        </div>
+      <div className="flex items-center justify-end gap-2.5 pt-2">
+        <PagerButton disabled={page <= 1} onClick={() => setPage((p) => p - 1)} aria-label="Previous page">
+          <ChevronLeft className="size-5" />
+        </PagerButton>
+        {pageNumbers(page, pageCount).map((n, i) =>
+          n === "…" ? (
+            <span key={`gap-${i}`} className="px-1 text-[14px] font-semibold text-white/45">…</span>
+          ) : (
+            <button
+              key={n}
+              type="button"
+              onClick={() => setPage(n as number)}
+              aria-current={n === page ? "page" : undefined}
+              className={`grid size-10 place-items-center rounded-full text-[14px] font-semibold transition-colors cursor-pointer ${n === page
+                  ? "bg-white/[0.09] text-white"
+                  : "text-white/70 hover:bg-white/[0.05] hover:text-white"
+                }`}
+            >
+              {n}
+            </button>
+          ),
+        )}
+        <PagerButton disabled={page >= pageCount} onClick={() => setPage((p) => p + 1)} aria-label="Next page">
+          <ChevronRight className="size-5" />
+        </PagerButton>
       </div>
 
       <AddProjectModal
@@ -292,84 +326,171 @@ export default function ProjectsView({ myOrgId, orgName, isSuperAdmin = false }:
   );
 }
 
-function Row({ p, canOpen, onOpen, onEdit, onDeleted, onStatusChange }: { p: Project; canOpen: boolean; onOpen: () => void; onEdit: () => void; onDeleted: () => void; onStatusChange: (id: string, status: string) => void }) {
-  const progress = p.progressPercent;
+function Row({ p, index, onEdit, onDeleted, onStatusChange }: { p: Project; index: number; onEdit: () => void; onDeleted: () => void; onStatusChange: (id: string, status: string) => void }) {
+  // No rules between rows — the zebra stripe alone separates them. The stripe
+  // sits on the cells: border-separate won't paint a background set on <tr>.
+  const cell = `transition-colors group-hover:bg-white/[0.05] ${index % 2 === 1 ? "bg-white/[0.022]" : ""
+    }`;
   return (
-    <tr className="text-[13px] hover:bg-[#F5F8FE] transition-colors">
-      <Td className="pl-5">
-        {canOpen ? (
-          <button
-            type="button"
-            onClick={onOpen}
-            className="font-semibold text-[#111111] text-left hover:text-[#2E6BD6] hover:underline underline-offset-2 cursor-pointer transition-colors"
-          >
-            {p.name}
-          </button>
-        ) : (
-          <span className="font-semibold text-[#111111]">{p.name}</span>
-        )}
+    <tr className="group text-[12.5px]">
+      <Td className={`${cell} pl-5`}>
+        <span className="font-medium text-white">{p.name}</span>
       </Td>
-      <Td className="text-[#374151]">{p.customerName ?? "—"}</Td>
-      <Td className="text-[#6B7280] max-w-[180px] truncate">{p.location ?? "—"}</Td>
-      <Td>
-        {progress === undefined ? <Dash /> : (
-          <span className="font-semibold text-[#111111]">{progress}%</span>
-        )}
-      </Td>
-      <Td className="text-[#374151]">{p.daysOnSite ?? "—"}</Td>
-      <Td className={daysLeftColor(p.daysRemaining)}>{p.daysRemaining ?? "—"}</Td>
-      <Td className="text-[#374151]">{formatInr(p.amountPaidInr)}</Td>
-      <Td className="text-[#374151]">{formatInr(p.totalBudgetInr)}</Td>
-      <Td className="text-[#6B7280] whitespace-nowrap">{formatDate(p.lastUpdatedAt)}</Td>
-      <Td><StatusSelect status={p.status} onChange={(s) => onStatusChange(p.id, s)} /></Td>
-      <Td className="pr-5 text-right">
+      <Td className={`${cell} text-white/80`}>{p.customerName ?? "—"}</Td>
+      <Td className={`${cell} max-w-[180px] truncate text-white/70`}>{p.location ?? "—"}</Td>
+      <Td className={cell}><ProgressBar value={p.progressPercent} /></Td>
+      <Td className={`${cell} font-semibold text-[#F97316]`}>{formatInr(p.amountPaidInr)}</Td>
+      <Td className={`${cell} text-white`}>{formatInr(p.totalBudgetInr)}</Td>
+      <Td className={cell}><StatusSelect status={p.status} onChange={(s) => onStatusChange(p.id, s)} /></Td>
+      <Td className={`${cell} pr-5 text-center`}>
         <RowActions p={p} onEdit={onEdit} onDeleted={onDeleted} />
       </Td>
     </tr>
   );
 }
 
+// Inline progress meter: colour tracks completion, matching the design's rails.
+function ProgressBar({ value }: { value?: number }) {
+  if (value === undefined) return <Dash />;
+  const color = value >= 80 ? "bg-[#22C55E]" : value >= 50 ? "bg-[#F97316]" : "bg-[#EF4444]";
+  const text = value >= 80 ? "text-[#22C55E]" : value >= 50 ? "text-[#F97316]" : "text-[#EF4444]";
+  return (
+    <span className="flex items-center gap-2">
+      <span className="h-1.5 w-[70px] shrink-0 overflow-hidden rounded-full bg-white/[0.09]">
+        <span className={`block h-full rounded-full ${color}`} style={{ width: `${Math.min(100, Math.max(0, value))}%` }} />
+      </span>
+      <span className={`text-[11px] font-semibold tabular-nums ${text}`}>{value}%</span>
+    </span>
+  );
+}
+
+function ViewToggle({ active, onClick, icon, label }: { active: boolean; onClick: () => void; icon: React.ReactNode; label: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={`flex h-[34px] items-center gap-2 rounded-full px-3.5 text-[12.5px] transition-colors cursor-pointer ${active
+          ? "bg-[#241E12] text-[#C9A24D] ring-1 ring-inset ring-[#C9A24D]/60"
+          : "text-white hover:bg-white/[0.05]"
+        }`}
+    >
+      {icon} {label}
+    </button>
+  );
+}
+
+// Checklist glyph for List View: gold ticks paired with rule lines.
+function ChecklistIcon({ className = "size-4" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 ${className}`}>
+      <path d="M2.5 5.5L4 7L6.5 4" />
+      <path d="M2.5 10.5L4 12L6.5 9" />
+      <path d="M2.5 15.5L4 17L6.5 14" />
+      <path d="M9.5 5.5H17.5" />
+      <path d="M9.5 10.5H17.5" />
+      <path d="M9.5 15.5H17.5" />
+    </svg>
+  );
+}
+
+// Rounded 3x3 grid glyph for Grid View.
+function GridIcon({ className = "size-4" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 ${className}`}>
+      <rect x="2.5" y="2.5" width="15" height="15" rx="4" />
+      <path d="M7.5 2.5V17.5" />
+      <path d="M12.5 2.5V17.5" />
+      <path d="M2.5 7.5H17.5" />
+      <path d="M2.5 12.5H17.5" />
+    </svg>
+  );
+}
+
+// Rounded square enclosing a tick — the Total Projects tile glyph.
+function ChecklistBoxIcon({ className = "size-5" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 ${className}`}>
+      <rect x="2.5" y="2.5" width="15" height="15" rx="4.5" />
+      <path d="M6.5 10L8.75 12.25L13.5 7.5" />
+    </svg>
+  );
+}
+
+// Grid-view tile: the same data as a table row, laid out as a card. Row
+// actions are list-view only.
+function ProjectCard({ p, orgName, onStatusChange }: {
+  p: Project; orgName: string;
+  onStatusChange: (id: string, status: string) => void;
+}) {
+  return (
+    <article className="flex flex-col gap-3.5 rounded-2xl border border-white/[0.07] bg-[#141312] p-4 transition-colors hover:border-white/[0.12]">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="truncate text-[13.5px] font-bold text-white!">{p.name}</h3>
+          <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-white/50">
+            <span className="inline-flex items-center gap-1">
+              <Building2 className="size-3 text-[#C9A24D]" strokeWidth={1.75} />
+              <span className="truncate">{orgName}</span>
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <MapPin className="size-3 text-[#C9A24D]" strokeWidth={1.75} />
+              <span className="truncate">{p.location ?? "—"}</span>
+            </span>
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center">
+          <StatusSelect status={p.status} onChange={(s) => onStatusChange(p.id, s)} />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2.5">
+        <CardStat icon={<Activity className="size-3.5" />} label="Progress">
+          <ProgressBar value={p.progressPercent} />
+        </CardStat>
+        <CardStat icon={<User className="size-3.5" />} label="Customer name">
+          <span className="text-[12px] font-semibold text-white">{p.customerName ?? "—"}</span>
+        </CardStat>
+        <CardStat icon={<Wallet className="size-3.5" />} label="Amount Paid">
+          <span className="text-[12px] font-semibold text-[#F97316]">{formatInr(p.amountPaidInr)}</span>
+        </CardStat>
+        <CardStat icon={<IndianRupee className="size-3.5" />} label="Total budget">
+          <span className="text-[12px] font-bold text-white">{formatInr(p.totalBudgetInr)}</span>
+        </CardStat>
+      </div>
+    </article>
+  );
+}
+
+function CardStat({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-center gap-2.5 rounded-xl border border-white/[0.05] bg-[#191817] px-3 py-2.5">
+      <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-white/[0.06] text-[#C9A24D]">{icon}</span>
+      <span className="min-w-0 leading-tight">
+        <span className="block text-[10.5px] text-white/50">{label}</span>
+        <span className="mt-0.5 block truncate">{children}</span>
+      </span>
+    </div>
+  );
+}
+
+// Windowed page list with ellipses, e.g. [1, 2, 3, …, 32].
+function pageNumbers(page: number, pageCount: number): (number | "…")[] {
+  if (pageCount <= 5) return Array.from({ length: pageCount }, (_, i) => i + 1);
+  const out: (number | "…")[] = [];
+  const start = Math.min(Math.max(1, page - 1), pageCount - 3);
+  for (let n = start; n < start + 3; n++) out.push(n);
+  if (start + 3 < pageCount) out.push("…");
+  out.push(pageCount);
+  return out;
+}
+
 function RowActions({ p, onEdit, onDeleted }: { p: Project; onEdit: () => void; onDeleted: () => void }) {
-  const [open, setOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Fixed-position menu (not absolute) so the table's overflow-x-auto can't clip it.
-  const [menuPos, setMenuPos] = useState<{ top: number; right: number } | null>(null);
-  const ref = useRef<HTMLDivElement>(null);
-  const btnRef = useRef<HTMLButtonElement>(null);
 
-  const openMenu = () => {
-    const r = btnRef.current?.getBoundingClientRect();
-    if (r) setMenuPos({ top: r.bottom + 4, right: window.innerWidth - r.right });
-    setOpen(true);
-  };
-
-  useEffect(() => {
-    if (!open) return;
-    const onClick = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
-    const close = () => setOpen(false);
-    document.addEventListener("mousedown", onClick);
-    document.addEventListener("keydown", onKey);
-    window.addEventListener("scroll", close, true);
-    window.addEventListener("resize", close);
-    return () => {
-      document.removeEventListener("mousedown", onClick);
-      document.removeEventListener("keydown", onKey);
-      window.removeEventListener("scroll", close, true);
-      window.removeEventListener("resize", close);
-    };
-  }, [open]);
-
-  const handleEdit = () => {
-    setOpen(false);
-    onEdit();
-  };
   const handleDelete = () => {
-    setOpen(false);
     setError(null);
     setConfirmDelete(true);
   };
@@ -390,85 +511,51 @@ function RowActions({ p, onEdit, onDeleted }: { p: Project; onEdit: () => void; 
   }
 
   return (
-    <div ref={ref} className="relative inline-block text-left">
-      <Button
-        ref={btnRef}
-        type="button"
-        variant="ghost"
-        aria-label="Row actions"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => (open ? setOpen(false) : openMenu())}
-        className="size-7 gap-0 rounded-sm px-0 text-[#9CA3AF] hover:bg-[#F0F1F3] hover:text-[#374151] cursor-pointer"
-      >
-        <MoreVertical className="size-4" />
-      </Button>
+    <div className="relative flex items-center justify-center gap-0.5">
 
-      {open && menuPos && (
-        <div
-          role="menu"
-          style={{ top: menuPos.top, right: menuPos.right }}
-          className="fixed z-[90] w-36 overflow-hidden rounded-sm border border-[#E5E7EB] bg-white py-1 text-left shadow-[0_10px_30px_-10px_rgba(17,17,17,0.25)] ring-1 ring-black/5"
-        >
-          <Button
-            type="button"
-            variant="ghost"
-            role="menuitem"
-            onClick={handleEdit}
-            className="h-auto w-full justify-start rounded-none px-3 py-2 text-[13px] font-normal text-[#374151] hover:bg-[#F0F1F3] hover:text-[#374151] cursor-pointer"
-          >
-            <Pencil className="size-4 text-[#6B7280]" /> Edit
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            role="menuitem"
-            onClick={handleDelete}
-            className="h-auto w-full justify-start rounded-none px-3 py-2 text-[13px] font-normal text-[#DC2626] hover:bg-[#FEF2F2] hover:text-[#DC2626] cursor-pointer"
-          >
-            <Trash2 className="size-4" /> Delete
-          </Button>
-        </div>
-      )}
+      <Link
+        href={`/admin-projects/${p.id}`}
+        aria-label={`View ${p.name}`}
+        title="View project"
+        className="p-1  cursor-pointer"
+      >
+        <Eye className="size-4 text-purple-500" strokeWidth={2.25} />
+      </Link>
+      <button
+        type="button"
+        onClick={onEdit}
+        aria-label={`Edit ${p.name}`}
+        title="Edit project"
+        className="p-1 text-[#22C55E] transition-colors hover:text-[#4ADE80] cursor-pointer"
+      >
+        <Pencil className="size-4" />
+      </button>
+      <button
+        type="button"
+        onClick={handleDelete}
+        aria-label={`Delete ${p.name}`}
+        title="Delete project"
+        className="p-1 text-[#EF4444] transition-colors hover:text-[#F87171] cursor-pointer"
+      >
+        <Trash2 className="size-4" />
+      </button>
 
       {confirmDelete && (
-        <div
-          className="fixed inset-0 z-[110] flex items-center justify-center bg-black/40 p-4 animate-[fadeIn_0.12s_ease-out]"
-          onMouseDown={(e) => { if (e.target === e.currentTarget && !deleting) setConfirmDelete(false); }}
-          role="alertdialog"
-          aria-modal="true"
-          aria-label="Confirm delete project"
-        >
-          <div className="w-full max-w-[380px] rounded-lg bg-white p-6 text-left shadow-[0_20px_50px_-15px_rgba(17,24,39,0.35)] ring-1 ring-black/5 animate-[popIn_0.14s_cubic-bezier(0.16,1,0.3,1)]">
-            <h3 className="text-[15px] font-semibold text-[#111111]">Delete this project?</h3>
-            <p className="text-[13px] text-[#6B7280] mt-1.5 leading-relaxed">
-              <span className="font-medium text-[#374151]">{p.name}</span> will be permanently deleted. This can&apos;t be undone.
-            </p>
-            {error && <p className="text-[13px] font-medium text-[#DC2626] mt-3">{error}</p>}
-
-            <div className="flex justify-end gap-2 mt-6">
-              <Button
-                type="button" variant="secondary" onClick={() => setConfirmDelete(false)}
-                disabled={deleting} className="rounded-md"
-              >
-                Cancel
-              </Button>
-              <Button
-                type="button" variant="secondary" onClick={doDelete} disabled={deleting}
-                className="rounded-md bg-[#DC2626] text-white border-transparent hover:bg-[#B91C1C] disabled:opacity-60 disabled:cursor-not-allowed"
-              >
-                {deleting ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
-                Delete
-              </Button>
-            </div>
-          </div>
-        </div>
+        <ConfirmDeleteModal
+          eyebrow="Delete project"
+          body={<><span className="font-medium text-white/85">{p.name}</span> will be permanently deleted. This can&apos;t be undone.</>}
+          error={error}
+          busy={deleting}
+          onCancel={() => setConfirmDelete(false)}
+          onConfirm={doDelete}
+        />
       )}
     </div>
   );
 }
 
-// Native select styled as a compact toolbar filter chip. UI-only for now.
+// Custom dark-themed toolbar filter chip. Replaces the native select so the
+// panel follows the dark/gold theme; "" (the placeholder) clears the filter.
 function FilterSelect({
   icon, value, onChange, placeholder, options,
 }: {
@@ -476,27 +563,122 @@ function FilterSelect({
   placeholder: string; options: string[];
 }) {
   const active = value !== "";
+  const items = ["", ...options];
+  const { open, setOpen, rootRef, activeIndex, setActiveIndex, onKeyDown, panelRef } =
+    useDropdown(items, value, (v) => onChange(v));
+
   return (
-    <div
-      className={`group relative flex items-center rounded-sm border bg-white transition-colors ${
-        active ? "border-[#D3DAE3]" : "border-[#E8EAED] hover:border-[#D3DAE3]"
-      }`}
-    >
-      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#9CA3AF] transition-colors group-hover:text-[#6B7280]">
-        {icon}
-      </span>
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="h-9 appearance-none rounded-sm bg-transparent pl-9 pr-8 text-[13px] font-medium text-[#6B7280] outline-none cursor-pointer"
+    <div ref={rootRef} className="relative shrink-0">
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={placeholder}
+        onClick={() => setOpen((o) => !o)}
+        onKeyDown={onKeyDown}
+        className={`flex h-11 items-center gap-2.5 rounded-full border bg-[#161514] pl-4 pr-3.5 transition-colors cursor-pointer ${active ? "border-[#C9A24D]/45" : "border-white/[0.09] hover:border-white/20"
+          }`}
       >
-        <option value="">{placeholder}</option>
-        {options.map((o) => (
-          <option key={o} value={o}>{o}</option>
-        ))}
-      </select>
-      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 size-3.5 text-[#9CA3AF] transition-colors group-hover:text-[#6B7280]" />
+        <span className={active ? "text-[#C9A24D]" : "text-white/70"}>{icon}</span>
+        <span className={`text-[12.5px] font-semibold whitespace-nowrap ${active ? "text-white" : "text-white/70"}`}>
+          {active ? value : placeholder}
+        </span>
+        <ChevronDown className={`size-3.5 shrink-0 text-white/60 transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+
+      {open && (
+        <ul
+          ref={panelRef}
+          role="listbox"
+          aria-label={placeholder}
+          className="absolute left-0 top-[calc(100%+6px)] z-[80] min-w-[180px] overflow-hidden rounded-xl border border-white/[0.09] bg-[#1A1918] p-1 shadow-[0_20px_45px_-15px_rgba(0,0,0,0.85)]"
+        >
+          {items.map((opt, i) => (
+            <DropdownOption
+              key={opt || "__all"}
+              label={opt || placeholder}
+              muted={opt === ""}
+              selected={opt === value}
+              highlighted={i === activeIndex}
+              onMouseEnter={() => setActiveIndex(i)}
+              onClick={() => { onChange(opt); setOpen(false); }}
+            />
+          ))}
+        </ul>
+      )}
     </div>
+  );
+}
+
+// Shared dropdown behaviour: outside-click/Escape dismiss and keyboard nav.
+function useDropdown(items: string[], value: string, commit: (v: string) => void) {
+  const [open, setOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLUListElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [open]);
+
+  // Highlight the current selection each time the panel opens.
+  useEffect(() => {
+    if (open) setActiveIndex(Math.max(0, items.indexOf(value)));
+  }, [open, value, items]);
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    switch (e.key) {
+      case "ArrowDown":
+        e.preventDefault();
+        if (!open) setOpen(true);
+        else setActiveIndex((i) => Math.min(i + 1, items.length - 1));
+        break;
+      case "ArrowUp":
+        e.preventDefault();
+        if (!open) setOpen(true);
+        else setActiveIndex((i) => Math.max(i - 1, 0));
+        break;
+      case "Enter":
+      case " ":
+        e.preventDefault();
+        if (open && items[activeIndex] !== undefined) { commit(items[activeIndex]); setOpen(false); }
+        else setOpen(true);
+        break;
+      case "Escape":
+        if (open) { e.preventDefault(); setOpen(false); }
+        break;
+      case "Tab":
+        setOpen(false);
+        break;
+    }
+  };
+
+  return { open, setOpen, activeIndex, setActiveIndex, rootRef, panelRef, onKeyDown };
+}
+
+function DropdownOption({
+  label, selected, highlighted, muted = false, onClick, onMouseEnter,
+}: {
+  label: string; selected: boolean; highlighted: boolean; muted?: boolean;
+  onClick: () => void; onMouseEnter: () => void;
+}) {
+  return (
+    <li
+      role="option"
+      aria-selected={selected}
+      onMouseEnter={onMouseEnter}
+      onClick={onClick}
+      className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-[12px] font-semibold transition-colors ${selected ? "text-[#C9A24D]" : muted ? "text-white/45" : "text-white/80"
+        } ${highlighted ? "bg-white/[0.07]" : ""}`}
+    >
+      <span className="truncate">{label}</span>
+      {selected && <Check className="size-3.5 shrink-0 text-[#C9A24D]" strokeWidth={2.5} />}
+    </li>
   );
 }
 
@@ -509,35 +691,37 @@ function OrgSelect({
   const active = value !== "";
   return (
     <div
-      className={`group relative flex items-center rounded-sm border bg-white transition-colors ${
-        active ? "border-[#D3DAE3]" : "border-[#E8EAED] hover:border-[#D3DAE3]"
-      }`}
+      className={`group relative flex items-center rounded-full border bg-[#161514] transition-colors ${active ? "border-[#C9A24D]/45" : "border-white/[0.09] hover:border-white/20"
+        }`}
     >
-      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#9CA3AF] transition-colors group-hover:text-[#6B7280]">
-        <Building2 className="size-4" strokeWidth={1.75} />
+      <span className={`pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${active ? "text-[#C9A24D]" : "text-white/70"}`}>
+        <Building2 className="size-3.5" strokeWidth={1.75} />
       </span>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-9 appearance-none rounded-sm bg-transparent pl-9 pr-8 text-[13px] font-medium text-[#6B7280] outline-none cursor-pointer"
+        className="h-11 appearance-none rounded-full bg-transparent pl-10 pr-9 text-[12.5px] font-semibold text-white outline-none cursor-pointer"
       >
         <option value="">{loading ? "Loading…" : "All Organizations"}</option>
         {options.map((o) => (
-          <option key={o.id} value={o.id}>{o.label}</option>
+          <option key={o.id} value={o.id} className="bg-[#1A1918] text-white">{o.label}</option>
         ))}
       </select>
-      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 size-3.5 text-[#9CA3AF] transition-colors group-hover:text-[#6B7280]" />
+      <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 size-3.5 text-white/60" />
     </div>
   );
 }
 
+// Header cells carry their own background so the row reads as one rounded bar
+// (border-separate defeats a background set on <thead>). Sticky so the labels
+// survive the table area's internal scroll.
 function Th({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <th className={`px-3 py-3.5 font-semibold ${className}`}>{children}</th>;
+  return <th className={`sticky top-0 z-10 bg-[#191817] px-3 py-3.5 font-semibold ${className}`}>{children}</th>;
 }
 function Td({ children, className = "", onClick }: { children: React.ReactNode; className?: string; onClick?: React.MouseEventHandler<HTMLTableCellElement> }) {
-  return <td onClick={onClick} className={`px-3 py-3 align-middle ${className}`}>{children}</td>;
+  return <td onClick={onClick} className={`px-3 py-5 align-middle ${className}`}>{children}</td>;
 }
-function Dash() { return <span className="text-[#9CA3AF]">—</span>; }
+function Dash() { return <span className="text-white/35">—</span>; }
 
 function PagerButton({ children, disabled, onClick, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
@@ -546,7 +730,7 @@ function PagerButton({ children, disabled, onClick, ...rest }: React.ButtonHTMLA
       variant="secondary"
       disabled={disabled}
       onClick={onClick}
-      className="size-8 shrink-0 gap-0 rounded-sm border-[#E5E7EB] bg-white px-0 text-[#6B7280] hover:bg-[#F9FAFB] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+      className="size-11 shrink-0 gap-0 rounded-full border-white/[0.09] bg-[#191817] px-0 text-white/70 hover:bg-white/[0.06] hover:text-white disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
     >
       {children}
     </Button>
@@ -556,53 +740,131 @@ function PagerButton({ children, disabled, onClick, ...rest }: React.ButtonHTMLA
 // Selectable status options and their pill colors.
 const STATUS_OPTIONS = ["On Track", "In Progress", "Delayed", "Completed", "On Hold"] as const;
 
-function statusStyles(status?: string): string {
+// Text-only colour for the inline row status (no pill background or ring).
+function statusText(status?: string): string {
   const key = (status ?? "").toLowerCase();
-  if (key.includes("progress")) return "text-[#2563EB] bg-[#EFF5FF] ring-[#DCE9FE]";
-  if (key.includes("track")) return "text-[#059669] bg-[#ECFDF5] ring-[#C7EDD9]";
-  if (key.includes("complete") || key.includes("done")) return "text-[#0F766E] bg-[#ECFDF7] ring-[#C3EDE4]";
-  if (key.includes("delay") || key.includes("risk")) return "text-[#DC2626] bg-[#FEF2F2] ring-[#FBD5D5]";
-  if (key.includes("hold")) return "text-[#B45309] bg-[#FFF7ED] ring-[#FBE2C0]";
-  return "text-[#6B7280] bg-[#F3F4F6] ring-[#E5E7EB]";
+  if (key.includes("progress")) return "text-[#F0B429]";
+  if (key.includes("track")) return "text-[#22C55E]";
+  if (key.includes("complete") || key.includes("done")) return "text-white/45";
+  if (key.includes("delay") || key.includes("risk")) return "text-[#F04438]";
+  if (key.includes("hold")) return "text-[#FB923C]";
+  return "text-white/45";
 }
 
-// Editable status pill: a colored native select the admin can change inline.
+function statusStyles(status?: string): string {
+  const key = (status ?? "").toLowerCase();
+  if (key.includes("progress")) return "text-[#F0B429] bg-[#F0B429]/10 ring-[#F0B429]/25";
+  if (key.includes("track")) return "text-[#22C55E] bg-[#22C55E]/10 ring-[#22C55E]/25";
+  if (key.includes("complete") || key.includes("done")) return "text-[#94A3B8] bg-white/[0.06] ring-white/[0.12]";
+  if (key.includes("delay") || key.includes("risk")) return "text-[#F04438] bg-[#F04438]/10 ring-[#F04438]/25";
+  if (key.includes("hold")) return "text-[#FB923C] bg-[#FB923C]/10 ring-[#FB923C]/25";
+  return "text-white/55 bg-white/[0.06] ring-white/[0.12]";
+}
+
+// Editable status pill with a custom dropdown. The panel is fixed-position so
+// the table's overflow-x-auto can't clip it (same approach as RowActions).
 function StatusSelect({ status, onChange }: { status?: string; onChange: (status: string) => void }) {
   const value = STATUS_OPTIONS.find((o) => o.toLowerCase() === (status ?? "").toLowerCase()) ?? "";
+  const items = useMemo(() => [...STATUS_OPTIONS], []);
+  const { open, setOpen, rootRef, activeIndex, setActiveIndex, onKeyDown } =
+    useDropdown(items, value, onChange);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+
+  // Fixed width so the right-align math below matches what actually renders.
+  const PANEL_W = 176;
+
+  const toggle = () => {
+    if (open) { setOpen(false); return; }
+    const r = btnRef.current?.getBoundingClientRect();
+    if (r) {
+      // Always opens below the trigger, right-aligned to it — the grid card's
+      // status pill sits at the top-right, so left-aligning pushed the panel
+      // off the card. Horizontal position is clamped to the viewport.
+      const left = Math.max(8, Math.min(r.right - PANEL_W, window.innerWidth - PANEL_W - 8));
+      setPos({ top: r.bottom + 4, left });
+    }
+    setOpen(true);
+  };
+
+  // Anchored to viewport coords, so any scroll/resize invalidates the position.
+  useEffect(() => {
+    if (!open) return;
+    const close = () => setOpen(false);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    return () => {
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+    };
+  }, [open, setOpen]);
+
   return (
-    <div
-      className={`relative inline-flex items-center rounded-sm ring-1 ring-inset ${statusStyles(value)}`}
-      onClick={(e) => e.stopPropagation()}
-    >
-      <span className="pointer-events-none absolute left-2 size-1.5 rounded-full bg-current opacity-70" />
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="appearance-none bg-transparent pl-5 pr-6 py-1 text-[11px] font-semibold text-current outline-none cursor-pointer"
+    <div ref={rootRef} className="relative inline-block" onClick={(e) => e.stopPropagation()}>
+      <button
+        ref={btnRef}
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label="Set status"
+        onClick={toggle}
+        onKeyDown={onKeyDown}
+        className={`inline-flex items-center gap-1.5 rounded-sm py-0.5 text-[12.5px] font-medium transition-opacity hover:opacity-75 cursor-pointer ${statusText(value)}`}
       >
-        <option value="" disabled>Set status</option>
-        {STATUS_OPTIONS.map((o) => (
-          <option key={o} value={o} className="text-[#111111]">{o}</option>
-        ))}
-      </select>
-      <ChevronDown className="pointer-events-none absolute right-1.5 size-3 text-current opacity-70" />
+        <span className="size-1 shrink-0 rounded-full bg-current" />
+        <span className="whitespace-nowrap">{value || "Set status"}</span>
+      </button>
+
+      {open && pos && (
+        <ul
+          role="listbox"
+          aria-label="Set status"
+          style={{ top: pos.top, left: pos.left, width: PANEL_W }}
+          className="fixed z-[90] overflow-hidden rounded-xl border border-white/[0.09] bg-[#1A1918] p-1 shadow-[0_20px_45px_-15px_rgba(0,0,0,0.85)]"
+        >
+          {items.map((opt, i) => (
+            <StatusOption
+              key={opt}
+              label={opt}
+              selected={opt === value}
+              highlighted={i === activeIndex}
+              onMouseEnter={() => setActiveIndex(i)}
+              onClick={() => { onChange(opt); setOpen(false); }}
+            />
+          ))}
+        </ul>
+      )}
     </div>
+  );
+}
+
+// Status option: a color dot matching the pill palette, so the choice reads
+// the same in the list as it will on the row.
+function StatusOption({
+  label, selected, highlighted, onClick, onMouseEnter,
+}: {
+  label: string; selected: boolean; highlighted: boolean;
+  onClick: () => void; onMouseEnter: () => void;
+}) {
+  return (
+    <li
+      role="option"
+      aria-selected={selected}
+      onMouseEnter={onMouseEnter}
+      onClick={onClick}
+      className={`flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-[12px] font-semibold transition-colors ${highlighted ? "bg-white/[0.07]" : ""
+        } ${selected ? "text-white" : "text-white/75"}`}
+    >
+      <span className={`grid size-3.5 shrink-0 place-items-center rounded-full ${statusStyles(label)}`}>
+        <span className="size-1.5 rounded-full bg-current" />
+      </span>
+      <span className="flex-1 truncate">{label}</span>
+      {selected && <Check className="size-3.5 shrink-0 text-[#C9A24D]" strokeWidth={2.5} />}
+    </li>
   );
 }
 
 function formatInr(n?: number) {
   if (n === undefined) return <Dash />;
   return `₹${n.toLocaleString("en-IN")}`;
-}
-function formatDate(iso?: string) {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
-}
-function daysLeftColor(days?: number) {
-  if (days === undefined) return "text-[#9CA3AF]";
-  if (days <= 30) return "text-[#DC2626] font-semibold";
-  if (days <= 90) return "text-[#D97706] font-semibold";
-  return "text-[#059669] font-semibold";
 }

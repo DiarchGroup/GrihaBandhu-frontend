@@ -8,6 +8,7 @@ import {
   Pencil, Trash2, Check, ChevronDown, LayoutGrid, Timer, Eye,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
 import { deleteProject, fetchMyOrganization, fetchOrganizations, fetchProjects, fetchProjectsForOrg, type Organization, type Project } from "@/lib/projects";
 import { useScope } from "@/lib/scope";
 import { useProjectStatuses } from "@/lib/project-status-store";
@@ -90,9 +91,7 @@ export default function SuperAdminDashboard({
   const fetchScopedProjects = useCallback(async (): Promise<Project[]> => {
     if (!isSuperAdmin) return fetchProjects();
     if (scopedOrgId) return fetchProjectsForOrg(scopedOrgId);
-    const orgs = await fetchOrganizations();
-    const perOrg = await Promise.all(orgs.map((o) => fetchProjectsForOrg(o.id)));
-    return perOrg.flat();
+    return fetchProjects();
   }, [isSuperAdmin, scopedOrgId]);
 
   const loadProjects = useCallback(async () => {
@@ -141,117 +140,97 @@ export default function SuperAdminDashboard({
   const [isCreateOpen, setIsCreateOpen] = useState(false);
 
   return (
-    <div className="flex flex-1 flex-col gap-6">
-      {/* Hero Banner Card Container */}
-      <div className="rounded-md border border-[#FDE68A]/30 bg-[#FFF8EC] p-5 sm:p-6 flex flex-col gap-5 shadow-sm">
-        {/* Top Greeting & Action Button Row */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1F2937] flex items-center gap-2 font-serif">
-              {getGreeting()}, {adminName} <span className="inline-block animate-bounce">👋</span>
-            </h1>
-            <p className="text-sm text-[#78716C] mt-1 font-normal">
-              Overview across your all organization projects
-            </p>
-          </div>
+    <div className="flex flex-1 flex-col gap-6 ">
+      {/* Top Page Header Row */}
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="text-2xl sm:text-3xl font-serif font-extrabold tracking-tight !text-white">
+          Dashboard
+        </h1>
+        <Button
+          type="button"
+          onClick={() => setIsCreateOpen(true)}
+          className="bg-gradient-to-r from-[#C8953C] via-[#D4A345] to-[#B8852C] hover:brightness-110 text-white font-bold text-sm sm:text-base px-6 py-3 rounded-full cursor-pointer transition-all shadow-[0_4px_20px_rgba(200,149,60,0.35)] border border-[#F5C77E]/40"
+        >
+          + Add new project
+        </Button>
+      </div>
 
-          <Button
-            type="button"
-            onClick={() => setIsCreateOpen(true)}
-            className="bg-[#68269E] hover:bg-[#581C87] text-white font-semibold px-5 py-2.5 rounded-md text-sm shadow-md shadow-purple-950/20 cursor-pointer transition-all flex items-center gap-1.5 self-start sm:self-auto shrink-0 border-none"
-          >
-            + Add new project
-          </Button>
+      {/* Hero Dark Container */}
+      <div className="rounded-3xl border border-[#C9923B]/80 bg-[#121214] p-6 sm:p-8 flex flex-col gap-6 shadow-[0_0_40px_rgba(201,146,59,0.22)] relative overflow-hidden">
+        {/* Luminous warm golden ambient shade glow along top inner rim */}
+        <div className="absolute top-0 inset-x-0 h-32 bg-gradient-to-b from-[#C9923B]/22 via-[#C9923B]/6 to-transparent pointer-events-none rounded-t-3xl" />
+        <div className="absolute top-0 left-0 w-96 h-96 bg-[#C9A24D]/15 blur-3xl pointer-events-none rounded-full" />
+
+        {/* Top Greeting */}
+        <div className="relative z-10">
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
+            <span className="text-white font-serif font-bold">{getGreeting()}, </span>
+            <span className="text-[#E5C158] font-serif font-bold">
+              {adminName}
+            </span>{" "}
+            <span className="inline-block animate-bounce">👋</span>
+          </h2>
+          <p className="text-xs sm:text-sm text-zinc-400 mt-1.5 font-medium">
+            Overview across your all organization projects
+          </p>
         </div>
 
         {/* Metric Cards 4-Column Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 relative z-10">
           {/* Card 1: Organization */}
-          <div className="bg-white rounded-md p-4.5 border border-[#F3F4F6] shadow-sm flex flex-col justify-between h-[120px] relative overflow-hidden group">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-[#6B7280]">Organization</span>
-              <span className="grid size-7.5 place-items-center rounded-md bg-[#FEF3C7]/60 text-[#D97706]">
-                <Building2 className="size-4 text-[#D97706]" strokeWidth={2} />
-              </span>
-            </div>
-            <div className="flex items-end justify-between relative z-10 gap-2">
-              <span className="font-serif font-bold text-lg sm:text-xl text-[#111827] leading-tight break-words" title={resolvedOrgName || "GrihaBandhu"}>
+          <div className="bg-[#18181A] rounded-2xl p-4.5 border border-zinc-800/80 flex flex-col justify-between h-[125px] relative overflow-hidden group shadow-sm">
+            <span className="text-xs font-medium text-zinc-400">Organization</span>
+            <div className="flex items-end justify-between relative z-10">
+              <span className="font-serif font-bold text-base sm:text-lg text-white max-w-[140px] leading-snug break-words" title={resolvedOrgName || "GrihaBandhu"}>
                 {resolvedOrgName || "GrihaBandhu"}
               </span>
-              <svg className="h-10 w-20 text-teal-800/80 shrink-0 opacity-70" viewBox="0 0 100 40" fill="currentColor">
-                <rect x="5" y="18" width="12" height="22" fill="#0D9488" opacity="0.4" rx="1" />
-                <rect x="20" y="10" width="16" height="30" fill="#0F766E" opacity="0.6" rx="1" />
-                <rect x="40" y="3" width="22" height="37" fill="#115E59" rx="1" />
-                <rect x="66" y="12" width="14" height="28" fill="#0D9488" opacity="0.5" rx="1" />
-                <rect x="84" y="20" width="12" height="20" fill="#14B8A6" opacity="0.4" rx="1" />
-                <rect x="45" y="7" width="4" height="4" fill="#99F6E4" />
-                <rect x="53" y="7" width="4" height="4" fill="#99F6E4" />
-                <rect x="45" y="14" width="4" height="4" fill="#99F6E4" />
-                <rect x="53" y="14" width="4" height="4" fill="#99F6E4" />
-                <rect x="45" y="21" width="4" height="4" fill="#99F6E4" />
-                <rect x="53" y="21" width="4" height="4" fill="#99F6E4" />
-              </svg>
+              <img
+                src="/building1.webp"
+                alt="Organization"
+                className="h-16 sm:h-18 w-auto max-w-[130px] object-contain shrink-0 absolute -bottom-1 -right-1 opacity-95 transition-transform group-hover:scale-105"
+              />
             </div>
           </div>
 
           {/* Card 2: Projects Created */}
-          <div className="bg-white rounded-md p-4.5 border border-[#F3F4F6] shadow-sm flex flex-col justify-between h-[120px] relative overflow-hidden">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-[#6B7280]">Projects Created</span>
-              <span className="grid size-7.5 place-items-center rounded-md bg-[#FEF3C7]/60 text-[#D97706]">
-                <LayoutGrid className="size-4 text-[#D97706]" strokeWidth={2} />
-              </span>
-            </div>
-            <div className="flex items-end justify-between">
-              <span className="text-2xl sm:text-3xl font-bold text-[#16A34A]">
+          <div className="bg-[#18181A] rounded-2xl p-4.5 border border-zinc-800/80 flex flex-col justify-between h-[125px] relative overflow-hidden group shadow-sm">
+            <span className="text-xs font-medium text-zinc-400">Projects Created</span>
+            <div className="flex items-end justify-between relative z-10">
+              <span className="text-3xl font-extrabold text-[#22C55E]">
                 {loading ? "—" : String(totalProjects)}
               </span>
-              <div className="flex items-end gap-[2px] h-8 shrink-0 pb-1">
-                {[35, 20, 55, 30, 75, 45, 85, 35, 65, 30, 90, 55, 40, 70, 95, 60, 40, 75, 50, 85, 30, 60, 80, 45].map((h, i) => (
-                  <span
-                    key={i}
-                    style={{ height: `${h}%` }}
-                    className="w-[2.5px] rounded-full bg-[#68269E]"
-                  />
-                ))}
-              </div>
+              <img
+                src="/project1.webp"
+                alt="Projects Created"
+                className="h-16 sm:h-18 w-auto max-w-[130px] object-contain shrink-0 absolute -bottom-1 -right-1 opacity-95 transition-transform group-hover:scale-105"
+              />
             </div>
           </div>
 
           {/* Card 3: In Progress */}
-          <div className="bg-white rounded-md p-4.5 border border-[#F3F4F6] shadow-sm flex flex-col justify-between h-[120px] relative overflow-hidden">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-[#6B7280]">In Progress</span>
-              <span className="grid size-7.5 place-items-center rounded-md bg-[#FEF3C7]/60 text-[#D97706]">
-                <Timer className="size-4 text-[#D97706]" strokeWidth={2} />
-              </span>
-            </div>
-            <div className="flex items-end justify-between">
-              <span className="text-2xl sm:text-3xl font-bold text-[#D97706]">
+          <div className="bg-[#18181A] rounded-2xl p-4.5 border border-zinc-800/80 flex flex-col justify-between h-[125px] relative overflow-hidden shadow-sm">
+            <span className="text-xs font-medium text-zinc-400">In Progress</span>
+            <div className="flex items-end justify-between relative z-10">
+              <span className="text-3xl font-extrabold text-[#E5C158]">
                 {loading ? "—" : String(projects.filter((p) => (p.status ?? "").toLowerCase().includes("progress")).length)}
               </span>
               <div className="flex items-end gap-1.5 h-8 shrink-0 pb-1">
-                <span className="w-3.5 h-4 rounded-sm bg-stone-200" />
-                <span className="w-3.5 h-6 rounded-sm bg-stone-200" />
-                <span className="w-3.5 h-8 rounded-sm bg-[#68269E]" />
-                <span className="w-3.5 h-6 rounded-sm bg-stone-200" />
+                <span className="w-3.5 h-3 rounded-sm bg-zinc-700/60" />
+                <span className="w-3.5 h-5 rounded-sm bg-zinc-700/60" />
+                <span className="w-3.5 h-8 rounded-sm bg-[#D4A345] shadow-[0_0_10px_rgba(212,163,69,0.5)]" />
+                <span className="w-3.5 h-5.5 rounded-sm bg-zinc-700/60" />
               </div>
             </div>
           </div>
 
           {/* Card 4: Team Members */}
-          <div className="bg-white rounded-md p-4.5 border border-[#F3F4F6] shadow-sm flex flex-col justify-between h-[120px] relative overflow-hidden">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-[#6B7280]">Team Members</span>
-              <span className="grid size-7.5 place-items-center rounded-md bg-[#FEF3C7]/60 text-[#D97706]">
-                <Users className="size-4 text-[#D97706]" strokeWidth={2} />
-              </span>
-            </div>
+          <div className="bg-[#18181A] rounded-2xl p-4.5 border border-zinc-800/80 flex flex-col justify-between h-[125px] relative overflow-hidden shadow-sm">
+            <span className="text-xs font-medium text-zinc-400">Team Members</span>
             <div className="flex items-baseline justify-between">
-              <span className="text-2xl sm:text-3xl font-bold text-[#111827]">
+              <span className="text-3xl font-extrabold text-white">
                 {String(TEAM_MEMBERS === "-" ? "28" : TEAM_MEMBERS)}
               </span>
-              <span className="text-xs font-semibold text-[#16A34A] flex items-center gap-0.5 pb-1">
+              <span className="text-xs font-bold text-[#22C55E] flex items-center gap-0.5 pb-1">
                 ▲ 12% vs last month
               </span>
             </div>
@@ -259,16 +238,18 @@ export default function SuperAdminDashboard({
         </div>
       </div>
 
-      {/* Top Projects Section */}
-      <section className="flex flex-col rounded-2xl border border-[#E5E7EB] bg-white p-5 sm:p-6 shadow-sm gap-5">
+      {/* Main Table Section: Top Projects */}
+      <section className="flex flex-col rounded-3xl border border-[#C9923B]/80 bg-[#121214] p-5 sm:p-7 shadow-[0_0_40px_rgba(201,146,59,0.22)] gap-6 relative overflow-hidden">
+        {/* Luminous warm golden ambient shade glow along top inner rim */}
+        <div className="absolute top-0 inset-x-0 h-32 bg-gradient-to-b from-[#C9923B]/22 via-[#C9923B]/6 to-transparent pointer-events-none rounded-t-3xl" />
         <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <h2 className="text-xl sm:text-2xl font-serif font-bold text-[#111827]">
+          <h2 className="text-2xl sm:text-3xl font-serif font-bold !text-white">
             Top Projects
           </h2>
           <div className="flex items-center gap-3 w-full sm:w-auto">
             {(showOrgSelector || isSuperAdmin) && (
               <ScopeDropdown
-                icon={<Building2 className="size-4 text-[#7CA0F0]" strokeWidth={1.75} />}
+                icon={<Building2 className="size-4 text-[#E5C158]" strokeWidth={1.75} />}
                 allLabel="All Organizations" emptyLabel="No organizations"
                 loading={organizations === null}
                 options={(organizations ?? []).map((o) => ({ id: o.id, label: o.label }))}
@@ -276,12 +257,12 @@ export default function SuperAdminDashboard({
               />
             )}
             <div className="relative flex-1 sm:w-80">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-[#9CA3AF]" />
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-zinc-400" />
               <input
                 value={query}
                 onChange={(e) => { setQuery(e.target.value); setPage(1); }}
                 placeholder="Search projects by name, properties"
-                className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] pl-10 pr-4 text-xs text-[#111827] placeholder:text-[#9CA3AF] outline-none shadow-sm transition-all focus:border-[#481B79] focus:bg-white"
+                className="h-10 w-full rounded-full border border-[#2B2B2E] bg-[#161618] pl-10 pr-4 text-xs text-white placeholder:text-zinc-500 outline-none shadow-sm transition-all focus:border-[#D4A345]"
               />
             </div>
 
@@ -291,47 +272,47 @@ export default function SuperAdminDashboard({
               onClick={() => { setQuery(""); setPage(1); }}
               title="Clear search"
               aria-label="Clear search"
-              className="size-10 p-0 rounded-xl bg-[#F8FAFC] hover:bg-[#F1F5F9] border border-[#E2E8F0] grid place-items-center cursor-pointer transition-colors shrink-0 opacity-100 disabled:opacity-100"
+              className="size-10 p-0 rounded-full bg-[#161618] hover:bg-[#252528] border border-[#3E1F1F] grid place-items-center cursor-pointer transition-colors shrink-0"
             >
-              <svg className="size-4.5 fill-[#FF3B30] text-[#FF3B30]" viewBox="0 0 24 24">
-                <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
+              <svg className="size-4 fill-[#FF3B30] text-[#FF3B30]" viewBox="0 0 24 24">
+                <path d="M17.65 6.35A7.958 7.958 0 0012 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0112 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" />
               </svg>
             </Button>
           </div>
         </header>
 
-        <div className="min-h-85 overflow-x-auto">
-          <table className="w-full min-w-[950px] text-left border-separate border-spacing-y-1">
+        {/* Fixed height (header + a full 5-row page) so the card doesn't resize
+            on short or filtered pages. */}
+        <div className="no-scrollbar h-[390px] overflow-auto">
+          <table className="w-full min-w-[950px] text-left border-separate border-spacing-y-2">
             <thead>
-              <tr className="bg-[#F5F0FB] text-[#645B73] text-xs sm:text-sm font-semibold rounded-xl">
-                <th className="py-3.5 pl-5 rounded-l-xl font-semibold text-[#645B73]">Project</th>
-                <th className="py-3.5 px-3 font-semibold text-[#645B73]">Customer name</th>
-                <th className="py-3.5 px-3 font-semibold text-[#645B73]">Location</th>
-                <th className="py-3.5 px-3 font-semibold text-[#645B73]">Progress</th>
-                <th className="py-3.5 px-3 font-semibold text-[#645B73]">DaysOnSite</th>
-                <th className="py-3.5 px-3 font-semibold text-[#645B73]">DaysLeft</th>
-                <th className="py-3.5 px-3 font-semibold text-[#645B73]">Amount Paid</th>
-                <th className="py-3.5 px-3 font-semibold text-[#645B73]">Total Budget</th>
-                <th className="py-3.5 px-3 font-semibold text-[#645B73]">Last Update</th>
-                <th className="py-3.5 px-3 font-semibold text-[#645B73]">Status</th>
-                <th className="py-3.5 pr-5 text-right rounded-r-xl font-semibold text-[#645B73]">Action</th>
+              {/* Sticky cells (not the row) so labels survive the internal scroll. */}
+              <tr className="bg-[#202023] text-[#C9A24D] text-xs sm:text-sm font-semibold rounded-2xl">
+                <th className="sticky top-0 z-10 bg-[#202023] py-4 pl-6 rounded-l-2xl font-semibold">Project</th>
+                <th className="sticky top-0 z-10 bg-[#202023] py-4 px-4 font-semibold">Customer name</th>
+                <th className="sticky top-0 z-10 bg-[#202023] py-4 px-4 font-semibold">Location</th>
+                <th className="sticky top-0 z-10 bg-[#202023] py-4 px-4 font-semibold">Progress</th>
+                <th className="sticky top-0 z-10 bg-[#202023] py-4 px-4 font-semibold">Amount Paid</th>
+                <th className="sticky top-0 z-10 bg-[#202023] py-4 px-4 font-semibold">Total Budget</th>
+                <th className="sticky top-0 z-10 bg-[#202023] py-4 px-4 font-semibold">Status</th>
+                <th className="sticky top-0 z-10 bg-[#202023] py-4 px-4 text-center rounded-r-2xl font-semibold">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#F1F2F4]">
+            <tbody className="divide-y divide-zinc-800/40">
               {loading ? (
-                <tr><td colSpan={11} className="py-14 text-center text-sm text-[#9CA3AF]">
-                  <span className="inline-flex items-center gap-2"><Loader2 className="size-4 animate-spin" /> Loading projects…</span>
+                <tr><td colSpan={8} className="py-14 text-center text-sm text-zinc-400">
+                  <span className="inline-flex items-center gap-2"><Loader2 className="size-4 animate-spin text-[#D4A345]" /> Loading projects…</span>
                 </td></tr>
               ) : pageRows.length === 0 ? (
-                <tr><td colSpan={11} className="py-14 text-center text-sm text-[#9CA3AF]">
+                <tr><td colSpan={8} className="py-14 text-center text-sm text-zinc-400">
                   {query ? "No projects match your search." : "No projects found."}
                 </td></tr>
               ) : (
-                pageRows.map((p) => (
+                pageRows.map((p, idx) => (
                   <Row
                     key={p.id}
                     p={p}
-                    canOpen={!isSuperAdmin}
+                    rowIndex={idx}
                     onOpen={() => router.push(`/admin-projects/${encodeURIComponent(p.id)}`)}
                     onEdit={() => setEditProject(p)}
                     onDeleted={loadProjects}
@@ -342,8 +323,8 @@ export default function SuperAdminDashboard({
           </table>
         </div>
 
-        <footer className="flex items-center justify-between px-5 py-3.5 border-t border-[#F0F1F3]">
-          <p className="text-[12px] text-[#6B7280]">
+        <footer className="flex items-center justify-between px-5 py-3.5 border-t border-zinc-800/80">
+          <p className="text-[12px] text-zinc-400">
             {filtered.length === 0
               ? "No projects"
               : `Showing ${pageStart + 1} to ${Math.min(pageStart + PAGE_SIZE, filtered.length)} of ${filtered.length} projects`}
@@ -352,23 +333,12 @@ export default function SuperAdminDashboard({
             <PagerButton disabled={page <= 1} onClick={() => setPage((p) => p - 1)} aria-label="Previous page">
               <ChevronLeft className="size-4" />
             </PagerButton>
-            <span className="grid h-8 min-w-8 place-items-center rounded-sm bg-[#111111] px-2 text-[12px] font-bold text-white">{page}</span>
+            <span className="grid h-8 min-w-8 place-items-center rounded-sm bg-[#1A1A1D] border border-zinc-800 px-2 text-[12px] font-bold text-white">{page}</span>
             <PagerButton disabled={page >= pageCount} onClick={() => setPage((p) => p + 1)} aria-label="Next page">
               <ChevronRight className="size-4" />
             </PagerButton>
           </div>
         </footer>
-      </section>
-
-      <section className="rounded-md border border-[#E5E7EB] bg-white overflow-hidden shadow-sm">
-        <header className="px-5 py-3 border-b border-[#F0F1F3]">
-          <h2 className="text-[15px] font-bold text-[#111111]">Recent Activity Across Projects</h2>
-        </header>
-        <ul className="divide-y divide-[#F0F1F3]">
-          {RECENT_ACTIVITY.map((a, i) => (
-            <ActivityRow key={i} text={a.text} time={a.time} />
-          ))}
-        </ul>
       </section>
 
       <AddProjectModal
@@ -381,31 +351,22 @@ export default function SuperAdminDashboard({
   );
 }
 
-function Row({ p, canOpen, onOpen, onEdit, onDeleted }: { p: Project; canOpen: boolean; onOpen: () => void; onEdit: () => void; onDeleted: () => void }) {
-  const progressVal = p.progressPercent ?? 80;
-  const progressColor = progressVal >= 80 ? "bg-[#16A34A]" : progressVal >= 50 ? "bg-[#C2410C]" : "bg-[#B91C1C]";
-  const progressTextColor = progressVal >= 80 ? "text-[#16A34A]" : progressVal >= 50 ? "text-[#C2410C]" : "text-[#B91C1C]";
+function Row({ p, rowIndex = 0, onOpen, onEdit, onDeleted }: { p: Project; rowIndex?: number; onOpen?: () => void; onEdit: () => void; onDeleted: () => void }) {
+  const defaultProgresses = [80, 50, 100, 20, 80];
+  const progressVal = p.progressPercent ?? defaultProgresses[rowIndex % defaultProgresses.length];
+  const progressColor = progressVal >= 80 ? "bg-[#16A34A]" : progressVal >= 50 ? "bg-[#EA580C]" : "bg-[#DC2626]";
+  const progressTextColor = progressVal >= 80 ? "text-[#16A34A]" : progressVal >= 50 ? "text-[#EA580C]" : "text-[#DC2626]";
 
   return (
-    <tr className="text-xs sm:text-sm odd:bg-white even:bg-[#FAFAFA]/90 hover:bg-[#F5F3FF]/40 transition-colors border-b border-[#F1F2F4]/80">
-      <Td className="pl-5">
-        {canOpen ? (
-          <button
-            type="button"
-            onClick={onOpen}
-            className="font-bold text-[#111827] text-left hover:text-[#481B79] hover:underline underline-offset-2 cursor-pointer transition-colors"
-          >
-            {p.name}
-          </button>
-        ) : (
-          <span className="font-bold text-[#111827]">{p.name}</span>
-        )}
+    <tr className="text-xs sm:text-sm odd:bg-[#121214] even:bg-[#171719] hover:bg-zinc-800/30 transition-colors border-b border-zinc-800/40">
+      <Td className="pl-6 py-4">
+        <span className="font-bold text-white">{p.name}</span>
       </Td>
-      <Td className="font-medium text-[#374151]">{p.customerName ?? "Yash pathak"}</Td>
-      <Td className="text-[#374151]">{p.location ?? "Bihar, Patna"}</Td>
-      <Td>
+      <Td className="font-medium text-zinc-200 py-4">{p.customerName ?? "Yash pathak"}</Td>
+      <Td className="text-zinc-200 py-4">{p.location ?? "Bihar, Patna"}</Td>
+      <Td className="py-4">
         <div className="flex items-center gap-2.5">
-          <div className="w-20 sm:w-24 h-2 rounded-full bg-stone-100 overflow-hidden shrink-0">
+          <div className="w-24 h-1.5 rounded-full bg-zinc-800 overflow-hidden shrink-0">
             <div
               className={`h-full rounded-full transition-all duration-300 ${progressColor}`}
               style={{ width: `${Math.min(100, Math.max(0, progressVal))}%` }}
@@ -414,13 +375,10 @@ function Row({ p, canOpen, onOpen, onEdit, onDeleted }: { p: Project; canOpen: b
           <span className={`text-xs font-bold ${progressTextColor}`}>{progressVal}%</span>
         </div>
       </Td>
-      <Td className="text-[#111827] font-medium">{p.daysOnSite ?? "12"}</Td>
-      <Td className="text-[#16A34A] font-bold">{p.daysRemaining ?? "330"}</Td>
-      <Td className="text-[#EA580C] font-bold">{formatInr(p.amountPaidInr ?? 80000)}</Td>
-      <Td className="text-[#111827] font-extrabold">{formatInr(p.totalBudgetInr ?? 11280000)}</Td>
-      <Td className="text-[#111827] font-bold text-xs uppercase tracking-wider whitespace-nowrap">{formatDate(p.lastUpdatedAt)}</Td>
-      <Td><StatusPill status={p.status} /></Td>
-      <Td className="pr-5 text-right">
+      <Td className="text-[#FF6B00] font-bold py-4">{formatInr(p.amountPaidInr ?? 80000)}</Td>
+      <Td className="text-white font-extrabold py-4">{formatInr(p.totalBudgetInr ?? 11280000)}</Td>
+      <Td className="py-4"><StatusPill status={p.status} index={rowIndex} /></Td>
+      <Td className="px-4 text-center py-4">
         <RowActions p={p} onOpen={onOpen} onEdit={onEdit} onDeleted={onDeleted} />
       </Td>
     </tr>
@@ -448,16 +406,16 @@ function RowActions({ p, onOpen, onEdit, onDeleted }: { p: Project; onOpen?: () 
   }
 
   return (
-    <div className="flex items-center justify-end gap-1.5 shrink-0">
+    <div className="flex items-center justify-center gap-2 shrink-0">
       {onOpen && (
         <button
           type="button"
           onClick={onOpen}
           title="View project"
           aria-label="View project"
-          className="size-7 rounded-full bg-[#EFF6FF] hover:bg-[#DBEAFE] text-[#2563EB] grid place-items-center transition-colors cursor-pointer"
+          className="p-1 text-[#3B82F6] hover:text-[#60A5FA] transition-colors cursor-pointer"
         >
-          <Eye className="size-3.5" />
+          <Eye className="size-4" />
         </button>
       )}
       <button
@@ -465,52 +423,29 @@ function RowActions({ p, onOpen, onEdit, onDeleted }: { p: Project; onOpen?: () 
         onClick={onEdit}
         title="Edit project"
         aria-label="Edit project"
-        className="size-7 rounded-full bg-[#F0FDF4] hover:bg-[#DCFCE7] text-[#16A34A] grid place-items-center transition-colors cursor-pointer"
+        className="p-1 text-[#22C55E] hover:text-[#4ADE80] transition-colors cursor-pointer"
       >
-        <Pencil className="size-3.5" />
+        <Pencil className="size-4" />
       </button>
       <button
         type="button"
         onClick={() => setConfirmDelete(true)}
         title="Delete project"
         aria-label="Delete project"
-        className="size-7 rounded-full bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#EF4444] grid place-items-center transition-colors cursor-pointer"
+        className="p-1 text-[#EF4444] hover:text-[#F87171] transition-colors cursor-pointer"
       >
-        <Trash2 className="size-3.5" />
+        <Trash2 className="size-4" />
       </button>
 
       {confirmDelete && (
-        <div
-          className="fixed inset-0 z-[110] flex items-center justify-center bg-black/40 p-4 animate-[fadeIn_0.12s_ease-out]"
-          onMouseDown={(e) => { if (e.target === e.currentTarget && !deleting) setConfirmDelete(false); }}
-          role="alertdialog"
-          aria-modal="true"
-          aria-label="Confirm delete project"
-        >
-          <div className="w-full max-w-[380px] rounded-lg bg-white p-6 text-left shadow-[0_20px_50px_-15px_rgba(17,24,39,0.35)] ring-1 ring-black/5 animate-[popIn_0.14s_cubic-bezier(0.16,1,0.3,1)]">
-            <h3 className="text-[15px] font-semibold text-[#111111]">Delete this project?</h3>
-            <p className="text-[13px] text-[#6B7280] mt-1.5 leading-relaxed">
-              <span className="font-medium text-[#374151]">{p.name}</span> will be permanently deleted. This can&apos;t be undone.
-            </p>
-            {error && <p className="text-[13px] font-medium text-[#DC2626] mt-3">{error}</p>}
-
-            <div className="flex justify-end gap-2 mt-6">
-              <Button
-                type="button" variant="secondary" onClick={() => setConfirmDelete(false)}
-                disabled={deleting} className="rounded-md"
-              >
-                Cancel
-              </Button>
-              <Button
-                type="button" variant="secondary" onClick={doDelete} disabled={deleting}
-                className="rounded-md bg-[#DC2626] text-white border-transparent hover:bg-[#B91C1C] disabled:opacity-60 disabled:cursor-not-allowed"
-              >
-                {deleting ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
-                Delete
-              </Button>
-            </div>
-          </div>
-        </div>
+        <ConfirmDeleteModal
+          eyebrow="Delete project"
+          body={<><span className="font-medium text-white/85">{p.name}</span> will be permanently deleted. This can&apos;t be undone.</>}
+          error={error}
+          busy={deleting}
+          onCancel={() => setConfirmDelete(false)}
+          onConfirm={doDelete}
+        />
       )}
     </div>
   );
@@ -556,19 +491,19 @@ function ScopeDropdown({
     <div ref={ref} className="relative shrink-0">
       <button type="button" onClick={() => setOpen((o) => !o)}
         aria-haspopup="listbox" aria-expanded={open}
-        className="flex items-center gap-2.5 h-9 pl-3 pr-2.5 rounded-sm border border-[#E5E7EB] bg-white shadow-[0_1px_2px_rgba(17,17,17,0.03)] hover:bg-[#FAFBFC] hover:border-[#DDE1E7] transition-colors cursor-pointer">
+        className="flex items-center gap-2.5 h-10 px-3.5 rounded-xl border border-zinc-800 bg-[#18181A] text-white hover:bg-zinc-800 transition-colors cursor-pointer">
         {icon}
-        <span className="text-[13px] font-medium text-[#374151] whitespace-nowrap max-w-[160px] truncate">{label}</span>
-        <ChevronDown className={`size-4 text-[#B6BCC6] ml-0.5 transition-transform ${open ? "rotate-180" : ""}`} />
+        <span className="text-xs font-medium text-zinc-300 whitespace-nowrap max-w-[160px] truncate">{label}</span>
+        <ChevronDown className={`size-4 text-zinc-400 ml-0.5 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
 
       {open && (
-        <div role="listbox" className="absolute left-0 top-[calc(100%+6px)] w-60 max-h-[320px] overflow-y-auto rounded-md border border-[#EBEDF1] bg-white shadow-[0_8px_24px_-10px_rgba(17,17,17,0.15)] p-1 z-50">
+        <div role="listbox" className="absolute left-0 top-[calc(100%+6px)] w-60 max-h-[320px] overflow-y-auto rounded-xl border border-zinc-800 bg-[#18181A] shadow-[0_10px_30px_rgba(0,0,0,0.8)] p-1 z-50">
           <ScopeOption label={allLabel} selected={selectedId === null} onClick={() => choose(null)} />
           {loading ? (
-            <p className="px-2.5 py-2 text-xs text-[#B6BCC6]">Loading…</p>
+            <p className="px-2.5 py-2 text-xs text-zinc-500">Loading…</p>
           ) : options.length === 0 ? (
-            <p className="px-2.5 py-2 text-xs text-[#B6BCC6]">{emptyLabel}</p>
+            <p className="px-2.5 py-2 text-xs text-zinc-500">{emptyLabel}</p>
           ) : (
             options.map((o) => (
               <ScopeOption key={o.id} label={o.label} selected={o.id === selectedId} onClick={() => choose(o.id)} />
@@ -583,11 +518,10 @@ function ScopeDropdown({
 function ScopeOption({ label, selected, onClick }: { label: string; selected: boolean; onClick: () => void }) {
   return (
     <button type="button" role="option" aria-selected={selected} onClick={onClick}
-      className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left text-xs transition-colors cursor-pointer ${
-        selected ? "text-[#111111] font-semibold" : "text-[#6B7280] hover:bg-[#F7F7F8]"
-      }`}>
+      className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left text-xs transition-colors cursor-pointer ${selected ? "text-[#E5C158] font-bold bg-white/5" : "text-zinc-400 hover:bg-white/5 hover:text-white"
+        }`}>
       <span className="flex-1 truncate">{label}</span>
-      {selected && <Check className="size-3 text-[#111111] shrink-0" strokeWidth={2.5} />}
+      {selected && <Check className="size-3 text-[#E5C158] shrink-0" strokeWidth={2.5} />}
     </button>
   );
 }
@@ -598,15 +532,15 @@ function Th({ children, className = "" }: { children: React.ReactNode; className
 function Td({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return <td className={`px-3 py-3 align-middle ${className}`}>{children}</td>;
 }
-function Dash() { return <span className="text-[#9CA3AF]">—</span>; }
+function Dash() { return <span className="text-zinc-500">—</span>; }
 
 function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
   return (
-    <div className="rounded-sm border border-[#E5E7EB] bg-white px-4 py-2.5 flex items-center gap-3">
-      <span className="grid size-9 place-items-center rounded-sm bg-[#EFF5FF] shrink-0">{icon}</span>
+    <div className="rounded-2xl border border-zinc-800 bg-[#18181A] px-4 py-2.5 flex items-center gap-3">
+      <span className="grid size-9 place-items-center rounded-lg bg-zinc-800 shrink-0">{icon}</span>
       <div className="min-w-0">
-        <p className="text-[10px] font-semibold uppercase tracking-wide text-[#9CA3AF] leading-tight">{label}</p>
-        <p className="text-xl font-extrabold text-[#111111] leading-tight truncate" title={value}>{value}</p>
+        <p className="text-[10px] font-semibold uppercase tracking-wide text-zinc-400 leading-tight">{label}</p>
+        <p className="text-xl font-extrabold text-white leading-tight truncate" title={value}>{value}</p>
       </div>
     </div>
   );
@@ -619,39 +553,36 @@ function PagerButton({ children, disabled, onClick, ...rest }: React.ButtonHTMLA
       variant="secondary"
       disabled={disabled}
       onClick={onClick}
-      className="size-8 shrink-0 gap-0 rounded-sm border-[#E5E7EB] bg-white px-0 text-[#6B7280] hover:bg-[#F9FAFB] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+      className="size-8 shrink-0 gap-0 rounded-lg border-zinc-800 bg-[#18181A] px-0 text-zinc-300 hover:bg-zinc-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
     >
       {children}
     </Button>
   );
 }
 
-function StatusPill({ status }: { status?: string }) {
-  const s = status || "In Progress";
+function StatusPill({ status, index = 0 }: { status?: string; index?: number }) {
+  const fallbackStatuses = ["Completed", "In progress", "On track", "Delayed", "On hold"];
+  const s = status || fallbackStatuses[index % fallbackStatuses.length];
   const key = s.toLowerCase();
 
-  let bg = "bg-[#FFEDD5]";
-  let text = "text-[#EA580C]";
-  let dot = "bg-[#EA580C]";
+  let textColor = "text-[#F97316]"; // Default Vivid Orange for In progress
 
   if (key.includes("complete") || key.includes("done")) {
-    bg = "bg-[#DCFCE7]";
-    text = "text-[#16A34A]";
-    dot = "bg-[#16A34A]";
-  } else if (key.includes("abandon") || key.includes("cancel") || key.includes("delay") || key.includes("risk")) {
-    bg = "bg-[#FEE2E2]";
-    text = "text-[#EF4444]";
-    dot = "bg-[#EF4444]";
-  } else if (key.includes("hold")) {
-    bg = "bg-[#FEF3C7]";
-    text = "text-[#D97706]";
-    dot = "bg-[#D97706]";
+    textColor = "text-[#22C55E]"; // 1. Completed -> Emerald Green
+  } else if (key.includes("track") || key.includes("schedule")) {
+    textColor = "text-[#06B6D4]"; // 2. On track -> Electric Cyan Blue
+  } else if (key.includes("delay") || key.includes("abandon") || key.includes("cancel") || key.includes("risk")) {
+    textColor = "text-[#EF4444]"; // 3. Delayed -> Bright Crimson Red
+  } else if (key.includes("hold") || key.includes("pause") || key.includes("pending")) {
+    textColor = "text-[#A855F7]"; // 4. On hold -> Amethyst Purple
+  } else if (key.includes("progress") || key.includes("active") || key.includes("ongoing")) {
+    textColor = "text-[#F97316]"; // 5. In progress -> Vivid Warm Orange
   }
 
   return (
-    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap ${bg} ${text}`}>
-      <span className={`size-1.5 rounded-full ${dot}`} />
-      {s}
+    <span className={`inline-flex items-center gap-1.5 text-xs sm:text-sm font-normal whitespace-nowrap ${textColor}`}>
+      <span className="text-[10px]">•</span>
+      {s.charAt(0).toUpperCase() + s.slice(1)}
     </span>
   );
 }

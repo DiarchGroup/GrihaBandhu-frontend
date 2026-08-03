@@ -1,91 +1,160 @@
-export function Card({ title, icon, children }: { title: string; icon: React.ReactNode; children: React.ReactNode }) {
+// Dark/gold detail-view primitives, matching the admin-projects list styling.
+
+export function Card({ title, subtitle, icon, action, children }: {
+  title: string; subtitle?: string; icon: React.ReactNode;
+  action?: React.ReactNode; children: React.ReactNode;
+}) {
   return (
-    <section className="flex flex-col rounded-lg border border-[#E8EAED] bg-white overflow-hidden shadow-[0_1px_3px_rgba(17,17,17,0.04)]">
-      <header className="px-5 py-3.5 border-b border-[#F0F1F3]">
-        <h2 className="inline-flex items-center gap-2 text-[15px] font-bold text-[#111111]">{icon} {title}</h2>
+    <section className="flex flex-col overflow-hidden rounded-2xl border border-[#C9A24D]/40 bg-[#0D0C0B] shadow-[0_0_22px_-6px_rgba(201,162,77,0.20)]">
+      <header className="flex items-center justify-between gap-3 px-5 py-4">
+        <span className="inline-flex items-center gap-3 min-w-0">
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/[0.06] text-[#C9A24D]">
+            {icon}
+          </span>
+          <span className="min-w-0 leading-tight">
+            <h2 className="truncate font-[Canela,serif] text-[15px] font-bold text-white!">{title}</h2>
+            {subtitle && <p className="mt-0.5 truncate text-[11.5px] text-white/45">{subtitle}</p>}
+          </span>
+        </span>
+        {action}
       </header>
-      <div className="px-5 py-1.5">{children}</div>
+      <div className="px-4 pb-4">{children}</div>
     </section>
   );
 }
 
-export function InfoRow({ label, value, strong, wrap }: { label: string; value: string; strong?: boolean; wrap?: boolean }) {
+// Inset panel used inside cards for grouped rows.
+export function Panel({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className="flex items-start justify-between gap-6 py-3">
-      <dt className="text-[13px] text-[#6B7280] shrink-0">{label}</dt>
-      <dd className={`text-[13px] text-right ${wrap ? "" : "truncate"} ${strong ? "font-semibold text-[#111111]" : "text-[#374151]"}`}>{value}</dd>
+    <div className={`rounded-xl border border-white/[0.06] bg-[#131211] ${className}`}>{children}</div>
+  );
+}
+
+export function InfoRow({ label, value, icon, wrap }: {
+  label: string; value: string; icon?: React.ReactNode; wrap?: boolean;
+}) {
+  return (
+    <div className="flex items-center gap-3 px-4 py-3.5">
+      {icon && (
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/[0.05] text-[#C9A24D]">
+          {icon}
+        </span>
+      )}
+      <span className="min-w-0 flex-1 leading-tight">
+        <dt className="text-[12px] text-white/50">{label}</dt>
+        <dd className={`mt-1 font-[Canela,serif] text-[14px] font-bold text-white! ${wrap ? "" : "truncate"}`}>{value}</dd>
+      </span>
     </div>
   );
 }
 
 export function MetricRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-6 py-3">
-      <dt className="text-[13px] text-[#6B7280]">{label}</dt>
+    <div className="flex items-center justify-between gap-6 px-4 py-3.5">
+      <dt className="text-[12.5px] text-white/55">{label}</dt>
       <dd>{children}</dd>
     </div>
-  );
-}
-
-export function Avatar({ name, i }: { name: string; i: number }) {
-  const initials = name.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase();
-  const tints = [
-    "bg-[#EFF5FF] text-[#2563EB]",
-    "bg-[#ECFDF5] text-[#059669]",
-    "bg-[#EEF2FF] text-[#4F46E5]",
-    "bg-[#FEF3F2] text-[#DC2626]",
-    "bg-[#FFF7ED] text-[#C2410C]",
-  ];
-  return (
-    <span className={`grid size-7 shrink-0 place-items-center rounded-full text-[11px] font-bold ${tints[i % tints.length]}`}>
-      {initials}
-    </span>
   );
 }
 
 export function StatusBadge({ status }: { status: string }) {
   const key = status.toLowerCase();
   const styles =
-    key.includes("hold") ? "bg-[#FEF6E7] text-[#92590B] ring-[#F6E2B8]"
-    : key.includes("complete") || key.includes("done") ? "bg-[#ECFDF5] text-[#059669] ring-[#BBF7D0]"
-    : "bg-[#ECFDF5] text-[#059669] ring-[#BBF7D0]";
-  const dot = key.includes("hold") ? "bg-[#F59E0B]" : "bg-[#10B981]";
+    key.includes("hold") ? "bg-[#FB923C]/10 text-[#FB923C] ring-[#FB923C]/30"
+    : key.includes("delay") || key.includes("risk") ? "bg-[#F04438]/10 text-[#F04438] ring-[#F04438]/30"
+    : key.includes("complete") || key.includes("done") ? "bg-white/[0.06] text-white/60 ring-white/[0.12]"
+    : "bg-[#22C55E]/10 text-[#22C55E] ring-[#22C55E]/30";
+  const dot =
+    key.includes("hold") ? "bg-[#FB923C]"
+    : key.includes("delay") || key.includes("risk") ? "bg-[#F04438]"
+    : key.includes("complete") || key.includes("done") ? "bg-white/50"
+    : "bg-[#22C55E]";
   return (
-    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold ring-1 ${styles}`}>
+    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold ring-1 ring-inset ${styles}`}>
       <span className={`size-1.5 rounded-full ${dot}`} /> {status}
     </span>
   );
 }
 
-export function HeroStat({ label, value, unit, accent }: { label: string; value: string; unit?: string; accent?: boolean }) {
+export function HeroStat({ label, value, unit, icon }: {
+  label: string; value: string; unit?: string; icon?: React.ReactNode;
+}) {
   return (
-    <div className="rounded-lg border border-[#E8EAED] bg-[#FAFBFC] px-4 py-3">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#9CA3AF]">{label}</p>
-      <p className="mt-1 text-[17px] font-extrabold text-[#111111] leading-tight">
-        {accent ? <span className="text-[#059669]">{value}</span> : value}
-        {unit && <span className="ml-1 text-[11px] font-medium text-[#9CA3AF]">{unit}</span>}
+    <div className={`${heroShell} px-4 py-3.5`}>
+      {icon && <span className="text-[#C9A24D]">{icon}</span>}
+      <p className="mt-3 text-[12px] text-white/55">{label}</p>
+      <p className="mt-1 text-[18px] font-bold leading-tight text-white">
+        {value}
+        {unit && <span className="ml-1 text-[11px] font-medium text-white/40">{unit}</span>}
       </p>
     </div>
   );
 }
 
+// Gold-tinted card shell shared by the hero stats and the progress dial.
+const heroShell =
+  "rounded-2xl border border-[#C9A24D]/30 bg-[linear-gradient(150deg,#191510_0%,#121110_55%,#0F0E0D_100%)]";
+
 export function HeroProgressCard({ percent, note }: { percent: number; note: string }) {
-  const r = 18;
+  const r = 15;
   const c = 2 * Math.PI * r;
   const dash = (percent / 100) * c;
   return (
-    <div className="flex items-center gap-3 rounded-lg border border-[#E8EAED] bg-[#FAFBFC] px-4 py-3">
-      <span className="relative grid size-12 shrink-0 place-items-center">
-        <svg viewBox="0 0 44 44" className="size-12 -rotate-90">
-          <circle cx="22" cy="22" r={r} fill="none" stroke="#EDEEF1" strokeWidth="4" />
-          <circle cx="22" cy="22" r={r} fill="none" stroke="#F59E0B" strokeWidth="4" strokeLinecap="round" strokeDasharray={`${dash} ${c}`} />
-        </svg>
-        <span className="absolute text-[11px] font-extrabold text-[#111111]">{percent}%</span>
-      </span>
-      <div className="min-w-0">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#9CA3AF]">Progress</p>
-        <p className="mt-0.5 text-[12px] font-medium text-[#6B7280]">{note}</p>
+    <div className={`${heroShell} px-4 py-3.5`}>
+      <ChartGlyph />
+      <div className="mt-3 flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[12px] text-white/55">Progress</p>
+          <p className="mt-1 truncate font-[Canela,serif] text-[18px] font-bold text-white!">{note}</p>
+        </div>
+        <span className="relative grid size-14 shrink-0 place-items-center">
+          <svg viewBox="0 0 36 36" className="size-14 -rotate-90">
+            <circle cx="18" cy="18" r={r} fill="none" stroke="rgba(255,255,255,0.10)" strokeWidth="3.5" />
+            <circle cx="18" cy="18" r={r} fill="none" stroke="#22C55E" strokeWidth="3.5" strokeLinecap="round" strokeDasharray={`${dash} ${c}`} />
+          </svg>
+          <span className="absolute text-[12px] font-bold text-white">{percent}%</span>
+        </span>
       </div>
     </div>
+  );
+}
+
+function ChartGlyph() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="#C9A24D" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="size-4">
+      <path d="M2.5 11.5 6 7l3 3 4.5-5.5" />
+      <path d="M10.5 4.5h3v3" />
+    </svg>
+  );
+}
+
+// Shared section shell for tabs that aren't built from Card.
+export function TabSection({ title, icon, action, children }: {
+  title: string; icon?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode;
+}) {
+  return (
+    <section className="overflow-hidden rounded-2xl border border-[#C9A24D]/40 bg-[#0D0C0B] shadow-[0_0_22px_-6px_rgba(201,162,77,0.20)]">
+      <header className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <h2 className="inline-flex items-center gap-2.5 font-[Canela,serif] text-[15px] font-bold text-white!">
+          {icon && <span className="text-[#C9A24D]">{icon}</span>}
+          {title}
+        </h2>
+        {action}
+      </header>
+      {children}
+    </section>
+  );
+}
+
+// Gold pill button used for the primary action in tab headers.
+export function GoldButton({ children, onClick }: { children: React.ReactNode; onClick?: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-[#F5C77E]/40 bg-gradient-to-r from-[#C8953C] via-[#D4A345] to-[#B8852C] px-4 text-[12.5px] font-bold text-white shadow-[0_4px_16px_rgba(200,149,60,0.30)] transition-all hover:brightness-110 cursor-pointer"
+    >
+      {children}
+    </button>
   );
 }

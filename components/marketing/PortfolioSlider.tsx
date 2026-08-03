@@ -17,7 +17,7 @@ const projects: Project[] = [
   {
     city: "Patna",
     name: "The Courtyard House",
-    image: "/images/luxury_courtyard_twilight.png",
+    image: "/images/luxury_courtyard_twilight.webp",
     year: "2026",
     tag: "Architecture · Build",
     area: "6,400 sq.ft",
@@ -25,7 +25,7 @@ const projects: Project[] = [
   {
     city: "Ranchi",
     name: "Verdant Villa",
-    image: "/images/luxury_villa_landscape.png",
+    image: "/images/luxury_villa_landscape.webp",
     year: "2026",
     tag: "Turnkey Residence",
     area: "8,200 sq.ft",
@@ -33,7 +33,7 @@ const projects: Project[] = [
   {
     city: "Lucknow",
     name: "House of Light",
-    image: "/images/luxury_facade_golden_hour.png",
+    image: "/images/luxury_facade_golden_hour.webp",
     year: "2027",
     tag: "Architecture · Interiors",
     area: "5,800 sq.ft",
@@ -41,7 +41,7 @@ const projects: Project[] = [
   {
     city: "Bhopal",
     name: "Stillwater House",
-    image: "/images/luxury_pool_sunset.png",
+    image: "/images/luxury_pool_sunset.webp",
     year: "2027",
     tag: "Waterfront Residence",
     area: "9,100 sq.ft",
@@ -49,7 +49,7 @@ const projects: Project[] = [
   {
     city: "Patna",
     name: "Skyline Penthouse",
-    image: "/images/luxury_penthouse_sunset.png",
+    image: "/images/luxury_penthouse_sunset.webp",
     year: "2026",
     tag: "Interior Architecture",
     area: "4,500 sq.ft",

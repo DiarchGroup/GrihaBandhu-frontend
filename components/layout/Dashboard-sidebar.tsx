@@ -86,7 +86,7 @@ export function PortalSidebar({ user }: { user?: PortalUser }) {
         <div className={cn("relative flex items-center h-[60px] border-b border-[#E5E7EB] shrink-0", collapsed ? "lg:px-2 px-5" : "px-5")}>
           <Link href="/" aria-label="Go to home" className="mx-auto flex items-center">
             <img
-              src="/grihabandhu-blue-gold-logo.png"
+              src="/grihabandhu-blue-gold-logo.webp"
               alt="GrihaBandhu"
               className={cn(
                 "w-auto object-contain transition-all duration-300",

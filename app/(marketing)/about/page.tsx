@@ -9,7 +9,7 @@ export default function AboutPage() {
       title="A better way"
       accent="to build home."
       intro="GrihaBandhu was created to replace construction anxiety with clarity—bringing excellent design, disciplined execution, and homeowner confidence together."
-      image="/images/luxury_villa_daylight.png"
+      image="/images/luxury_villa_daylight.webp"
       imageAlt="A modern luxury villa exterior with daylight landscaping"
       imageClassName="lux-page-hero-image--card"
       statement="A home should carry your story—not the stress of how it was made."

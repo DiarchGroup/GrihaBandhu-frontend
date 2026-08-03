@@ -1,6 +1,6 @@
 import { useMemo } from "react";
-import { Home, Milestone, CreditCard, FileText, Image as ImageIcon, MessageSquare, ScrollText } from "lucide-react";
-import type { Project } from "@/lib/projects";
+import { Home, Milestone, CreditCard, FileText, Image as ImageIcon, MessageSquare, ScrollText, Sparkles, Package, Ruler } from "lucide-react";
+import { orgLabel, type Project } from "@/lib/projects";
 
 // FNV-1a hash → non-negative int.
 function seedFrom(s: string): number {
@@ -12,8 +12,6 @@ function seedFrom(s: string): number {
   return Math.abs(h);
 }
 
-const CUSTOMERS = ["Rajesh Sundaram", "Ananya Kapoor", "Suman Verma", "Vikram Iyer", "Meera Nair"];
-const LOCATIONS = ["Whitefield, Bengaluru, Karnataka", "Sarjapur Road, Bengaluru", "Pune, Maharashtra", "Goa", "Hebbal, Bengaluru"];
 const DESCRIPTIONS = [
   "Construction of 4BHK villa with modern amenities and landscape.",
   "Full-scope duplex renovation including interiors and utilities.",
@@ -99,13 +97,68 @@ export const PHOTOS: Photo[] = [
   { caption: "Excavation progress, east boundary", name: "Arun Kumar", role: "Site Engineer" },
 ];
 
+// AI planner suggestions — advisory only; nothing here writes to the schedule.
+export type PlannerSuggestion = {
+  title: string; detail: string; impact: string;
+  severity: "risk" | "opportunity" | "info";
+};
+export const PLANNER_SUGGESTIONS: PlannerSuggestion[] = [
+  {
+    title: "Electrical & plumbing may slip 9 days",
+    detail: "Brickwork is trending 4 days behind and the MEP crew is shared with two other sites that week.",
+    impact: "Handover at risk", severity: "risk",
+  },
+  {
+    title: "Pull tile procurement forward",
+    detail: "Vitrified tile rates rise ~6% after the quarter close. Ordering against the finishing stage now locks the current rate.",
+    impact: "Saves ~₹1.4L", severity: "opportunity",
+  },
+  {
+    title: "Steel buffer is thin for the next pour",
+    detail: "On-site rebar covers roughly 80% of the slab requirement at current consumption.",
+    impact: "Reorder within 6 days", severity: "risk",
+  },
+  {
+    title: "Monsoon window favours interior work",
+    detail: "Shifting plastering ahead of external finishes keeps the crew productive through projected rain days.",
+    impact: "Protects 11 working days", severity: "info",
+  },
+];
+
+// Material ledger. `ordered`/`consumed` share the unit; delivered ≤ ordered.
+export type MaterialLine = {
+  name: string; unit: string; ordered: number; delivered: number; consumed: number; rateInr: number;
+};
+export const MATERIALS: MaterialLine[] = [
+  { name: "OPC 53 Grade Cement", unit: "bags", ordered: 1800, delivered: 1450, consumed: 1310, rateInr: 420 },
+  { name: "TMT Steel Rebar (Fe 550)", unit: "kg", ordered: 24000, delivered: 19200, consumed: 18400, rateInr: 68 },
+  { name: "River Sand", unit: "cft", ordered: 5200, delivered: 5200, consumed: 4750, rateInr: 62 },
+  { name: "Concrete Blocks", unit: "nos", ordered: 12500, delivered: 9800, consumed: 9150, rateInr: 48 },
+  { name: "Vitrified Tiles", unit: "sqft", ordered: 4200, delivered: 0, consumed: 0, rateInr: 95 },
+  { name: "Interior Emulsion Paint", unit: "ltr", ordered: 640, delivered: 240, consumed: 165, rateInr: 310 },
+];
+
+// Drawing set. Images point at the existing /images blueprints.
+export type FloorPlan = {
+  title: string; sub: string; image: string; rev: string; date: string;
+  status: "Approved" | "In Review" | "Pending";
+};
+export const FLOOR_PLANS: FloorPlan[] = [
+  { title: "Ground Floor Plan", sub: "Living, kitchen & utility layout", image: "/images/floor_plan.webp", rev: "Rev 4.2", date: "12 May 2026", status: "Approved" },
+  { title: "3D Floor Plan", sub: "Furnished walkthrough reference", image: "/images/floor_plan_3d.webp", rev: "Rev 2.0", date: "28 May 2026", status: "Approved" },
+  { title: "Electrical Layout", sub: "Load balancing & conduit runs", image: "/images/electrical_layout.webp", rev: "Rev 3.0", date: "5 Jun 2026", status: "In Review" },
+  { title: "Plumbing Layout", sub: "Water lines & drainage", image: "/images/plumbing_layout.webp", rev: "Rev 1.2", date: "10 Jun 2026", status: "In Review" },
+  { title: "Vastu Plan", sub: "Compliance zone map", image: "/images/vastu_plan.webp", rev: "Rev 1.0", date: "15 Jun 2026", status: "Approved" },
+  { title: "Front Elevation", sub: "North facade render", image: "/images/villa_render.webp", rev: "Rev 2.1", date: "22 Jun 2026", status: "Pending" },
+];
+
 export type ActivityEntry = { text: React.ReactNode; time: string };
 export const ACTIVITY: ActivityEntry[] = [
-  { text: <>Vikram Iyer recorded a payment of <strong className="font-semibold text-[#111111]">₹45,00,000</strong> against Brickwork Complete milestone.</>, time: "Today, 9:40 AM" },
+  { text: <>Vikram Iyer recorded a payment of <strong className="font-semibold text-white">₹45,00,000</strong> against Brickwork Complete milestone.</>, time: "Today, 9:40 AM" },
   { text: <>Rajesh Sundaram approved the updated structural drawing.</>, time: "Yesterday, 4:12 PM" },
   { text: <>Arun Kumar posted a new site update: &quot;Brickwork progressing on ground floor&quot;.</>, time: "12 Aug 2026" },
   { text: <>Neha Sharma marked milestone &quot;Structural Framework&quot; as completed.</>, time: "30 Jul 2026" },
-  { text: <>Project status changed to <strong className="font-semibold text-[#111111]">Active</strong>.</>, time: "12 Mar 2026" },
+  { text: <>Project status changed to <strong className="font-semibold text-white">Active</strong>.</>, time: "12 Mar 2026" },
 ];
 
 export type Update = { title: string; body: string; author: string; date: string };
@@ -148,10 +201,29 @@ export function placeholderImage(caption: string): string {
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 
+// Stylised map thumbnail (inline SVG, no provider/network) seeded by location.
+export function mapThumbnail(location: string): string {
+  const s = seedFrom(location);
+  const rx = 20 + (s % 40);
+  const ry = 18 + ((s >> 3) % 30);
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='128' height='88'>
+    <rect width='128' height='88' fill='#1B2A24'/>
+    <path d='M0 ${20 + (s % 12)}h128M0 ${52 + ((s >> 2) % 14)}h128M${28 + (s % 18)} 0v88M${86 - ((s >> 4) % 20)} 0v88'
+      stroke='#2E4A3C' stroke-width='6' fill='none'/>
+    <path d='M0 ${36 + ((s >> 5) % 10)}h128' stroke='#C9A24D' stroke-width='3' opacity='0.55' fill='none'/>
+    <circle cx='${rx + 24}' cy='${ry + 22}' r='9' fill='#C9A24D' opacity='0.25'/>
+    <circle cx='${rx + 24}' cy='${ry + 22}' r='4' fill='#C9A24D'/>
+  </svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
 export const TABS = [
   { key: "overview", label: "Overview", icon: Home },
   { key: "milestones", label: "Milestones", icon: Milestone },
   { key: "payments", label: "Payments", icon: CreditCard },
+  { key: "ai-planner", label: "AI Planner", icon: Sparkles },
+  { key: "materials", label: "Materials", icon: Package },
+  { key: "floor-plans", label: "Floor Plans", icon: Ruler },
   { key: "documents", label: "Documents", icon: FileText },
   { key: "photos", label: "Photos", icon: ImageIcon },
   { key: "updates", label: "Updates", icon: MessageSquare },
@@ -160,23 +232,27 @@ export const TABS = [
 
 export type ProjectModel = ReturnType<typeof buildModel>;
 
+// Fields the API doesn't return yet (start/end dates, description, team,
+// milestones, payments) still fall back to seeded placeholders; everything the
+// backend does send is used verbatim. "—" marks a genuinely absent value
+// rather than inventing one.
 function buildModel(p: Project) {
   const seed = seedFrom(p.id || p.name || "seed");
   const idNum = (seed % 9000) + 1000;
 
-  const totalBudget = p.totalBudgetInr ?? 21000000;
-  const amountPaid = p.amountPaidInr ?? Math.round(totalBudget * 0.4);
+  const totalBudget = p.totalBudgetInr ?? 0;
+  const amountPaid = p.amountPaidInr ?? 0;
   const pending = Math.max(0, totalBudget - amountPaid);
-  const progress = p.progressPercent ?? 49;
-  const daysOnSite = p.daysOnSite ?? 130;
-  const daysLeft = p.daysRemaining ?? 162;
+  const progress = p.progressPercent ?? 0;
+  const daysOnSite = p.daysOnSite ?? 0;
+  const daysLeft = p.daysRemaining ?? 0;
 
   return {
     name: p.name,
     projectId: `PRJ-${String(idNum).padStart(4, "0")}`,
-    customer: p.customerName ?? CUSTOMERS[seed % CUSTOMERS.length],
-    organization: "GrihaBandhu Organization",
-    location: p.location ?? LOCATIONS[seed % LOCATIONS.length],
+    customer: p.customerName?.trim() || "—",
+    organization: p.organizationId ? orgLabel(p.organizationId) : "—",
+    location: p.location?.trim() || "—",
     description: DESCRIPTIONS[seed % DESCRIPTIONS.length],
     status: p.status ?? "Active",
     startDate: "12 Mar 2026",

@@ -1,10 +1,11 @@
+import { cache } from "react";
 import { backendGet } from "./backend";
 import { orgLabel } from "@/lib/projects";
 
 // Resolve an org's human name from the backend. Uses the list endpoint
 // (GET /api/v1/organizations) — proven to return names — and matches by id.
 // Falls back to the derived label ("Org XXXXXXXX") only if that fails.
-export async function resolveOrgName(organizationId: string | undefined | null): Promise<string> {
+export const resolveOrgName = cache(async function resolveOrgName(organizationId: string | undefined | null): Promise<string> {
   if (!organizationId) return "—";
   const fallback = orgLabel(organizationId);
 
@@ -39,4 +40,4 @@ export async function resolveOrgName(organizationId: string | undefined | null):
   } catch {
     return fallback;
   }
-}
+});

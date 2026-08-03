@@ -37,7 +37,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400..700&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap"
         />
       </head>
-      <body>
+      {/* Extensions (Grammarly et al.) add attributes to <body> before React
+          hydrates; suppress the resulting one-level attribute mismatch. */}
+      <body suppressHydrationWarning>
         {GA_MEASUREMENT_ID && (
           <>
             <Script

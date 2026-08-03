@@ -55,7 +55,7 @@ export default function DashboardNavbar({ user }: { user: SessionUser }) {
           className="flex items-center gap-2 select-none hover:opacity-90 transition-opacity"
         >
           <img
-            src="/grihabandhu-blue-gold-logo.png"
+            src="/grihabandhu-blue-gold-logo.webp"
             alt="Griha Bandhu"
             className="h-8 sm:h-9 w-auto object-contain"
           />

@@ -315,7 +315,7 @@ export function MaterialHub() {
                         {/* Left rounded thumbnail preview */}
                         <div className="size-20 rounded-[24px] bg-[#FFFCF6] border border-black/[0.03] overflow-hidden shrink-0 relative flex items-center justify-center">
                           <img
-                            src="dashboard-img.png"
+                            src="dashboard-img.webp"
                             alt={m.name}
                             className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                           />

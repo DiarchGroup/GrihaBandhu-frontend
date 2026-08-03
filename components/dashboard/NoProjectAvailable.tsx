@@ -47,7 +47,7 @@ export default function NoProjectAvailable({
       aria-labelledby="no-project-title"
     >
       <Image
-        src="/images/hero-villa-construction.png"
+        src="/images/hero-villa-construction.webp"
         alt=""
         fill
         className="pointer-events-none -z-30 object-cover object-center opacity-[0.55]"

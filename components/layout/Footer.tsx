@@ -24,7 +24,7 @@ export function Footer() {
 
           <div className="lux-footer-grid">
           <div className="lux-footer-brand">
-            <img src="/grihabandhu-blue-gold-logo.png" alt="GrihaBandhu" style={{ filter: "brightness(0) invert(1)" }} />
+            <img src="/grihabandhu-blue-gold-logo.webp" alt="GrihaBandhu" style={{ filter: "brightness(0) invert(1)" }} />
             <p>Architecture, construction, and transparent project delivery—considered as one seamless experience.</p>
           </div>
           <nav className="lux-footer-explore" aria-label="Explore">
@@ -39,7 +39,7 @@ export function Footer() {
             <h3>Contact</h3>
             <div>
               <span>Studio</span>
-              <p>Basant Vihar Colony<br />Anandpuri<br />Patna 800001</p>
+              <p>House No. 28, Vasant Vihar Colony<br />opp. Tapasya Complex, Boring Road<br />Patna, Bihar 800001</p>
             </div>
             <div>
               <span>Email</span>

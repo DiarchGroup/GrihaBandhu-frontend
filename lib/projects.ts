@@ -97,20 +97,52 @@ function toProjects(raw: any): Project[] {
     .filter((p): p is Project => p !== null);
 }
 
+let projectsCache: { data: Project[]; timestamp: number } | null = null;
+let projectsFetchPromise: Promise<Project[]> | null = null;
+
+let orgsCache: { data: Organization[]; timestamp: number } | null = null;
+let orgsFetchPromise: Promise<Organization[]> | null = null;
+
+let myOrgCache: { data: Organization | null; timestamp: number } | null = null;
+let myOrgFetchPromise: Promise<Organization | null> | null = null;
+
+const CACHE_TTL_MS = 30_000;
+
+export function invalidateProjectCache(): void {
+  projectsCache = null;
+  projectsFetchPromise = null;
+  orgsCache = null;
+  orgsFetchPromise = null;
+  myOrgCache = null;
+  myOrgFetchPromise = null;
+}
 export async function fetchProjects(): Promise<Project[]> {
-  try {
-    const res = await fetchWithSessionRetry("/api/v1/projects", {
-      method: "GET",
-      credentials: "include",
-      headers: { accept: "application/json" },
-      cache: "no-store",
-    });
-    if (!res.ok) return [];
-    const body = await res.json().catch(() => null);
-    return toProjects(body);
-  } catch {
-    return [];
+  if (projectsCache && Date.now() - projectsCache.timestamp < CACHE_TTL_MS) {
+    return projectsCache.data;
   }
+  if (projectsFetchPromise) {
+    return projectsFetchPromise;
+  }
+  projectsFetchPromise = (async () => {
+    try {
+      const res = await fetchWithSessionRetry("/api/v1/projects", {
+        method: "GET",
+        credentials: "include",
+        headers: { accept: "application/json" },
+        cache: "no-store",
+      });
+      if (!res.ok) return [];
+      const body = await res.json().catch(() => null);
+      const data = toProjects(body);
+      projectsCache = { data, timestamp: Date.now() };
+      return data;
+    } catch {
+      return [];
+    } finally {
+      projectsFetchPromise = null;
+    }
+  })();
+  return projectsFetchPromise;
 }
 
 // camelCase to match the backend PATCH DTO whitelist (it rejects snake_case).
@@ -159,6 +191,7 @@ async function fetchWithSessionRetry(
 }
 
 export async function createProject(payload: NewProjectPayload): Promise<Project> {
+  invalidateProjectCache();
   const res = await fetchWithSessionRetry("/api/v1/projects", {
     method: "POST",
     credentials: "include",
@@ -177,6 +210,7 @@ export async function updateProject(
   projectId: string,
   payload: UpdateProjectPayload
 ): Promise<Project> {
+  invalidateProjectCache();
   const res = await fetchWithSessionRetry(`/api/v1/projects/${encodeURIComponent(projectId)}`, {
     method: "PATCH",
     credentials: "include",
@@ -192,6 +226,7 @@ export async function updateProject(
 }
 
 export async function deleteProject(projectId: string): Promise<void> {
+  invalidateProjectCache();
   const res = await fetchWithSessionRetry(`/api/v1/projects/${encodeURIComponent(projectId)}`, {
     method: "DELETE",
     credentials: "include",
@@ -234,47 +269,73 @@ async function mutationError(res: Response, fallbackVerb: string): Promise<Error
 }
 
 export async function fetchOrganizations(): Promise<Organization[]> {
-  try {
-    const res = await fetchWithSessionRetry("/api/v1/organizations", {
-      method: "GET",
-      credentials: "include",
-      headers: { accept: "application/json" },
-      cache: "no-store",
-    });
-    if (res.ok) {
-      const body = await res.json().catch(() => null);
-      const orgs = toOrganizations(body);
-      if (orgs.length > 0) return orgs;
-    }
-  } catch {
-    /* fall through to /api/v1/organizations/me */
+  if (orgsCache && Date.now() - orgsCache.timestamp < CACHE_TTL_MS) {
+    return orgsCache.data;
   }
+  if (orgsFetchPromise) {
+    return orgsFetchPromise;
+  }
+  orgsFetchPromise = (async () => {
+    try {
+      const res = await fetchWithSessionRetry("/api/v1/organizations", {
+        method: "GET",
+        credentials: "include",
+        headers: { accept: "application/json" },
+        cache: "no-store",
+      });
+      if (res.ok) {
+        const body = await res.json().catch(() => null);
+        const orgs = toOrganizations(body);
+        if (orgs.length > 0) {
+          orgsCache = { data: orgs, timestamp: Date.now() };
+          return orgs;
+        }
+      }
+    } catch {
+      /* fall through to /api/v1/organizations/me */
+    }
 
-  // Non-superadmins (org admins) do not have access to GET /api/v1/organizations.
-  // Fall back to fetching their own organization from /api/v1/organizations/me.
-  const myOrg = await fetchMyOrganization();
-  return myOrg ? [myOrg] : [];
+    // Non-superadmins (org admins) do not have access to GET /api/v1/organizations.
+    // Fall back to fetching their own organization from /api/v1/organizations/me.
+    const myOrg = await fetchMyOrganization();
+    const result = myOrg ? [myOrg] : [];
+    orgsCache = { data: result, timestamp: Date.now() };
+    return result;
+  })();
+  return orgsFetchPromise;
 }
 
 // The caller's own organization, from GET /api/v1/organizations/me. Used by the
 // org-admin views to resolve their org name without listing every org.
 export async function fetchMyOrganization(): Promise<Organization | null> {
-  try {
-    const res = await fetchWithSessionRetry("/api/v1/organizations/me", {
-      method: "GET",
-      credentials: "include",
-      headers: { accept: "application/json" },
-      cache: "no-store",
-    });
-    if (!res.ok) return null;
-    const body = await res.json().catch(() => null);
-    const data = body?.data ?? body;
-    // Endpoint returns a single org object; normalize via the list mapper.
-    const [org] = toOrganizations([data]);
-    return org ?? null;
-  } catch {
-    return null;
+  if (myOrgCache && Date.now() - myOrgCache.timestamp < CACHE_TTL_MS) {
+    return myOrgCache.data;
   }
+  if (myOrgFetchPromise) {
+    return myOrgFetchPromise;
+  }
+  myOrgFetchPromise = (async () => {
+    try {
+      const res = await fetchWithSessionRetry("/api/v1/organizations/me", {
+        method: "GET",
+        credentials: "include",
+        headers: { accept: "application/json" },
+        cache: "no-store",
+      });
+      if (!res.ok) return null;
+      const body = await res.json().catch(() => null);
+      const data = body?.data ?? body;
+      const [org] = toOrganizations([data]);
+      const result = org ?? null;
+      myOrgCache = { data: result, timestamp: Date.now() };
+      return result;
+    } catch {
+      return null;
+    } finally {
+      myOrgFetchPromise = null;
+    }
+  })();
+  return myOrgFetchPromise;
 }
 
 

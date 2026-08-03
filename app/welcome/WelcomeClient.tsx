@@ -261,7 +261,7 @@ export default function WelcomeClient({ user, destination }: WelcomeClientProps)
       {}
       <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden">
         <img
-          src="/images/luxury_villa_landscape.png"
+          src="/images/luxury_villa_landscape.webp"
           alt=""
           className={`w-full h-full object-cover select-none filter blur-[8px] transition-transform duration-[6000ms] ease-out contrast-[1.05] saturate-[0.88] brightness-[0.25] opacity-80 bg-image-welcome ${isLoaded ? "scale-[1.02]" : "scale-[1.08]"}`}
         />
@@ -299,7 +299,7 @@ export default function WelcomeClient({ user, destination }: WelcomeClientProps)
         {/* TOP HEADER */}
         <header className="w-full flex justify-between items-center opacity-0 animate-fade-in-up header-welcome">
           <div className="flex items-center gap-2">
-            <img src="/grihabandhu-blue-gold-logo.png" alt="GrihaBandhu Logo" className="h-10 sm:h-14 w-auto object-contain logo-welcome" />
+            <img src="/grihabandhu-blue-gold-logo.webp" alt="GrihaBandhu Logo" className="h-10 sm:h-14 w-auto object-contain logo-welcome" />
           </div>
           <div className="flex items-center gap-2">
             <span className="relative flex h-2 w-2">

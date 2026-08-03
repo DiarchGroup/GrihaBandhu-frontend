@@ -109,7 +109,7 @@ export default function Navbar() {
     <header className={`lux-nav-shell ${scrolled ? "is-scrolled" : ""} ${hasLightHero ? "is-light" : ""}`}>
       <div className="lux-nav">
         <Link href="/" className="lux-brand" aria-label="GrihaBandhu home">
-          <img src="/grihabandhu-blue-gold-logo.png" alt="GrihaBandhu" />
+          <img src="/grihabandhu-blue-gold-logo.webp" alt="GrihaBandhu" />
         </Link>
 
         <nav className="lux-nav-links" aria-label="Primary navigation">

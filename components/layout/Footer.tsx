@@ -39,7 +39,7 @@ export function Footer() {
             <h3>Contact</h3>
             <div>
               <span>Studio</span>
-              <p>Basant Vihar Colony<br />Anandpuri<br />Patna 800001</p>
+              <p>House No. 28, Vasant Vihar Colony<br />opp. Tapasya Complex, Boring Road<br />Patna, Bihar 800001</p>
             </div>
             <div>
               <span>Email</span>

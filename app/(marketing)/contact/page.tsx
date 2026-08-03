@@ -111,7 +111,7 @@ export default function ContactPage() {
           <div>
             <span className="lux-contact-info-number">02</span>
             <p className="lux-kicker">Visit our studio</p>
-            <p><MapPin size={18} /> <span>Basant Vihar Colony,<br />Anandpuri, Patna</span></p>
+            <p><MapPin size={18} /> <span>House No. 28, Vasant Vihar Colony (opp. Tapasya Complex, <br />( Boring Road) Patna, Bihar - 800001</span></p>
             <p><Clock3 size={18} /> <span>Mon–Sat · 9:00 AM–6:00 PM</span></p>
           </div>
         </aside>
@@ -122,14 +122,14 @@ export default function ContactPage() {
           <p className="lux-kicker">Our studio</p>
           <h2>A place for plans,<br /><em>possibilities and people.</em></h2>
           <p>Meet our architects and project specialists, share your site and vision, and leave with a clear picture of what comes next.</p>
-          <a href="https://maps.google.com/?q=Basant+Vihar+Colony+Anandpuri+Patna" target="_blank" rel="noreferrer">
+          <a href="https://maps.google.com/?q=Vasant+Vihar+Colony+opp+Tapasya+Complex+Boring+Road+Patna+Bihar+800001" target="_blank" rel="noreferrer">
             Get directions <ArrowRight size={16} />
           </a>
         </div>
         <div className="lux-studio-map">
           <iframe
-            title="GrihaBandhu studio location in Anandpuri, Patna"
-            src="https://maps.google.com/maps?q=Basant%20Vihar%20Colony%2C%20Anandpuri%2C%20Patna%2C%20Bihar&t=&z=15&ie=UTF8&iwloc=&output=embed"
+            title="GrihaBandhu studio location on Boring Road, Patna"
+            src="https://maps.google.com/maps?q=Vasant%20Vihar%20Colony%2C%20opp.%20Tapasya%20Complex%2C%20Boring%20Road%2C%20Patna%2C%20Bihar%20800001&t=&z=15&ie=UTF8&iwloc=&output=embed"
             loading="lazy"
             referrerPolicy="no-referrer-when-downgrade"
           />

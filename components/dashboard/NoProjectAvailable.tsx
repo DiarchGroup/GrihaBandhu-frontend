@@ -1,87 +1,193 @@
 "use client";
 
-import { Mail, Phone, RefreshCw, ArrowUpRight } from "lucide-react";
+import { useState } from "react";
+import { RefreshCw, Copy, Check, LogOut, Loader2 } from "lucide-react";
 import { logout } from "@/lib/logout";
+import Image from "next/image";
 
 interface NoProjectAvailableProps {
   email?: string;
   phone?: string;
-  onRetry?: () => void;
+  onRetry?: () => void | Promise<void>;
 }
+
+type ContactType = "email" | "phone";
 
 export default function NoProjectAvailable({
   email = "info@grihabandhu.com",
   phone = "+91 90318 45736",
   onRetry,
 }: NoProjectAvailableProps) {
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [copiedContact, setCopiedContact] = useState<ContactType | null>(null);
+
+  const handleRefresh = async () => {
+    if (isRefreshing) return;
+    setIsRefreshing(true);
+    try {
+      await (onRetry?.() ?? window.location.reload());
+    } catch {
+      setIsRefreshing(false);
+    }
+  };
+
+  const copyContact = async (type: ContactType, value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedContact(type);
+      window.setTimeout(() => setCopiedContact(null), 1800);
+    } catch {
+      setCopiedContact(null);
+    }
+  };
+
   return (
-    <div className="min-h-[60vh] flex flex-col items-center justify-center p-4 select-none animate-fadeIn">
-      {/* Compact Professional Card */}
-      <div className="w-full max-w-[440px] bg-white rounded-2xl border border-[#E5E7EB] p-6 sm:p-7 shadow-[0_12px_36px_rgba(0,0,0,0.05)] text-center flex flex-col items-center relative overflow-hidden">
-        
-        {/* Subtle Accent Line at Top */}
-        <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-[#2B123C] via-[#7C3AED] to-[#D9822B]" />
-        
+    <section
+      className="relative isolate flex min-h-[calc(100dvh-92px)] flex-1 items-center justify-center overflow-hidden rounded-[26px] bg-[#1B0D22] px-4 py-7 font-sans sm:px-6"
+      aria-labelledby="no-project-title"
+    >
+      <Image
+        src="/images/hero-villa-construction.webp"
+        alt=""
+        fill
+        className="pointer-events-none -z-30 object-cover object-center opacity-[0.55]"
+        priority
+      />
+      <div className="pointer-events-none absolute inset-0 -z-20 bg-[linear-gradient(180deg,rgba(32,13,42,0.12)_0%,rgba(25,12,31,0.35)_48%,rgba(14,7,18,0.68)_100%)]" aria-hidden="true" />
+      <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_50%_40%,rgba(255,247,232,0.28),transparent_42%)]" aria-hidden="true" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-28 bg-gradient-to-t from-[#130817]/55 to-transparent" aria-hidden="true" />
 
-        {/* Title */}
-        <h1 className="text-xl font-extrabold text-[#111827] tracking-tight mb-1.5">
-          No Project Available
-        </h1>
+      <div className="w-full max-w-[600px] rounded-[24px] border border-white/55 bg-[rgba(253,252,251,0.58)] px-6 py-9 text-left shadow-[0_18px_50px_rgba(25,17,28,0.08)] backdrop-blur-[4px] sm:px-12 sm:py-10">
+          <div className="mb-6 w-[88px] text-[#2B123C]/35" aria-hidden="true">
+            <ConstructionMark />
+          </div>
 
-        {/* Description */}
-        <p className="text-xs text-[#6B7280] leading-relaxed max-w-[340px] mb-5">
-          You are currently not assigned to any active construction project or organization. Contact your project administrator below to request access.
-        </p>
-
-        {/* Compact Contact Options */}
-        <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-5 text-left">
-          {/* Email Card */}
-          <a
-            href={`mailto:${email}`}
-            className="flex flex-col p-3 rounded-xl bg-[#F9FAFB] border border-[#E5E7EB] hover:border-[#7C3AED]/50 hover:bg-white transition-all group relative"
+          <h1
+            id="no-project-title"
+            className="text-[30px] font-medium leading-[1.12] tracking-[-0.035em] text-[#1E1920] sm:text-[36px]"
           >
-            <div className="flex items-center justify-between mb-1">
-              <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#9CA3AF]">
-                <Mail className="size-3 text-[#7C3AED]" /> Email
-              </div>
-              <ArrowUpRight className="size-3 text-[#9CA3AF] group-hover:text-[#7C3AED] transition-colors" />
+            No Project Available
+          </h1>
+
+          <p className="mt-4 max-w-[460px] text-[13px] leading-6 text-[#777179] sm:text-sm">
+            You’re not assigned to an active construction project yet. Contact your administrator if you need access.
+          </p>
+
+          <div className="mt-8 border-y border-[#E7E3E7] py-5">
+            <p className="mb-4 text-[11px] font-medium uppercase tracking-[0.14em] text-[#8C858D]">
+              Administrator Contact
+            </p>
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-0">
+            <ContactCard
+              type="email"
+              label="Email"
+              value={email}
+              href={`mailto:${email}`}
+              copied={copiedContact === "email"}
+              onCopy={() => copyContact("email", email)}
+            />
+            <ContactCard
+              type="phone"
+              label="Phone"
+              value={phone}
+              href={`tel:${phone.replace(/\s+/g, "")}`}
+              copied={copiedContact === "phone"}
+              onCopy={() => copyContact("phone", phone)}
+            />
             </div>
-            <p className="text-xs font-bold text-[#111827] truncate">{email}</p>
-          </a>
+          </div>
 
-          {/* Phone Card */}
-          <a
-            href={`tel:${phone.replace(/\s+/g, "")}`}
-            className="flex flex-col p-3 rounded-xl bg-[#F9FAFB] border border-[#E5E7EB] hover:border-[#16A34A]/50 hover:bg-white transition-all group relative"
-          >
-            <div className="flex items-center justify-between mb-1">
-              <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#9CA3AF]">
-                <Phone className="size-3 text-[#16A34A]" /> Phone
-              </div>
-              <ArrowUpRight className="size-3 text-[#9CA3AF] group-hover:text-[#16A34A] transition-colors" />
-            </div>
-            <p className="text-xs font-bold text-[#111827] truncate">{phone}</p>
-          </a>
-        </div>
+          <p className="mt-6 max-w-[490px] text-[12px] leading-5 text-[#777179] sm:text-[13px]">
+            Your dashboard will become available automatically once your administrator assigns you to a project.
+          </p>
 
-        {/* Bottom Actions */}
-        <div className="w-full flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onRetry || (() => window.location.reload())}
-            className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#E5E7EB] bg-white text-xs font-bold text-[#374151] hover:bg-[#F9FAFB] hover:text-[#111827] transition-all cursor-pointer shadow-sm"
-          >
-            <RefreshCw className="size-3.5 text-[#6B7280]" /> Refresh Status
-          </button>
-          <button
-            type="button"
-            onClick={() => logout()}
-            className="px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] bg-white text-xs font-semibold text-[#DC2626] hover:bg-[#FEF2F2] transition-all cursor-pointer shadow-sm"
-          >
-            Sign out
-          </button>
-        </div>
+          <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={handleRefresh}
+              disabled={isRefreshing}
+              aria-busy={isRefreshing}
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-[13px] border border-[#D8D3D9] bg-white px-5 text-[13px] font-medium text-[#2D2830] shadow-[0_1px_2px_rgba(20,14,22,0.04)] transition-[border-color,background-color,box-shadow,transform] duration-200 hover:scale-[1.01] hover:border-[#C7C1C8] hover:bg-[#FAF9FA] hover:shadow-[0_4px_10px_rgba(20,14,22,0.06)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2B123C]/15 disabled:cursor-wait disabled:opacity-60"
+            >
+              {isRefreshing ? (
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <RefreshCw className="size-4" strokeWidth={1.8} aria-hidden="true" />
+              )}
+              {isRefreshing ? "Checking Status…" : "Refresh Status"}
+            </button>
+            <button
+              type="button"
+              onClick={() => logout()}
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-[13px] border border-[#8F2630] bg-[#982E38] px-5 text-[13px] font-medium text-white shadow-[0_2px_5px_rgba(93,22,29,0.16)] transition-[background-color,box-shadow,transform] duration-200 hover:scale-[1.01] hover:bg-[#872630] hover:shadow-[0_5px_12px_rgba(93,22,29,0.2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#982E38]/25"
+            >
+              <LogOut className="size-4" strokeWidth={1.8} aria-hidden="true" />
+              Sign Out
+            </button>
+          </div>
+
+          <p className="mt-8 text-center text-[9px] font-medium uppercase tracking-[0.2em] text-[#AAA4AB]">
+            Secure <span className="mx-1.5">•</span> Reliable <span className="mx-1.5">•</span> Built for Construction
+          </p>
       </div>
+    </section>
+  );
+}
+
+function ContactCard({
+  type,
+  label,
+  value,
+  href,
+  copied,
+  onCopy,
+}: {
+  type: ContactType;
+  label: string;
+  value: string;
+  href: string;
+  copied: boolean;
+  onCopy: () => void;
+}) {
+  return (
+    <div className={`group flex min-w-0 items-end gap-3 ${type === "phone" ? "sm:border-l sm:border-[#E7E3E7] sm:pl-8" : "sm:pr-8"}`}>
+      <a
+        href={href}
+        className="min-w-0 flex-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2B123C]/15"
+      >
+        <span className="block text-[11px] text-[#8D878E]">
+          {label}
+        </span>
+        <span className="mt-1 block truncate text-[13px] font-medium text-[#2A252C] sm:text-sm">
+          {value}
+        </span>
+      </a>
+      <button
+        type="button"
+        onClick={onCopy}
+        aria-label={`Copy ${label.toLowerCase()} address`}
+        className="grid size-8 shrink-0 place-items-center rounded-[8px] text-[#A19BA2] transition-[color,background-color,opacity] duration-200 hover:bg-[#F2F0F2] hover:text-[#514A53] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2B123C]/15"
+      >
+        {copied ? (
+          <Check className="size-3.5 text-[#28815A]" aria-hidden="true" />
+        ) : (
+          <Copy className="size-3.5" aria-hidden="true" />
+        )}
+      </button>
+      <span className="sr-only" aria-live="polite">
+        {copied ? `${label} copied` : ""}
+      </span>
     </div>
+  );
+}
+
+function ConstructionMark() {
+  return (
+    <svg viewBox="0 0 120 64" className="h-auto w-full" fill="none">
+      <path d="M4 59.5h112M24 59V22l22-12 22 12v37M46 10v49M68 30h21v29M89 39h16v20" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M30 28h10m-10 9h10m-10 9h10m12-25h10m-10 9h10m-10 9h10m12 0h10m-10 9h10m10-2h6" stroke="currentColor" strokeWidth="1" strokeLinecap="round" />
+      <path d="M10 50V5m0 0h78M10 5l10 7M10 5 3 12m85-7-6 6M82 11v15m-3 0h6l-3 5-3-5Z" stroke="currentColor" strokeWidth="1.15" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M10 17h7l-7 8h7l-7 8h7l-7 8h7" stroke="currentColor" strokeWidth=".9" strokeLinecap="round" />
+    </svg>
   );
 }

@@ -42,15 +42,15 @@ export default function EditorialPage({
   return (
     <main className={`lux-site lux-inner-page ${pageClassName ?? ""}`}>
       <section
-        className={`lux-page-hero ${heroBackground ? "lux-page-hero--background" : ""}`}
+        className={`lux-page-hero relative ${heroBackground ? "lux-page-hero--background min-h-screen flex flex-col" : ""}`}
       >
         {heroBackground ? (
           <>
-            <img className="lux-page-hero-bg" src={heroBackground} alt="" aria-hidden="true" />
-            <div className="lux-page-hero-bg-shade" aria-hidden="true" />
+            <img className="lux-page-hero-bg absolute inset-0 w-full h-full object-cover object-[center_54%] z-0" src={heroBackground} alt="" aria-hidden="true" />
+            <div className="lux-page-hero-bg-shade absolute inset-0 z-10" aria-hidden="true" />
           </>
         ) : null}
-        <div className="lux-page-hero-copy lux-reveal">
+        <div className={`lux-page-hero-copy lux-reveal relative z-20 ${heroBackground ? "flex-1 flex flex-col justify-end pb-16 lg:pb-24" : ""}`}>
           <p className="lux-kicker">{eyebrow}</p>
           <h1>{title}<br /><em>{accent}</em></h1>
           <p>{intro}</p>

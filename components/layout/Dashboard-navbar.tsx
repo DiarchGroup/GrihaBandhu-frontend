@@ -1,20 +1,21 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Bell, ChevronDown, Building2, Mail, LogOut, Home, TrendingUp, CreditCard, FileText, Users, Settings } from "lucide-react";
+import { Bell, ChevronDown, Building2, Mail, LogOut, Home, Palette, Box, CreditCard, Video, Brain, Calculator } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { SessionUser } from "@/lib/server/auth";
 import { logout } from "@/lib/logout";
 import { getRoleFromUser } from "@/lib/roles";
 
-const adminNavLinks = [
-  { href: "/admin-dashboard", label: "Overview", icon: Home },
-  { href: "/admin-projects", label: "Projects", icon: TrendingUp },
-  { href: "/admin-payments", label: "Payment", icon: CreditCard },
-  { href: "/admin-documents", label: "Document", icon: FileText },
-  { href: "/admin-team", label: "Teams", icon: Users },
-  { href: "/admin-settings", label: "Settings", icon: Settings },
+const navLinks = [
+  { href: "/dashboard", label: "Dashboard", icon: Home },
+  { href: "/designs", label: "Designs", icon: Palette },
+  { href: "/materials", label: "Material Hub", icon: Box },
+  { href: "/payments", label: "Payments", icon: CreditCard },
+  { href: "/live-monitor", label: "Live Monitor", icon: Video },
+  { href: "/ai-planner", label: "AI Planner", icon: Brain },
+  { href: "/boq", label: "BOQ Estimator", icon: Calculator },
 ];
 
 export default function DashboardNavbar({ user }: { user: SessionUser }) {
@@ -22,7 +23,7 @@ export default function DashboardNavbar({ user }: { user: SessionUser }) {
   const role = getRoleFromUser(user);
 
   const initials =
-    user?.name?.trim().split(/\s+/).map((n) => n[0]).join("").toUpperCase().slice(0, 2) || "AD";
+    user?.name?.trim().split(/\s+/).map((n) => n[0]).join("").toUpperCase().slice(0, 2) || "US";
 
   const roleLabel = role === "PLATFORM_ADMIN" ? "Admin" : role;
 
@@ -46,15 +47,58 @@ export default function DashboardNavbar({ user }: { user: SessionUser }) {
   }, [menuOpen]);
 
   return (
-    <header className="portal-topbar h-[60px] bg-white border-b border-[#E9E1EC] flex items-center pl-16 pr-4 sm:px-6 gap-4 shrink-0 z-30">
-      <div className="flex items-center gap-2 ml-auto">
-        <button className="relative size-9 grid place-items-center rounded-xl border border-[#E9E1EC] bg-white hover:bg-[#F8F4FA] transition-colors cursor-pointer">
-          <Bell className="size-4 text-[#2B123C]" />
-          <span className="absolute top-1.5 right-1.5 size-2 bg-[#C9A24D] rounded-full border border-white" />
+    <header className="h-[68px] bg-white border-b border-[#E5E7EB] flex items-center justify-between px-4 sm:px-6 shrink-0 z-30 relative">
+      {/* Left: Brand Logo */}
+      <div className="flex items-center gap-3 shrink-0">
+        <Link
+          href="/dashboard"
+          className="flex items-center gap-2 select-none hover:opacity-90 transition-opacity"
+        >
+          <img
+            src="/grihabandhu-blue-gold-logo.png"
+            alt="Griha Bandhu"
+            className="h-8 sm:h-9 w-auto object-contain"
+          />
+        </Link>
+      </div>
+
+      {/* Center/Right: Floating Dark Purple Navigation Pill Bar */}
+      <div className="flex items-center gap-3 sm:gap-4 shrink-0 ml-auto z-20">
+        <nav className="hidden xl:flex items-center gap-1 bg-[#290B42] rounded-full p-1.5 border border-[#3E1A61]/80 shadow-lg shadow-purple-950/20 max-w-full overflow-x-auto scrollbar-none">
+          {navLinks.map((link) => {
+            const Icon = link.icon;
+            const active =
+              pathname === link.href ||
+              (link.href === "/dashboard" && pathname === "/");
+
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                className={
+                  active
+                    ? "bg-[#613689] text-white rounded-full px-4 py-1.5 text-xs font-medium flex items-center gap-2 shadow-inner border border-white/25 transition-all select-none"
+                    : "text-white hover:bg-white/15 rounded-full px-3.5 py-1.5 text-xs font-medium flex items-center gap-2 transition-all select-none"
+                }
+              >
+                <Icon className="size-3.5 text-white" />
+                <span className="text-white font-medium text-xs tracking-wide">{link.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+
+        {/* Notification Bell */}
+        <button
+          type="button"
+          aria-label="Notifications"
+          className="size-10 rounded-xl bg-[#F9FAFB] hover:bg-[#F3F4F6] text-[#7C3AED] border border-[#E5E7EB] grid place-items-center transition-colors cursor-pointer relative shrink-0"
+        >
+          <Bell className="size-5 text-[#7C3AED]" />
         </button>
 
-        {/* User account dropdown */}
-        <div ref={menuRef} className="relative border-l border-[#E9E1EC] pl-3">
+        {/* User Profile Avatar with Dropdown */}
+        <div ref={menuRef} className="relative shrink-0">
           <button
             type="button"
             aria-haspopup="menu"
@@ -92,6 +136,20 @@ export default function DashboardNavbar({ user }: { user: SessionUser }) {
               <InfoRow icon={<Building2 className="size-4 text-[#6B7280]" />} label="Access" value={roleLabel} badge />
 
               <div className="my-1 h-px bg-[#E5E7EB]" />
+              {/* Mobile Only Links inside Dropdown since pill nav hides on small screens */}
+              <div className="xl:hidden">
+                 {navLinks.map((link) => (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-[#4B5563] hover:bg-[#F3F4F6] transition-colors"
+                    >
+                      <link.icon className="size-4" /> {link.label}
+                    </Link>
+                 ))}
+                 <div className="my-1 h-px bg-[#E5E7EB]" />
+              </div>
+
               <button
                 type="button"
                 role="menuitem"

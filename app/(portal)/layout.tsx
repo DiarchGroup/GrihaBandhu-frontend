@@ -1,6 +1,5 @@
 import { ReactNode } from "react";
 import { getAuthenticatedUser } from "@/lib/server/auth";
-import { PortalSidebar } from "@/components/layout/Dashboard-sidebar";
 import DashboardNavbar from "@/components/layout/Dashboard-navbar";
 import SessionSync from "@/components/auth/SessionSync";
 import ExternalRedirect from "@/components/auth/ExternalRedirect";
@@ -16,25 +15,18 @@ export default async function PortalLayout({ children }: { children: ReactNode }
   const user = await getAuthenticatedUser();
 
   if (!user) {
-    // Not signed in — hand off to the backend's WorkOS login entrypoint on the
-    // same origin (proxied to the backend via next.config.ts rewrites). It's a
-    // proxied external endpoint, not an RSC route, so navigate the browser
-    // directly rather than server-redirect (see ExternalRedirect).
     return <ExternalRedirect loginRedirect />;
   }
 
   return (
-    <div className="flex h-screen bg-[#F3F4F6] font-sans overflow-hidden dashboard-portal">
+    <div className="flex flex-col h-screen bg-[var(--lux-paper)] text-[var(--lux-ink)] font-sans overflow-hidden dashboard-portal">
       <SessionSync />
-      <PortalSidebar user={user} />
-      <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
-        <DashboardNavbar user={user} />
-        <main className="flex-1 overflow-y-auto">
-          <div className="p-4 sm:p-6 max-w-[1400px]">
-            {children}
-          </div>
-        </main>
-      </div>
+      <DashboardNavbar user={user} />
+      <main className="flex-1 min-h-0 overflow-y-auto">
+        <div className="flex min-h-full flex-col w-full max-w-full px-4 sm:px-8 pt-6 pb-12">
+          {children}
+        </div>
+      </main>
     </div>
   );
 }

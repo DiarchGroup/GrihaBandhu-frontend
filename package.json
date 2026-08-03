@@ -45,13 +45,21 @@
     "@types/node": "^22.10.2",
     "@types/react": "^19.0.1",
     "@types/react-dom": "^19.0.2",
+    "cssnano": "^7.1.9",
+    "dotenv": "^17.4.2",
     "jsdom": "^25.0.1",
     "knip": "^5.40.1",
     "postcss": "^8.5.15",
+    "postcss-cli": "^11.0.1",
+    "postcss-combine-duplicated-selectors": "^10.0.3",
+    "postcss-preset-env": "^11.3.2",
+    "postcss-sorting": "^10.0.0",
+    "stylelint": "^17.14.1",
+    "stylelint-config-standard": "^40.0.0",
+    "stylelint-order": "^8.1.1",
     "tailwindcss": "^4.3.2",
     "tsx": "^4.23.1",
     "typescript": "^5.7.2",
-    "vitest": "^2.1.8",
-    "dotenv": "^17.4.2"
+    "vitest": "^2.1.8"
   }
 }

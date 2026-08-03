@@ -3,13 +3,14 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
-import { SessionUser } from "@/lib/server/auth";
+import type { SessionUser } from "@/lib/server/auth";
 
 interface WelcomeClientProps {
   user: SessionUser;
+  destination: string;
 }
 
-export default function WelcomeClient({ user }: WelcomeClientProps) {
+export default function WelcomeClient({ user, destination }: WelcomeClientProps) {
   const router = useRouter();
   const [isExiting, setIsExiting] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
@@ -20,7 +21,7 @@ export default function WelcomeClient({ user }: WelcomeClientProps) {
   const handleExplore = () => {
     setIsExiting(true);
     setTimeout(() => {
-      router.push("/dashboard");
+      router.push(destination);
     }, 600); // Wait for transition animation
   };
 

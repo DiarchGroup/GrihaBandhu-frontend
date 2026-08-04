@@ -75,6 +75,8 @@ function fetchMe(cookieHeader: string): Promise<Response> {
   });
 }
 
+
+
 export const getAuthenticatedUser = cache(async function getAuthenticatedUser(): Promise<SessionUser | null> {
   try {
     if (process.env.PLAYWRIGHT_TEST === "true") {

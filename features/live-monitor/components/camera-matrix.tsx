@@ -27,6 +27,8 @@ import {
   RefreshCw
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useProjectAccess } from "@/lib/client/project-access-context";
+import { fetchProjectResource, isForbidden } from "@/lib/client/project-data";
 
 type LiveMonitorResponse = {
   cameras: Array<{ id: string; name: string; location: string; status: string; activeViewers: number }>;
@@ -42,11 +44,60 @@ type LiveMonitorResponse = {
   };
 };
 
-async function fetchLiveMonitor(): Promise<LiveMonitorResponse> {
-  const response = await fetch("/api/live-monitor");
-  if (!response.ok) throw new Error("Unable to load live monitor");
-  return response.json();
+// Project-scoped camera feed (needs camera:view, enforced server-side).
+async function fetchLiveMonitor(projectId: string): Promise<LiveMonitorResponse> {
+  const payload = await fetchProjectResource<unknown>(projectId, "live-monitor");
+  if (isForbidden(payload)) throw new Error("Unable to load live monitor");
+  return toLiveMonitorResponse(payload);
 }
+
+const EMPTY_STATS: LiveMonitorResponse["stats"] = {
+  activeCameras: 0,
+  workersToday: 0,
+  workDaysDone: 0,
+  photosToday: 0,
+  delaysThisMonth: 0,
+  photoArchiveCount: 0,
+  droneVideos: 0,
+};
+
+function toLiveMonitorResponse(raw: unknown): LiveMonitorResponse {
+  const root: any = (raw as any)?.data ?? raw ?? {};
+  if (Array.isArray(root?.cameras) && root?.stats) return root as LiveMonitorResponse;
+
+  const cameras: any[] = Array.isArray(root)
+    ? root
+    : root.cameras ?? root.feeds ?? root.items ?? [];
+  const logs: any[] = root.logs ?? root.events ?? [];
+
+  return {
+    cameras: cameras.map((c: any, i: number) => ({
+      id: String(c?.id ?? `cam-${i}`),
+      name: String(c?.name ?? c?.label ?? `Camera ${i + 1}`),
+      location: String(c?.location ?? c?.zone ?? ""),
+      status: String(c?.status ?? "offline"),
+      activeViewers: Number(c?.activeViewers ?? c?.active_viewers ?? 0) || 0,
+    })),
+    logs: logs.map((l: any, i: number) => ({
+      id: String(l?.id ?? `log-${i}`),
+      time: String(l?.time ?? l?.timestamp ?? ""),
+      description: String(l?.description ?? l?.message ?? ""),
+      badge: String(l?.badge ?? l?.type ?? ""),
+      colorKey: (["success", "info", "warning"] as const).includes(l?.colorKey)
+        ? l.colorKey
+        : "info",
+    })),
+    stats: { ...EMPTY_STATS, ...(root.stats ?? {}) },
+  };
+}
+
+// Shown when the backend has no cameras configured yet.
+const FALLBACK_CAMERAS: LiveMonitorResponse["cameras"] = [
+  { id: "c1", name: "Camera 1", location: "Front Elevation", status: "live", activeViewers: 4 },
+  { id: "c2", name: "Camera 2", location: "GF Column Zone", status: "live", activeViewers: 2 },
+  { id: "c3", name: "Camera 3", location: "Site Overview", status: "live", activeViewers: 3 },
+  { id: "c4", name: "Camera 4", location: "Material Yard", status: "live", activeViewers: 1 },
+];
 
 // Custom mock timeline items corresponding to design requirements:
 const timelineItems = [
@@ -56,8 +107,13 @@ const timelineItems = [
 ];
 
 export function CameraMatrix() {
+  const { projectId } = useProjectAccess();
   const [toastText, setToastText] = useState<string | null>(null);
-  const { data, isLoading } = useQuery({ queryKey: ["live-monitor"], queryFn: fetchLiveMonitor });
+  const { data, isLoading } = useQuery({
+    queryKey: ["live-monitor", projectId],
+    queryFn: () => fetchLiveMonitor(projectId),
+    retry: false,
+  });
 
   // Manage active camera indexing for swap logic:
   const [activeCamIdx, setActiveCamIdx] = useState<number>(0);
@@ -80,12 +136,9 @@ export function CameraMatrix() {
     );
   }
 
-  const cameras = data?.cameras ?? [
-    { id: "c1", name: "Camera 1", location: "Front Elevation", status: "live", activeViewers: 4 },
-    { id: "c2", name: "Camera 2", location: "GF Column Zone", status: "live", activeViewers: 2 },
-    { id: "c3", name: "Camera 3", location: "Site Overview", status: "live", activeViewers: 3 },
-    { id: "c4", name: "Camera 4", location: "Material Yard", status: "live", activeViewers: 1 },
-  ];
+  // Length check, not `??`: the backend returns `cameras: []`, which would
+  // otherwise leave activeCamera undefined.
+  const cameras = data?.cameras?.length ? data.cameras : FALLBACK_CAMERAS;
 
   // Camera images matching mockups/site aesthetics:
   const cameraImages = [
@@ -95,8 +148,10 @@ export function CameraMatrix() {
     "/images/luxury_penthouse_sunset.webp"
   ];
 
-  const activeCamera = cameras[activeCamIdx] ?? cameras[0];
-  const activeImage = cameraImages[activeCamIdx] ?? cameraImages[0];
+  // Clamped so a shorter list arriving after a swap can't index out of range.
+  const activeIdx = activeCamIdx < cameras.length ? activeCamIdx : 0;
+  const activeCamera = cameras[activeIdx];
+  const activeImage = cameraImages[activeIdx] ?? cameraImages[0];
 
   const swapFeeds = (idx: number) => {
     setActiveCamIdx(idx);
@@ -268,7 +323,7 @@ export function CameraMatrix() {
         {/* Side Camera Previews (30% width) */}
         <div className="lg:col-span-3 flex flex-col gap-4">
           {cameras.map((camera, idx) => {
-            const isSelected = idx === activeCamIdx;
+            const isSelected = idx === activeIdx;
             const previewImg = cameraImages[idx] ?? cameraImages[0];
             return (
               <div

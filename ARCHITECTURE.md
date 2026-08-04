@@ -32,6 +32,42 @@ WorkOS session state is owned by the standalone backend. Protected layouts call
 `getAuthenticatedUser()`. The portal requires a signed-in user; superadmin routes additionally
 require `isAdminUser()`.
 
+## Project authorization
+
+Everything inside `app/(portal)` gates on **permissions**, never on a role name. The backend owns
+the role→permission mapping, so adding a role needs no frontend change.
+
+```text
+(portal)/layout.tsx
+  -> resolveProjectId()                     GET /api/v1/projects/mine
+  -> fetchProjectAccess(projectId)          GET /api/v1/projects/:id/me
+  -> <ProjectAccessProvider>                lib/client/project-access-context.tsx
+       -> useProjectAccess().can("boq:view")
+```
+
+`resolveProjectId()` uses `/projects/mine` (the caller's *assigned* projects), not `GET /projects`
+(the caller's *organization*). Customers are not entitled to the org-wide list. The session is not a
+source of project identity: `/auth/me` returns identity and permissions only, so `project_id` is
+empty there rather than a placeholder — a fake id reads as a real project and surfaces as a bogus
+"no access to this project" screen.
+
+- `lib/permissions.ts` holds the permission vocabulary (`PERMISSIONS`) and pure predicates. It
+  coerces the untrusted `/me` payload via `toProjectAccess()` and fails closed on anything
+  malformed.
+- `lib/server/project-access.ts` classifies backend status codes into `unauthenticated` (401),
+  `forbidden` (403), `not-found` (404), and `unavailable`. Each maps to a distinct UI: redirect to
+  login, hide the feature, "no access to this project", or retry.
+- Project-scoped reads proxy through `app/api/projects/[projectId]/**`, which re-checks the
+  required permission server-side before calling the backend. A client hitting the route directly
+  still gets 403.
+- On the client, `fetchProjectResource()` resolves 403 to the `FORBIDDEN` sentinel so callers hide
+  a section instead of showing an error, and retries once through `/api/session/sync` on 401
+  before bouncing to login.
+- Role names from `/me` (`project.roles[].name`) are display-only.
+
+Payment triggering (`payment:trigger_request`) is intentionally not implemented; the backend
+permission is not finalized, so that surface stays hidden.
+
 ## Dependency direction
 
 Prefer dependencies in this direction:

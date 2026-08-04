@@ -1,23 +1,44 @@
-import { redirect } from "next/navigation";
 import { getAuthenticatedUser } from "@/lib/server/auth";
-import { getRoleFromUser, isAdminUser } from "@/lib/roles";
+import { resolveProjectId } from "@/lib/server/current-project";
+import { loadProjectContext } from "@/lib/server/project-access";
+import ExternalRedirect from "@/components/auth/ExternalRedirect";
+import NoProjectAvailable from "@/components/dashboard/NoProjectAvailable";
+import NoProjectAccess from "@/components/dashboard/NoProjectAccess";
+import { ProjectAccessProvider } from "@/lib/client/project-access-context";
 import OwnerDashboard from "./_components/OwnerDashboard";
 
 export const dynamic = "force-dynamic";
 
-// Role-based dashboard resolver. Auth itself is enforced by the (portal)
-// layout, so `user` is non-null here. Roles are the raw org-role strings from
-// /auth/me (e.g. "admin", "member"), plus "superadmin" for platform admins.
-//   superadmin / admin → (superadmin) section
-//   member (etc.)      → portal dashboard (their own project)
-export default async function DashboardPage() {
+// Dashboard entry. There is no role-name branching here: the caller's effective
+// permissions on THIS project (GET /projects/:id/me) decide what renders, so
+// every role — owner, PM, contractor, admin — takes the same path.
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const user = await getAuthenticatedUser();
-  const role = getRoleFromUser(user);
+  if (!user) return <ExternalRedirect loginRedirect />;
 
-  // Admin-section roles (superadmin + org admins) belong in the admin section.
-  if (isAdminUser(user)) {
-    redirect("/admin-dashboard");
+  const projectId = await resolveProjectId(await searchParams);
+
+  // No project on the session at all — a different state from "no access".
+  if (!projectId) return <NoProjectAvailable />;
+
+  const result = await loadProjectContext(projectId);
+
+  if (!result.ok) {
+    // 401 anywhere → the session is gone; bounce to login.
+    if (result.failure === "unauthenticated") return <ExternalRedirect loginRedirect />;
+    // 403/404 on the project itself → the id isn't valid for this user.
+    return <NoProjectAccess projectId={projectId} reason={result.failure} />;
   }
 
-  return <OwnerDashboard role={role} />;
+  const { access, project } = result.data;
+
+  return (
+    <ProjectAccessProvider projectId={projectId} access={access}>
+      <OwnerDashboard projectId={projectId} project={project} />
+    </ProjectAccessProvider>
+  );
 }

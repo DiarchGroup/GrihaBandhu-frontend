@@ -114,6 +114,8 @@ export function PortalSidebar({ user }: { user?: PortalUser }) {
               <Link
                 key={`${item.href}-${idx}`}
                 href={item.href}
+                // Warm the RSC payload so the click hits a cached entry.
+                prefetch
                 title={collapsed ? item.label : undefined}
                 className={cn(
                   "portal-side-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-[12.5px] font-medium transition-all duration-150 select-none group",

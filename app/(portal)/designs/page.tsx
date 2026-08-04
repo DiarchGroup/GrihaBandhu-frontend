@@ -28,6 +28,10 @@ import {
 } from "lucide-react";
 import { Select, type SelectOption } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { PERMISSIONS } from "@/lib/permissions";
+import { useProjectAccess } from "@/lib/client/project-access-context";
+import { fetchProjectResource, isForbidden } from "@/lib/client/project-data";
+import PermissionGate from "@/components/dashboard/PermissionGate";
 
 const drawingTypeOptions: SelectOption[] = [
   { value: "2D floor plan", label: "2D floor plan" },
@@ -41,10 +45,40 @@ type DesignsResponse = {
   revisions: { freeLimit: number; used: number; remaining: number };
 };
 
-async function fetchDesigns(): Promise<DesignsResponse> {
-  const response = await fetch("/api/designs");
-  if (!response.ok) throw new Error("Unable to load designs");
-  return response.json();
+// Project-scoped drawings (needs drawing:view, enforced server-side).
+async function fetchDesigns(projectId: string): Promise<DesignsResponse> {
+  const payload = await fetchProjectResource<unknown>(projectId, "designs");
+  if (isForbidden(payload)) throw new Error("Unable to load designs");
+  return toDesignsResponse(payload);
+}
+
+function toDesignsResponse(raw: unknown): DesignsResponse {
+  const root: any = (raw as any)?.data ?? raw ?? {};
+  if (Array.isArray(root?.documents) && root?.revisions) return root as DesignsResponse;
+
+  const list: any[] = Array.isArray(root)
+    ? root
+    : root.documents ?? root.designs ?? root.drawings ?? root.items ?? [];
+
+  const rev = root.revisions ?? {};
+  const freeLimit = Number(rev.freeLimit ?? rev.free_limit ?? 0) || 0;
+  const used = Number(rev.used ?? 0) || 0;
+
+  return {
+    documents: list.map((d: any, i: number) => ({
+      id: String(d?.id ?? `design-${i}`),
+      title: String(d?.title ?? d?.name ?? d?.drawingType ?? `Drawing ${i + 1}`),
+      status: String(d?.status ?? "pending"),
+      description: String(d?.description ?? d?.notes ?? ""),
+      fileType: String(d?.fileType ?? d?.file_type ?? d?.type ?? "pdf"),
+      fileUrl: String(d?.fileUrl ?? d?.file_url ?? d?.url ?? ""),
+    })),
+    revisions: {
+      freeLimit,
+      used,
+      remaining: Number(rev.remaining ?? Math.max(0, freeLimit - used)) || 0,
+    },
+  };
 }
 
 async function submitRevision(input: { drawingType: string; details: string }) {
@@ -88,13 +122,26 @@ const drawingMetadata: Record<string, {
 };
 
 export default function DesignsPage() {
+  return (
+    <PermissionGate permission={PERMISSIONS.drawingView} title="Designs">
+      <DesignsContent />
+    </PermissionGate>
+  );
+}
+
+function DesignsContent() {
+  const { projectId } = useProjectAccess();
   const [toastText, setToastText] = useState<string | null>(null);
   const [formData, setFormData] = useState({ drawingType: "2D floor plan", details: "" });
   const [searchQuery, setSearchQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState("All");
 
   const queryClient = useQueryClient();
-  const { data, isLoading } = useQuery({ queryKey: ["designs"], queryFn: fetchDesigns });
+  const { data, isLoading } = useQuery({
+    queryKey: ["designs", projectId],
+    queryFn: () => fetchDesigns(projectId),
+    retry: false,
+  });
 
   const revisionMutation = useMutation({
     mutationFn: submitRevision,

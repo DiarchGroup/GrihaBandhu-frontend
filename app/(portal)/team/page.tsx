@@ -13,6 +13,10 @@ import {
   ExternalLink
 } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { PERMISSIONS } from "@/lib/permissions";
+import { useProjectAccess } from "@/lib/client/project-access-context";
+import { fetchProjectResource, isForbidden } from "@/lib/client/project-data";
+import PermissionGate from "@/components/dashboard/PermissionGate";
 
 type TeamMember = {
   id: string;
@@ -23,7 +27,40 @@ type TeamMember = {
   sort_order: number;
 };
 
+// GET /projects/:id/members shapes vary; normalize to the row this page renders.
+function toTeamMembers(raw: unknown): TeamMember[] {
+  const root: any = (raw as any)?.data ?? raw ?? {};
+  const list: any[] = Array.isArray(root)
+    ? root
+    : root.members ?? root.team ?? root.items ?? [];
+
+  return list.map((mem: any, i: number) => {
+    const name = String(mem?.name ?? mem?.fullName ?? mem?.email ?? "");
+    const initials =
+      String(mem?.initials ?? "") ||
+      name.trim().split(/\s+/).map((n) => n[0]).filter(Boolean).join("").toUpperCase().slice(0, 2);
+    return {
+      id: String(mem?.id ?? mem?.userId ?? `member-${i}`),
+      initials,
+      name,
+      // Display label only — gating never reads this.
+      role: String(mem?.role ?? mem?.roles?.[0]?.name ?? mem?.projectRole ?? ""),
+      phone: mem?.phone ?? mem?.phoneNumber ?? null,
+      sort_order: Number(mem?.sort_order ?? mem?.sortOrder ?? i) || i,
+    };
+  });
+}
+
 export default function TeamPage() {
+  return (
+    <PermissionGate permission={PERMISSIONS.projectView} title="Team">
+      <TeamContent />
+    </PermissionGate>
+  );
+}
+
+function TeamContent() {
+  const { projectId } = useProjectAccess();
   const queryClient = useQueryClient();
   const [showAddForm, setShowAddForm] = useState(false);
   const [name, setName] = useState("");
@@ -31,13 +68,14 @@ export default function TeamPage() {
   const [phone, setPhone] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Fetch team
+  // Project members (needs project:view, enforced server-side).
   const { data: team, isLoading, isError } = useQuery<TeamMember[]>({
-    queryKey: ["team"],
+    queryKey: ["team", projectId],
+    retry: false,
     queryFn: async () => {
-      const res = await fetch("/api/team");
-      if (!res.ok) throw new Error("Failed to fetch team members");
-      return res.json();
+      const payload = await fetchProjectResource<unknown>(projectId, "members");
+      if (isForbidden(payload)) return [];
+      return toTeamMembers(payload);
     }
   });
 

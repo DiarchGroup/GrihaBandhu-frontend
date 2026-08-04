@@ -1,6 +1,14 @@
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { DEFAULT_PROJECT_ID } from "./project-context";
+import {
+  currentCookieHeader,
+  noteRotation,
+  parseRotatedSession,
+  persistRotatedCookie,
+  replaceSessionCookie,
+  type RotatedCookie,
+} from "./session-cookie";
 
 export type SessionUser = {
   id: string;
@@ -12,8 +20,6 @@ export type SessionUser = {
   orgRoles?: string[];
   isPlatformAdmin?: boolean;
 };
-
-const SESSION_COOKIE = "wos_session";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
 
@@ -49,59 +55,15 @@ function toSessionUser(raw: any): SessionUser | null {
     name,
     email,
     phone: user.phone ?? null,
-    project_id: user.project_id ?? user.projectId ?? DEFAULT_PROJECT_ID,
+    // /auth/me returns identity + permissions, not a project. Leave this empty
+    // when absent rather than substituting a placeholder id — a fake id reads as
+    // a real project and surfaces as "no access to this project". Callers that
+    // need the current project use resolveProjectId() (GET /projects/mine).
+    project_id: user.project_id ?? user.projectId ?? "",
     ...(organizationId ? { organizationId: String(organizationId) } : {}),
     ...(orgRoles ? { orgRoles } : {}),
     ...(typeof isPlatformAdmin === "boolean" ? { isPlatformAdmin } : {}),
   };
-}
-
-type RotatedCookie = { value: string; maxAge?: number; expires?: Date };
-function parseRotatedSession(res: Response): RotatedCookie | null {
-  // getSetCookie() returns each Set-Cookie separately; a plain .get() folds them into one comma-joined string and corrupts values.
-  const raw: string[] =
-    typeof (res.headers as any).getSetCookie === "function"
-      ? (res.headers as any).getSetCookie()
-      : (res.headers.get("set-cookie") ? [res.headers.get("set-cookie")!] : []);
-
-  const line = raw.find((c) => c.startsWith(`${SESSION_COOKIE}=`));
-  if (!line) return null;
-
-  const parts = line.split(";").map((p) => p.trim());
-  const value = parts[0].slice(SESSION_COOKIE.length + 1);
-  // An empty value means the backend is clearing the session (logout), not rotating.
-  if (!value) return null;
-
-  const out: RotatedCookie = { value };
-  for (const p of parts.slice(1)) {
-    const [k, v] = p.split("=");
-    const key = k.toLowerCase();
-    if (key === "max-age" && v) out.maxAge = Number(v);
-    else if (key === "expires" && v) out.expires = new Date(v);
-  }
-  return out;
-}
-
-function persistRotatedSession(res: Response, store: Awaited<ReturnType<typeof cookies>>): void {
-  const rotated = parseRotatedSession(res);
-  if (rotated) persistRotatedCookie(rotated, store);
-}
-
-function persistRotatedCookie(rotated: RotatedCookie, store: Awaited<ReturnType<typeof cookies>>): void {
-  try {
-    store.set({
-      name: SESSION_COOKIE,
-      value: rotated.value,
-      httpOnly: true,
-      sameSite: "lax",
-      path: "/",
-      secure: process.env.NODE_ENV === "production",
-      ...(rotated.maxAge !== undefined ? { maxAge: rotated.maxAge } : {}),
-      ...(rotated.expires !== undefined ? { expires: rotated.expires } : {}),
-    });
-  } catch {
-    // Read-only (SSR render); /api/session/sync covers this path.
-  }
 }
 
 function fetchMe(cookieHeader: string): Promise<Response> {
@@ -113,14 +75,7 @@ function fetchMe(cookieHeader: string): Promise<Response> {
   });
 }
 
-function replaceSessionCookie(cookieHeader: string, value: string): string {
-  const parts = cookieHeader.split("; ").filter(Boolean);
-  const idx = parts.findIndex((p) => p.startsWith(`${SESSION_COOKIE}=`));
-  const next = `${SESSION_COOKIE}=${value}`;
-  if (idx === -1) parts.push(next);
-  else parts[idx] = next;
-  return parts.join("; ");
-}
+
 
 export const getAuthenticatedUser = cache(async function getAuthenticatedUser(): Promise<SessionUser | null> {
   try {
@@ -135,7 +90,7 @@ export const getAuthenticatedUser = cache(async function getAuthenticatedUser():
     }
 
     const cookieStore = await cookies();
-    const cookieHeader = cookieStore.toString();
+    const cookieHeader = await currentCookieHeader();
     if (!cookieHeader) return null;
 
     let res = await fetchMe(cookieHeader);
@@ -151,7 +106,10 @@ export const getAuthenticatedUser = cache(async function getAuthenticatedUser():
 
     if (!res.ok) return null;
 
-    persistRotatedSession(res, cookieStore);
+    // Record the rotation in the per-request box too, so later server-side
+    // calls in this render (project access, dashboard reads) send the fresh
+    // cookie instead of the snapshot this call already superseded.
+    noteRotation(res, cookieStore);
     if (recovered) persistRotatedCookie(recovered, cookieStore);
 
     const body = await res.json().catch(() => null);

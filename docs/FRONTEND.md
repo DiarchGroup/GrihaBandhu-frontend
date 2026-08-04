@@ -9,7 +9,21 @@ Last verified: 2026-07-24
 - Keep project and organization selection in URL state through `lib/scope.tsx` so links remain
   reproducible.
 - Use TanStack Query for client-managed remote state and invalidate the narrowest affected keys.
+  Include `projectId` in project-scoped query keys so switching projects refetches.
 - Keep domain UI together in `features/**`; keep broadly reusable primitives in `components/**`.
+
+## Gating portal UI
+
+Gate on permissions from `GET /projects/:id/me`, never on a role name — see the project
+authorization section in `ARCHITECTURE.md`.
+
+- `useProjectAccess().can(PERMISSIONS.boqView)` for a control or panel; `<Gate permission=…>` to
+  render nothing without it; `<PermissionGate permission=… title=…>` when a whole route needs one
+  permission.
+- A missing permission means the surface is **absent**, not disabled with an error.
+- Read project data with `fetchProjectResource(projectId, resource)` and treat `isForbidden(data)`
+  as "hide this section". Never surface a 403 as a failure.
+- Add new permission strings to `PERMISSIONS` in `lib/permissions.ts` rather than inlining literals.
 
 ## Visual system
 

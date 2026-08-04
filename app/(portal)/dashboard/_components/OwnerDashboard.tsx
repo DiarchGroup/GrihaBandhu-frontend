@@ -1,85 +1,58 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { Building2, MapPin, ChevronRight, Loader2 } from "lucide-react";
+import { useMemo } from "react";
+import { MapPin, Pencil } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import type { Role } from "@/lib/roles";
-import NoProjectAvailable from "@/components/dashboard/NoProjectAvailable";
+import { PERMISSIONS } from "@/lib/permissions";
+import { useProjectAccess } from "@/lib/client/project-access-context";
+import { fetchProjectResource, isForbidden, type Forbidden } from "@/lib/client/project-data";
 
-import { inr, useProjectModel, TABS, DOCUMENTS, PHOTOS, UPDATES, ACTIVITY } from "./detail/data";
+import { inr, useProjectModel } from "./detail/data";
 import { StatusBadge, HeroStat, HeroProgressCard } from "./detail/shared";
 import OverviewTab from "./detail/OverviewTab";
+import MembersTab from "./detail/MembersTab";
+import TeamTab from "./detail/TeamTab";
 import MilestonesTab from "./detail/MilestonesTab";
-import PaymentsTab from "./detail/PaymentsTab";
-import DocumentsTab from "./detail/DocumentsTab";
-import PhotosTab from "./detail/PhotosTab";
-import UpdatesTab from "./detail/UpdatesTab";
-import ActivityLogTab from "./detail/ActivityLogTab";
 
-type ProjectSummary = {
-  project: {
-    id: string;
-    customerName: string;
-    projectName: string;
-    location: string;
-    progressPercent: number;
-    daysOnSite: number;
-    daysRemaining: number;
-    amountPaidInr: number;
-    totalBudgetInr: number;
-    lastUpdatedAt: string;
-    alertText: string;
-  };
-  milestones: Array<{ title: string; date: string; status: string }>;
-  team: Array<{ id: string; initials: string; name: string; role: string; phone: string }>;
-  metrics: {
-    overallProgress: string;
-    daysOnSite: string;
-    amountPaid: string;
-    totalBudget: string;
-    catalogSkus: number;
-  };
-};
+type DashboardPayload = Record<string, unknown>;
 
-async function fetchSummary(): Promise<ProjectSummary> {
-  const response = await fetch("/api/dashboard-summary");
-  if (!response.ok) throw new Error("Failed to fetch project summary data");
-  return response.json();
-}
+export default function OwnerDashboard({
+  projectId,
+  project,
+}: {
+  projectId: string;
+  project: Record<string, unknown>;
+}) {
+  const { can } = useProjectAccess();
+  const canViewPayments = can(PERMISSIONS.paymentView);
 
-export default function OwnerDashboard({ role = "" }: { role?: Role } = {}) {
-  void role; // reserved
-  const router = useRouter();
-  const [tab, setTab] = useState("overview");
-
-  const { data, isLoading, error } = useQuery({
-    queryKey: ["dashboard-summary"],
-    queryFn: fetchSummary,
+  // Richer dashboard telemetry, only when dashboard:view is held. A 403 resolves
+  // to FORBIDDEN and we simply fall back to the project detail we already have.
+  const { data: dashboard } = useQuery<DashboardPayload | Forbidden>({
+    queryKey: ["project-dashboard", projectId],
+    queryFn: () => fetchProjectResource<DashboardPayload>(projectId, "dashboard"),
+    enabled: can(PERMISSIONS.dashboardView),
     retry: false,
   });
 
-  if (isLoading) {
-    return (
-      <div className="flex h-[60vh] items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <Loader2 className="size-6 animate-spin text-[var(--lux-moss)]" />
-          <span className="text-xs font-semibold uppercase tracking-widest text-[var(--lux-moss)] opacity-60">Syncing site telemetry...</span>
-        </div>
-      </div>
-    );
-  }
+  // Siblings sit beside `project` in the envelope, not inside it — read them
+  // explicitly so spreading `root` can't shadow them.
+  const merged = useMemo(() => {
+    if (!dashboard || isForbidden(dashboard)) return project;
+    const d: any = dashboard;
+    const root: any = d.project ?? d;
+    const prev: any = project;
+    return {
+      ...prev,
+      ...root,
+      milestones: d.milestones ?? prev.milestones,
+      team: d.team ?? prev.team,
+      liveCameraCount: d.liveCameraCount ?? prev.liveCameraCount,
+      materialsCatalogCount: d.materialsCatalogCount ?? prev.materialsCatalogCount,
+    };
+  }, [project, dashboard]);
 
-  if (error || !data || !data.project) {
-    return <NoProjectAvailable onRetry={() => window.location.reload()} />;
-  }
-
-  return <OwnerDashboardContent data={data} tab={tab} setTab={setTab} />;
-}
-
-function OwnerDashboardContent({ data, tab, setTab }: { data: ProjectSummary, tab: string, setTab: (t: string) => void }) {
-  const router = useRouter();
-  const m = useProjectModel(data.project);
+  const m = useProjectModel(merged);
 
   return (
     <div className="flex flex-1 flex-col gap-6 pb-8 animate-fadeIn max-w-[1200px] mx-auto w-full">
@@ -91,62 +64,58 @@ function OwnerDashboardContent({ data, tab, setTab }: { data: ProjectSummary, ta
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
             <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--lux-deep)] leading-tight truncate">{m.name}</h1>
-            <div className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-[var(--lux-moss)] opacity-80">
-              <span className="inline-flex items-center gap-2"><Building2 className="size-4" strokeWidth={1.5} /> {m.organization}</span>
-              <span className="inline-flex items-center gap-2"><MapPin className="size-4" strokeWidth={1.5} /> {m.location}</span>
-            </div>
+            {m.location && (
+              <div className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-[var(--lux-moss)] opacity-80">
+                <span className="inline-flex items-center gap-2"><MapPin className="size-4" strokeWidth={1.5} /> {m.location}</span>
+              </div>
+            )}
           </div>
-          <StatusBadge status={m.status} />
+          <div className="flex items-center gap-3">
+            <EditProjectAction projectId={projectId} />
+            <StatusBadge status={m.status} />
+          </div>
         </div>
 
         <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-5">
-          <HeroProgressCard percent={m.progress} note="On schedule" />
-          <HeroStat label="Days on Site" value={String(m.daysOnSite)} unit="days" />
-          <HeroStat label="Days Left" value={String(m.daysLeft)} unit="days" accent />
-          <HeroStat label="Amount Paid" value={inr(m.amountPaid)} />
-          <HeroStat label="Total Budget" value={inr(m.totalBudget)} />
+          <HeroProgressCard percent={m.progress} />
+          <HeroStat label="Days on Site" value={m.daysOnSite === null ? null : String(m.daysOnSite)} unit="days" />
+          <HeroStat label="Days Left" value={m.daysLeft === null ? null : String(m.daysLeft)} unit="days" accent />
+          {/* Budget figures are money: only for callers who can see payments. */}
+          {canViewPayments && (
+            <>
+              <HeroStat label="Amount Paid" value={m.amountPaid === null ? null : inr(m.amountPaid)} />
+              <HeroStat label="Total Budget" value={m.totalBudget === null ? null : inr(m.totalBudget)} />
+            </>
+          )}
         </div>
       </div>
 
-      <div className="bg-white rounded-[16px] p-1.5 border border-[var(--lux-line)] shadow-sm">
-        <nav className="flex items-center gap-2 overflow-x-auto scrollbar-none">
-          {TABS.map((t) => {
-            const Icon = t.icon;
-            const active = tab === t.key;
-            return (
-              <button
-                key={t.key}
-                type="button"
-                onClick={() => setTab(t.key)}
-                className={
-                  active
-                    ? "bg-[var(--lux-ink)] text-white rounded-[12px] px-4 py-2 text-xs sm:text-sm font-medium flex items-center gap-2 shadow-sm transition-all select-none cursor-pointer shrink-0"
-                    : "text-[var(--lux-moss)] hover:text-[var(--lux-deep)] hover:bg-[var(--lux-paper)] rounded-[12px] px-3.5 py-2 text-xs sm:text-sm font-medium flex items-center gap-2 transition-all select-none cursor-pointer shrink-0"
-                }
-              >
-                {t.key === "overview" && active ? (
-                  <svg className="size-4 shrink-0 fill-white" viewBox="0 0 24 24">
-                    <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" />
-                  </svg>
-                ) : (
-                  <Icon className={active ? "size-4 text-white" : "size-4 opacity-70"} strokeWidth={1.75} />
-                )}
-                <span>{t.label}</span>
-              </button>
-            );
-          })}
-        </nav>
-      </div>
+      {m.alert && (
+        <p className="rounded-[16px] border border-[var(--lux-line)] bg-[var(--lux-paper)] px-5 py-4 text-[13px] text-[var(--lux-deep)]">
+          {m.alert}
+        </p>
+      )}
 
-      <div className="mt-2">
-        {tab === "overview" ? <OverviewTab m={m} />
-          : tab === "milestones" ? <MilestonesTab milestones={m.milestones} />
-          : tab === "payments" ? <PaymentsTab payments={m.payments} />
-          : tab === "documents" ? <DocumentsTab documents={DOCUMENTS} />
-          : tab === "photos" ? <PhotosTab photos={PHOTOS} />
-          : tab === "updates" ? <UpdatesTab updates={UPDATES} />
-          : <ActivityLogTab activity={ACTIVITY} />}
-      </div>
+      <OverviewTab m={m} canViewPayments={canViewPayments} />
+      <MembersTab projectId={projectId} />
+      <TeamTab team={m.team} />
+      <MilestonesTab milestones={m.milestones} />
     </div>
+  );
+}
+
+// Only rendered with project:edit — the permission, not a role name.
+function EditProjectAction({ projectId }: { projectId: string }) {
+  const { can } = useProjectAccess();
+  if (!can(PERMISSIONS.projectEdit)) return null;
+
+  return (
+    <a
+      href={`/admin-projects/${encodeURIComponent(projectId)}`}
+      className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-[var(--lux-line)] bg-white px-3.5 text-[12.5px] font-medium text-[var(--lux-deep)] transition-colors hover:bg-[var(--lux-paper)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2B123C]/15"
+    >
+      <Pencil className="size-3.5" strokeWidth={1.8} aria-hidden="true" />
+      Edit Project
+    </a>
   );
 }

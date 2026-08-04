@@ -18,11 +18,15 @@ export default function WelcomeClient({ user, destination }: WelcomeClientProps)
     setIsLoaded(true);
   }, []);
 
+  // Warm the destination's RSC payload while the user reads this page, so the
+  // click doesn't wait on the portal layout's backend calls.
+  useEffect(() => {
+    router.prefetch(destination);
+  }, [router, destination]);
+
   const handleExplore = () => {
     setIsExiting(true);
-    setTimeout(() => {
-      router.push(destination);
-    }, 600); // Wait for transition animation
+    router.push(destination);
   };
 
   const styleMarkup = `
@@ -249,6 +253,21 @@ export default function WelcomeClient({ user, destination }: WelcomeClientProps)
   return (
     <div className={`relative min-h-screen w-full bg-[#1B1023] text-white overflow-hidden font-satoshi ${isExiting ? "is-transitioning" : ""}`}>
       <style dangerouslySetInnerHTML={{ __html: styleMarkup }} />
+
+
+      {isExiting && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center pointer-events-none">
+          <div className="flex flex-col items-center gap-4" style={{ animation: "fadeInUp 400ms ease-out 500ms forwards", opacity: 0 }}>
+            <span
+              className="size-7 animate-spin rounded-full border-2 border-[#C9A24D]/25 border-t-[#C9A24D]"
+              aria-hidden="true"
+            />
+            <p className="font-mono text-[10px] tracking-[0.25em] font-bold text-neutral-300 uppercase">
+              Loading dashboard
+            </p>
+          </div>
+        </div>
+      )}
 
       {}
       <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" className="absolute inset-0 w-full h-full opacity-[0.018] pointer-events-none z-[1] mix-blend-overlay">

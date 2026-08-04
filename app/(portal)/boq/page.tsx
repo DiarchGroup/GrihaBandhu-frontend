@@ -1,9 +1,12 @@
 import { Suspense } from "react";
 import { BoqPanel } from "@/features/boq-estimator/components/boq-panel";
 import { Loader2 } from "lucide-react";
+import { PERMISSIONS } from "@/lib/permissions";
+import PermissionGate from "@/components/dashboard/PermissionGate";
 
 export default function BoqPage() {
   return (
+    <PermissionGate permission={PERMISSIONS.boqView} title="BOQ Estimator">
     <div className="min-h-screen bg-[#FFFCF6] bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-white/40 via-[#FFFCF6] to-[#FFFCF6] p-8 space-y-8 font-sans pb-16 text-[#0D0B0E] animate-fadeIn select-none rounded-[24px] border border-black/[0.04] shadow-sm">
 
       <Suspense fallback={
@@ -18,5 +21,6 @@ export default function BoqPage() {
       </Suspense>
 
     </div>
+    </PermissionGate>
   );
 }

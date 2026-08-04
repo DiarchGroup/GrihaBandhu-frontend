@@ -9,12 +9,21 @@ export function Card({ title, icon, children }: { title: string; icon: React.Rea
   );
 }
 
-export function InfoRow({ label, value, strong, wrap }: { label: string; value: string; strong?: boolean; wrap?: boolean }) {
+// Omitted entirely when the backend sent nothing — no placeholder dashes.
+export function InfoRow({ label, value, strong, wrap }: { label: string; value: string | null; strong?: boolean; wrap?: boolean }) {
+  if (value === null) return null;
+
   return (
     <div className="flex items-start justify-between gap-6 py-3">
       <dt className="text-[13px] text-[var(--lux-moss)] opacity-80 shrink-0">{label}</dt>
       <dd className={`text-[13px] text-right ${wrap ? "" : "truncate"} ${strong ? "font-medium text-[var(--lux-deep)]" : "text-[var(--lux-moss)]"}`}>{value}</dd>
     </div>
+  );
+}
+
+export function EmptyState({ message }: { message: string }) {
+  return (
+    <p className="px-6 py-10 text-center text-[13px] text-[var(--lux-moss)] opacity-70">{message}</p>
   );
 }
 
@@ -27,16 +36,8 @@ export function MetricRow({ label, children }: { label: string; children: React.
   );
 }
 
-export function Avatar({ name, i }: { name: string; i: number }) {
-  const initials = name.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase();
-  return (
-    <span className="grid size-7 shrink-0 place-items-center rounded-full text-[11px] font-semibold bg-[var(--lux-ivory)] text-[var(--lux-deep)] ring-1 ring-inset ring-[var(--lux-line)]">
-      {initials}
-    </span>
-  );
-}
-
-export function StatusBadge({ status }: { status: string }) {
+export function StatusBadge({ status }: { status: string | null }) {
+  if (!status) return null;
   const key = status.toLowerCase();
   const isHold = key.includes("hold");
   return (
@@ -46,7 +47,9 @@ export function StatusBadge({ status }: { status: string }) {
   );
 }
 
-export function HeroStat({ label, value, unit, accent }: { label: string; value: string; unit?: string; accent?: boolean }) {
+export function HeroStat({ label, value, unit, accent }: { label: string; value: string | null; unit?: string; accent?: boolean }) {
+  if (value === null) return null;
+
   return (
     <div className="rounded-[16px] border border-[var(--lux-line)] bg-white px-5 py-4 shadow-sm">
       <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--lux-moss)] opacity-70">{label}</p>
@@ -58,7 +61,9 @@ export function HeroStat({ label, value, unit, accent }: { label: string; value:
   );
 }
 
-export function HeroProgressCard({ percent, note }: { percent: number; note: string }) {
+export function HeroProgressCard({ percent }: { percent: number | null }) {
+  if (percent === null) return null;
+
   const r = 18;
   const c = 2 * Math.PI * r;
   const dash = (percent / 100) * c;
@@ -73,7 +78,7 @@ export function HeroProgressCard({ percent, note }: { percent: number; note: str
       </span>
       <div className="min-w-0">
         <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--lux-moss)] opacity-70">Progress</p>
-        <p className="mt-0.5 text-[12px] font-medium text-[var(--lux-deep)]">{note}</p>
+        <p className="mt-0.5 text-[12px] font-medium text-[var(--lux-deep)]">Complete</p>
       </div>
     </div>
   );

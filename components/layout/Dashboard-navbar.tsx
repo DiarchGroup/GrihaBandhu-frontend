@@ -75,6 +75,8 @@ export default function DashboardNavbar({ user }: { user: SessionUser }) {
               <Link
                 key={link.href}
                 href={link.href}
+                // Warm the RSC payload so the click hits a cached entry.
+                prefetch
                 className={
                   active
                     ? "bg-[#613689] text-white rounded-full px-4 py-1.5 text-xs font-medium flex items-center gap-2 shadow-inner border border-white/25 transition-all select-none"

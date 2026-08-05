@@ -38,6 +38,7 @@ function GoldBellIcon({ className = "size-4" }: { className?: string }) {
 const adminNavItems = [
   { label: "Overview", href: "/admin-dashboard", isOverview: true },
   { label: "Projects", href: "/admin-projects" },
+  { label: "Materials", href: "/admin-materials" },
   { label: "Payment", href: "/admin-payments" },
   { label: "Document", href: "/admin-documents" },
   { label: "Teams", href: "/admin-team" },

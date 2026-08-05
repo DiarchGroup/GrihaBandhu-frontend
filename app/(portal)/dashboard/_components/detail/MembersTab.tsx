@@ -7,9 +7,12 @@ import { fetchProjectResource, isForbidden } from "@/lib/client/project-data";
 import { EmptyState, SectionHeading } from "./shared";
 
 // GET /projects/:projectId/members → [{ userId, role: { id, name }, assignedAt }].
-// No name or email: identity is only the WorkOS user id.
+// The route enriches each row from GET /users, so name/email are present
+// whenever the caller may list the directory — null otherwise.
 type Member = {
   userId: string;
+  name: string | null;
+  email: string | null;
   roleName: string | null;
   roleId: string | null;
   assignedAt: string | null;
@@ -23,6 +26,8 @@ function normalizeMembers(raw: unknown): Member[] {
 
   return list.map((m: any, i: number) => ({
     userId: String(m?.userId ?? m?.user_id ?? m?.id ?? `member-${i}`),
+    name: str(m?.name ?? m?.user?.name ?? m?.fullName ?? m?.full_name),
+    email: str(m?.email ?? m?.user?.email),
     // `role` is an object here; fall back to a plain string for other shapes.
     roleName: str(m?.role?.name ?? m?.role ?? m?.roleName ?? m?.role_name),
     roleId: str(m?.role?.id ?? m?.roleId ?? m?.role_id),
@@ -78,19 +83,25 @@ export default function MembersTab({ projectId }: { projectId: string }) {
         <EmptyState message="No members on this project yet." />
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[680px] text-left">
+          <table className="w-full min-w-[760px] text-left">
             <thead>
               <tr className="text-[8.5px] font-extrabold uppercase tracking-[0.12em] text-[var(--lux-moss)] opacity-60 border-b border-[var(--lux-line)]">
+                <th className="px-6 py-4">Name</th>
                 <th className="px-6 py-4">Role</th>
-                <th className="px-3 py-4">User ID</th>
+                <th className="px-3 py-4">Email</th>
                 <th className="px-6 py-4">Assigned</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--lux-line)]">
               {members.map((member) => (
                 <tr key={member.userId} className="text-[13px] hover:bg-[var(--lux-paper)] transition-colors">
-                  <td className="px-6 py-3.5 font-medium text-[var(--lux-deep)]">{member.roleName}</td>
-                  <td className="px-3 py-3.5 font-mono text-[11.5px] text-[var(--lux-moss)] opacity-80">{member.userId}</td>
+                  {/* Without a name the id is the only identity there is, so it
+                      stands in — monospaced, since it reads as an id not a name. */}
+                  <td className={`px-6 py-3.5 font-medium text-[var(--lux-deep)] ${member.name ? "" : "font-mono text-[11.5px] opacity-80"}`}>
+                    {member.name ?? member.userId}
+                  </td>
+                  <td className="px-6 py-3.5 text-[var(--lux-deep)]">{member.roleName}</td>
+                  <td className="px-3 py-3.5 text-[var(--lux-moss)] opacity-80">{member.email ?? "—"}</td>
                   <td className="px-6 py-3.5 text-[var(--lux-moss)] opacity-80">{member.assignedAt}</td>
                 </tr>
               ))}

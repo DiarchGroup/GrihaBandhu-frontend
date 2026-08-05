@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Building2, MapPin, ChevronRight, CalendarDays, Home, CircleDollarSign } from "lucide-react";
+import { Building2, MapPin, ChevronRight, CalendarDays, Home, CircleDollarSign, Pencil } from "lucide-react";
 import type { Project } from "@/lib/projects";
 import { inr, useProjectModel, TABS, DOCUMENTS, PHOTOS, UPDATES, ACTIVITY, PLANNER_SUGGESTIONS, MATERIALS, FLOOR_PLANS } from "./detail/data";
-import { StatusBadge, HeroStat, HeroProgressCard } from "./detail/shared";
+import { StatusBadge, HeroStat, HeroProgressCard, GoldButton } from "./detail/shared";
+import AddProjectModal from "./AddProjectModal";
 import OverviewTab from "./detail/OverviewTab";
 import MilestonesTab from "./detail/MilestonesTab";
 import PaymentsTab from "./detail/PaymentsTab";
@@ -17,10 +18,17 @@ import PhotosTab from "./detail/PhotosTab";
 import UpdatesTab from "./detail/UpdatesTab";
 import ActivityLogTab from "./detail/ActivityLogTab";
 
-export default function ProjectDetailView({ project }: { project: Project }) {
+export default function ProjectDetailView({
+  project, onSaved,
+}: {
+  project: Project;
+  // Refetches the project after an edit so the header and stats update.
+  onSaved?: () => Promise<void> | void;
+}) {
   const router = useRouter();
   const m = useProjectModel(project);
   const [tab, setTab] = useState("overview");
+  const [editOpen, setEditOpen] = useState(false);
 
   return (
     <div className="flex flex-1 flex-col gap-5">
@@ -38,11 +46,18 @@ export default function ProjectDetailView({ project }: { project: Project }) {
       </nav>
 
       <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="font-[Canela,serif] text-[24px] font-bold leading-none tracking-tight text-white! lg:text-[28px]">
-            {m.name}
-          </h1>
-          <StatusBadge status={m.status} />
+        {/* Title left, Edit right — the action sits on the title's baseline so it
+            stays visible without scrolling to the Overview panel. */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
+            <h1 className="font-[Canela,serif] text-[24px] font-bold leading-none tracking-tight text-white! lg:text-[28px]">
+              {m.name}
+            </h1>
+            <StatusBadge status={m.status} />
+          </div>
+          <GoldButton onClick={() => setEditOpen(true)}>
+            <Pencil className="size-3.5" strokeWidth={2} /> Edit Project
+          </GoldButton>
         </div>
 
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[12.5px] text-white/60">
@@ -88,7 +103,7 @@ export default function ProjectDetailView({ project }: { project: Project }) {
         </nav>
       </div>
 
-      {tab === "overview" ? <OverviewTab m={m} />
+      {tab === "overview" ? <OverviewTab m={m} projectId={project.id} projectName={project.name} />
         : tab === "milestones" ? <MilestonesTab milestones={m.milestones} />
         : tab === "payments" ? <PaymentsTab payments={m.payments} />
         : tab === "ai-planner" ? <AiPlannerTab suggestions={PLANNER_SUGGESTIONS} progress={m.progress} />
@@ -98,6 +113,13 @@ export default function ProjectDetailView({ project }: { project: Project }) {
         : tab === "photos" ? <PhotosTab photos={PHOTOS} />
         : tab === "updates" ? <UpdatesTab updates={UPDATES} />
         : <ActivityLogTab activity={ACTIVITY} />}
+
+      <AddProjectModal
+        open={editOpen}
+        editProject={project}
+        onClose={() => setEditOpen(false)}
+        onSaved={onSaved}
+      />
     </div>
   );
 }

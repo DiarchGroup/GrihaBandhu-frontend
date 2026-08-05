@@ -95,19 +95,19 @@ export default function OwnerDashboard({
       {/* ── 1. HERO SECTION ─────────────────────────── */}
       <div className="flex flex-col lg:flex-row gap-8 justify-between items-start pt-4 relative z-10">
         {/* Left: Metadata */}
-        <div className="space-y-4 max-w-xl">
-          <div>
+        <div className="space-y-4 max-w-xl min-w-0 w-full">
+          <div className="min-w-0">
             <div className="flex items-center gap-2 mb-2">
               <span className="h-1.5 w-1.5 rounded-full bg-[#10B981] animate-pulse" />
               <span className="text-[10px] font-bold tracking-[0.2em] text-[#8F8A94] uppercase">Project Overview</span>
             </div>
-            <h1 className="font-header text-[48px] md:text-[64px] tracking-[-0.04em] leading-[0.9] text-[#0D0B0E] flex items-center gap-4">
-              {m.name}
+            <h1 className="font-header text-[48px] md:text-[64px] tracking-[-0.04em] leading-[0.9] text-[#0D0B0E] flex flex-wrap items-center gap-4 min-w-0">
+              <span className="min-w-0 break-words">{m.name}</span>
               <EditProjectAction projectId={projectId} />
             </h1>
           </div>
           
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 pt-2">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 pt-2 min-w-0">
             <div className="min-w-0">
               <p className="text-[10px] text-[#8F8A94] uppercase tracking-widest font-bold mb-1 truncate">Project ID</p>
               <p className="font-medium text-[14px] break-all">{projectId}</p>
@@ -116,16 +116,17 @@ export default function OwnerDashboard({
               <p className="text-[10px] text-[#8F8A94] uppercase tracking-widest font-bold mb-1 truncate">Client</p>
               <p className="font-medium text-[14px] break-words">{m.customer}</p>
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 overflow-hidden">
               <p className="text-[10px] text-[#8F8A94] uppercase tracking-widest font-bold mb-1 truncate">Current Stage</p>
-              <p className="font-medium text-[14px] flex items-center gap-1 text-purple-600">
+              <div className="min-w-0 max-w-full">
                 <StatusBadge status={m.status} />
-              </p>
+              </div>
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 overflow-hidden">
               <p className="text-[10px] text-[#8F8A94] uppercase tracking-widest font-bold mb-1 truncate">Location</p>
-              <p className="font-medium text-[14px] flex items-start gap-1.5 break-words">
-                <MapPin className="size-3.5 text-[#8F8A94] shrink-0 mt-0.5" /> <span>{m.location}</span>
+              <p className="font-medium text-[14px] flex items-start gap-1.5 min-w-0">
+                <MapPin className="size-3.5 text-[#8F8A94] shrink-0 mt-0.5" />
+                <span className="min-w-0 break-words">{m.location}</span>
               </p>
             </div>
           </div>
@@ -198,10 +199,10 @@ export default function OwnerDashboard({
       </div>
 
       {m.alert && (
-        <div className="max-w-[1400px] mx-auto w-full flex">
-          <p className="rounded-xl border border-[#F5E6C4] bg-[#FDF9F0] px-4 py-2 text-[12px] font-medium tracking-wide text-[#8C6D23] shadow-sm flex items-center gap-2">
-            <span className="size-1.5 rounded-full bg-[#D4A34A]" />
-            {m.alert}
+        <div className="w-full min-w-0">
+          <p className="rounded-xl border border-[#F5E6C4] bg-[#FDF9F0] px-4 py-2.5 text-[12px] font-medium leading-relaxed tracking-wide text-[#8C6D23] shadow-sm flex items-start gap-2 max-w-full">
+            <span className="size-1.5 rounded-full bg-[#D4A34A] shrink-0 mt-1.5" />
+            <span className="min-w-0 break-words whitespace-normal">{m.alert}</span>
           </p>
         </div>
       )}

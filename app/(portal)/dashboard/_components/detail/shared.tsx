@@ -61,9 +61,12 @@ export function StatusBadge({ status }: { status: string | null }) {
   const key = status.toLowerCase();
   const isHold = key.includes("hold");
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[9px] font-bold tracking-wide uppercase shadow-sm max-w-full ${isHold ? "bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]" : "bg-[#F3E8FF] text-[#6B21A8] border border-[#E9D5FF]"}`}>
-      <span className={`size-1.5 shrink-0 rounded-full animate-pulse ${isHold ? "bg-[#D97706]" : "bg-[#9333EA]"}`} /> 
-      <span className="whitespace-nowrap">{status}</span>
+    <span
+      title={status}
+      className={`inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[9px] font-bold tracking-wide uppercase shadow-sm ${isHold ? "bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]" : "bg-[#F3E8FF] text-[#6B21A8] border border-[#E9D5FF]"}`}
+    >
+      <span className={`size-1.5 shrink-0 rounded-full animate-pulse ${isHold ? "bg-[#D97706]" : "bg-[#9333EA]"}`} />
+      <span className="min-w-0 truncate">{status}</span>
     </span>
   );
 }

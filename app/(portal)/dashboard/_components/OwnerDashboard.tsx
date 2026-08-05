@@ -151,25 +151,8 @@ export default function OwnerDashboard({
           )}
         </div>
       </div>
-      {/* Status chips — static wrap, no marquee (animated duplicates read as garbled text). */}
-      <div className="flex flex-wrap items-center gap-2 rounded-[20px] border border-[#ECE6DD] bg-white/80 px-3 py-3 backdrop-blur-sm">
-        {[
-          "Site Verified",
-          "Daily Sync Completed",
-          "AI Monitoring Active",
-          "Project On Schedule",
-          "Budget Healthy",
-          "Escrow Linked",
-        ].map((label) => (
-          <span
-            key={label}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#ECE6DD] bg-[#FCFAF6] px-3 py-1.5 text-[11px] font-semibold text-[#4A4551]"
-          >
-            <span className="size-1.5 shrink-0 rounded-full bg-[#10B981]" aria-hidden />
-            {label}
-          </span>
-        ))}
-      </div>
+      {/* Moving trust ribbon — two identical tracks for a seamless loop. */}
+      <TrustRibbon />
 
       {m.alert && (
         <div className="w-full min-w-0">
@@ -244,6 +227,72 @@ export default function OwnerDashboard({
             </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+const TRUST_ITEMS = [
+  "Site Verified",
+  "Daily Sync Completed",
+  "AI Monitoring Active",
+  "Project On Schedule",
+  "Budget Healthy",
+  "Escrow Linked",
+] as const;
+
+function TrustRibbon() {
+  // Two copies of the same sequence; animation shifts by -50% so the join is invisible.
+  const track = (
+    <div className="flex shrink-0 items-center" aria-hidden>
+      {TRUST_ITEMS.map((label) => (
+        <span
+          key={label}
+          className="inline-flex shrink-0 items-center gap-2 px-8 text-[11px] font-semibold text-[#4A4551]"
+        >
+          <span className="size-1.5 shrink-0 rounded-full bg-[#10B981]" />
+          {label}
+        </span>
+      ))}
+    </div>
+  );
+
+  return (
+    <div
+      className="relative overflow-hidden rounded-[20px] border border-[#ECE6DD] bg-white/90 py-3.5 backdrop-blur-sm"
+      style={{
+        maskImage:
+          "linear-gradient(to right, transparent, black 8%, black 92%, transparent)",
+        WebkitMaskImage:
+          "linear-gradient(to right, transparent, black 8%, black 92%, transparent)",
+      }}
+    >
+      <style
+        dangerouslySetInnerHTML={{
+          __html: `
+            @keyframes gb-trust-marquee {
+              from { transform: translateX(0); }
+              to { transform: translateX(-50%); }
+            }
+            .gb-trust-marquee {
+              animation: gb-trust-marquee 32s linear infinite;
+              width: max-content;
+            }
+            .gb-trust-marquee:hover {
+              animation-play-state: paused;
+            }
+            @media (prefers-reduced-motion: reduce) {
+              .gb-trust-marquee {
+                animation: none;
+              }
+            }
+          `,
+        }}
+      />
+      <div className="gb-trust-marquee flex">
+        {track}
+        {track}
+      </div>
+      <span className="sr-only">{TRUST_ITEMS.join(", ")}</span>
     </div>
   );
 }

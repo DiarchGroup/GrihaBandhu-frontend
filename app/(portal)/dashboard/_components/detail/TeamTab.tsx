@@ -1,18 +1,16 @@
 import type { TeamMember } from "./data";
-import { EmptyState } from "./shared";
+import { EmptyState, SectionHeading } from "./shared";
 
 // Team shape is unconfirmed, so a missing field renders blank.
 export default function TeamTab({ team }: { team: TeamMember[] }) {
   return (
-    <section className="rounded-[20px] border border-[var(--lux-line)] bg-white overflow-hidden shadow-sm">
-      <header className="px-6 py-4 border-b border-[var(--lux-line)]">
-        <h2 className="text-[15px] font-medium text-[var(--lux-deep)]">Team</h2>
-      </header>
+    <section className="rounded-[18px] border border-[var(--lux-line)] bg-white overflow-hidden">
+      <SectionHeading title="Team" />
       {team.length === 0 ? <EmptyState message="No team members have been assigned to this project yet." /> : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-left">
             <thead>
-              <tr className="text-[12px] font-semibold uppercase tracking-wider text-[var(--lux-moss)] opacity-70 border-b border-[var(--lux-line)]">
+              <tr className="text-[8.5px] font-extrabold uppercase tracking-[0.12em] text-[var(--lux-moss)] opacity-60 border-b border-[var(--lux-line)]">
                 <th className="px-6 py-4">Role</th>
                 <th className="px-3 py-4">Name</th>
                 <th className="px-3 py-4">Email</th>

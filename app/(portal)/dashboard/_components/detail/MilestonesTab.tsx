@@ -1,13 +1,11 @@
 import { Check, Circle } from "lucide-react";
 import type { Milestone } from "./data";
-import { EmptyState } from "./shared";
+import { EmptyState, SectionHeading } from "./shared";
 
 export default function MilestonesTab({ milestones }: { milestones: Milestone[] }) {
   return (
-    <section className="rounded-[20px] border border-[var(--lux-line)] bg-white overflow-hidden shadow-sm">
-      <header className="px-6 py-4 border-b border-[var(--lux-line)]">
-        <h2 className="text-[15px] font-medium text-[var(--lux-deep)]">Milestones</h2>
-      </header>
+    <section className="rounded-[18px] border border-[var(--lux-line)] bg-white overflow-hidden">
+      <SectionHeading title="Milestones" />
       {milestones.length === 0 ? <EmptyState message="No milestones have been added for this project yet." /> : (
         <ol className="px-6 py-6">
           {milestones.map((ms, i) => (

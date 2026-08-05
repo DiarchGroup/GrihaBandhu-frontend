@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { PERMISSIONS } from "@/lib/permissions";
 import { useProjectAccess } from "@/lib/client/project-access-context";
 import { fetchProjectResource, isForbidden } from "@/lib/client/project-data";
-import { EmptyState } from "./shared";
+import { EmptyState, SectionHeading } from "./shared";
 
 // GET /projects/:projectId/members → [{ userId, role: { id, name }, assignedAt }].
 // No name or email: identity is only the WorkOS user id.
@@ -67,10 +67,8 @@ export default function MembersTab({ projectId }: { projectId: string }) {
   const members = data ? normalizeMembers(data) : [];
 
   return (
-    <section className="rounded-[20px] border border-[var(--lux-line)] bg-white overflow-hidden shadow-sm">
-      <header className="px-6 py-4 border-b border-[var(--lux-line)]">
-        <h2 className="text-[15px] font-medium text-[var(--lux-deep)]">Members</h2>
-      </header>
+    <section className="rounded-[18px] border border-[var(--lux-line)] bg-white overflow-hidden">
+      <SectionHeading title="Members" />
 
       {isLoading ? (
         <EmptyState message="Loading members…" />
@@ -82,7 +80,7 @@ export default function MembersTab({ projectId }: { projectId: string }) {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[680px] text-left">
             <thead>
-              <tr className="text-[12px] font-semibold uppercase tracking-wider text-[var(--lux-moss)] opacity-70 border-b border-[var(--lux-line)]">
+              <tr className="text-[8.5px] font-extrabold uppercase tracking-[0.12em] text-[var(--lux-moss)] opacity-60 border-b border-[var(--lux-line)]">
                 <th className="px-6 py-4">Role</th>
                 <th className="px-3 py-4">User ID</th>
                 <th className="px-6 py-4">Assigned</th>

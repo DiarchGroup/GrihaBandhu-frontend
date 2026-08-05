@@ -23,7 +23,6 @@ function buildModel(p: any) {
 
   return {
     name: str(p.projectName ?? p.name),
-    projectId: str(p.id),
     customer: str(p.customerName ?? p.customer),
     location: str(p.location),
     status: str(p.status),

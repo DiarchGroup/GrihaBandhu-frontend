@@ -178,7 +178,7 @@ export function CameraMatrix() {
               LIVE COMMAND CENTER
             </span>
             <h1 className="font-serif font-medium text-[38px] sm:text-[56px] tracking-[-0.03em] leading-[0.95] text-[#0D0B0E]">
-              Villa Ranchi
+              Villa Patna Phase 1
             </h1>
 
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mt-4 text-[11.5px] text-zinc-500 font-sans">

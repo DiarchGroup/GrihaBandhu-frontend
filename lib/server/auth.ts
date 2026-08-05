@@ -156,11 +156,8 @@ export const getAuthenticatedUser = cache(async function getAuthenticatedUser():
       throw error;
     }
 
-    // Backend unreachable after a retry: log one line, not the whole
-    // DOMException (its error-code table dumps ~25 lines of noise).
-    if (isTransientNetworkError(error)) {
-      const code = (error as any)?.cause?.code ?? error?.code ?? error?.name;
-      console.error(`auth/me unreachable (${code}) — treating request as unauthenticated`);
+    if (error.name === "TimeoutError") {
+      console.warn("Timeout fetching authenticated user (backend may be down or unreachable).");
       return null;
     }
 

@@ -12,91 +12,71 @@ export default function OverviewTab({
   canViewPayments: boolean;
 }) {
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-      <Card title="Project Information" icon={<Home className="size-4 text-[var(--lux-moss)]" strokeWidth={1.5} />}>
-        <dl className="divide-y divide-[var(--lux-line)]">
-          {/* The id is an opaque slug; the name is what identifies the project. */}
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 h-full">
+      <Card title="Project Information" icon={<Home className="size-4" strokeWidth={1.5} />}>
+        <div>
           <InfoRow label="Project Name" value={m.name} strong />
           <InfoRow label="Customer" value={m.customer} strong />
           <InfoRow label="Location" value={m.location} strong />
           <InfoRow label="Status" value={m.status} strong />
           <InfoRow label="Latest Update" value={m.alert} wrap />
           <InfoRow label="Last Updated" value={m.lastUpdated} />
-          {/* Counts describe the project's setup, not its progress. */}
-          {m.liveCameraCount !== null && (
-            <MetricRow label="Live Cameras">
-              <span className="text-[13px] font-medium text-[var(--lux-deep)]">{m.liveCameraCount}</span>
-            </MetricRow>
-          )}
-          {m.materialsCatalogCount !== null && (
-            <MetricRow label="Materials Catalog">
-              <span className="text-[13px] font-medium text-[var(--lux-deep)]">{m.materialsCatalogCount}</span>
-            </MetricRow>
-          )}
-        </dl>
+        </div>
       </Card>
 
-      <Card title="Key Metrics" icon={<Activity className="size-4 text-[var(--lux-moss)]" strokeWidth={1.5} />}>
-        <dl className="divide-y divide-[var(--lux-line)]">
-          {/* The payload carries one progressPercent, not a series, so this is a
-              gauge rather than a trend line — a line graph would need history the
-              backend doesn't send. */}
-          {m.progress !== null && (
-            <div className="py-4">
-              <div className="flex items-baseline justify-between">
-                <span className="text-[13px] text-[var(--lux-moss)] opacity-80">Progress</span>
-                <span
-                  className="text-[22px] leading-none tracking-[-0.04em] text-[var(--lux-deep)]"
-                  style={{ fontFamily: "Canela, Georgia, serif", fontWeight: 400 }}
-                >
-                  {m.progress}%
-                </span>
-              </div>
-              <div className="mt-3 h-2 overflow-hidden rounded-full bg-[var(--lux-ivory)]">
-                <div
-                  className="h-full rounded-full bg-[var(--lux-gold)] transition-[width] duration-500"
-                  style={{ width: `${Math.min(100, Math.max(0, m.progress))}%` }}
-                  role="progressbar"
-                  aria-valuenow={m.progress}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-label="Project progress"
-                />
-              </div>
+      <Card title="Project Health" icon={<Activity className="size-4" strokeWidth={1.5} />}>
+        <div>
+          <MetricRow label="Timeline">
+            <div className="flex items-center gap-3">
+              <span className="text-[14px] font-bold text-[#111827] w-10">--</span>
+              <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#ECE6DD]">
+                <span className="block h-full rounded-full bg-[#2B0A45]" style={{ width: `0%` }} />
+              </span>
             </div>
-          )}
-          {m.daysOnSite !== null && (
-            <MetricRow label="Days on Site">
-              <span className="text-[13px] font-medium text-[var(--lux-deep)]">
-                {m.daysOnSite} <span className="font-normal text-[var(--lux-moss)] opacity-80">days</span>
+          </MetricRow>
+          
+          <MetricRow label="Budget">
+            <div className="flex items-center gap-3">
+              <span className="text-[14px] font-bold text-[#111827] w-10">--</span>
+              <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#ECE6DD]">
+                <span className="block h-full rounded-full bg-[#D4A34A]" style={{ width: `0%` }} />
               </span>
-            </MetricRow>
-          )}
-          {m.daysLeft !== null && (
-            <MetricRow label="Days Left">
-              <span className="text-[13px] font-medium text-[var(--lux-deep)]">
-                {m.daysLeft} <span className="font-normal text-[var(--lux-moss)] opacity-80">days</span>
+            </div>
+          </MetricRow>
+
+          <MetricRow label="Quality">
+            <div className="flex items-center gap-3">
+              <span className="text-[14px] font-bold text-[#111827] w-10">--</span>
+              <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#ECE6DD]">
+                <span className="block h-full rounded-full bg-[#2B0A45]" style={{ width: `0%` }} />
               </span>
-            </MetricRow>
-          )}
-          {/* Money rows only for callers who can see payments. */}
-          {canViewPayments && m.amountPaid !== null && (
-            <MetricRow label="Amount Paid">
-              <span className="text-[13px] font-medium text-[var(--lux-deep)]">{inr(m.amountPaid)}</span>
-            </MetricRow>
-          )}
-          {canViewPayments && m.totalBudget !== null && (
-            <MetricRow label="Total Budget">
-              <span className="text-[13px] font-medium text-[var(--lux-deep)]">{inr(m.totalBudget)}</span>
-            </MetricRow>
-          )}
+            </div>
+          </MetricRow>
+
+          <MetricRow label="Safety">
+            <div className="flex items-center gap-3">
+              <span className="text-[14px] font-bold text-[#111827] w-10">--</span>
+              <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#ECE6DD]">
+                <span className="block h-full rounded-full bg-[#D4A34A]" style={{ width: `0%` }} />
+              </span>
+            </div>
+          </MetricRow>
+
+          <MetricRow label="Overall Progress">
+            <div className="flex items-center gap-3">
+              <span className="text-[14px] font-bold text-[#111827] w-10">--</span>
+              <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#ECE6DD]">
+                <span className="block h-full rounded-full bg-[#2B0A45]" style={{ width: `0%` }} />
+              </span>
+            </div>
+          </MetricRow>
           {canViewPayments && m.budgetRemaining !== null && (
-            <div className="flex items-center justify-between bg-[var(--lux-paper)] px-4 py-3 -mx-4 rounded-[8px]">
-              <span className="text-[13px] font-medium text-[var(--lux-moss)]">Budget Remaining</span>
-              <span className="text-[13px] font-semibold text-[var(--lux-deep)]">{inr(m.budgetRemaining)}</span>
+            <div className="flex flex-col items-center justify-between bg-purple-50 px-5 py-4 mt-4 -mx-2 rounded-[20px] border border-purple-100 sm:flex-row gap-2">
+              <span className="text-[11px] uppercase tracking-widest font-bold text-purple-900">Budget Remaining</span>
+              <span className="text-[16px] font-serif text-purple-700">{inr(m.budgetRemaining)}</span>
             </div>
           )}
-        </dl>
+        </div>
       </Card>
     </div>
   );

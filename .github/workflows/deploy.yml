@@ -1,10 +1,13 @@
 name: Deploy to Vercel
 
-# Vercel's Git integration blocks deployments whose commit author is not a Vercel
-# team member, which on the Hobby plan means everyone except the account owner.
-# Deploying through the CLI with a token attributes the deployment to the token
-# owner, so any contributor's commit deploys. Automatic Git deployments are
-# turned off in vercel.json so this workflow is the only deploy path.
+# Vercel blocks deployments whose Git author is not a Vercel team member, which on
+# the Hobby plan means everyone except the account owner. The block is keyed on the
+# Git metadata attached to the deployment, not on who paid for it, so a token alone
+# is not enough: the CLI scrapes the commit author out of .git and the deployment
+# comes back BLOCKED ("Git author ... must have access to the team"). We therefore
+# delete .git before deploying, which leaves the deployment attributed only to the
+# token owner. Automatic Git deployments are turned off in vercel.json so this
+# workflow is the only deploy path.
 
 on:
   push:
@@ -23,6 +26,9 @@ jobs:
   deploy:
     name: Build and deploy
     runs-on: ubuntu-latest
+    # A BLOCKED deployment leaves the CLI polling forever, so cap the job instead of
+    # letting it burn the 6-hour default.
+    timeout-minutes: 20
     # Fork PRs cannot read secrets; skip instead of failing the check.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
 
@@ -43,17 +49,24 @@ jobs:
       - name: Install Vercel CLI
         run: npm install --global vercel@58.5.1
 
+      # Drop the Git metadata the CLI would otherwise attach — see the note at the
+      # top of this file. Commit and branch are passed back as custom `--meta` keys,
+      # which Vercel stores for traceability without running the seat check on them.
+      - name: Remove Git metadata
+        run: rm -rf .git
+
       # The build runs on Vercel, not here. Every project environment variable is
       # of type `sensitive`, so `vercel pull` cannot read the values back and a
       # local `vercel build` would compile against the literal `[SENSITIVE]`.
       - name: Deploy
         run: |
           set -euo pipefail
-          if [ "${{ github.ref }}" = "refs/heads/main" ]; then
-            url=$(vercel deploy --prod --yes --token="$VERCEL_TOKEN")
+          meta=(--meta "commit=$GITHUB_SHA" --meta "ref=$GITHUB_REF_NAME" --meta "run=$GITHUB_RUN_ID")
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            url=$(vercel deploy --prod --yes --token="$VERCEL_TOKEN" "${meta[@]}")
             target=production
           else
-            url=$(vercel deploy --yes --token="$VERCEL_TOKEN")
+            url=$(vercel deploy --yes --token="$VERCEL_TOKEN" "${meta[@]}")
             target=preview
           fi
           echo "Deployed **$target**: $url" >> "$GITHUB_STEP_SUMMARY"

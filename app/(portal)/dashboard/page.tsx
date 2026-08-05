@@ -17,10 +17,13 @@ export default async function DashboardPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const user = await getAuthenticatedUser();
+  const [user, params] = await Promise.all([
+    getAuthenticatedUser(),
+    searchParams,
+  ]);
   if (!user) return <ExternalRedirect loginRedirect />;
 
-  const projectId = await resolveProjectId(await searchParams);
+  const projectId = await resolveProjectId(params);
 
   // No project on the session at all — a different state from "no access".
   if (!projectId) return <NoProjectAvailable />;

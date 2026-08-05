@@ -2,7 +2,21 @@
 
 import Image from "next/image";
 import { useMemo, useState } from "react";
-import { MapPin, Pencil, Home, Map, Users, Contact } from "lucide-react";
+import {
+  MapPin,
+  Pencil,
+  Home,
+  Map,
+  Users,
+  Contact,
+  CheckCircle2,
+  Activity,
+  Sparkles,
+  CalendarCheck,
+  Wallet,
+  Landmark,
+  type LucideIcon,
+} from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { PERMISSIONS } from "@/lib/permissions";
 import { useProjectAccess } from "@/lib/client/project-access-context";
@@ -151,8 +165,48 @@ export default function OwnerDashboard({
           )}
         </div>
       </div>
-      {/* Moving trust ribbon — two identical tracks for a seamless loop. */}
-      <TrustRibbon />
+      {/* Enterprise Trust Ribbon — same pattern as Payments */}
+      <div
+        className="relative overflow-hidden py-4 border-y border-[#ECE6DD] bg-white/50 backdrop-blur-sm rounded-[24px]"
+        style={{
+          maskImage:
+            "linear-gradient(to right, transparent, black 10%, black 90%, transparent)",
+          WebkitMaskImage:
+            "linear-gradient(to right, transparent, black 10%, black 90%, transparent)",
+        }}
+      >
+        <style
+          dangerouslySetInnerHTML={{
+            __html: `
+          @keyframes marquee {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+          }
+          .animate-marquee {
+            animation: marquee 25s linear infinite;
+          }
+          .animate-marquee:hover {
+            animation-play-state: paused;
+          }
+        `,
+          }}
+        />
+        <div className="flex whitespace-nowrap animate-marquee w-max">
+          {[...trustFeatures, ...trustFeatures, ...trustFeatures, ...trustFeatures].map(
+            (feat, idx) => (
+              <div
+                key={idx}
+                className="flex items-center gap-2 group cursor-default px-10 shrink-0"
+              >
+                <feat.icon className="size-4 text-[#A8A3AD] group-hover:text-[#2B0A45] transition-colors" />
+                <span className="text-[11px] font-bold text-[#65606B] group-hover:text-[#0D0B0E] transition-colors">
+                  {feat.label}
+                </span>
+              </div>
+            )
+          )}
+        </div>
+      </div>
 
       {m.alert && (
         <div className="w-full min-w-0">
@@ -231,71 +285,15 @@ export default function OwnerDashboard({
   );
 }
 
-const TRUST_ITEMS = [
-  "Site Verified",
-  "Daily Sync Completed",
-  "AI Monitoring Active",
-  "Project On Schedule",
-  "Budget Healthy",
-  "Escrow Linked",
-] as const;
-
-function TrustRibbon() {
-  // Two copies of the same sequence; animation shifts by -50% so the join is invisible.
-  const track = (
-    <div className="flex shrink-0 items-center" aria-hidden>
-      {TRUST_ITEMS.map((label) => (
-        <span
-          key={label}
-          className="inline-flex shrink-0 items-center gap-2 px-8 text-[11px] font-semibold text-[#4A4551]"
-        >
-          <span className="size-1.5 shrink-0 rounded-full bg-[#10B981]" />
-          {label}
-        </span>
-      ))}
-    </div>
-  );
-
-  return (
-    <div
-      className="relative overflow-hidden rounded-[20px] border border-[#ECE6DD] bg-white/90 py-3.5 backdrop-blur-sm"
-      style={{
-        maskImage:
-          "linear-gradient(to right, transparent, black 8%, black 92%, transparent)",
-        WebkitMaskImage:
-          "linear-gradient(to right, transparent, black 8%, black 92%, transparent)",
-      }}
-    >
-      <style
-        dangerouslySetInnerHTML={{
-          __html: `
-            @keyframes gb-trust-marquee {
-              from { transform: translateX(0); }
-              to { transform: translateX(-50%); }
-            }
-            .gb-trust-marquee {
-              animation: gb-trust-marquee 32s linear infinite;
-              width: max-content;
-            }
-            .gb-trust-marquee:hover {
-              animation-play-state: paused;
-            }
-            @media (prefers-reduced-motion: reduce) {
-              .gb-trust-marquee {
-                animation: none;
-              }
-            }
-          `,
-        }}
-      />
-      <div className="gb-trust-marquee flex">
-        {track}
-        {track}
-      </div>
-      <span className="sr-only">{TRUST_ITEMS.join(", ")}</span>
-    </div>
-  );
-}
+// Same structure as Payments trust ribbon (icons + 4× duplicate marquee).
+const trustFeatures: { icon: LucideIcon; label: string }[] = [
+  { icon: CheckCircle2, label: "Site Verified" },
+  { icon: Activity, label: "Daily Sync Completed" },
+  { icon: Sparkles, label: "AI Monitoring Active" },
+  { icon: CalendarCheck, label: "Project On Schedule" },
+  { icon: Wallet, label: "Budget Healthy" },
+  { icon: Landmark, label: "Escrow Linked" },
+];
 
 // Only rendered with project:edit — the permission, not a role name.
 // Kept outside the h1 so header/serif styles never cascade onto the control.

@@ -1,0 +1,59 @@
+name: Deploy to Vercel
+
+# Vercel's Git integration blocks deployments whose commit author is not a Vercel
+# team member, which on the Hobby plan means everyone except the account owner.
+# Deploying through the CLI with a token attributes the deployment to the token
+# owner, so any contributor's commit deploys. Automatic Git deployments are
+# turned off in vercel.json so this workflow is the only deploy path.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Build and deploy
+    runs-on: ubuntu-latest
+    # Fork PRs cannot read secrets; skip instead of failing the check.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@58.5.1
+
+      # The build runs on Vercel, not here. Every project environment variable is
+      # of type `sensitive`, so `vercel pull` cannot read the values back and a
+      # local `vercel build` would compile against the literal `[SENSITIVE]`.
+      - name: Deploy
+        run: |
+          set -euo pipefail
+          if [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            url=$(vercel deploy --prod --yes --token="$VERCEL_TOKEN")
+            target=production
+          else
+            url=$(vercel deploy --yes --token="$VERCEL_TOKEN")
+            target=preview
+          fi
+          echo "Deployed **$target**: $url" >> "$GITHUB_STEP_SUMMARY"

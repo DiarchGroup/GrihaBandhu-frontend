@@ -55,31 +55,36 @@ export default function OwnerDashboard({
   const m = useProjectModel(merged);
 
   return (
-    <div className="flex flex-1 flex-col gap-6 pb-8 animate-fadeIn max-w-[1200px] mx-auto w-full">
-      <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm">
-        <span className="font-medium text-[var(--lux-deep)] truncate">{m.name}</span>
-      </nav>
+    <div className="flex w-full flex-1 flex-col gap-6 pb-8 animate-fadeIn">
+      <div className="rounded-[18px] border border-[var(--lux-line)] bg-white p-6 sm:p-9 shadow-sm">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <h1
+            className="min-w-0 truncate text-[clamp(30px,4vw,50px)] leading-[1.02] tracking-[-0.04em] text-[var(--lux-deep)]"
+            style={{ fontFamily: "Canela, Georgia, serif", fontWeight: 400 }}
+          >
+            {m.name}
+          </h1>
 
-      <div className="rounded-[20px] border border-[var(--lux-line)] bg-white p-6 sm:p-8 shadow-sm">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0">
-            <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--lux-deep)] leading-tight truncate">{m.name}</h1>
+          {/* Location sits with the status controls, right-aligned against them. */}
+          <div className="flex shrink-0 flex-col items-start gap-3 sm:items-end">
+            <div className="flex items-center gap-3">
+              <EditProjectAction projectId={projectId} />
+              <StatusBadge status={m.status} />
+            </div>
             {m.location && (
-              <div className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-[var(--lux-moss)] opacity-80">
-                <span className="inline-flex items-center gap-2"><MapPin className="size-4" strokeWidth={1.5} /> {m.location}</span>
-              </div>
+              <span className="inline-flex items-center gap-2 text-[12px] text-[var(--lux-moss)] opacity-75">
+                <MapPin className="size-3.5 shrink-0" strokeWidth={1.5} /> {m.location}
+              </span>
             )}
-          </div>
-          <div className="flex items-center gap-3">
-            <EditProjectAction projectId={projectId} />
-            <StatusBadge status={m.status} />
           </div>
         </div>
 
-        <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-5">
+        {/* Every tile is one equal track. auto-fit keeps the row flush whether or
+            not the two money cards are gated out. */}
+        <div className="mt-7 grid grid-cols-2 gap-3 sm:[grid-template-columns:repeat(auto-fit,minmax(150px,1fr))]">
           <HeroProgressCard percent={m.progress} />
-          <HeroStat label="Days on Site" value={m.daysOnSite === null ? null : String(m.daysOnSite)} unit="days" />
-          <HeroStat label="Days Left" value={m.daysLeft === null ? null : String(m.daysLeft)} unit="days" accent />
+          <HeroStat label="Days on Site" value={m.daysOnSite === null ? null : String(m.daysOnSite)} unit="Days" />
+          <HeroStat label="Days Left" value={m.daysLeft === null ? null : String(m.daysLeft)} unit="Days" accent />
           {/* Budget figures are money: only for callers who can see payments. */}
           {canViewPayments && (
             <>
@@ -90,10 +95,20 @@ export default function OwnerDashboard({
         </div>
       </div>
 
+      {/* Editorial pull-quote, echoing .royal-manifesto-copy on the landing page:
+          Canela light italic, tight tracking, gold rule instead of a full border. */}
       {m.alert && (
-        <p className="rounded-[16px] border border-[var(--lux-line)] bg-[var(--lux-paper)] px-5 py-4 text-[13px] text-[var(--lux-deep)]">
-          {m.alert}
-        </p>
+        <figure className="border-l-2 border-[#C9A24D] pl-6 sm:pl-8">
+          <span className="mb-2.5 block text-[9px] font-extrabold uppercase leading-none tracking-[0.12em] text-[#C9A24D]">
+            Latest from site
+          </span>
+          <blockquote
+            className="text-[clamp(17px,1.9vw,26px)] leading-[1.14] tracking-[-0.035em] text-[var(--lux-deep)]"
+            style={{ fontFamily: "Canela, Georgia, serif", fontStyle: "italic", fontWeight: 300 }}
+          >
+            {m.alert}
+          </blockquote>
+        </figure>
       )}
 
       <OverviewTab m={m} canViewPayments={canViewPayments} />

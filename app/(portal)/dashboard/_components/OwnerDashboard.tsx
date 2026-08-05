@@ -93,38 +93,38 @@ export default function OwnerDashboard({
       </div>
 
       {/* ── 1. HERO SECTION ─────────────────────────── */}
-      <div className="flex flex-col lg:flex-row gap-8 justify-between items-start pt-4 relative z-10">
-        {/* Left: Metadata */}
-        <div className="space-y-4 max-w-xl min-w-0 w-full">
+      <div className="flex flex-col xl:flex-row gap-8 justify-between items-start pt-4 relative z-10">
+        {/* Left: Metadata — flex-1 so KPI cards never sit on top of labels */}
+        <div className="space-y-4 min-w-0 flex-1 max-w-2xl">
           <div className="min-w-0">
             <div className="flex items-center gap-2 mb-2">
               <span className="h-1.5 w-1.5 rounded-full bg-[#10B981] animate-pulse" />
               <span className="text-[10px] font-bold tracking-[0.2em] text-[#8F8A94] uppercase">Project Overview</span>
             </div>
-            <h1 className="font-header text-[48px] md:text-[64px] tracking-[-0.04em] leading-[0.9] text-[#0D0B0E] flex flex-wrap items-center gap-4 min-w-0">
+            <h1 className="font-header text-[40px] sm:text-[48px] md:text-[56px] tracking-[-0.04em] leading-[1.05] text-[#0D0B0E] flex flex-wrap items-center gap-3 min-w-0">
               <span className="min-w-0 break-words">{m.name}</span>
               <EditProjectAction projectId={projectId} />
             </h1>
           </div>
-          
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 pt-2 min-w-0">
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-5 gap-y-4 pt-1 min-w-0">
             <div className="min-w-0">
-              <p className="text-[10px] text-[#8F8A94] uppercase tracking-widest font-bold mb-1 truncate">Project ID</p>
-              <p className="font-medium text-[14px] break-all">{projectId}</p>
+              <p className="text-[10px] text-[#8F8A94] uppercase tracking-widest font-bold mb-1">Project ID</p>
+              <p className="font-medium text-[14px] break-all leading-snug">{projectId}</p>
             </div>
             <div className="min-w-0">
-              <p className="text-[10px] text-[#8F8A94] uppercase tracking-widest font-bold mb-1 truncate">Client</p>
-              <p className="font-medium text-[14px] break-words">{m.customer}</p>
+              <p className="text-[10px] text-[#8F8A94] uppercase tracking-widest font-bold mb-1">Client</p>
+              <p className="font-medium text-[14px] break-words leading-snug">{m.customer}</p>
             </div>
-            <div className="min-w-0 overflow-hidden">
-              <p className="text-[10px] text-[#8F8A94] uppercase tracking-widest font-bold mb-1 truncate">Current Stage</p>
-              <div className="min-w-0 max-w-full">
+            <div className="min-w-0">
+              <p className="text-[10px] text-[#8F8A94] uppercase tracking-widest font-bold mb-1">Current Stage</p>
+              <div className="min-w-0">
                 <StatusBadge status={m.status} />
               </div>
             </div>
-            <div className="min-w-0 overflow-hidden">
-              <p className="text-[10px] text-[#8F8A94] uppercase tracking-widest font-bold mb-1 truncate">Location</p>
-              <p className="font-medium text-[14px] flex items-start gap-1.5 min-w-0">
+            <div className="min-w-0">
+              <p className="text-[10px] text-[#8F8A94] uppercase tracking-widest font-bold mb-1">Location</p>
+              <p className="font-medium text-[14px] flex items-start gap-1.5 min-w-0 leading-snug">
                 <MapPin className="size-3.5 text-[#8F8A94] shrink-0 mt-0.5" />
                 <span className="min-w-0 break-words">{m.location}</span>
               </p>
@@ -133,7 +133,7 @@ export default function OwnerDashboard({
         </div>
 
         {/* Right: Floating KPI Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-2 gap-3 w-full lg:w-auto">
+        <div className="grid grid-cols-2 gap-3 w-full xl:w-[340px] shrink-0">
           <HeroProgressCard percent={m.progress} />
           <HeroStat label="Days Left" value={m.daysLeft === null ? null : String(m.daysLeft)} unit="days" accent />
           {canViewPayments ? (
@@ -142,67 +142,38 @@ export default function OwnerDashboard({
               <HeroStat label="Total Budget" value={m.totalBudget === null ? null : inr(m.totalBudget)} />
             </>
           ) : (
-             <>
-               <HeroStat label="Days on Site" value={m.daysOnSite === null ? null : String(m.daysOnSite)} unit="days" />
-               <div />
-             </>
+            <>
+              <HeroStat label="Days on Site" value={m.daysOnSite === null ? null : String(m.daysOnSite)} unit="days" />
+              <div />
+            </>
           )}
         </div>
       </div>
-      {/* Enterprise Trust Ribbon */}
-      <div 
-        className="relative overflow-hidden py-4 border-y border-[#ECE6DD] bg-white/50 backdrop-blur-sm rounded-[24px]"
-        style={{ maskImage: "linear-gradient(to right, transparent, black 10%, black 90%, transparent)", WebkitMaskImage: "linear-gradient(to right, transparent, black 10%, black 90%, transparent)" }}
-      >
-        <style dangerouslySetInnerHTML={{ __html: `
-          @keyframes marquee {
-            0% { transform: translateX(0); }
-            100% { transform: translateX(-50%); }
-          }
-          .animate-marquee {
-            animation: marquee 25s linear infinite;
-          }
-          .animate-marquee:hover {
-            animation-play-state: paused;
-          }
-        `}} />
-        <div className="flex whitespace-nowrap animate-marquee w-max">
-          {[1, 2, 3, 4].map((_, i) => (
-            <div key={i} className="flex shrink-0">
-              <div className="flex items-center gap-2 group cursor-default px-10 shrink-0">
-                <span className="size-4 text-[#A8A3AD] group-hover:text-[#2B0A45] transition-colors">✔</span>
-                <span className="text-[11px] font-bold text-[#65606B] group-hover:text-[#0D0B0E] transition-colors">AI Monitoring Active</span>
-              </div>
-              <div className="flex items-center gap-2 group cursor-default px-10 shrink-0">
-                <span className="size-4 text-[#A8A3AD] group-hover:text-[#2B0A45] transition-colors">✔</span>
-                <span className="text-[11px] font-bold text-[#65606B] group-hover:text-[#0D0B0E] transition-colors">Project On Schedule</span>
-              </div>
-              <div className="flex items-center gap-2 group cursor-default px-10 shrink-0">
-                <span className="size-4 text-[#A8A3AD] group-hover:text-[#2B0A45] transition-colors">✔</span>
-                <span className="text-[11px] font-bold text-[#65606B] group-hover:text-[#0D0B0E] transition-colors">Budget Healthy</span>
-              </div>
-              <div className="flex items-center gap-2 group cursor-default px-10 shrink-0">
-                <span className="size-4 text-[#A8A3AD] group-hover:text-[#2B0A45] transition-colors">✔</span>
-                <span className="text-[11px] font-bold text-[#65606B] group-hover:text-[#0D0B0E] transition-colors">Escrow Linked</span>
-              </div>
-              <div className="flex items-center gap-2 group cursor-default px-10 shrink-0">
-                <span className="size-4 text-[#A8A3AD] group-hover:text-[#2B0A45] transition-colors">✔</span>
-                <span className="text-[11px] font-bold text-[#65606B] group-hover:text-[#0D0B0E] transition-colors">Site Verified</span>
-              </div>
-              <div className="flex items-center gap-2 group cursor-default px-10 shrink-0">
-                <span className="size-4 text-[#A8A3AD] group-hover:text-[#2B0A45] transition-colors">✔</span>
-                <span className="text-[11px] font-bold text-[#65606B] group-hover:text-[#0D0B0E] transition-colors">Daily Sync Completed</span>
-              </div>
-            </div>
-          ))}
-        </div>
+      {/* Status chips — static wrap, no marquee (animated duplicates read as garbled text). */}
+      <div className="flex flex-wrap items-center gap-2 rounded-[20px] border border-[#ECE6DD] bg-white/80 px-3 py-3 backdrop-blur-sm">
+        {[
+          "Site Verified",
+          "Daily Sync Completed",
+          "AI Monitoring Active",
+          "Project On Schedule",
+          "Budget Healthy",
+          "Escrow Linked",
+        ].map((label) => (
+          <span
+            key={label}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#ECE6DD] bg-[#FCFAF6] px-3 py-1.5 text-[11px] font-semibold text-[#4A4551]"
+          >
+            <span className="size-1.5 shrink-0 rounded-full bg-[#10B981]" aria-hidden />
+            {label}
+          </span>
+        ))}
       </div>
 
       {m.alert && (
         <div className="w-full min-w-0">
-          <p className="rounded-xl border border-[#F5E6C4] bg-[#FDF9F0] px-4 py-2.5 text-[12px] font-medium leading-relaxed tracking-wide text-[#8C6D23] shadow-sm flex items-start gap-2 max-w-full">
-            <span className="size-1.5 rounded-full bg-[#D4A34A] shrink-0 mt-1.5" />
-            <span className="min-w-0 break-words whitespace-normal">{m.alert}</span>
+          <p className="rounded-xl border border-[#F5E6C4] bg-[#FDF9F0] px-4 py-2.5 text-[12px] font-medium leading-relaxed tracking-wide text-[#8C6D23] shadow-sm flex items-start gap-2 w-full max-w-full">
+            <span className="size-1.5 rounded-full bg-[#D4A34A] shrink-0 mt-1.5" aria-hidden />
+            <span className="min-w-0 flex-1 break-words whitespace-normal">{m.alert}</span>
           </p>
         </div>
       )}

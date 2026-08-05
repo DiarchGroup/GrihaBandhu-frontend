@@ -6,7 +6,11 @@ const BACKEND_ORIGIN =
   "http://18.61.148.28:3000";
 
 const nextConfig: NextConfig = {
-  output: "standalone",
+  // `standalone` exists for the Docker image, which copies .next/standalone.
+  // Vercel packages the build itself and, since Next 16.3.0, its post-build step
+  // fails on a standalone build looking for .next/next-server.js.nft.json, so the
+  // deploy has to opt out. VERCEL is set on every Vercel build.
+  output: process.env.VERCEL ? undefined : "standalone",
   async rewrites() {
     return {
       beforeFiles: [

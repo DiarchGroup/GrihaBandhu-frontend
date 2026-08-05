@@ -101,10 +101,12 @@ export default function OwnerDashboard({
               <span className="h-1.5 w-1.5 rounded-full bg-[#10B981] animate-pulse" />
               <span className="text-[10px] font-bold tracking-[0.2em] text-[#8F8A94] uppercase">Project Overview</span>
             </div>
-            <h1 className="font-header text-[40px] sm:text-[48px] md:text-[56px] tracking-[-0.04em] leading-[1.05] text-[#0D0B0E] flex flex-wrap items-center gap-3 min-w-0">
-              <span className="min-w-0 break-words">{m.name}</span>
+            <div className="flex flex-wrap items-center gap-3 min-w-0">
+              <h1 className="font-header text-[40px] sm:text-[48px] md:text-[56px] tracking-[-0.04em] leading-[1.05] text-[#0D0B0E] min-w-0 break-words">
+                {m.name}
+              </h1>
               <EditProjectAction projectId={projectId} />
-            </h1>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-5 gap-y-4 pt-1 min-w-0">
@@ -132,14 +134,14 @@ export default function OwnerDashboard({
           </div>
         </div>
 
-        {/* Right: Floating KPI Cards */}
-        <div className="grid grid-cols-2 gap-3 w-full xl:w-[340px] shrink-0">
+        {/* Right: Floating KPI Cards — wide enough for Indian-format INR */}
+        <div className="grid grid-cols-2 gap-3 w-full xl:w-[400px] shrink-0 min-w-0">
           <HeroProgressCard percent={m.progress} />
           <HeroStat label="Days Left" value={m.daysLeft === null ? null : String(m.daysLeft)} unit="days" accent />
           {canViewPayments ? (
             <>
-              <HeroStat label="Amount Paid" value={m.amountPaid === null ? null : inr(m.amountPaid)} />
-              <HeroStat label="Total Budget" value={m.totalBudget === null ? null : inr(m.totalBudget)} />
+              <HeroStat label="Amount Paid" value={m.amountPaid === null ? null : inr(m.amountPaid)} compact />
+              <HeroStat label="Total Budget" value={m.totalBudget === null ? null : inr(m.totalBudget)} compact />
             </>
           ) : (
             <>
@@ -247,6 +249,7 @@ export default function OwnerDashboard({
 }
 
 // Only rendered with project:edit — the permission, not a role name.
+// Kept outside the h1 so header/serif styles never cascade onto the control.
 function EditProjectAction({ projectId }: { projectId: string }) {
   const { can } = useProjectAccess();
   if (!can(PERMISSIONS.projectEdit)) return null;
@@ -254,10 +257,12 @@ function EditProjectAction({ projectId }: { projectId: string }) {
   return (
     <a
       href={`/admin-projects/${encodeURIComponent(projectId)}`}
-      className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-[var(--lux-line)] bg-white px-3.5 text-[12.5px] font-medium text-[var(--lux-deep)] transition-colors hover:bg-[var(--lux-paper)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2B123C]/15"
+      // Inline color: portal styles override text-* on anchors in some routes.
+      style={{ color: "#2B0A45", fontFamily: "inherit" }}
+      className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-[#ECE6DD] bg-white px-3.5 font-sans text-[12px] font-medium tracking-normal no-underline shadow-sm transition-colors hover:bg-[#FCFAF6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2B123C]/15"
     >
-      <Pencil className="size-3.5" strokeWidth={1.8} aria-hidden="true" />
-      Edit Project
+      <Pencil className="size-3.5 shrink-0" strokeWidth={1.8} aria-hidden="true" />
+      <span className="whitespace-nowrap">Edit Project</span>
     </a>
   );
 }

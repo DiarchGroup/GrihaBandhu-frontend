@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Building2, Folder, Layers, Users, Loader2, Search, RotateCcw,
@@ -9,14 +10,13 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
-import { deleteProject, fetchMyOrganization, fetchOrganizations, fetchProjects, fetchProjectsForOrg, type Organization, type Project } from "@/lib/projects";
+import { deleteProject, fetchMyOrganization, fetchOrganizations, fetchOrgMembers, fetchProjects, fetchProjectsForOrg, type Organization, type Project } from "@/lib/projects";
 import { useScope } from "@/lib/scope";
 import { useProjectStatuses } from "@/lib/project-status-store";
 import AddProjectModal from "../../admin-projects/_components/AddProjectModal";
 
 const PAGE_SIZE = 5;
 
-const TEAM_MEMBERS = "-";
 
 const RECENT_ACTIVITY: { text: React.ReactNode; time: string }[] = [
   { text: <>Vikram Iyer recorded a payment of <strong className="font-semibold text-[#111111]">₹45,00,000</strong> on Whitefield Villa Construction.</>, time: "Today, 9:40 AM" },
@@ -61,6 +61,18 @@ export default function SuperAdminDashboard({
   const [myOrgName, setMyOrgName] = useState<string | null>(null);
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
+  // Org member count for the Team Members card — the same list the Teams page
+  // tabulates, so the two never disagree.
+  const [teamMembers, setTeamMembers] = useState(0);
+  const [loadingMembers, setLoadingMembers] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    void fetchOrgMembers()
+      .then((list) => { if (active) setTeamMembers(list.length); })
+      .finally(() => { if (active) setLoadingMembers(false); });
+    return () => { active = false; };
+  }, []);
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   // Statuses set in the Projects UI (frontend-only shared store).
@@ -227,11 +239,12 @@ export default function SuperAdminDashboard({
           <div className="bg-[#18181A] rounded-2xl p-4.5 border border-zinc-800/80 flex flex-col justify-between h-[125px] relative overflow-hidden shadow-sm">
             <span className="text-xs font-medium text-zinc-400">Team Members</span>
             <div className="flex items-baseline justify-between">
+              {/* Same source as the Teams page table: GET /organizations/me/members. */}
               <span className="text-3xl font-extrabold text-white">
-                {String(TEAM_MEMBERS === "-" ? "28" : TEAM_MEMBERS)}
+                {loadingMembers ? "—" : String(teamMembers)}
               </span>
-              <span className="text-xs font-bold text-[#22C55E] flex items-center gap-0.5 pb-1">
-                ▲ 12% vs last month
+              <span className="text-xs font-medium text-zinc-500 pb-1">
+                In your organization
               </span>
             </div>
           </div>
@@ -360,10 +373,26 @@ function Row({ p, rowIndex = 0, onOpen, onEdit, onDeleted }: { p: Project; rowIn
   return (
     <tr className="text-xs sm:text-sm odd:bg-[#121214] even:bg-[#171719] hover:bg-zinc-800/30 transition-colors border-b border-zinc-800/40">
       <Td className="pl-6 py-4">
-        <span className="font-bold text-white">{p.name}</span>
+        {/* A real link, not an onClick: middle-click and open-in-new-tab work. */}
+        <Link
+          href={`/admin-projects/${encodeURIComponent(p.id)}`}
+          title={`Open ${p.name}`}
+          className="font-bold text-white! underline-offset-2 hover:underline"
+        >
+          {p.name}
+        </Link>
       </Td>
       <Td className="font-medium text-zinc-200 py-4">{p.customerName ?? "Yash pathak"}</Td>
-      <Td className="text-zinc-200 py-4">{p.location ?? "Bihar, Patna"}</Td>
+      {/* Capped and clipped: a full street address would otherwise stretch the
+          column past every other one. title= shows it whole on hover. */}
+      <Td className="text-zinc-200 py-4">
+        <span
+          className="block max-w-[180px] truncate"
+          title={p.location ?? "Bihar, Patna"}
+        >
+          {p.location ?? "Bihar, Patna"}
+        </span>
+      </Td>
       <Td className="py-4">
         <div className="flex items-center gap-2.5">
           <div className="w-24 h-1.5 rounded-full bg-zinc-800 overflow-hidden shrink-0">

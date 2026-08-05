@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Loader2 } from "lucide-react";
-import { fetchProject, type Project } from "@/lib/projects";
+import { fetchOrganizations, fetchProject, type Project } from "@/lib/projects";
 import ProjectDetailView from "./ProjectDetailView";
 
 export default function ProjectDetailLoader({ projectId }: { projectId: string }) {
@@ -11,14 +11,17 @@ export default function ProjectDetailLoader({ projectId }: { projectId: string }
   const [project, setProject] = useState<Project | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    fetchProject(projectId).then((p) => {
-      if (active) { setProject(p); setLoading(false); }
-    });
-    return () => { active = false; };
+  // Organizations are fetched alongside: orgLabel() resolves an org id to its
+  // real name from a map that only fetching them populates. Without this the
+  // detail page can only show "Org 01KY9P14". Both are cached, and a failure
+  // here just leaves that fallback in place.
+  const load = useCallback(async () => {
+    const [p] = await Promise.all([fetchProject(projectId), fetchOrganizations()]);
+    setProject(p);
+    setLoading(false);
   }, [projectId]);
+
+  useEffect(() => { void load(); }, [load]);
 
   if (loading) {
     return (
@@ -46,5 +49,5 @@ export default function ProjectDetailLoader({ projectId }: { projectId: string }
     );
   }
 
-  return <ProjectDetailView project={project} />;
+  return <ProjectDetailView project={project} onSaved={load} />;
 }

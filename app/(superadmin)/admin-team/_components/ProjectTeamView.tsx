@@ -6,12 +6,14 @@ import {
   ChevronLeft, ChevronRight, Building2, MapPin, UserPlus, Search, Trash2,
   Eye, Pencil, Home, CalendarDays, CircleDollarSign,
 } from "lucide-react";
-import { deleteProject, type Project } from "@/lib/projects";
+import {
+  addProjectMember, deleteProject, invalidateUserCache, type Project,
+} from "@/lib/projects";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
 import {
   StatusBadge, HeroStat, HeroProgressCard, GoldButton,
 } from "../../admin-projects/_components/detail/shared";
-import type { TeamMember } from "./team-data";
+import type { ProjectTeamMember } from "./team-data";
 import AddUserModal from "./AddUserModal";
 
 function inr(n?: number): string {
@@ -20,9 +22,12 @@ function inr(n?: number): string {
 }
 
 export default function ProjectTeamView({
-  project, members,
+  project, members, onMembersChanged,
 }: {
-  project: Project; members: TeamMember[];
+  project: Project;
+  members: ProjectTeamMember[];
+  // Refetches the members list after a mutation.
+  onMembersChanged?: () => Promise<void> | void;
 }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
@@ -30,17 +35,14 @@ export default function ProjectTeamView({
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [inviteOpen, setInviteOpen] = useState(false);
-  // Locally-invited members sit on top of the generated set.
-  const [extra, setExtra] = useState<TeamMember[]>([]);
 
   const filtered = useMemo(() => {
-    const all = [...extra, ...members];
     const q = query.trim().toLowerCase();
-    if (!q) return all;
-    return all.filter((m) =>
+    if (!q) return members;
+    return members.filter((m) =>
       [m.role, m.manager, m.email, m.phone].some((v) => v?.toLowerCase().includes(q)),
     );
-  }, [members, extra, query]);
+  }, [members, query]);
 
   async function doDelete() {
     if (deleting) return;
@@ -116,7 +118,7 @@ export default function ProjectTeamView({
               />
             </div>
             <GoldButton onClick={() => setInviteOpen(true)}>
-              <UserPlus className="size-3.5" strokeWidth={2} /> Invite User
+              <UserPlus className="size-3.5" strokeWidth={2} /> Invite Team Member
             </GoldButton>
           </div>
         </header>
@@ -207,23 +209,13 @@ export default function ProjectTeamView({
         open={inviteOpen}
         projects={[{ id: project.id, name: project.name }]}
         onClose={() => setInviteOpen(false)}
-        onSubmit={(u) => {
-          // No members endpoint yet — show the invite locally. Lost on reload.
-          setExtra((prev) => [
-            {
-              id: `local-${u.email}-${prev.length}`,
-              projectId: project.id,
-              projectName: project.name,
-              customerName: project.customerName ?? "—",
-              manager: u.name,
-              role: u.role as TeamMember["role"],
-              progress: project.progressPercent ?? 0,
-              email: u.email,
-              phone: u.phone,
-              location: u.location,
-            },
-            ...prev,
-          ]);
+        onSubmit={async (u) => {
+          // Throwing keeps the modal open and surfaces the message inline.
+          await addProjectMember(project.id, { userId: u.userId, roleId: u.roleId });
+          // The invitee may be new to the directory — refetch it, or their row
+          // would show the raw userId until the cache expires.
+          invalidateUserCache();
+          await onMembersChanged?.();
         }}
       />
 

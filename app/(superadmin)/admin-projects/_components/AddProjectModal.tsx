@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X, Building2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { createProject, fetchMyOrganization, updateProject, type NewProjectPayload, type Organization, type Project, type UpdateProjectPayload } from "@/lib/projects";
+import { createProject, fetchOrgMembers, fetchProjectContacts, updateProject, type DirectoryUser, type NewProjectPayload, type Project, type UpdateProjectPayload } from "@/lib/projects";
+import SelectField from "@/components/ui/select-field";
 import ProjectFormIllustration from "./ProjectFormIllustration";
 
 // Numeric fields are kept as strings while typing and coerced on submit.
@@ -42,7 +43,7 @@ function draftFromProject(p: Project): NewProjectDraft {
     daysOnSite: s(p.daysOnSite),
     daysRemaining: s(p.daysRemaining),
     amountPaidInr: s(p.amountPaidInr),
-    alertText: "",
+    alertText: s(p.alertText),
   };
 }
 
@@ -53,6 +54,12 @@ const REQUIRED: (keyof NewProjectDraft)[] = [
   "customerName", "clientEmail", "projectManagerUserId", "projectName", "location",
   "totalBudgetInr",
 ];
+
+// On edit, these two can't be prefilled: GET /projects/:id doesn't return
+// client_email or project_manager_user_id. PATCH is partial, so a blank field
+// means "leave unchanged" and is omitted — requiring them would block saving any
+// other field behind retyping values we can't show.
+const EDIT_OPTIONAL: (keyof NewProjectDraft)[] = ["clientEmail", "projectManagerUserId"];
 
 export default function AddProjectModal({
   open, onClose, editProject, onSaved,
@@ -68,8 +75,11 @@ export default function AddProjectModal({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  // The caller's own org (GET /organizations/me), used for edit-mode PATCH.
-  const [myOrg, setMyOrg] = useState<Organization | null>(null);
+  // Resolving the client email / manager id from the project's members.
+  const [loadingContacts, setLoadingContacts] = useState(false);
+  // The org's members — candidates for the project-manager field.
+  const [members, setMembers] = useState<DirectoryUser[]>([]);
+  const [loadingMembers, setLoadingMembers] = useState(false);
   const firstFieldRef = useRef<HTMLInputElement>(null);
   // The modal renders into document.body, escaping .dashboard-portal — its
   // persisted animation transform would otherwise make `fixed` resolve to it
@@ -88,13 +98,37 @@ export default function AddProjectModal({
     }
   }, [open, editProject]);
 
-  // Resolve the caller's org from /organizations/me once the modal opens.
+  // Org members feed the project-manager picker.
   useEffect(() => {
     if (!open) return;
     let active = true;
-    fetchMyOrganization().then((org) => { if (active) setMyOrg(org); });
+    setLoadingMembers(true);
+    void fetchOrgMembers()
+      .then((list) => { if (active) setMembers(list); })
+      .finally(() => { if (active) setLoadingMembers(false); });
     return () => { active = false; };
   }, [open]);
+
+  // GET /projects/:id omits client_email and project_manager_user_id, so on edit
+  // they're resolved from the project's role assignments instead. Applied only
+  // where the field is still blank, so anything already typed isn't overwritten
+  // by a slower response.
+  useEffect(() => {
+    if (!open || !editProject) return;
+    let active = true;
+    setLoadingContacts(true);
+    void fetchProjectContacts(editProject.id)
+      .then((c) => {
+        if (!active) return;
+        setForm((f) => ({
+          ...f,
+          clientEmail: f.clientEmail || c.clientEmail || "",
+          projectManagerUserId: f.projectManagerUserId || c.projectManagerUserId || "",
+        }));
+      })
+      .finally(() => { if (active) setLoadingContacts(false); });
+    return () => { active = false; };
+  }, [open, editProject]);
 
   // When the confirmation step is open, Escape dismisses that first, not the whole modal.
   useEffect(() => {
@@ -118,8 +152,42 @@ export default function AddProjectModal({
   if (!open || !mounted) return null;
 
   const set = (k: keyof NewProjectDraft) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
-  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.clientEmail.trim());
-  const isValid = REQUIRED.every((k) => form[k].trim() !== "") && emailOk;
+
+  // Blank is allowed on edit for the two unreturnable fields, but a value that
+  // IS typed still has to be a valid email — PATCH validates the format.
+  const email = form.clientEmail.trim();
+  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  const required = isEdit ? REQUIRED.filter((k) => !EDIT_OPTIONAL.includes(k)) : REQUIRED;
+  const isValid =
+    required.every((k) => form[k].trim() !== "") &&
+    (isEdit ? email === "" || emailOk : emailOk);
+
+  const contactHint = !isEdit
+    ? undefined
+    : loadingContacts
+      ? "Looking this up from the project's team…"
+      : "Leave blank to keep the current value.";
+
+  // The resolved manager may not be in the org list (they could have left it),
+  // so their id leads the options — otherwise the field would render blank and
+  // look unset when it isn't.
+  const pmId = form.projectManagerUserId.trim();
+  const pmKnown = pmId !== "" && members.some((u) => u.id === pmId);
+
+  // Name is the label, userId the value — that's what the DTO takes.
+  const memberOptions = [
+    ...(pmId !== "" && !pmKnown ? [{ value: pmId, label: pmId }] : []),
+    ...members
+      .map((u) => ({ value: u.id, label: u.name ?? u.email ?? u.id }))
+      .sort((a, b) => a.label.localeCompare(b.label)),
+  ];
+  const pmHint = loadingContacts && isEdit
+    ? "Looking this up from the project's team…"
+    : pmId !== "" && !pmKnown
+      ? `Currently ${pmId} — not in this organization's member list.`
+      : isEdit
+        ? "Leave blank to keep the current manager."
+        : undefined;
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -147,18 +215,25 @@ export default function AddProjectModal({
     };
 
     if (isEdit && editProject) {
+      // Exactly UpdateProjectDto. organizationId is deliberately absent — it's
+      // not in that DTO (a project can't be moved between orgs via PATCH), and
+      // sending it risks a whitelist rejection.
       const payload: UpdateProjectPayload = {
         customerName: form.customerName.trim(),
-        clientEmail: form.clientEmail.trim(),
-        projectManagerUserId: form.projectManagerUserId.trim(),
         projectName: form.projectName.trim(),
         location: form.location.trim(),
         totalBudgetInr: Number(form.totalBudgetInr),
       };
-      // Preserve the project's org on PATCH; fall back to the caller's own org.
-      const orgId = editProject.organizationId || myOrg?.id;
-      if (orgId) payload.organizationId = orgId;
+      // Only when actually filled in: the API doesn't return these, so blank
+      // means "unchanged". Sending "" would fail the DTO's email/minLength rules.
+      if (form.clientEmail.trim()) payload.clientEmail = form.clientEmail.trim();
+      if (form.projectManagerUserId.trim()) {
+        payload.projectManagerUserId = form.projectManagerUserId.trim();
+      }
       addOptional(payload);
+      // Sent even when blank, unlike on create: clearing the field is how an
+      // existing alert is removed, and omitting it would leave the old text.
+      payload.alertText = form.alertText.trim();
 
       try {
         await updateProject(editProject.id, payload);
@@ -219,7 +294,9 @@ export default function AddProjectModal({
         </button>
 
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-          <div className="grid min-h-0 flex-1 gap-5 overflow-y-auto p-4 sm:p-5 lg:grid-cols-[minmax(0,290px)_minmax(0,1fr)]">
+          {/* no-scrollbar: the form still scrolls when it overflows, but without
+              the default chrome bar, matching the other admin modals. */}
+          <div className="no-scrollbar grid min-h-0 flex-1 gap-5 overflow-y-auto p-4 sm:p-5 lg:grid-cols-[minmax(0,290px)_minmax(0,1fr)]">
             {/* Header + illustration share the left panel; hidden where the form needs the width. */}
             <aside className="relative hidden flex-col overflow-hidden rounded-2xl bg-[#191817] px-6 py-7 lg:flex">
               <div className="flex items-center gap-3">
@@ -270,13 +347,35 @@ export default function AddProjectModal({
                   inputRef={firstFieldRef} value={form.customerName} onChange={set("customerName")}
                   placeholder="Eg:- John Doe" />
 
-                <Field label="Email" required type="email"
+                {/* Not marked required on edit: the project payload omits these
+                    two, so they're resolved from the members list instead — and
+                    a blank still means "keep whatever is stored" if it can't be. */}
+                <Field label="Email" required={!isEdit} type="email"
                   value={form.clientEmail} onChange={set("clientEmail")}
-                  placeholder="Eg:- johndoe11@gmail.com" />
+                  placeholder="Eg:- johndoe11@gmail.com"
+                  hint={contactHint} />
 
-                <Field label="Project manager user ID" required
-                  value={form.projectManagerUserId} onChange={set("projectManagerUserId")}
-                  placeholder="Eg:- user_01K…" />
+                {/* Picks a person by name; the value is the userId the DTO
+                    takes. Sourced from the caller's organization, since a PM
+                    must already be a member of it. */}
+                <div className="flex min-w-0 flex-col gap-1.5">
+                  <Label text="Project manager" required={!isEdit} />
+                  <SelectField
+                    value={form.projectManagerUserId}
+                    onChange={set("projectManagerUserId")}
+                    options={memberOptions}
+                    disabled={loadingMembers || memberOptions.length === 0}
+                    placeholder={
+                      loadingMembers
+                        ? "Loading members…"
+                        : memberOptions.length === 0
+                          ? "No organization members available"
+                          : "Select a project manager"
+                    }
+                    ariaLabel="Project manager"
+                  />
+                  {pmHint && <p className="text-[11.5px] leading-snug text-white/45">{pmHint}</p>}
+                </div>
 
                 <Field label="Project name" required
                   value={form.projectName} onChange={set("projectName")}
@@ -320,26 +419,34 @@ export default function AddProjectModal({
             </div>
           </div>
 
-          {/* Pinned outside the scroll area so the actions are never cropped. */}
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-3 px-4 pb-5 pt-1 sm:px-5">
+          {/* Pinned outside the scroll area so the actions are never cropped.
+              No flex-wrap: an error long enough to fill the row would otherwise
+              push the buttons onto their own lines and shift the actions. */}
+          <div className="flex shrink-0 items-center justify-end gap-3 px-4 pb-5 pt-1 sm:px-5">
+            {/* Takes only the leftover width and wraps within it. */}
             {error && (
-              <p className="mr-auto text-[12.5px] font-medium text-[#F87171]">{error}</p>
+              <p className="min-w-0 flex-1 text-[12.5px] font-medium leading-snug text-[#F87171]">{error}</p>
             )}
-            <Button
-              type="button" variant="ghost" onClick={() => setForm({ ...EMPTY })}
-              disabled={submitting}
-              className="h-[46px] gap-2.5 rounded-[18px] border border-[#F2D17D]/16 bg-[#1E1D1D] px-[22px] text-[14px] font-semibold text-[#F04438] transition-colors hover:bg-[#282626] hover:text-[#F04438] disabled:opacity-50 cursor-pointer"
-            >
-              Clear
-            </Button>
-            <Button
-              type="submit"
-              disabled={!isValid || submitting}
-              className="h-[46px] gap-2.5 rounded-[18px] border border-white/16 bg-[linear-gradient(360deg,#C09C5E_0.48%,#C18827_48.08%,#C09C5E_100%)] px-[22px] text-[14px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
-            >
-              {submitting && <Loader2 className="size-4 animate-spin" />}
-              {isEdit ? "Save changes" : "Add project"}
-            </Button>
+            <div className="flex shrink-0 items-center gap-3">
+              <Button
+                type="button" variant="ghost"
+                // On edit this reverts to the loaded project — emptying the form
+                // would drop the required values and leave Save stuck disabled.
+                onClick={() => setForm(editProject ? draftFromProject(editProject) : { ...EMPTY })}
+                disabled={submitting}
+                className="h-[46px] gap-2.5 whitespace-nowrap rounded-[18px] border border-[#F2D17D]/16 bg-[#1E1D1D] px-[22px] text-[14px] font-semibold text-[#F04438] transition-colors hover:bg-[#282626] hover:text-[#F04438] disabled:opacity-50 cursor-pointer"
+              >
+                {isEdit ? "Reset" : "Clear"}
+              </Button>
+              <Button
+                type="submit"
+                disabled={!isValid || submitting}
+                className="h-[46px] gap-2.5 whitespace-nowrap rounded-[18px] border border-white/16 bg-[linear-gradient(360deg,#C09C5E_0.48%,#C18827_48.08%,#C09C5E_100%)] px-[22px] text-[14px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+              >
+                {submitting && <Loader2 className="size-4 animate-spin" />}
+                {isEdit ? "Save changes" : "Add project"}
+              </Button>
+            </div>
           </div>
         </form>
       </div>
@@ -395,11 +502,11 @@ function Label({ text, required }: { text: string; required?: boolean }) {
 }
 
 function Field({
-  label, required, suffix, type = "text", value, onChange, placeholder, inputRef,
+  label, required, suffix, type = "text", value, onChange, placeholder, inputRef, hint,
 }: {
   label: string; required?: boolean; suffix?: string;
   type?: string; value: string; onChange: (v: string) => void; placeholder?: string;
-  inputRef?: React.RefObject<HTMLInputElement | null>;
+  inputRef?: React.RefObject<HTMLInputElement | null>; hint?: string;
 }) {
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
@@ -417,6 +524,7 @@ function Field({
           <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[12px] text-[#6F6862]">{suffix}</span>
         )}
       </div>
+      {hint && <p className="text-[11.5px] leading-snug text-white/45">{hint}</p>}
     </div>
   );
 }

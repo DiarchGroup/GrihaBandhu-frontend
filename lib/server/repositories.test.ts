@@ -83,18 +83,7 @@ describe("api routes", () => {
     expect(payload.lines.find((line: { id: string }) => line.id === "boq-opc-53")?.quantity).toBe(9);
   });
 
-  it("returns a clear AI error when OpenAI is not configured", async () => {
-    delete process.env.OPENAI_API_KEY;
-    const { POST } = await import("@/app/api/ai-planner/chat/route");
-    const response = await POST(
-      new Request("http://localhost/api/ai-planner/chat", {
-        method: "POST",
-        body: JSON.stringify({ message: "Suggest room sizes" }),
-      }),
-    );
-    const payload = await response.json();
-
-    expect(response.status).toBe(400);
-    expect(payload.error).toContain("OPENAI_API_KEY");
-  });
+  // The planner's "not configured" error moved to the backend, which owns the
+  // AI now and returns 'AI planner is not configured.' as a 503. Covered by
+  // ai-planner.service.spec.ts there, not here.
 });

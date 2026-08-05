@@ -1,7 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { fetchCurrentUser } from "@/lib/me";
+import { useProjectAccess } from "@/lib/client/project-access-context";
+import { fetchProjectResource, isForbidden } from "@/lib/client/project-data";
+import { PERMISSIONS } from "@/lib/permissions";
+import PermissionGate from "@/components/dashboard/PermissionGate";
 import {
   Search,
   SlidersHorizontal,
@@ -24,14 +29,24 @@ import {
   HardHat,
   Send,
   Loader2,
-  FileDown
+  FileDown,
+  Layers,
+  Zap,
+  Droplets,
+  Sofa,
+  TreePine,
+  ArrowRight,
+  History,
+  MapPin,
+  CheckCircle2,
+  AlertCircle,
+  XCircle,
+  Sparkles,
+  CloudLightning,
+  Cloud
 } from "lucide-react";
 import { Select, type SelectOption } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { PERMISSIONS } from "@/lib/permissions";
-import { useProjectAccess } from "@/lib/client/project-access-context";
-import { fetchProjectResource, isForbidden } from "@/lib/client/project-data";
-import PermissionGate from "@/components/dashboard/PermissionGate";
 
 const drawingTypeOptions: SelectOption[] = [
   { value: "2D floor plan", label: "2D floor plan" },
@@ -45,40 +60,10 @@ type DesignsResponse = {
   revisions: { freeLimit: number; used: number; remaining: number };
 };
 
-// Project-scoped drawings (needs drawing:view, enforced server-side).
-async function fetchDesigns(projectId: string): Promise<DesignsResponse> {
-  const payload = await fetchProjectResource<unknown>(projectId, "designs");
-  if (isForbidden(payload)) throw new Error("Unable to load designs");
-  return toDesignsResponse(payload);
-}
-
-function toDesignsResponse(raw: unknown): DesignsResponse {
-  const root: any = (raw as any)?.data ?? raw ?? {};
-  if (Array.isArray(root?.documents) && root?.revisions) return root as DesignsResponse;
-
-  const list: any[] = Array.isArray(root)
-    ? root
-    : root.documents ?? root.designs ?? root.drawings ?? root.items ?? [];
-
-  const rev = root.revisions ?? {};
-  const freeLimit = Number(rev.freeLimit ?? rev.free_limit ?? 0) || 0;
-  const used = Number(rev.used ?? 0) || 0;
-
-  return {
-    documents: list.map((d: any, i: number) => ({
-      id: String(d?.id ?? `design-${i}`),
-      title: String(d?.title ?? d?.name ?? d?.drawingType ?? `Drawing ${i + 1}`),
-      status: String(d?.status ?? "pending"),
-      description: String(d?.description ?? d?.notes ?? ""),
-      fileType: String(d?.fileType ?? d?.file_type ?? d?.type ?? "pdf"),
-      fileUrl: String(d?.fileUrl ?? d?.file_url ?? d?.url ?? ""),
-    })),
-    revisions: {
-      freeLimit,
-      used,
-      remaining: Number(rev.remaining ?? Math.max(0, freeLimit - used)) || 0,
-    },
-  };
+async function fetchDesigns(): Promise<DesignsResponse> {
+  const response = await fetch("/api/designs");
+  if (!response.ok) throw new Error("Unable to load designs");
+  return response.json();
 }
 
 async function submitRevision(input: { drawingType: string; details: string }) {
@@ -103,7 +88,6 @@ const designImageUrls: Record<string, string> = {
   "vastu plan": "/images/vastu_plan.webp",
 };
 
-// ─── Local metadata repository for drawings ──────────────────────────────────
 const drawingMetadata: Record<string, {
   dwgId: string;
   rev: string;
@@ -121,27 +105,37 @@ const drawingMetadata: Record<string, {
   "vastu plan": { dwgId: "DWG-2026-V03", rev: "Rev 1.0", appDate: "15 Jun 2026", reviewer: "Studio Axis", size: "8 MB", pages: "1 Page", sub: "Compliance zone map report" },
 };
 
-export default function DesignsPage() {
-  return (
-    <PermissionGate permission={PERMISSIONS.drawingView} title="Designs">
-      <DesignsContent />
-    </PermissionGate>
-  );
-}
+const categoryIcons: Record<string, React.ElementType> = {
+  "All": Layers,
+  "Architecture": Box,
+  "Structure": HardHat,
+  "Electrical": Zap,
+  "Plumbing": Droplets,
+  "Interior": Sofa,
+  "Landscape": TreePine,
+};
 
-function DesignsContent() {
-  const { projectId } = useProjectAccess();
+export default function DesignsPage() {
   const [toastText, setToastText] = useState<string | null>(null);
   const [formData, setFormData] = useState({ drawingType: "2D floor plan", details: "" });
   const [searchQuery, setSearchQuery] = useState("");
-  const [activeFilter, setActiveFilter] = useState("All");
+  const [activeCategory, setActiveCategory] = useState("All");
 
-  const queryClient = useQueryClient();
-  const { data, isLoading } = useQuery({
-    queryKey: ["designs", projectId],
-    queryFn: () => fetchDesigns(projectId),
+  const { projectId } = useProjectAccess();
+  const { data: project } = useQuery({
+    queryKey: ["project", projectId],
+    queryFn: () => fetchProjectResource<any>(projectId, ""),
+    enabled: !!projectId,
     retry: false,
   });
+
+  const projectName = project && !isForbidden(project) ? (project.project?.projectName ?? project.project?.project_name ?? project.project?.name ?? project.projectName ?? project.project_name ?? project.name ?? "Loading...") : "Loading...";
+  const clientName = project && !isForbidden(project) ? (project.project?.customerName ?? project.project?.customer_name ?? project.project?.customer ?? project.customerName ?? project.customer_name ?? project.customer ?? "Loading...") : "Loading...";
+  const projectLocation = project && !isForbidden(project) ? (project.project?.location ?? project.location ?? "Loading...") : "Loading...";
+
+  const queryClient = useQueryClient();
+  const { data, isLoading } = useQuery({ queryKey: ["designs"], queryFn: fetchDesigns });
+  const { data: user } = useQuery({ queryKey: ["currentUser"], queryFn: fetchCurrentUser });
 
   const revisionMutation = useMutation({
     mutationFn: submitRevision,
@@ -167,436 +161,428 @@ function DesignsContent() {
     revisionMutation.mutate(formData);
   };
 
-  const filterOptions = [
-    "All",
-    "Architecture",
-    "Structure",
-    "Electrical",
-    "MEP",
-    "Interior",
-    "Landscape",
-    "Approved",
-    "Pending",
-    "Latest"
-  ];
+  const categories = ["All", "Architecture", "Structure", "Electrical", "Plumbing", "Interior", "Landscape"];
 
   return (
-    <div className="min-h-screen bg-[#FFFCF6] bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-white/40 via-[#FFFCF6] to-[#FFFCF6] p-8 space-y-8 font-sans pb-16 text-[#0D0B0E] animate-fadeIn select-none rounded-[24px] border border-black/[0.04] shadow-sm">
+    <PermissionGate permission={PERMISSIONS.projectView} title="Designs & Drawings">
+      <div className="flex-1 flex flex-col overflow-hidden bg-[#FFFCF6] bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-white/40 via-[#FFFCF6] to-[#FFFCF6] p-8 font-sans text-[#0D0B0E] animate-fadeIn rounded-[24px] border border-black/[0.04] shadow-sm">
 
-      {/* TOAST SYSTEM */}
+      {/* Subtle background noise and ambient gradient */}
+      <div className="pointer-events-none fixed inset-0 opacity-[0.25] mix-blend-overlay z-0" style={{ backgroundImage: "url('https://grainy-gradients.vercel.app/noise.svg')" }}></div>
+      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-white/60 via-[#FCFAF6]/80 to-[#FCFAF6] z-0"></div>
+
+      {/* TOAST */}
       {toastText && (
-        <div className="fixed top-4 right-4 z-[9999] flex max-w-[340px] items-center gap-3 bg-white/95 backdrop-blur-md text-[#0D0B0E] px-4.5 py-4 rounded-2xl border border-black/[0.05] shadow-[0_20px_50px_rgba(43,18,60,0.06)] animate-fadeIn select-none font-sans">
-          <span className="grid size-6 place-items-center rounded-full bg-[#2B123C]/10 text-[#2B123C]">
-            <Check className="size-3.5" />
-          </span>
-          <span className="text-[12.5px] font-bold leading-tight">{toastText}</span>
+        <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[9999] flex items-center gap-3 bg-[#111111]/90 backdrop-blur-xl text-white px-5 py-3.5 rounded-full border border-white/10 shadow-[0_20px_40px_rgba(0,0,0,0.15)] animate-fadeInUp select-none font-sans">
+          <CheckCircle2 className="size-4 text-[#D4A34A]" />
+          <span className="text-[13px] font-medium leading-tight">{toastText}</span>
         </div>
       )}
 
-      {/* ── 1. HERO SECTION: Premium Document Header ──────────────────────── */}
-      <div className="pt-2 pb-4 space-y-4">
-        <div>
-          <span className="text-[10px] font-bold tracking-widest text-[#C9A24D] uppercase leading-none block mb-1">
-            Design Library
-          </span>
-          <h1 className="font-serif font-medium text-[42px] sm:text-[56px] tracking-[-0.03em] leading-[0.95] text-[#0D0B0E]">
-            Villa Ranchi
-          </h1>
+      <div className="relative z-10 max-w-[1400px] mx-auto space-y-12">
+        {/* ── 1. HERO SECTION ──────────────────────── */}
+        <div className="grid lg:grid-cols-12 gap-8 lg:gap-12 items-end">
 
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mt-4 text-[11.5px] text-zinc-500 font-sans">
-            <span className="flex items-center gap-1.5">
-              <Box className="size-3.5 text-zinc-400" />
-              Project <strong className="text-[#0D0B0E] font-bold">GRB-2026-0412</strong>
-            </span>
-            <span className="size-1 bg-zinc-300 rounded-full" />
-            <span className="flex items-center gap-1.5">
-              <ClipboardList className="size-3.5 text-zinc-400" />
-              <span className="font-mono font-semibold tabular-nums tracking-[-0.02em] text-[#0D0B0E]">127</span> Drawings
-            </span>
-            <span className="size-1 bg-zinc-300 rounded-full" />
-            <span className="flex items-center gap-1.5">
-              <Cpu className="size-3.5 text-zinc-400" />
-              <span className="font-mono font-semibold tabular-nums tracking-[-0.02em] text-[#0D0B0E]">18</span> Revisions
-            </span>
-            <span className="size-1 bg-zinc-300 rounded-full" />
-            <span className="flex items-center gap-1.5">
-              <ShieldCheck className="size-3.5 text-zinc-400" />
-              <span className="font-mono font-semibold tabular-nums tracking-[-0.02em] text-[#0D0B0E]">96%</span> Approved
-            </span>
-            <span className="size-1 bg-zinc-300 rounded-full" />
-            <span className="flex items-center gap-1.5">
-              <Clock className="size-3.5 text-zinc-400" />
-              Last Updated Today
-            </span>
+          {/* Left: Project Details */}
+          <div className="lg:col-span-5 space-y-6">
+            <div>
+              <div className="inline-flex items-center gap-2 px-3 py-1 bg-white border border-[#ECE6DD] rounded-full shadow-[0_2px_8px_rgba(0,0,0,0.02)] mb-5">
+                <span className="size-2 rounded-full bg-[#2B0A45] animate-pulse" />
+                <span className="text-[10px] font-bold tracking-[0.15em] text-[#2B0A45] uppercase">Design Library</span>
+              </div>
+              <h1 className="font-header text-[48px] md:text-[64px] tracking-[-0.04em] leading-[1] text-[#0D0B0E] mb-6">
+                {projectName}
+              </h1>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-6">
+              <div className="space-y-1">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-[#8F8A94]">Project ID</p>
+                <p className="text-[13px] font-medium text-[#0D0B0E] break-all">{projectId}</p>
+              </div>
+              <div className="space-y-1">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-[#8F8A94]">Client</p>
+                <div className="flex items-center gap-1.5">
+                  <User className="size-3 text-[#D4A34A]" />
+                  <p className="text-[13px] font-medium text-[#0D0B0E] break-words">
+                    {clientName}
+                  </p>
+                </div>
+              </div>
+              <div className="space-y-1">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-[#8F8A94]">Architect</p>
+                <p className="text-[13px] font-medium text-[#0D0B0E]">Studio Axis</p>
+              </div>
+              <div className="space-y-1">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-[#8F8A94]">Location</p>
+                <div className="flex items-center gap-1.5">
+                  <MapPin className="size-3 text-[#D4A34A] shrink-0" />
+                  <p className="text-[13px] font-medium text-[#0D0B0E] break-words">{projectLocation}</p>
+                </div>
+              </div>
+              <div className="space-y-1">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-[#8F8A94]">Last Updated</p>
+                <p className="text-[13px] font-medium text-[#0D0B0E]">Today, 10:45 AM</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Right: Floating Stats Cards */}
+          <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-4">
+            {[
+              { label: "Drawings", val: "--", icon: ClipboardList },
+              { label: "Revisions", val: "--", icon: History },
+              { label: "Approval", val: "--", icon: ShieldCheck },
+              { label: "Storage", val: "--", icon: Cloud },
+            ].map((stat, i) => (
+              <div key={i} className="bg-white/80 backdrop-blur-xl border border-[#ECE6DD] rounded-[24px] p-5 shadow-[0_8px_30px_rgba(0,0,0,0.02)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_12px_40px_rgba(43,10,69,0.06)] group">
+                <stat.icon className="size-5 text-[#8F8A94] group-hover:text-[#2B0A45] transition-colors mb-4" />
+                <p className="text-[28px] font-medium tracking-tight text-[#0D0B0E] leading-none mb-1.5">{stat.val}</p>
+                <p className="text-[11px] font-medium text-[#8F8A94]">{stat.label}</p>
+              </div>
+            ))}
           </div>
         </div>
 
-        {/* Horizontal filter chips */}
-        <div className="flex flex-wrap items-center gap-2 pt-2 select-none border-b border-black/[0.04] pb-4">
-          {["Architect", "Structural", "Electrical", "Plumbing", "Interior", "Landscape"].map((chip) => (
-            <button
-              key={chip}
-              onClick={() => showToast(`Filtering by ${chip} category...`)}
-              className="px-3.5 py-1.5 bg-white border border-black/[0.04] text-[11px] font-sans font-medium text-zinc-550 rounded-full hover:bg-zinc-50 transition-all cursor-pointer shadow-sm hover:scale-[1.02]"
-            >
-              {chip}
-            </button>
-          ))}
-        </div>
-      </div>
+        {/* ── 2. SEGMENTED CONTROLS & TOOLBAR ──────────────────────── */}
+        <div className="space-y-6">
 
-      {/* ── 2. FILTERS & TOOLBAR ──────────────────────────────────────────── */}
-      <div className="space-y-4">
-        {/* elegant pills filter */}
-        <div className="flex flex-wrap items-center gap-2 select-none">
-          {filterOptions.map((opt) => {
-            const active = activeFilter === opt;
-            return (
-              <button
-                key={opt}
-                onClick={() => {
-                  setActiveFilter(opt);
-                  showToast(`Switched view to ${opt}`);
-                }}
-                className={cn(
-                  "px-4 py-2 rounded-full text-[11.5px] font-sans transition-all cursor-pointer border",
-                  active
-                    ? "bg-[#2B123C] border-[#2B123C] text-white font-semibold shadow-sm"
-                    : "bg-white/60 border-black/[0.03] text-zinc-500 hover:bg-white hover:text-[#0D0B0E]"
-                )}
-              >
-                {opt}
+          {/* Segmented Controls */}
+          <div className="inline-flex p-1.5 bg-white/60 backdrop-blur-md border border-[#ECE6DD] rounded-full overflow-x-auto max-w-full hide-scrollbar shadow-[0_2px_10px_rgba(0,0,0,0.01)]">
+            {categories.map((cat) => {
+              const active = activeCategory === cat;
+              const Icon = categoryIcons[cat];
+              return (
+                <button
+                  key={cat}
+                  onClick={() => setActiveCategory(cat)}
+                  className={cn(
+                    "flex items-center gap-2 px-5 py-2.5 rounded-full text-[13px] transition-all duration-300 ease-out whitespace-nowrap",
+                    active
+                      ? "bg-[#2B0A45] text-white font-medium shadow-[0_4px_15px_rgba(43,10,69,0.25)] scale-100"
+                      : "text-[#65606B] hover:text-[#0D0B0E] hover:bg-white/80 scale-95 hover:scale-100"
+                  )}
+                >
+                  <Icon className={cn("size-3.5", active ? "text-[#D4A34A]" : "")} />
+                  {cat}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Search & Actions */}
+    
+
+      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+
+            {/* Search */}
+            <div className="relative w-full lg:max-w-md group">
+              <div className="absolute inset-y-0 left-4 flex items-center pointer-events-none">
+                <Search className="size-4 text-[#A8A3AD] group-focus-within:text-[#2B0A45] transition-colors" />
+              </div>
+              <input
+                type="text"
+                placeholder="Search drawings by ID, title, or reviewer..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full h-12 pl-11 pr-5 rounded-full bg-white border border-[#ECE6DD] text-[13px] text-[#0D0B0E] placeholder:text-[#A8A3AD] focus:outline-none focus:ring-4 focus:ring-[#2B0A45]/10 focus:border-[#2B0A45]/30 transition-all shadow-[0_2px_10px_rgba(0,0,0,0.01)]"
+              />
+            </div>
+
+            {/* Actions */}
+            <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+              <button className="h-12 px-5 rounded-full bg-white border border-[#ECE6DD] text-[12px] font-medium text-[#4A4551] hover:text-[#0D0B0E] hover:border-[#D0C9D6] transition-all flex items-center gap-2 shadow-[0_2px_8px_rgba(0,0,0,0.02)] hover:shadow-[0_4px_12px_rgba(0,0,0,0.04)] hover:-translate-y-0.5">
+                <SlidersHorizontal className="size-3.5" /> Filter
               </button>
-            );
-          })}
-        </div>
+              <button className="h-12 px-5 rounded-full bg-white border border-[#ECE6DD] text-[12px] font-medium text-[#4A4551] hover:text-[#0D0B0E] hover:border-[#D0C9D6] transition-all flex items-center gap-2 shadow-[0_2px_8px_rgba(0,0,0,0.02)] hover:shadow-[0_4px_12px_rgba(0,0,0,0.04)] hover:-translate-y-0.5">
+                <ArrowUpDown className="size-3.5" /> Sort
+              </button>
+              <button className="size-12 rounded-full bg-white border border-[#ECE6DD] text-[#4A4551] hover:text-[#0D0B0E] transition-all flex items-center justify-center shadow-[0_2px_8px_rgba(0,0,0,0.02)] hover:shadow-[0_4px_12px_rgba(0,0,0,0.04)] hover:-translate-y-0.5">
+                <LayoutGrid className="size-4" />
+              </button>
+              <button className="h-12 px-5 rounded-full bg-white border border-[#ECE6DD] text-[12px] font-medium text-[#4A4551] hover:text-[#0D0B0E] hover:border-[#D0C9D6] transition-all flex items-center gap-2 shadow-[0_2px_8px_rgba(0,0,0,0.02)] hover:shadow-[0_4px_12px_rgba(0,0,0,0.04)] hover:-translate-y-0.5">
+                <Download className="size-3.5" /> Download All
+              </button>
 
-        {/* refined toolbar */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 select-none">
-          {/* Left search */}
-          <div className="relative flex-1 max-w-sm">
-            <span className="absolute inset-y-0 left-3.5 flex items-center pointer-events-none">
-              <Search className="size-4 text-zinc-400" />
-            </span>
-            <input
-              type="text"
-              placeholder="Search drawings..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-11 pl-10 pr-4 rounded-full border border-black/[0.04] bg-white text-xs text-[#0D0B0E] placeholder-zinc-400/80 focus:outline-none focus:border-[#2B123C] transition-all shadow-inner"
-            />
-          </div>
-
-          {/* Right ghost buttons + Upload revision */}
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              onClick={() => showToast("Opening filters sheet...")}
-              className="h-11 px-4.5 rounded-full bg-white border border-black/[0.04] text-[11.5px] font-bold text-zinc-650 hover:bg-zinc-50 transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
-            >
-              <SlidersHorizontal className="size-3.5 text-zinc-400" />
-              Filter
-            </button>
-            <button
-              onClick={() => showToast("Toggling sort options...")}
-              className="h-11 px-4.5 rounded-full bg-white border border-black/[0.04] text-[11.5px] font-bold text-zinc-650 hover:bg-zinc-50 transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
-            >
-              <ArrowUpDown className="size-3.5 text-zinc-400" />
-              Sort
-            </button>
-            <button
-              onClick={() => showToast("Toggling layout grid/list view...")}
-              className="h-11 px-3.5 rounded-full bg-white border border-black/[0.04] text-zinc-650 hover:bg-zinc-50 transition-all flex items-center justify-center cursor-pointer shadow-sm"
-              title="Grid/List Toggle"
-            >
-              <LayoutGrid className="size-4 text-zinc-400" />
-            </button>
-            <button
-              onClick={() => showToast("Downloading all drawings as ZIP...")}
-              className="h-11 px-4.5 rounded-full bg-white border border-black/[0.04] text-[11.5px] font-bold text-[#0D0B0E] hover:bg-zinc-50 transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
-            >
-              <Download className="size-3.5 text-zinc-400" />
-              Download All
-            </button>
-
-            {/* Primary green button */}
-            <button
-              onClick={() => {
-                const el = document.getElementById("revision-form-section");
-                el?.scrollIntoView({ behavior: "smooth" });
-              }}
-              className="h-11 px-6 rounded-full bg-[#2B123C] hover:bg-[#3D1A52] text-white text-[11.5px] font-bold transition-all flex items-center gap-1.5 shadow-sm shadow-[#2B123C]/15 hover:scale-[1.02] hover:-translate-y-[1px] cursor-pointer"
-            >
-              <Upload className="size-3.5" />
-              Upload Revision
-            </button>
+              <button
+                onClick={() => document.getElementById("revision-form-section")?.scrollIntoView({ behavior: "smooth" })}
+                className="h-12 px-6 rounded-full bg-[#2B0A45] hover:bg-[#1E0632] text-white text-[13px] font-medium transition-all flex items-center gap-2 shadow-[0_8px_20px_rgba(43,10,69,0.2)] hover:shadow-[0_12px_24px_rgba(43,10,69,0.3)] hover:-translate-y-0.5 relative overflow-hidden group ml-auto lg:ml-2"
+              >
+                <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/10 to-white/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700 ease-in-out" />
+                <Upload className="size-3.5 text-[#D4A34A]" /> Upload Revision
+              </button>
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* ── 3. DRAWINGS GRID (32px Grid Gap, 28px Card Padding) ────────────── */}
-      {isLoading ? (
-        <div className="flex h-[40vh] items-center justify-center bg-white/50 backdrop-blur-sm rounded-[24px] border border-black/[0.04] luxury-shadow">
-          <div className="flex flex-col items-center gap-3">
-            <Loader2 className="size-6 animate-spin text-[#2B123C]" />
-            <span className="text-[10px] text-zinc-400 font-extrabold uppercase tracking-widest font-mono">Syncing blueprints...</span>
+        {/* ── 3. DRAWINGS GRID (Apple-inspired Cards) ──────────────────────── */}
+        {isLoading ? (
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {[1, 2, 3, 4].map(i => (
+              <div key={i} className="bg-white/50 backdrop-blur-md rounded-[24px] border border-[#ECE6DD] p-3 h-[380px] animate-pulse shadow-[0_4px_20px_rgba(0,0,0,0.02)]">
+                <div className="w-full aspect-[16/9] bg-zinc-200/50 rounded-[18px] mb-4"></div>
+                <div className="px-3 space-y-3">
+                  <div className="w-2/3 h-5 bg-zinc-200/50 rounded-full"></div>
+                  <div className="w-1/3 h-3 bg-zinc-200/50 rounded-full"></div>
+                  <div className="grid grid-cols-2 gap-3 pt-3">
+                    <div className="w-full h-3 bg-zinc-200/50 rounded-full"></div>
+                    <div className="w-full h-3 bg-zinc-200/50 rounded-full"></div>
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
-        </div>
-      ) : (
-        <>
-          <section className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+        ) : (
+          <section className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {(data?.documents ?? []).map((draw) => {
               const meta = drawingMetadata[draw.title.toLowerCase()] ?? {
-                dwgId: `DWG-2026-U${draw.id}`,
-                rev: "Rev 1.0",
-                appDate: draw.status === "Approved" ? "18 Jun 2026" : "Pending",
-                reviewer: "Studio Axis",
-                size: "12 MB",
-                pages: "2 Pages",
-                sub: draw.description
+                dwgId: `DWG-2026-U${draw.id}`, rev: "Rev 1.0", appDate: draw.status === "Approved" ? "18 Jun 2026" : "Pending", reviewer: "Studio Axis", size: "12 MB", pages: "2 Pages", sub: draw.description
               };
-
               const imgKey = draw.title.toLowerCase();
               const hasImage = designImageUrls[imgKey];
 
-              // Filter state condition check
-              if (activeFilter === "Approved" && draw.status !== "Approved") return null;
-              if (activeFilter === "Pending" && draw.status === "Approved") return null;
               if (searchQuery && !draw.title.toLowerCase().includes(searchQuery.toLowerCase())) return null;
 
               return (
-                <div
-                  key={draw.id}
-                  className="bg-white border border-black/[0.04] rounded-[24px] p-7 shadow-sm hover:shadow-[0_24px_56px_rgba(0,0,0,0.06)] hover:-translate-y-1.5 hover:border-[#2B123C]/20 transition-all duration-300 flex flex-col justify-between group relative min-h-[380px]"
-                >
-                  <div>
-                    {/* Image Area with 24px corner radius and gradient overlay */}
-                    <div className="rounded-[24px] aspect-[16/9] border border-black/[0.03] flex items-center justify-center mb-5.5 relative overflow-hidden bg-[#FFFCF6] shadow-inner select-none">
-                      {hasImage ? (
-                        <img
-                          src={designImageUrls[imgKey]}
-                          alt={draw.title}
-                          className="absolute inset-0 w-full h-full object-cover transition-transform duration-[1000ms] ease-out group-hover:scale-105"
-                        />
-                      ) : (
-                        <div className="absolute inset-0 flex flex-col items-center justify-center p-4">
-                          <div className="absolute size-24 rounded-full border border-dashed border-[#C9A24D]/10 animate-[spin_60s_linear_infinite]" />
-                          <HardHat className="size-9 text-zinc-400/40 z-10" />
-                        </div>
-                      )}
+                <div key={draw.id} className="group bg-white rounded-[28px] border border-[#ECE6DD] p-3 shadow-[0_4px_20px_rgba(0,0,0,0.02)] hover:shadow-[0_20px_60px_rgba(43,10,69,0.08)] hover:border-[#D0C9D6] transition-all duration-500 ease-out flex flex-col hover:-translate-y-1">
 
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
-
-                      {/* Top Right elegant glass status badge */}
-                      <div className="absolute top-3.5 right-3.5 z-20">
-                        <span
-                          className={cn(
-                            "px-3 py-1 text-[9px] font-extrabold uppercase tracking-widest rounded-full border backdrop-blur-md",
-                            draw.status === "Approved"
-                              ? "bg-[#2B123C]/15 border-[#2B123C]/25 text-[#2B123C]"
-                              : draw.status === "In Review"
-                                ? "bg-[#C9A24D]/15 border-[#C9A24D]/25 text-[#C9A24D]"
-                                : draw.fileType === "soon"
-                                  ? "bg-zinc-500/15 border-zinc-500/25 text-zinc-500"
-                                  : "bg-red-500/15 border-red-500/25 text-red-650"
-                          )}
-                        >
-                          {draw.status === "Approved" ? "Approved" : draw.fileType === "soon" ? "Coming Soon" : "In Review"}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Title and subtitle (Canela heading vs Satoshi sub) */}
-                    <div className="flex flex-col text-left mb-4.5">
-                      <h3 className="font-serif font-medium text-[22px] sm:text-[24px] tracking-[-0.03em] leading-tight text-[#0D0B0E] truncate">
-                        {draw.title}
-                      </h3>
-                      <p className="font-sans font-normal text-xs text-[#6B7280] leading-normal mt-1 truncate">
-                        {meta.sub}
-                      </p>
-                    </div>
-
-                    {/* Elegant drawing metadata info block */}
-                    {draw.fileType === "soon" ? (
-                      /* Walkthrough Empty State Card */
-                      <div className="py-2.5 px-4 bg-[#FFFCF6]/75 border border-black/[0.03] rounded-2xl space-y-2.5 text-left mb-4 select-none">
-                        <div className="flex items-center gap-2">
-                          <span className="size-2 bg-[#C9A24D] rounded-full animate-ping" />
-                          <span className="text-[10px] font-sans font-normal text-[#6B7280]">
-                            Walkthrough is currently rendering.
-                          </span>
-                        </div>
-                        <div className="w-full h-1.5 bg-zinc-200/50 rounded-full overflow-hidden relative">
-                          <div className="absolute top-0 bottom-0 left-0 bg-gradient-to-r from-[#2B123C] to-[#C9A24D] rounded-full animate-[progressPulse_1.8s_infinite]" style={{ width: "65%" }} />
-                        </div>
-                        <div className="flex justify-between items-center text-[9px] text-zinc-400 font-bold uppercase">
-                          <span>Progress: 65%</span>
-                          <span>Estimated: 2 Days</span>
-                        </div>
-                      </div>
+                  {/* Media Header */}
+                  <div className="relative w-full aspect-[16/9] rounded-[22px] overflow-hidden bg-zinc-100 mb-4 shadow-inner isolate">
+                    {hasImage ? (
+                      <img src={designImageUrls[imgKey]} alt={draw.title} className="w-full h-full object-cover transition-transform duration-[1200ms] ease-out group-hover:scale-105" />
                     ) : (
-                      /* Main parameters metadata */
-                      <div className="grid grid-cols-2 gap-x-4 gap-y-3.5 text-[11px] pb-5 border-b border-black/[0.04] mb-4.5 text-left select-none">
-                        <div className="flex items-center gap-2 text-zinc-500">
-                          <FileText className="size-3.5 text-zinc-400 shrink-0" />
-                          <span className="truncate">
-                            ID: <strong className="font-mono font-semibold tabular-nums tracking-[-0.02em] text-[#0D0B0E]">{meta.dwgId}</strong>
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2 text-zinc-500">
-                          <Cpu className="size-3.5 text-zinc-400 shrink-0" />
-                          <span className="truncate">
-                            Rev: <strong className="font-mono font-semibold tabular-nums tracking-[-0.02em] text-[#0D0B0E]">{meta.rev}</strong>
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2 text-zinc-500">
-                          <Calendar className="size-3.5 text-zinc-400 shrink-0" />
-                          <span className="truncate">
-                            Date: <strong className="font-mono font-semibold tabular-nums tracking-[-0.02em] text-[#0D0B0E]">{meta.appDate}</strong>
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2 text-zinc-500">
-                          <User className="size-3.5 text-zinc-400 shrink-0" />
-                          <span className="truncate">
-                            Reviewer: <strong className="font-sans font-bold text-[#0D0B0E]">{meta.reviewer}</strong>
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2 text-zinc-500">
-                          <Box className="size-3.5 text-zinc-400 shrink-0" />
-                          <span className="truncate">
-                            Size: <strong className="font-mono font-semibold tabular-nums tracking-[-0.02em] text-[#0D0B0E]">{meta.size}</strong>
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2 text-zinc-500">
-                          <FileDown className="size-3.5 text-zinc-400 shrink-0" />
-                          <span className="truncate">
-                            Pages: <strong className="font-mono font-semibold tabular-nums tracking-[-0.02em] text-[#0D0B0E]">{meta.pages}</strong>
-                          </span>
-                        </div>
+                      <div className="absolute inset-0 flex flex-col items-center justify-center p-4 bg-gradient-to-br from-zinc-50 to-zinc-100">
+                        <HardHat className="size-10 text-zinc-300 mb-2" />
+                        <span className="text-xs text-zinc-400 font-medium">Processing File</span>
                       </div>
                     )}
+
+                    {/* Gradient Overlay */}
+                    <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/20 mix-blend-multiply opacity-50 group-hover:opacity-70 transition-opacity duration-500" />
+
+                    {/* Status Badge */}
+                    <div className="absolute top-4 right-4 z-10">
+                      <span className={cn(
+                        "inline-flex items-center gap-1.5 px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-widest rounded-full backdrop-blur-xl border shadow-sm transition-all duration-300 group-hover:scale-105",
+                        draw.status === "Approved" ? "bg-[#10B981]/15 border-[#10B981]/20 text-[#047857]" :
+                          draw.status === "In Review" ? "bg-[#F59E0B]/15 border-[#F59E0B]/20 text-[#B45309]" :
+                            draw.fileType === "soon" ? "bg-[#0D0B0E]/30 border-white/10 text-white" :
+                              "bg-[#EF4444]/15 border-[#EF4444]/20 text-[#B91C1C]"
+                      )}>
+                        {draw.status === "Approved" && <CheckCircle2 className="size-3" />}
+                        {draw.status === "In Review" && <Clock className="size-3" />}
+                        {draw.status === "Approved" ? "Approved" : draw.fileType === "soon" ? "Coming Soon" : "In Review"}
+                      </span>
+                    </div>
                   </div>
 
-                  {/* Elegant actions bottom bar */}
-                  <div className="h-10 relative flex items-center justify-between mt-auto">
-                    {draw.fileType === "soon" ? (
-                      <button
-                        onClick={() => showToast("walkthrough rendering — estimated 2 days")}
-                        className="w-full h-10 rounded-full border border-black/[0.04] bg-[#FFFCF6]/50 text-[11px] font-bold text-zinc-450 cursor-not-allowed select-none"
-                      >
-                        Walking through pipeline...
-                      </button>
-                    ) : (
-                      <>
-                        {/* Primary View Action (Always Visible) */}
-                        <button
-                          onClick={() => showToast(`Opening ${draw.title} viewer...`)}
-                          className="h-9 px-4.5 rounded-full bg-[#2B123C]/5 hover:bg-[#2B123C]/10 text-[#2B123C] text-[11px] font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm group-hover:scale-[1.02]"
-                        >
-                          <Eye className="size-3.5" />
-                          Preview
-                        </button>
+                  {/* Information block */}
+                  <div className="px-4 pb-2 flex-1 flex flex-col">
+                    <h3 className="font-header text-[20px] leading-tight tracking-[-0.02em] text-[#0D0B0E] mb-1.5 group-hover:text-[#2B0A45] transition-colors">{draw.title}</h3>
+                    <p className="text-[12px] text-[#65606B] font-medium mb-5">{meta.sub}</p>
 
-                        {/* Faded row of icon actions (Fades in on card hover) */}
-                        <div className="flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 select-none">
-                          <button
-                            onClick={() => showToast(`Downloading ${draw.title} ${draw.fileType.toUpperCase()}...`)}
-                            className="size-8 rounded-full border border-black/[0.05] bg-white text-zinc-500 hover:text-[#0D0B0E] hover:bg-[#FFFCF6] transition-all flex items-center justify-center cursor-pointer shadow-sm"
-                            title={`Download ${draw.fileType.toUpperCase()}`}
-                          >
-                            <Download className="size-3.5" />
-                          </button>
-                          <button
-                            onClick={() => showToast(`Generating share token for ${draw.title}...`)}
-                            className="size-8 rounded-full border border-black/[0.05] bg-white text-zinc-500 hover:text-[#0D0B0E] hover:bg-[#FFFCF6] transition-all flex items-center justify-center cursor-pointer shadow-sm"
-                            title="Share link"
-                          >
-                            <Share2 className="size-3.5" />
-                          </button>
-                          <button
-                            onClick={() => showToast("Opening settings parameters...")}
-                            className="size-8 rounded-full border border-black/[0.05] bg-white text-zinc-500 hover:text-[#0D0B0E] hover:bg-[#FFFCF6] transition-all flex items-center justify-center cursor-pointer shadow-sm"
-                            title="More options"
-                          >
-                            <MoreHorizontal className="size-3.5" />
-                          </button>
-                        </div>
-                      </>
-                    )}
+                    <div className="grid grid-cols-2 gap-y-4 gap-x-2 text-[12px] mb-6">
+                      <div className="space-y-1">
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-[#A8A3AD]">ID</span>
+                        <p className="font-mono font-medium text-[#0D0B0E]">{meta.dwgId}</p>
+                      </div>
+                      <div className="space-y-1">
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-[#A8A3AD]">Revision</span>
+                        <p className="font-mono font-medium text-[#0D0B0E]">{meta.rev}</p>
+                      </div>
+                      <div className="space-y-1">
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-[#A8A3AD]">Date</span>
+                        <p className="font-mono font-medium text-[#0D0B0E]">{meta.appDate}</p>
+                      </div>
+                      <div className="space-y-1">
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-[#A8A3AD]">Reviewer</span>
+                        <p className="font-medium text-[#0D0B0E]">{meta.reviewer}</p>
+                      </div>
+                    </div>
+
+                    {/* Footer Actions */}
+                    <div className="mt-auto pt-4 border-t border-[#ECE6DD] flex items-center justify-between">
+                      <button className="h-9 px-4 rounded-full bg-[#FCFAF6] hover:bg-[#F3EBE0] text-[#2B0A45] text-[12px] font-medium transition-colors flex items-center gap-1.5">
+                        <Eye className="size-3.5" /> Preview
+                      </button>
+                      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-300 translate-y-2 group-hover:translate-y-0">
+                        <button className="size-9 rounded-full bg-[#FCFAF6] hover:bg-[#F3EBE0] text-[#65606B] hover:text-[#0D0B0E] transition-colors flex items-center justify-center">
+                          <Download className="size-3.5" />
+                        </button>
+                        <button className="size-9 rounded-full bg-[#FCFAF6] hover:bg-[#F3EBE0] text-[#65606B] hover:text-[#0D0B0E] transition-colors flex items-center justify-center">
+                          <History className="size-3.5" />
+                        </button>
+                        <button className="size-9 rounded-full bg-[#FCFAF6] hover:bg-[#F3EBE0] text-[#65606B] hover:text-[#0D0B0E] transition-colors flex items-center justify-center">
+                          <MoreHorizontal className="size-3.5" />
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 </div>
               );
             })}
           </section>
+        )}
 
-          {/* REVISION REQUEST CARD */}
-          <section id="revision-form-section" className="bg-white border border-black/[0.04] rounded-[24px] p-8 shadow-sm transition-all duration-300 hover:shadow-[0_20px_50px_rgba(0,0,0,0.04)] text-left select-none mt-10">
-            <div className="mb-6 flex flex-wrap items-center justify-between border-b border-black/[0.04] pb-4.5 gap-3">
-              <h2 className="font-serif font-medium text-[22px] sm:text-[26px] tracking-[-0.03em] leading-tight text-[#0D0B0E]">
-                Request a revision
-              </h2>
-              <span className="px-3.5 py-1 bg-[#C9A24D]/10 border border-[#C9A24D]/20 text-[#C9A24D] font-mono text-[11px] font-bold rounded-full">
-                <span className="font-semibold tabular-nums tracking-[-0.02em]">{data?.revisions.remaining ?? 3}</span> of <span className="font-semibold tabular-nums tracking-[-0.02em]">{data?.revisions.freeLimit ?? 3}</span> revisions left
-              </span>
-            </div>
-
-            <form onSubmit={handleRevisionSubmit} className="space-y-6">
-              <div className="grid gap-6 md:grid-cols-2">
-                <div>
-                  <label className="block font-sans text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-2">
-                    01 // Drawing type
-                  </label>
-                  <Select
-                    options={drawingTypeOptions}
-                    value={formData.drawingType}
-                    onChange={(value) => setFormData({ ...formData, drawingType: value })}
-                    aria-label="Drawing type"
-                    buttonClassName="rounded-full border-black/[0.05] bg-[#FFFCF6]/50 px-5.5 h-11 font-sans text-xs text-[#0D0B0E] shadow-inner focus:border-[#2B123C] focus:bg-white"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-sans text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-2">
-                    02 // Revision request details
-                  </label>
-                  <input
-                    className="h-11 w-full rounded-full border border-black/[0.05] bg-[#FFFCF6]/50 px-5.5 font-sans text-xs text-[#0D0B0E] outline-none shadow-inner focus:border-[#2B123C] focus:bg-white transition-all placeholder-zinc-400/80"
-                    onChange={(e) => setFormData({ ...formData, details: e.target.value })}
-                    placeholder="e.g. MASTER BEDROOM LARGER BY 2FT"
-                    type="text"
-                    value={formData.details}
-                  />
-                </div>
+        {/* ── 4. REVISION REQUEST MODULE ──────────────────────── */}
+        <section id="revision-form-section" className="bg-white rounded-[32px] border border-[#ECE6DD] shadow-[0_8px_30px_rgba(0,0,0,0.02)] overflow-hidden mt-8">
+          <div className="grid lg:grid-cols-5">
+            {/* Left Column: Form */}
+            <div className="lg:col-span-3 p-8 md:p-12">
+              <div className="mb-10">
+                <h2 className="font-header text-[32px] md:text-[40px] leading-tight tracking-[-0.03em] text-[#0D0B0E] mb-3">Request a Revision</h2>
+                <p className="text-[14px] text-[#65606B]">Need changes? Submit a request and our architects will review it immediately.</p>
               </div>
 
-              <div className="flex flex-col sm:flex-row sm:items-center gap-6 pt-5 border-t border-black/[0.04]">
+              <form onSubmit={handleRevisionSubmit} className="space-y-8">
+                <div className="space-y-6">
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase tracking-[0.15em] text-[#8F8A94] mb-3">01 // Drawing Type</label>
+                    <Select
+                      options={drawingTypeOptions}
+                      value={formData.drawingType}
+                      onChange={(value) => setFormData({ ...formData, drawingType: value })}
+                      aria-label="Drawing type"
+                      buttonClassName="rounded-[16px] border-[#ECE6DD] bg-[#FCFAF6] h-14 px-5 text-[14px] text-[#0D0B0E] focus:border-[#2B0A45]/30 focus:ring-4 focus:ring-[#2B0A45]/5 hover:bg-white transition-all"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase tracking-[0.15em] text-[#8F8A94] mb-3">02 // Detailed Description</label>
+                    <textarea
+                      className="w-full min-h-[120px] rounded-[16px] border border-[#ECE6DD] bg-[#FCFAF6] p-5 text-[14px] text-[#0D0B0E] outline-none focus:border-[#2B0A45]/30 focus:ring-4 focus:ring-[#2B0A45]/5 hover:bg-white transition-all placeholder:text-[#A8A3AD] resize-none"
+                      onChange={(e) => setFormData({ ...formData, details: e.target.value })}
+                      placeholder="e.g. Master bedroom extended by 2ft on the north side. Update electrical conduit map accordingly."
+                      value={formData.details}
+                    />
+                  </div>
+                </div>
+
                 <button
-                  className="h-12 inline-flex items-center justify-center gap-2 rounded-full bg-[#2B123C] hover:bg-[#3D1A52] text-white text-sm font-bold px-8 hover:-translate-y-0.5 transition-all cursor-pointer shadow-sm shadow-[#2B123C]/15"
+                  className="h-14 w-full rounded-[16px] bg-gradient-to-r from-[#2B0A45] to-[#401262] text-white text-[14px] font-medium transition-all flex items-center justify-center gap-2 shadow-[0_12px_30px_rgba(43,10,69,0.25)] hover:shadow-[0_16px_40px_rgba(43,10,69,0.35)] hover:-translate-y-1 relative overflow-hidden group"
                   disabled={revisionMutation.isPending}
                   type="submit"
                 >
+                  <div className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity" />
                   {revisionMutation.isPending ? (
-                    <><Loader2 className="size-4 animate-spin" /> Submitting...</>
+                    <><Loader2 className="size-4 animate-spin text-[#D4A34A]" /> Processing...</>
                   ) : (
-                    <><Send className="size-4" /> Submit revision request</>
+                    <>Submit Request <ArrowRight className="size-4 text-[#D4A34A] group-hover:translate-x-1 transition-transform" /></>
                   )}
                 </button>
-                <span className="font-sans font-normal text-xs text-[#6B7280]">
-                  Turnaround: 3 working days. Additional revisions: <span className="font-mono font-semibold tabular-nums tracking-[-0.02em] text-[#0D0B0E]">₹5,000</span> each.
-                </span>
-              </div>
-            </form>
-          </section>
-        </>
-      )}
+              </form>
+            </div>
 
-      {/* CSS custom keyframe definitions for empty states */}
-      <style jsx global>{`
-        @keyframes progressPulse {
-          0% { background-position: 0% 50%; }
-          50% { background-position: 100% 50%; }
-          100% { background-position: 0% 50%; }
-        }
-      `}</style>
+            {/* Right Column: Information Panel */}
+            <div className="lg:col-span-2 bg-[#FCFAF6] border-l border-[#ECE6DD] p-8 md:p-12 relative overflow-hidden">
+              <div className="absolute top-0 right-0 p-8 opacity-5">
+                <Sparkles className="size-32" />
+              </div>
+
+              <div className="space-y-10 relative z-10">
+                <div>
+                  <h3 className="font-header text-[24px] text-[#0D0B0E] mb-6">Revision Quota</h3>
+                  <div className="bg-white rounded-[16px] border border-[#ECE6DD] p-6 shadow-sm">
+                    <div className="flex justify-between items-end mb-4">
+                      <div>
+                        <p className="text-[36px] font-medium text-[#2B0A45] leading-none mb-1">{data?.revisions.remaining ?? 3}</p>
+                        <p className="text-[12px] font-medium text-[#8F8A94]">Free Revisions Left</p>
+                      </div>
+                      <div className="size-12 rounded-full bg-[#D4A34A]/10 flex items-center justify-center">
+                        <History className="size-5 text-[#D4A34A]" />
+                      </div>
+                    </div>
+                    <div className="w-full h-1.5 bg-[#ECE6DD] rounded-full overflow-hidden">
+                      <div className="h-full bg-[#2B0A45] rounded-full" style={{ width: `${((data?.revisions.used ?? 0) / (data?.revisions.freeLimit ?? 3)) * 100}%` }} />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-5">
+                  <div className="flex items-start gap-4">
+                    <div className="size-8 rounded-full bg-white border border-[#ECE6DD] shadow-sm flex items-center justify-center shrink-0 mt-0.5">
+                      <Clock className="size-3.5 text-[#2B0A45]" />
+                    </div>
+                    <div>
+                      <p className="text-[13px] font-medium text-[#0D0B0E] mb-0.5">Standard Turnaround</p>
+                      <p className="text-[12px] text-[#8F8A94]">3-5 working days depending on complexity.</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-4">
+                    <div className="size-8 rounded-full bg-white border border-[#ECE6DD] shadow-sm flex items-center justify-center shrink-0 mt-0.5">
+                      <AlertCircle className="size-3.5 text-[#2B0A45]" />
+                    </div>
+                    <div>
+                      <p className="text-[13px] font-medium text-[#0D0B0E] mb-0.5">Additional Revisions</p>
+                      <p className="text-[12px] text-[#8F8A94]">Billed at ₹5,000 per drawing after free quota is exhausted.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ── 5. REVISION HISTORY TIMELINE ──────────────────────── */}
+        <section className="mt-16">
+          <div className="mb-8">
+            <h2 className="font-header text-[28px] text-[#0D0B0E] tracking-[-0.02em]">Activity Timeline</h2>
+          </div>
+
+          <div className="bg-white rounded-[32px] border border-[#ECE6DD] p-8 shadow-sm">
+            <div className="space-y-8 relative before:absolute before:inset-0 before:ml-5 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-px before:bg-gradient-to-b before:from-transparent before:via-[#ECE6DD] before:to-transparent">
+
+              {/* Timeline Item 1 */}
+              <div className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group is-active">
+                <div className="flex items-center justify-center w-10 h-10 rounded-full border-4 border-white bg-[#10B981] shadow shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 z-10">
+                  <Check className="size-4 text-white" />
+                </div>
+                <div className="w-[calc(100%-4rem)] md:w-[calc(50%-2.5rem)] bg-[#FCFAF6] border border-[#ECE6DD] rounded-[20px] p-5 shadow-[0_2px_10px_rgba(0,0,0,0.01)] transition-transform hover:-translate-y-1">
+                  <div className="flex justify-between items-start mb-2">
+                    <span className="px-2.5 py-1 rounded-full bg-[#10B981]/15 text-[#047857] text-[9px] font-bold uppercase tracking-widest">Approved</span>
+                    <time className="text-[11px] font-medium text-[#8F8A94]">Yesterday, 4:30 PM</time>
+                  </div>
+                  <h4 className="font-header text-[18px] text-[#0D0B0E] mb-1">Version 4.2 Approved</h4>
+                  <p className="text-[13px] text-[#65606B]">Studio Axis approved the latest ground floor architectural plan.</p>
+                </div>
+              </div>
+
+              {/* Timeline Item 2 */}
+              <div className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group">
+                <div className="flex items-center justify-center w-10 h-10 rounded-full border-4 border-white bg-[#F59E0B] shadow shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 z-10">
+                  <History className="size-4 text-white" />
+                </div>
+                <div className="w-[calc(100%-4rem)] md:w-[calc(50%-2.5rem)] bg-white border border-[#ECE6DD] rounded-[20px] p-5">
+                  <div className="flex justify-between items-start mb-2">
+                    <span className="px-2.5 py-1 rounded-full bg-[#F59E0B]/15 text-[#B45309] text-[9px] font-bold uppercase tracking-widest">Requested</span>
+                    <time className="text-[11px] font-medium text-[#8F8A94]">3 days ago</time>
+                  </div>
+                  <h4 className="font-header text-[18px] text-[#0D0B0E] mb-1">Changes Requested</h4>
+                  <p className="text-[13px] text-[#65606B]">Requested expansion of master bedroom by 2ft.</p>
+                </div>
+              </div>
+
+              {/* Timeline Item 3 */}
+              <div className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group">
+                <div className="flex items-center justify-center w-10 h-10 rounded-full border-4 border-white bg-[#2B0A45] shadow shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 z-10">
+                  <Upload className="size-4 text-white" />
+                </div>
+                <div className="w-[calc(100%-4rem)] md:w-[calc(50%-2.5rem)] bg-white border border-[#ECE6DD] rounded-[20px] p-5">
+                  <div className="flex justify-between items-start mb-2">
+                    <span className="px-2.5 py-1 rounded-full bg-[#2B0A45]/10 text-[#2B0A45] text-[9px] font-bold uppercase tracking-widest">Uploaded</span>
+                    <time className="text-[11px] font-medium text-[#8F8A94]">1 week ago</time>
+                  </div>
+                  <h4 className="font-header text-[18px] text-[#0D0B0E] mb-1">Version 4.0 Uploaded</h4>
+                  <p className="text-[13px] text-[#65606B]">Initial draft uploaded by architect team.</p>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </section>
+
+      </div>
     </div>
+    </PermissionGate>
   );
 }

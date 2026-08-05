@@ -127,6 +127,11 @@ export const getAuthenticatedUser = cache(async function getAuthenticatedUser():
       throw error;
     }
 
+    if (error.name === "TimeoutError") {
+      console.warn("Timeout fetching authenticated user (backend may be down or unreachable).");
+      return null;
+    }
+
     console.error("Error fetching authenticated user:", error);
     return null;
   }

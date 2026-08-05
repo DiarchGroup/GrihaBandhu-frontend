@@ -1,8 +1,13 @@
 export function Card({ title, icon, children }: { title: string; icon: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="flex flex-col rounded-[18px] border border-[var(--lux-line)] bg-white overflow-hidden">
-      <SectionHeading title={title} icon={icon} />
-      <div className="px-6 pb-2 sm:px-7">{children}</div>
+    <section className="flex flex-col h-full bg-white rounded-[32px] border border-[#ECE6DD] shadow-sm transition-all duration-300 overflow-hidden p-8 group hover:shadow-[0_12px_40px_rgba(43,10,69,0.06)]">
+      <header className="flex items-center gap-3 mb-8 shrink-0">
+        <div className="size-10 rounded-full bg-[#FCFAF6] border border-[#ECE6DD] grid place-items-center text-[#2B0A45] group-hover:bg-[#2B0A45] group-hover:text-[#D4A34A] transition-colors shadow-sm">
+          {icon}
+        </div>
+        <h2 className="font-header text-[26px] tracking-tight text-[#0D0B0E]">{title}</h2>
+      </header>
+      <div className="flex-1">{children}</div>
     </section>
   );
 }
@@ -25,23 +30,27 @@ export function InfoRow({ label, value, strong, wrap }: { label: string; value: 
   if (value === null) return null;
 
   return (
-    <div className="flex items-start justify-between gap-6 py-3">
-      <dt className="text-[13px] text-[var(--lux-moss)] opacity-80 shrink-0">{label}</dt>
-      <dd className={`text-[13px] text-right ${wrap ? "" : "truncate"} ${strong ? "font-medium text-[var(--lux-deep)]" : "text-[var(--lux-moss)]"}`}>{value}</dd>
+    <div className="flex items-start justify-between gap-6 py-4 border-b border-[#ECE6DD] last:border-0 group transition-colors">
+      <dt className="text-[11px] font-bold uppercase tracking-widest text-[#8F8A94] shrink-0 group-hover:text-[#2B0A45] transition-colors pt-0.5">{label}</dt>
+      <dd className={`text-[14px] font-medium text-right ${wrap ? "" : "truncate"} text-[#0D0B0E]`}>{value}</dd>
     </div>
   );
 }
 
-export function EmptyState({ message }: { message: string }) {
+export function EmptyState({ message, action, icon }: { message: string, action?: React.ReactNode, icon?: React.ReactNode }) {
   return (
-    <p className="px-6 py-10 text-center text-[13px] text-[var(--lux-moss)] opacity-70">{message}</p>
+    <div className="flex flex-col items-center justify-center p-12 text-center bg-[#FCFAF6] rounded-[24px] border border-[#ECE6DD] border-dashed">
+      {icon && <div className="size-12 rounded-full bg-white border border-[#ECE6DD] grid place-items-center mb-4 text-[#A8A3AD] shadow-sm">{icon}</div>}
+      <p className="text-[14px] font-medium text-[#8F8A94] max-w-sm mb-6">{message}</p>
+      {action}
+    </div>
   );
 }
 
 export function MetricRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-6 py-3">
-      <dt className="text-[13px] text-[var(--lux-moss)] opacity-80">{label}</dt>
+    <div className="flex flex-col gap-2 py-4 border-b border-[#ECE6DD] last:border-0 group transition-colors">
+      <dt className="text-[11px] font-bold uppercase tracking-widest text-[#8F8A94] group-hover:text-[#2B0A45] transition-colors">{label}</dt>
       <dd>{children}</dd>
     </div>
   );
@@ -52,8 +61,9 @@ export function StatusBadge({ status }: { status: string | null }) {
   const key = status.toLowerCase();
   const isHold = key.includes("hold");
   return (
-    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-medium ring-1 ring-inset bg-[var(--lux-paper)] text-[var(--lux-deep)] ring-[var(--lux-line)]`}>
-      <span className={`size-1.5 rounded-full ${isHold ? "bg-[var(--lux-gold)]" : "bg-[var(--lux-moss)]"}`} /> {status}
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[9px] font-bold tracking-wide uppercase shadow-sm max-w-full ${isHold ? "bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]" : "bg-[#F3E8FF] text-[#6B21A8] border border-[#E9D5FF]"}`}>
+      <span className={`size-1.5 shrink-0 rounded-full animate-pulse ${isHold ? "bg-[#D97706]" : "bg-[#9333EA]"}`} /> 
+      <span className="whitespace-nowrap">{status}</span>
     </span>
   );
 }
@@ -64,21 +74,14 @@ export function HeroStat({ label, value, unit, accent }: { label: string; value:
   if (value === null) return null;
 
   return (
-    <div className="flex min-h-[112px] flex-col justify-between gap-3 rounded-[18px] border border-[var(--lux-line)] bg-white px-5 py-4 transition-[border-color,transform] duration-250 hover:-translate-y-1 hover:border-[#C9A24D]/55">
-      {/* tracking-[0.12em] adds trailing space after the last letter; the -0.12em
-          right margin pulls it back so the label starts and ends flush. */}
-      <p className="text-[8.5px] font-extrabold uppercase leading-none tracking-[0.12em] text-[var(--lux-moss)] opacity-60 -mr-[0.12em]">
-        {label}
-      </p>
-      <p className="flex min-w-0 items-baseline gap-1.5 leading-none">
-        <span
-          className={`truncate text-[25px] tracking-[-0.05em] ${accent ? "text-[#C9A24D]" : "text-[var(--lux-deep)]"}`}
-          style={{ fontFamily: "Canela, Georgia, serif", fontWeight: 400 }}
-        >
+    <div className="bg-white/80 backdrop-blur-xl border border-[#ECE6DD] rounded-[24px] p-5 shadow-[0_8px_30px_rgba(0,0,0,0.02)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_12px_40px_rgba(43,10,69,0.06)] h-[130px] flex flex-col justify-end group">
+      <div className="flex items-baseline gap-1.5 mb-1.5">
+        <p className={`text-[28px] font-medium tracking-tight ${accent ? "text-[#D4A34A]" : "text-[#0D0B0E]"} leading-none`}>
           {value}
-        </span>
-        {unit && <span className="shrink-0 text-[10px] font-normal tracking-normal text-[var(--lux-moss)] opacity-60">{unit}</span>}
-      </p>
+        </p>
+        {unit && <span className="text-[13px] font-medium text-[#8F8A94]">{unit}</span>}
+      </div>
+      <h3 className="text-[11px] font-medium text-[#8F8A94]">{label}</h3>
     </div>
   );
 }
@@ -86,41 +89,16 @@ export function HeroStat({ label, value, unit, accent }: { label: string; value:
 export function HeroProgressCard({ percent }: { percent: number | null }) {
   if (percent === null) return null;
 
-  const r = 18;
-  const c = 2 * Math.PI * r;
-  const dash = (percent / 100) * c;
-  // Same footprint as HeroStat: one track, label pinned top, figure at the base.
   return (
-    <div className="flex min-h-[112px] flex-col justify-between gap-3 rounded-[18px] border border-[var(--lux-line)] bg-white px-5 py-4 transition-[border-color,transform] duration-250 hover:-translate-y-1 hover:border-[#C9A24D]/55">
-      <p className="text-[8.5px] font-extrabold uppercase leading-none tracking-[0.12em] text-[var(--lux-moss)] opacity-60 -mr-[0.12em]">
-        Progress
-      </p>
-      {/* Figure first, ring after: keeps the number on the same left edge as the
-          plain stat cards so the row reads as one baseline. */}
-      <div className="flex items-center justify-between gap-2">
-        <span
-          className="text-[25px] leading-none tracking-[-0.05em] text-[var(--lux-deep)]"
-          style={{ fontFamily: "Canela, Georgia, serif", fontWeight: 400 }}
-        >
-          {percent}%
-        </span>
-        {/* Full track ring, then the filled arc over it. The track needs an
-            explicit colour: --lux-line is 14% alpha and vanishes at this size. */}
-        <span className="grid size-14 shrink-0 place-items-center">
-          <svg viewBox="0 0 44 44" className="size-14 -rotate-90" aria-hidden="true">
-            <circle cx="22" cy="22" r={r} fill="none" stroke="#E8E4DC" strokeWidth="5" />
-            <circle
-              cx="22"
-              cy="22"
-              r={r}
-              fill="none"
-              stroke="#C9A24D"
-              strokeWidth="5"
-              strokeLinecap="round"
-              strokeDasharray={`${dash} ${c}`}
-            />
-          </svg>
-        </span>
+    <div className="bg-white/80 backdrop-blur-xl border border-[#ECE6DD] rounded-[24px] p-5 shadow-[0_8px_30px_rgba(0,0,0,0.02)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_12px_40px_rgba(43,10,69,0.06)] h-[130px] flex flex-col justify-end relative overflow-hidden group">
+      <div className="flex items-end justify-between z-10 mb-1.5">
+        <p className="text-[28px] font-medium tracking-tight text-[#2B0A45] leading-none">{percent}%</p>
+      </div>
+      <h3 className="text-[11px] font-medium text-[#8F8A94] z-10">Progress</h3>
+
+      {/* Background decoration representing a progress bar */}
+      <div className="absolute bottom-0 left-0 w-full h-1">
+        <div className="h-full bg-[#2B0A45] rounded-r-full" style={{ width: `${percent}%` }} />
       </div>
     </div>
   );

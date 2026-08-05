@@ -12,7 +12,6 @@ interface WelcomeClientProps {
 
 export default function WelcomeClient({ user, destination }: WelcomeClientProps) {
   const router = useRouter();
-  const [isExiting, setIsExiting] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
   useEffect(() => {
     setIsLoaded(true);
@@ -25,7 +24,6 @@ export default function WelcomeClient({ user, destination }: WelcomeClientProps)
   }, [router, destination]);
 
   const handleExplore = () => {
-    setIsExiting(true);
     router.push(destination);
   };
 
@@ -246,28 +244,11 @@ export default function WelcomeClient({ user, destination }: WelcomeClientProps)
       }
       .is-transitioning .bg-light-sweep-welcome {
         animation: none !important;
-      }
-    }
   `;
 
   return (
-    <div className={`relative min-h-screen w-full bg-[#1B1023] text-white overflow-hidden font-satoshi ${isExiting ? "is-transitioning" : ""}`}>
+    <div className={`relative min-h-screen w-full overflow-hidden bg-black font-sans flex flex-col`}>
       <style dangerouslySetInnerHTML={{ __html: styleMarkup }} />
-
-
-      {isExiting && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center pointer-events-none">
-          <div className="flex flex-col items-center gap-4" style={{ animation: "fadeInUp 400ms ease-out 500ms forwards", opacity: 0 }}>
-            <span
-              className="size-7 animate-spin rounded-full border-2 border-[#C9A24D]/25 border-t-[#C9A24D]"
-              aria-hidden="true"
-            />
-            <p className="font-mono text-[10px] tracking-[0.25em] font-bold text-neutral-300 uppercase">
-              Loading dashboard
-            </p>
-          </div>
-        </div>
-      )}
 
       {}
       <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" className="absolute inset-0 w-full h-full opacity-[0.018] pointer-events-none z-[1] mix-blend-overlay">
@@ -379,19 +360,19 @@ export default function WelcomeClient({ user, destination }: WelcomeClientProps)
             <div className="opacity-0 animate-fade-in-up animation-delay-600 mt-12 flex flex-col items-center w-full button-welcome">
               <button
                 onClick={handleExplore}
-                className={`premium-cta-shine group relative flex flex-row flex-nowrap items-center justify-center gap-3 bg-[#F7F5F2] hover:bg-[#FAF9F6] border border-[#C9A24D] hover:border-[#D7B96E] px-9 sm:px-10 rounded-full cursor-pointer shadow-[0_2px_12px_rgba(205,170,93,0.06)] hover:shadow-[0_6px_20px_rgba(205,170,93,0.16)] transition-all ease-in-out transform active:translate-y-0 w-auto min-w-[220px] whitespace-nowrap ${isExiting ? "scale-[0.98] pointer-events-none" : "hover:scale-[1.02] hover:-translate-y-0.5"}`}
+                className={`premium-cta-shine group relative flex flex-row flex-nowrap items-center justify-center gap-3 bg-[#F7F5F2] hover:bg-[#FAF9F6] border border-[#C9A24D] hover:border-[#D7B96E] px-9 sm:px-10 rounded-full cursor-pointer shadow-[0_2px_12px_rgba(205,170,93,0.06)] hover:shadow-[0_6px_20px_rgba(205,170,93,0.16)] transition-all ease-in-out transform active:translate-y-0 w-auto min-w-[220px] whitespace-nowrap hover:scale-[1.02] hover:-translate-y-0.5`}
                 style={{
                   height: "52px",
                   fontFamily: '"Butler", "Playfair Display", "Canela", Georgia, serif',
-                  transitionDuration: isExiting ? "120ms" : "400ms"
+                  transitionDuration: "400ms"
                 }}
               >
                 <span className="text-[#2B123C] text-[16px] sm:text-[17px] font-medium tracking-wide">
                   Explore Dashboard
                 </span>
                 <ArrowRight
-                  className={`size-4.5 stroke-[1.25] text-[#2B123C] transition-transform ease-in-out transform ${isExiting ? "translate-x-1" : "group-hover:translate-x-1"}`}
-                  style={{ transitionDuration: isExiting ? "120ms" : "400ms" }}
+                  className={`size-4.5 stroke-[1.25] text-[#2B123C] transition-transform ease-in-out transform group-hover:translate-x-1`}
+                  style={{ transitionDuration: "400ms" }}
                 />
               </button>
             </div>

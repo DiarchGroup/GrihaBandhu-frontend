@@ -15,27 +15,28 @@ export type ProjectModel = ReturnType<typeof buildModel>;
 
 // Missing fields stay null so the UI can omit the row rather than invent a value.
 function buildModel(p: any) {
-  const totalBudget = num(p.totalBudgetInr ?? p.totalBudget);
-  const amountPaid = num(p.amountPaidInr ?? p.amountPaid);
+  const totalBudget = num(p.totalBudgetInr ?? p.totalBudget ?? p.total_budget);
+  const amountPaid = num(p.amountPaidInr ?? p.amountPaid ?? p.amount_paid);
   const budgetRemaining =
-    num(p.budgetRemainingInr ?? p.budgetRemaining) ??
+    num(p.budgetRemainingInr ?? p.budgetRemaining ?? p.budget_remaining) ??
     (totalBudget !== null && amountPaid !== null ? Math.max(0, totalBudget - amountPaid) : null);
 
   return {
-    name: str(p.projectName ?? p.name),
-    customer: str(p.customerName ?? p.customer),
+    projectId: str(p.projectId ?? p.project_id ?? p.id),
+    name: str(p.projectName ?? p.name ?? p.project_name),
+    customer: str(p.customerName ?? p.customer ?? p.customer_name),
     location: str(p.location),
-    status: str(p.status),
-    alert: str(p.alertText),
-    lastUpdated: formatTimestamp(p.lastUpdatedAt),
-    progress: num(p.progressPercent ?? p.progress),
-    daysOnSite: num(p.daysOnSite),
-    daysLeft: num(p.daysRemaining ?? p.daysLeft),
+    status: str(p.status ?? p.current_stage ?? p.project_status ?? p.alertText ?? p.alert_text),
+    alert: str(p.alertText ?? p.alert_text),
+    lastUpdated: formatTimestamp(p.lastUpdatedAt ?? p.last_updated_at ?? p.updated_at),
+    progress: num(p.progress_percent ?? p.progressPercent ?? p.progress),
+    daysOnSite: num(p.daysOnSite ?? p.days_on_site),
+    daysLeft: num(p.daysRemaining ?? p.daysLeft ?? p.days_remaining),
     totalBudget,
     amountPaid,
     budgetRemaining,
-    liveCameraCount: num(p.liveCameraCount),
-    materialsCatalogCount: num(p.materialsCatalogCount),
+    liveCameraCount: num(p.liveCameraCount ?? p.live_camera_count),
+    materialsCatalogCount: num(p.materialsCatalogCount ?? p.materials_catalog_count),
     team: (Array.isArray(p.team) ? p.team : []) as TeamMember[],
     milestones: (Array.isArray(p.milestones) ? p.milestones : []) as Milestone[],
   };

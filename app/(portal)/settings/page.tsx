@@ -40,7 +40,7 @@ export default function SettingsPage() {
 
   // Settings states
   const [settings, setSettings] = useState<ProjectSettingsData>({
-    projectName: "Villa Ranchi Concept",
+    projectName: "Villa Patna Phase 1 Concept",
     projectLocation: "Ranchi, Jharkhand",
     autoDisbursement: false,
     approvalLimit: 500000,

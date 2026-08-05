@@ -4,7 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { PERMISSIONS } from "@/lib/permissions";
 import { useProjectAccess } from "@/lib/client/project-access-context";
 import { fetchProjectResource, isForbidden } from "@/lib/client/project-data";
-import { EmptyState, SectionHeading } from "./shared";
+import { EmptyState } from "./shared";
+import { ShieldCheck, User } from "lucide-react";
 
 // GET /projects/:projectId/members → [{ userId, role: { id, name }, assignedAt }].
 // No name or email: identity is only the WorkOS user id.
@@ -67,37 +68,57 @@ export default function MembersTab({ projectId }: { projectId: string }) {
   const members = data ? normalizeMembers(data) : [];
 
   return (
-    <section className="rounded-[18px] border border-[var(--lux-line)] bg-white overflow-hidden">
-      <SectionHeading title="Members" />
-
+    <div className="w-full">
       {isLoading ? (
-        <EmptyState message="Loading members…" />
+        <EmptyState 
+          icon={<User className="size-6" />}
+          message="Loading members…" 
+        />
       ) : isError ? (
-        <EmptyState message="Unable to load members." />
+        <EmptyState 
+          icon={<User className="size-6" />}
+          message="Unable to load members." 
+        />
       ) : members.length === 0 ? (
-        <EmptyState message="No members on this project yet." />
+        <EmptyState 
+          icon={<User className="size-6" />}
+          message="No members have been assigned to this project yet." 
+        />
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[680px] text-left">
-            <thead>
-              <tr className="text-[8.5px] font-extrabold uppercase tracking-[0.12em] text-[var(--lux-moss)] opacity-60 border-b border-[var(--lux-line)]">
-                <th className="px-6 py-4">Role</th>
-                <th className="px-3 py-4">User ID</th>
-                <th className="px-6 py-4">Assigned</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--lux-line)]">
-              {members.map((member) => (
-                <tr key={member.userId} className="text-[13px] hover:bg-[var(--lux-paper)] transition-colors">
-                  <td className="px-6 py-3.5 font-medium text-[var(--lux-deep)]">{member.roleName}</td>
-                  <td className="px-3 py-3.5 font-mono text-[11.5px] text-[var(--lux-moss)] opacity-80">{member.userId}</td>
-                  <td className="px-6 py-3.5 text-[var(--lux-moss)] opacity-80">{member.assignedAt}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {members.map((member) => (
+            <div key={member.userId} className="bg-white rounded-[32px] p-8 border border-[#ECE6DD] shadow-sm hover:shadow-[0_12px_40px_rgba(43,10,69,0.06)] transition-all duration-300 group flex flex-col justify-between">
+              <div>
+                <div className="flex justify-between items-start mb-6">
+                  <div className="size-16 rounded-full bg-[#FCFAF6] border border-[#ECE6DD] flex items-center justify-center text-[#2B0A45] font-header text-[20px] shadow-sm group-hover:bg-[#2B0A45] group-hover:text-[#D4A34A] transition-colors">
+                    ID
+                  </div>
+                  {member.roleName && (
+                    <span className="bg-purple-50 text-purple-700 text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-widest border border-purple-100">
+                      {member.roleName}
+                    </span>
+                  )}
+                </div>
+
+                <div className="mb-8">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-[#8F8A94] mb-2">Member ID</p>
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck className="size-4 text-emerald-500" />
+                    <p className="text-[13px] font-mono text-[#0D0B0E] bg-[#FCFAF6] p-2.5 rounded-[12px] border border-[#ECE6DD] truncate w-full group-hover:border-[#2B0A45]/30 transition-colors">
+                      {member.userId}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-6 border-t border-[#ECE6DD] flex items-center justify-between text-[12px] font-medium text-[#8F8A94]">
+                <span className="uppercase tracking-widest text-[10px] font-bold">Assigned</span>
+                <span className="text-[#0D0B0E] font-medium">{member.assignedAt}</span>
+              </div>
+            </div>
+          ))}
         </div>
       )}
-    </section>
+    </div>
   );
 }

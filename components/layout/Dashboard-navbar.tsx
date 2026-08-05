@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import type { SessionUser } from "@/lib/server/auth";
 import { logout } from "@/lib/logout";
 import { getRoleFromUser } from "@/lib/roles";
+import { useProjectAccess } from "@/lib/client/project-access-context";
 
 const navLinks = [
   { href: "/dashboard", label: "Dashboard", icon: Home },
@@ -21,6 +22,9 @@ const navLinks = [
 export default function DashboardNavbar({ user }: { user: SessionUser }) {
   const pathname = usePathname();
   const role = getRoleFromUser(user);
+  const { projectId } = useProjectAccess();
+
+  const visibleLinks = navLinks;
 
   const initials =
     user?.name?.trim().split(/\s+/).map((n) => n[0]).join("").toUpperCase().slice(0, 2) || "US";
@@ -47,11 +51,11 @@ export default function DashboardNavbar({ user }: { user: SessionUser }) {
   }, [menuOpen]);
 
   return (
-    <header className="h-[68px] bg-white border-b border-[#E5E7EB] flex items-center justify-between px-4 sm:px-6 shrink-0 z-30 relative">
+    <header className="h-[68px] bg-white border-b border-[#E5E7EB] flex items-center justify-between px-4 sm:px-6 shrink-0 z-30 sticky top-0 w-full">
       {/* Left: Brand Logo */}
       <div className="flex items-center gap-3 shrink-0">
         <Link
-          href="/dashboard"
+          href="/"
           className="flex items-center gap-2 select-none hover:opacity-90 transition-opacity"
         >
           <img
@@ -65,7 +69,7 @@ export default function DashboardNavbar({ user }: { user: SessionUser }) {
       {/* Center/Right: Floating Dark Purple Navigation Pill Bar */}
       <div className="flex items-center gap-3 sm:gap-4 shrink-0 ml-auto z-20">
         <nav className="hidden xl:flex items-center gap-1 bg-[#290B42] rounded-full p-1.5 border border-[#3E1A61]/80 shadow-lg shadow-purple-950/20 max-w-full overflow-x-auto scrollbar-none">
-          {navLinks.map((link) => {
+          {visibleLinks.map((link) => {
             const Icon = link.icon;
             const active =
               pathname === link.href ||
@@ -79,8 +83,8 @@ export default function DashboardNavbar({ user }: { user: SessionUser }) {
                 prefetch
                 className={
                   active
-                    ? "bg-[#613689] text-white rounded-full px-4 py-1.5 text-xs font-medium flex items-center gap-2 shadow-inner border border-white/25 transition-all select-none"
-                    : "text-white hover:bg-white/15 rounded-full px-3.5 py-1.5 text-xs font-medium flex items-center gap-2 transition-all select-none"
+                    ? "bg-[#613689] text-white rounded-full px-4 py-1.5 text-xs font-medium flex items-center gap-2 shadow-[0_0_12px_rgba(255,255,255,0.4)] border border-white/50 transition-all select-none"
+                    : "text-white hover:bg-white/15 rounded-full px-3.5 py-1.5 text-xs font-medium flex items-center gap-2 transition-all select-none hover:shadow-[0_0_10px_rgba(255,255,255,0.2)]"
                 }
               >
                 <Icon className="size-3.5 text-white" />
@@ -112,53 +116,36 @@ export default function DashboardNavbar({ user }: { user: SessionUser }) {
               {initials}
             </div>
             <ChevronDown
-              className={`size-3.5 text-[#4B5563] transition-transform duration-200 ${
-                menuOpen ? "rotate-180" : ""
-              }`}
+              className={`size-3.5 text-[#4B5563] transition-transform duration-200 ${menuOpen ? "rotate-180" : ""
+                }`}
             />
           </button>
 
           {menuOpen && (
-            <div
-              role="menu"
-              className="absolute right-0 top-full mt-2 w-72 rounded-2xl border border-[#E5E7EB] bg-white p-2 shadow-[0_20px_50px_rgba(0,0,0,0.12)] z-50 animate-fadeIn"
-            >
-              <div className="flex items-center gap-3 rounded-xl border border-[#F3F4F6] bg-[#F9FAFB] px-3 py-3">
-                <div className="size-10 rounded-full bg-[#1F2937] text-white flex items-center justify-center text-sm font-bold shrink-0">
-                  {initials}
+            <div role="menu" className="lux-account-dropdown animate-fadeIn">
+              <div className="flex flex-col mb-1 mt-1 gap-1">
+                <div className="flex items-center gap-2 rounded-lg text-white/90 text-[10px] font-bold tracking-[0.04em] min-h-[37px] px-2 w-full hover:bg-white/10 transition-colors">
+                  <Mail size={15} className="shrink-0" />
+                  <span className="truncate">User ID: <span className="font-medium text-white/70">{user.email}</span></span>
                 </div>
-                <div className="min-w-0">
-                  <p className="text-sm font-bold text-[#111827] truncate">{user.name}</p>
-                  <p className="text-xs text-[#6B7280] font-medium">{roleLabel}</p>
+                <div className="flex items-center gap-2 rounded-lg text-white/90 text-[10px] font-bold tracking-[0.04em] min-h-[37px] px-2 w-full hover:bg-white/10 transition-colors capitalize">
+                  <Building2 size={15} className="shrink-0" />
+                  <span className="truncate">Access Role: <span className="font-medium text-white/70">{roleLabel}</span></span>
                 </div>
               </div>
 
-              <div className="my-1 h-px bg-[#E5E7EB]" />
-              <InfoRow icon={<Mail className="size-4 text-[#6B7280]" />} label="Email" value={user.email} />
-              <InfoRow icon={<Building2 className="size-4 text-[#6B7280]" />} label="Access" value={roleLabel} badge />
-
-              <div className="my-1 h-px bg-[#E5E7EB]" />
               {/* Mobile Only Links inside Dropdown since pill nav hides on small screens */}
-              <div className="xl:hidden">
-                 {navLinks.map((link) => (
-                    <Link
-                      key={link.href}
-                      href={link.href}
-                      className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-[#4B5563] hover:bg-[#F3F4F6] transition-colors"
-                    >
-                      <link.icon className="size-4" /> {link.label}
-                    </Link>
-                 ))}
-                 <div className="my-1 h-px bg-[#E5E7EB]" />
+              <div className="xl:hidden flex flex-col gap-[3px]">
+                {visibleLinks.map((link) => (
+                  <Link key={link.href} href={link.href} role="menuitem" onClick={() => setMenuOpen(false)}>
+                    <link.icon size={15} /> {link.label}
+                  </Link>
+                ))}
+                <div className="h-px bg-white/10 my-1 mx-2" />
               </div>
 
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => logout()}
-                className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold text-[#DC2626] hover:bg-[#FEF2F2] transition-colors cursor-pointer"
-              >
-                <LogOut className="size-4" /> Sign out
+              <button type="button" role="menuitem" onClick={() => logout()}>
+                <LogOut size={15} /> Sign out
               </button>
             </div>
           )}

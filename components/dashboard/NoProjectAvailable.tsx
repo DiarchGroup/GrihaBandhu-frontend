@@ -43,7 +43,7 @@ export default function NoProjectAvailable({
 
   return (
     <section
-      className="relative isolate flex min-h-[calc(100dvh-92px)] flex-1 items-center justify-center overflow-hidden rounded-[26px] bg-[#1B0D22] px-4 py-7 font-sans sm:px-6"
+      className="relative isolate flex h-full min-h-0 w-full flex-1 flex-col items-center justify-center overflow-hidden rounded-[32px] border border-[#ECE6DD] bg-[#FCFAF6] px-4 py-8 font-sans sm:px-8 md:px-16 lg:px-32"
       aria-labelledby="no-project-title"
     >
       <Image
@@ -57,27 +57,28 @@ export default function NoProjectAvailable({
       <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_50%_40%,rgba(255,247,232,0.28),transparent_42%)]" aria-hidden="true" />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-28 bg-gradient-to-t from-[#130817]/55 to-transparent" aria-hidden="true" />
 
-      <div className="w-full max-w-[600px] rounded-[24px] border border-white/55 bg-[rgba(253,252,251,0.58)] px-6 py-9 text-left shadow-[0_18px_50px_rgba(25,17,28,0.08)] backdrop-blur-[4px] sm:px-12 sm:py-10">
-          <div className="mb-6 w-[88px] text-[#2B123C]/35" aria-hidden="true">
-            <ConstructionMark />
-          </div>
+      <div className="relative z-10 my-auto flex w-full max-w-[1200px] flex-col items-center gap-6 lg:flex-row lg:items-end lg:justify-between">
+        <div className="w-full max-w-[600px] rounded-[24px] border border-white/55 bg-[rgba(253,252,251,0.58)] px-5 py-7 text-left shadow-[0_18px_50px_rgba(25,17,28,0.08)] backdrop-blur-[4px] sm:px-12 sm:py-10">
+        <div className="mb-6 w-[88px] text-[#2B123C]/35" aria-hidden="true">
+          <ConstructionMark />
+        </div>
 
-          <h1
-            id="no-project-title"
-            className="text-[30px] font-medium leading-[1.12] tracking-[-0.035em] text-[#1E1920] sm:text-[36px]"
-          >
-            No Project Available
-          </h1>
+        <h1
+          id="no-project-title"
+          className="text-[30px] font-semibold leading-[1.12] tracking-[-0.035em] text-[#1E1920] sm:text-[36px]"
+        >
+          No Project Available
+        </h1>
 
-          <p className="mt-4 max-w-[460px] text-[13px] leading-6 text-[#777179] sm:text-sm">
-            You’re not assigned to an active construction project yet. Contact your administrator if you need access.
+        <p className="mt-4 max-w-[460px] text-[13px] leading-6 text-[#777179] sm:text-sm">
+          You’re not assigned to an active construction project yet. Contact your administrator if you need access.
+        </p>
+
+        <div className="mt-8 border-y border-[#E7E3E7] py-5">
+          <p className="mb-4 text-[11px] font-medium uppercase tracking-[0.14em] text-[#8C858D]">
+            Administrator Contact
           </p>
-
-          <div className="mt-8 border-y border-[#E7E3E7] py-5">
-            <p className="mb-4 text-[11px] font-medium uppercase tracking-[0.14em] text-[#8C858D]">
-              Administrator Contact
-            </p>
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-0">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-0">
             <ContactCard
               type="email"
               label="Email"
@@ -94,41 +95,58 @@ export default function NoProjectAvailable({
               copied={copiedContact === "phone"}
               onCopy={() => copyContact("phone", phone)}
             />
-            </div>
+          </div>
+        </div>
+
+        <p className="mt-6 max-w-[490px] text-[12px] leading-5 text-[#777179] sm:text-[13px]">
+          Your dashboard will become available automatically once your administrator assigns you to a project.
+        </p>
+
+        <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={handleRefresh}
+            disabled={isRefreshing}
+            aria-busy={isRefreshing}
+            className="inline-flex h-12 items-center justify-center gap-2 rounded-[13px] border border-[#D8D3D9] bg-white px-5 text-[13px] font-medium tracking-wide text-[#2D2830] shadow-[0_1px_2px_rgba(20,14,22,0.04)] transition-[border-color,background-color,box-shadow,transform] duration-200 hover:scale-[1.01] hover:border-[#C7C1C8] hover:bg-[#FAF9FA] hover:shadow-[0_4px_10px_rgba(20,14,22,0.06)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2B123C]/15 disabled:cursor-wait disabled:opacity-60"
+          >
+            {isRefreshing ? (
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <RefreshCw className="size-4" strokeWidth={1.8} aria-hidden="true" />
+            )}
+            {isRefreshing ? "Checking Status…" : "Refresh Status"}
+          </button>
+          <button
+            type="button"
+            onClick={() => logout()}
+            className="inline-flex h-12 items-center justify-center gap-2 rounded-[13px] border border-[#2B0A45] bg-[#2B0A45] px-5 text-[13px] font-medium tracking-wide text-white shadow-[0_2px_5px_rgba(43,10,69,0.16)] transition-[background-color,box-shadow,transform] duration-200 hover:scale-[1.01] hover:bg-[#1E0632] hover:shadow-[0_5px_12px_rgba(43,10,69,0.2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2B0A45]/25"
+          >
+            <LogOut className="size-4" strokeWidth={1.8} aria-hidden="true" />
+            Sign Out
+          </button>
           </div>
 
-          <p className="mt-6 max-w-[490px] text-[12px] leading-5 text-[#777179] sm:text-[13px]">
-            Your dashboard will become available automatically once your administrator assigns you to a project.
-          </p>
-
-          <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <button
-              type="button"
-              onClick={handleRefresh}
-              disabled={isRefreshing}
-              aria-busy={isRefreshing}
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-[13px] border border-[#D8D3D9] bg-white px-5 text-[13px] font-medium text-[#2D2830] shadow-[0_1px_2px_rgba(20,14,22,0.04)] transition-[border-color,background-color,box-shadow,transform] duration-200 hover:scale-[1.01] hover:border-[#C7C1C8] hover:bg-[#FAF9FA] hover:shadow-[0_4px_10px_rgba(20,14,22,0.06)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2B123C]/15 disabled:cursor-wait disabled:opacity-60"
-            >
-              {isRefreshing ? (
-                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <RefreshCw className="size-4" strokeWidth={1.8} aria-hidden="true" />
-              )}
-              {isRefreshing ? "Checking Status…" : "Refresh Status"}
-            </button>
-            <button
-              type="button"
-              onClick={() => logout()}
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-[13px] border border-[#8F2630] bg-[#982E38] px-5 text-[13px] font-medium text-white shadow-[0_2px_5px_rgba(93,22,29,0.16)] transition-[background-color,box-shadow,transform] duration-200 hover:scale-[1.01] hover:bg-[#872630] hover:shadow-[0_5px_12px_rgba(93,22,29,0.2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#982E38]/25"
-            >
-              <LogOut className="size-4" strokeWidth={1.8} aria-hidden="true" />
-              Sign Out
-            </button>
-          </div>
 
           <p className="mt-8 text-center text-[9px] font-medium uppercase tracking-[0.2em] text-[#AAA4AB]">
             Secure <span className="mx-1.5">•</span> Reliable <span className="mx-1.5">•</span> Built for Construction
           </p>
+        </div>
+
+        <div className="w-full max-w-[300px] shrink-0 rounded-[16px] border border-white/60 bg-[rgba(253,252,251,0.58)] p-5 shadow-lg backdrop-blur-md">
+          <div className="flex flex-col gap-3">
+          <p className="text-[13px] leading-5 text-[#514A53]">
+            <strong className="font-medium text-[#2A252C]">Want to try DiArch?</strong>
+          </p>
+          <button
+            type="button"
+            onClick={() => alert("Creating demo project...")}
+            className="inline-flex h-9 w-full items-center justify-center rounded-[10px] bg-[#2B123C] px-5 text-[12px] font-medium tracking-wide text-white shadow-[0_2px_5px_rgba(43,18,60,0.16)] transition-[background-color,transform,box-shadow] duration-200 hover:scale-[1.02] hover:bg-[#1E0C2A] hover:shadow-[0_4px_10px_rgba(43,18,60,0.2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2B123C]/25"
+          >
+            Create Demo Project
+          </button>
+          </div>
+        </div>
       </div>
     </section>
   );
@@ -169,7 +187,7 @@ function ContactCard({
         className="grid size-8 shrink-0 place-items-center rounded-[8px] text-[#A19BA2] transition-[color,background-color,opacity] duration-200 hover:bg-[#F2F0F2] hover:text-[#514A53] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2B123C]/15"
       >
         {copied ? (
-          <Check className="size-3.5 text-[#28815A]" aria-hidden="true" />
+          <Check className="size-3.5 text-[#D4A34A]" aria-hidden="true" />
         ) : (
           <Copy className="size-3.5" aria-hidden="true" />
         )}

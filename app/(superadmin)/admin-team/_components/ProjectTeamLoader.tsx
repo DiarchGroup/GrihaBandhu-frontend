@@ -1,34 +1,39 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Loader2 } from "lucide-react";
-import { fetchProjects, type Project } from "@/lib/projects";
-import { toTeamMembers, type TeamMember } from "./team-data";
+import { fetchProject, fetchProjectMembersWithUsers, type Project } from "@/lib/projects";
+import { sortProjectTeam, toProjectTeamMember, type ProjectTeamMember } from "./team-data";
 import ProjectTeamView from "./ProjectTeamView";
 
 export default function ProjectTeamLoader({ projectId }: { projectId: string }) {
   const router = useRouter();
-  const [projects, setProjects] = useState<Project[] | null>(null);
+  const [resolved, setResolved] = useState<
+    { project: Project; members: ProjectTeamMember[] } | null
+  >(null);
+  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      // Org-scoped GET /projects — any org member can read it (no platform-admin 403).
-      const list = await fetchProjects();
-      if (active) setProjects(list);
-    })();
-    return () => { active = false; };
-  }, []);
+  const load = useCallback(async () => {
+    const project = await fetchProject(projectId);
+    if (!project) { setLoading(false); return; }
 
-  const resolved = useMemo((): { project: Project; members: TeamMember[] } | null => {
-    if (!projects) return null;
-    const idx = projects.findIndex((p) => p.id === projectId);
-    if (idx === -1) return null;
-    return { project: projects[idx], members: toTeamMembers(projects[idx], idx) };
-  }, [projects, projectId]);
+    // A members read the caller can't make leaves the team empty rather than
+    // showing the project as missing.
+    let members: ProjectTeamMember[] = [];
+    try {
+      const rows = await fetchProjectMembersWithUsers(projectId);
+      members = sortProjectTeam(rows.map((r) => toProjectTeamMember(project, r)));
+    } catch {
+      members = [];
+    }
+    setResolved({ project, members });
+    setLoading(false);
+  }, [projectId]);
 
-  if (projects === null) {
+  useEffect(() => { void load(); }, [load]);
+
+  if (loading) {
     return (
       <div className="flex flex-1 items-center justify-center py-24 text-sm text-white/45">
         <span className="inline-flex items-center gap-2">
@@ -54,5 +59,11 @@ export default function ProjectTeamLoader({ projectId }: { projectId: string }) 
     );
   }
 
-  return <ProjectTeamView project={resolved.project} members={resolved.members} />;
+  return (
+    <ProjectTeamView
+      project={resolved.project}
+      members={resolved.members}
+      onMembersChanged={load}
+    />
+  );
 }

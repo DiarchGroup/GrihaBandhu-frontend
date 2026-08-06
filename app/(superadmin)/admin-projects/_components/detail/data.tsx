@@ -238,7 +238,6 @@ export type ProjectModel = ReturnType<typeof buildModel>;
 // rather than inventing one.
 function buildModel(p: Project) {
   const seed = seedFrom(p.id || p.name || "seed");
-  const idNum = (seed % 9000) + 1000;
 
   const totalBudget = p.totalBudgetInr ?? 0;
   const amountPaid = p.amountPaidInr ?? 0;
@@ -249,7 +248,9 @@ function buildModel(p: Project) {
 
   return {
     name: p.name,
-    projectId: `PRJ-${String(idNum).padStart(4, "0")}`,
+    // The real backend id (project_ee298dfe-…), not a display code — it's what
+    // API calls and support requests are keyed on.
+    projectId: p.id || "—",
     customer: p.customerName?.trim() || "—",
     organization: p.organizationId ? orgLabel(p.organizationId) : "—",
     location: p.location?.trim() || "—",

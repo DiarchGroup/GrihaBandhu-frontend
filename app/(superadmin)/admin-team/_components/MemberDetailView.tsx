@@ -3,12 +3,12 @@
 import { useRouter } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { StatusBadge } from "../../admin-projects/_components/detail/shared";
-import type { TeamMember } from "./team-data";
+import type { ProjectTeamMember } from "./team-data";
 
 export default function MemberDetailView({
   member, backHref = "/admin-team",
 }: {
-  member: TeamMember; backHref?: string;
+  member: ProjectTeamMember; backHref?: string;
 }) {
   const router = useRouter();
   const initials =

@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Loader2 } from "lucide-react";
-import { fetchProjects, type Project } from "@/lib/projects";
-import { toTeamMembers, type TeamMember } from "./team-data";
+import { fetchProject, fetchProjectMembersWithUsers } from "@/lib/projects";
+import { toProjectTeamMember, type ProjectTeamMember } from "./team-data";
 import MemberDetailView from "./MemberDetailView";
 
 export default function MemberDetailLoader({
@@ -13,26 +13,32 @@ export default function MemberDetailLoader({
   projectId: string; memberId: string;
 }) {
   const router = useRouter();
-  const [projects, setProjects] = useState<Project[] | null>(null);
+  const [member, setMember] = useState<ProjectTeamMember | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
-    (async () => {
-      // Org-scoped GET /projects — any org member can read it (no platform-admin 403).
-      const list = await fetchProjects();
-      if (active) setProjects(list);
+    void (async () => {
+      const project = await fetchProject(projectId);
+      if (!active) return;
+      if (!project) { setLoading(false); return; }
+
+      try {
+        const rows = await fetchProjectMembersWithUsers(projectId);
+        // memberId is the row id toProjectTeamMember() builds: `${projectId}-${userId}`.
+        const found = rows
+          .map((r) => toProjectTeamMember(project, r))
+          .find((m) => m.id === memberId) ?? null;
+        if (active) setMember(found);
+      } catch {
+        if (active) setMember(null);
+      }
+      if (active) setLoading(false);
     })();
     return () => { active = false; };
-  }, []);
+  }, [projectId, memberId]);
 
-  const member: TeamMember | null = useMemo(() => {
-    if (!projects) return null;
-    const idx = projects.findIndex((p) => p.id === projectId);
-    if (idx === -1) return null;
-    return toTeamMembers(projects[idx], idx).find((m) => m.id === memberId) ?? null;
-  }, [projects, projectId, memberId]);
-
-  if (projects === null) {
+  if (loading) {
     return (
       <div className="flex flex-1 items-center justify-center py-24 text-sm text-white/45">
         <span className="inline-flex items-center gap-2">

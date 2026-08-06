@@ -8,9 +8,12 @@ import { EmptyState } from "./shared";
 import { ShieldCheck, User } from "lucide-react";
 
 // GET /projects/:projectId/members → [{ userId, role: { id, name }, assignedAt }].
-// No name or email: identity is only the WorkOS user id.
+// The route enriches each row from GET /users, so name/email are present
+// whenever the caller may list the directory — null otherwise.
 type Member = {
   userId: string;
+  name: string | null;
+  email: string | null;
   roleName: string | null;
   roleId: string | null;
   assignedAt: string | null;
@@ -24,6 +27,8 @@ function normalizeMembers(raw: unknown): Member[] {
 
   return list.map((m: any, i: number) => ({
     userId: String(m?.userId ?? m?.user_id ?? m?.id ?? `member-${i}`),
+    name: str(m?.name ?? m?.user?.name ?? m?.fullName ?? m?.full_name),
+    email: str(m?.email ?? m?.user?.email),
     // `role` is an object here; fall back to a plain string for other shapes.
     roleName: str(m?.role?.name ?? m?.role ?? m?.roleName ?? m?.role_name),
     roleId: str(m?.role?.id ?? m?.roleId ?? m?.role_id),

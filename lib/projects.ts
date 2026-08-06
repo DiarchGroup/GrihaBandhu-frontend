@@ -1,4 +1,5 @@
 import { loginUrl } from "./login";
+import { PROJECT_MANAGER_ROLE_ID } from "./project-roles";
 
 export type Project = {
   id: string;
@@ -14,12 +15,41 @@ export type Project = {
   amountPaidInr?: number;
   totalBudgetInr?: number;
   lastUpdatedAt?: string;
+  // Sent by the API (alert_text) and editable via PATCH, so it has to be read
+  // back — otherwise the edit form can't prefill it and a save would clear it.
+  alertText?: string;
   status?: string;
 };
 
 export type Organization = {
   id: string;
   label: string;
+};
+
+// A row of GET /projects/:projectId/members. userId/roleId are the only fields
+// the API contract pins down (they mirror AddProjectMemberDto); the response
+// schema isn't published, so name/email/phone are optional and the reader below
+// accepts both flat and nested (user/role object) shapes.
+export type ProjectMember = {
+  userId: string;
+  roleId: string;
+  roleName?: string;
+  name?: string;
+  email?: string;
+  phone?: string;
+};
+
+// A row of GET /users. id/email are required by the backend's user DTO; name is
+// optional there, and phone isn't part of it at all — both stay optional here.
+export type DirectoryUser = {
+  id: string;
+  email?: string;
+  name?: string;
+  phone?: string;
+  // Org-level role (e.g. role_organization_admin), when the source sends one.
+  // /users has no role; /organizations/me/members rows may carry one.
+  roleId?: string;
+  roleName?: string;
 };
 
 // Org id -> real name, populated whenever orgs are fetched. Lets orgLabel()
@@ -91,6 +121,7 @@ function toProjects(raw: any): Project[] {
         amountPaidInr: num(pick(p, "amount_paid_inr", "amountPaidInr", "amount_paid")),
         totalBudgetInr: num(pick(p, "total_budget_inr", "totalBudgetInr", "total_budget", "budget")),
         lastUpdatedAt: str(pick(p, "last_updated_at", "lastUpdatedAt", "updated_at")),
+        alertText: str(pick(p, "alert_text", "alertText")),
         status: str(pick(p, "status", "project_status")),
       };
     })
@@ -106,6 +137,9 @@ let orgsFetchPromise: Promise<Organization[]> | null = null;
 let myOrgCache: { data: Organization | null; timestamp: number } | null = null;
 let myOrgFetchPromise: Promise<Organization | null> | null = null;
 
+let usersCache: { data: DirectoryUser[]; timestamp: number } | null = null;
+let usersFetchPromise: Promise<DirectoryUser[]> | null = null;
+
 const CACHE_TTL_MS = 30_000;
 
 export function invalidateProjectCache(): void {
@@ -115,6 +149,16 @@ export function invalidateProjectCache(): void {
   orgsFetchPromise = null;
   myOrgCache = null;
   myOrgFetchPromise = null;
+}
+
+// Separate from the project cache: project edits don't change the directory.
+// Clears the org-members list too — it's the same population, and the invite
+// picker reads it.
+export function invalidateUserCache(): void {
+  usersCache = null;
+  usersFetchPromise = null;
+  orgMembersCache = null;
+  orgMembersFetchPromise = null;
 }
 export async function fetchProjects(): Promise<Project[]> {
   if (projectsCache && Date.now() - projectsCache.timestamp < CACHE_TTL_MS) {
@@ -145,21 +189,23 @@ export async function fetchProjects(): Promise<Project[]> {
   return projectsFetchPromise;
 }
 
-// camelCase to match the backend PATCH DTO whitelist (it rejects snake_case).
+// Exactly UpdateProjectDto (PATCH /projects/:projectId), a PartialType of the
+// create DTO. camelCase to match the backend whitelist (it rejects snake_case).
+// No organizationId — the DTO has no such field, so a project can't be moved
+// between orgs here. No status either: it isn't part of the DTO and is tracked
+// frontend-side (lib/project-status-store).
 export type UpdateProjectPayload = {
   customerName?: string;
   clientEmail?: string;
   projectManagerUserId?: string;
   projectName?: string;
   location?: string;
-  organizationId?: string;
-  totalBudgetInr?: number;
   progressPercent?: number;
   daysOnSite?: number;
   daysRemaining?: number;
   amountPaidInr?: number;
+  totalBudgetInr?: number;
   alertText?: string;
-  status?: string;
 };
 
 // camelCase to match the backend create DTO whitelist (same rules as PATCH).
@@ -210,12 +256,22 @@ export async function updateProject(
   projectId: string,
   payload: UpdateProjectPayload
 ): Promise<Project> {
+  // Drop undefined keys: JSON.stringify omits them anyway, but building the
+  // object explicitly keeps an accidental `null` (which fails the DTO's
+  // minLength/min validators) from reaching the wire.
+  const patch = Object.fromEntries(
+    Object.entries(payload).filter(([, v]) => v !== undefined && v !== null)
+  );
+  if (Object.keys(patch).length === 0) {
+    throw new Error("Nothing to update.");
+  }
+
   invalidateProjectCache();
   const res = await fetchWithSessionRetry(`/api/v1/projects/${encodeURIComponent(projectId)}`, {
     method: "PATCH",
     credentials: "include",
     headers: { accept: "application/json", "content-type": "application/json" },
-    body: JSON.stringify(payload),
+    body: JSON.stringify(patch),
   });
   if (!res.ok) {
     throw await mutationError(res, "Update failed");
@@ -361,6 +417,320 @@ export async function fetchProjectsForOrg(organizationId: string): Promise<Proje
 // Tries GET /api/v1/projects/{id}, then falls back to the org-scoped project
 // list (GET /projects) — which any org member can read. Avoids the platform-
 // admin-only per-org endpoints so org-admins can open a project detail.
+function toProjectMembers(raw: any): ProjectMember[] {
+  const list = Array.isArray(raw)
+    ? raw
+    : raw?.data ?? raw?.members ?? raw?.items ?? [];
+  if (!Array.isArray(list)) return [];
+
+  const pick = (...vals: unknown[]) => {
+    for (const v of vals) {
+      if (typeof v === "string" && v.trim() !== "") return v.trim();
+      if (typeof v === "number") return String(v);
+    }
+    return undefined;
+  };
+
+  return list
+    .map((m: any): ProjectMember | null => {
+      // The member's user/role may arrive inline or as a nested object.
+      const user = m?.user ?? m?.member ?? {};
+      const role = m?.role ?? m?.projectRole ?? {};
+
+      const userId = pick(m?.userId, m?.user_id, user?.id, m?.id);
+      if (!userId) return null;
+
+      const roleId = pick(m?.roleId, m?.role_id, role?.id, typeof role === "string" ? role : undefined);
+      const roleName = pick(role?.name, role?.label, role?.title, m?.roleName, m?.role_name);
+
+      return {
+        userId,
+        roleId: roleId ?? "",
+        roleName,
+        name: pick(m?.name, user?.name, user?.fullName, user?.full_name,
+          [pick(user?.firstName, user?.first_name), pick(user?.lastName, user?.last_name)].filter(Boolean).join(" ")),
+        email: pick(m?.email, user?.email),
+        phone: pick(m?.phone, m?.phoneNumber, m?.phone_number, user?.phone, user?.phoneNumber, user?.phone_number),
+      };
+    })
+    .filter((m): m is ProjectMember => m !== null);
+}
+
+// GET /projects/:projectId/members — the project's active role assignments.
+export async function fetchProjectMembers(projectId: string): Promise<ProjectMember[]> {
+  if (!projectId) return [];
+  const res = await fetchWithSessionRetry(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/members`,
+    {
+      method: "GET",
+      credentials: "include",
+      headers: { accept: "application/json" },
+      cache: "no-store",
+    }
+  );
+  if (!res.ok) throw await mutationError(res, "Couldn't load team members");
+  const body = await res.json().catch(() => null);
+  return toProjectMembers(body);
+}
+
+function toDirectoryUsers(raw: any): DirectoryUser[] {
+  const list = Array.isArray(raw)
+    ? raw
+    // `members` covers /organizations/me/members, which shares this reader.
+    : raw?.data ?? raw?.users ?? raw?.members ?? raw?.items ?? [];
+  if (!Array.isArray(list)) return [];
+
+  const pick = (...vals: unknown[]) => {
+    for (const v of vals) {
+      if (typeof v === "string" && v.trim() !== "") return v.trim();
+      if (typeof v === "number") return String(v);
+    }
+    return undefined;
+  };
+
+  return list
+    .map((row: any): DirectoryUser | null => {
+      // An org-membership row may wrap the person rather than being one, so
+      // fields are read from the row first, then the nested user.
+      const u = row?.user ?? row?.member ?? {};
+      const id = pick(row?.userId, row?.user_id, row?.id, u?.id);
+      if (!id) return null;
+      return {
+        id,
+        email: pick(
+          row?.email, row?.emailAddress, row?.email_address,
+          u?.email, u?.emailAddress, u?.email_address
+        ),
+        name: pick(
+          row?.name, row?.fullName, row?.full_name, row?.displayName,
+          [pick(row?.firstName, row?.first_name), pick(row?.lastName, row?.last_name)].filter(Boolean).join(" "),
+          u?.name, u?.fullName, u?.full_name, u?.displayName,
+          [pick(u?.firstName, u?.first_name), pick(u?.lastName, u?.last_name)].filter(Boolean).join(" ")
+        ),
+        phone: pick(
+          row?.phone, row?.phoneNumber, row?.phone_number, row?.mobile,
+          u?.phone, u?.phoneNumber, u?.phone_number
+        ),
+        // The role may arrive inline or as a nested object, same as project members.
+        roleId: pick(
+          row?.roleId, row?.role_id, row?.role?.id,
+          typeof row?.role === "string" ? row.role : undefined
+        ),
+        roleName: pick(row?.roleName, row?.role_name, row?.role?.name, row?.role?.label),
+      };
+    })
+    .filter((u): u is DirectoryUser => u !== null);
+}
+
+// GET /users — the full user directory. Members only carry userId/roleId, so
+// this is what resolves an assignment into a real name, email and phone.
+export async function fetchUsers(): Promise<DirectoryUser[]> {
+  if (usersCache && Date.now() - usersCache.timestamp < CACHE_TTL_MS) {
+    return usersCache.data;
+  }
+  if (usersFetchPromise) return usersFetchPromise;
+
+  usersFetchPromise = (async () => {
+    try {
+      const res = await fetchWithSessionRetry("/api/v1/users", {
+        method: "GET",
+        credentials: "include",
+        headers: { accept: "application/json" },
+        cache: "no-store",
+      });
+      // Listing users is admin-only; a 403 here shouldn't fail the caller, it
+      // just means names can't be enriched.
+      if (!res.ok) return [];
+      const body = await res.json().catch(() => null);
+      const data = toDirectoryUsers(body);
+      usersCache = { data, timestamp: Date.now() };
+      return data;
+    } catch {
+      return [];
+    } finally {
+      usersFetchPromise = null;
+    }
+  })();
+  return usersFetchPromise;
+}
+
+// GET /projects/:id doesn't return client_email or project_manager_user_id, so
+// the edit form can't prefill them from the project alone. Both are recoverable
+// from the role assignments: the manager is whoever holds the project-manager
+// role, and the client email is the client/homeowner's. Returns undefined for a
+// field it can't determine, so the caller can leave that input blank rather than
+// filling it with a guess.
+export async function fetchProjectContacts(
+  projectId: string
+): Promise<{ projectManagerUserId?: string; clientEmail?: string }> {
+  if (!projectId) return {};
+  try {
+    const members = await fetchProjectMembersWithUsers(projectId);
+
+    const pm = members.find((m) => m.roleId === PROJECT_MANAGER_ROLE_ID);
+    // The client's role id isn't in the assignable six (it comes with the
+    // project), so match on either the id or the name the API sends.
+    const client = members.find(
+      (m) =>
+        /client|homeowner/i.test(m.roleId ?? "") || /client|homeowner/i.test(m.roleName ?? "")
+    );
+
+    return {
+      projectManagerUserId: pm?.userId,
+      clientEmail: client?.email,
+    };
+  } catch {
+    return {};
+  }
+}
+
+let orgMembersCache: { data: DirectoryUser[]; timestamp: number } | null = null;
+let orgMembersFetchPromise: Promise<DirectoryUser[]> | null = null;
+
+// GET /organizations/me/members — the caller's org's active members. Preferred
+// over /users for the invite picker: a project member must already belong to the
+// organization, and this needs no platform-admin permission.
+export async function fetchOrgMembers(): Promise<DirectoryUser[]> {
+  if (orgMembersCache && Date.now() - orgMembersCache.timestamp < CACHE_TTL_MS) {
+    return orgMembersCache.data;
+  }
+  if (orgMembersFetchPromise) return orgMembersFetchPromise;
+
+  orgMembersFetchPromise = (async () => {
+    try {
+      const res = await fetchWithSessionRetry("/api/v1/organizations/me/members", {
+        method: "GET",
+        credentials: "include",
+        headers: { accept: "application/json" },
+        cache: "no-store",
+      });
+      if (!res.ok) return [];
+      const body = await res.json().catch(() => null);
+      // Same row shape as /users (id + name/email), so it reuses that reader.
+      const data = toDirectoryUsers(body);
+      orgMembersCache = { data, timestamp: Date.now() };
+      return data;
+    } catch {
+      return [];
+    } finally {
+      orgMembersFetchPromise = null;
+    }
+  })();
+  return orgMembersFetchPromise;
+}
+
+// PATCH /users/:id — UpdateUserDto accepts name and email. Only the keys the
+// caller passes are sent, so a blank field means "leave unchanged".
+export async function updateUser(
+  userId: string,
+  payload: { name?: string; email?: string }
+): Promise<void> {
+  const body = Object.fromEntries(
+    Object.entries(payload).filter(([, v]) => typeof v === "string" && v.trim() !== "")
+  );
+  if (Object.keys(body).length === 0) throw new Error("Nothing to update.");
+
+  const res = await fetchWithSessionRetry(`/api/v1/users/${encodeURIComponent(userId)}`, {
+    method: "PATCH",
+    credentials: "include",
+    headers: { accept: "application/json", "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw await mutationError(res, "Couldn't update this member");
+  invalidateUserCache();
+}
+
+// DELETE /users/:id — removes the user account, not just an org membership.
+export async function deleteUser(userId: string): Promise<void> {
+  const res = await fetchWithSessionRetry(`/api/v1/users/${encodeURIComponent(userId)}`, {
+    method: "DELETE",
+    credentials: "include",
+    headers: { accept: "application/json" },
+  });
+  if (!res.ok) throw await mutationError(res, "Couldn't remove this member");
+  invalidateUserCache();
+}
+
+// Members joined to their identity. Two directories are consulted:
+// /organizations/me/members (org-scoped, readable by any member) and /users
+// (admin-only). The member's own fields win, then the org list, then /users —
+// so a caller who can't list users still gets real names, and whichever source
+// carries a phone number supplies it.
+export async function fetchProjectMembersWithUsers(projectId: string): Promise<ProjectMember[]> {
+  const [members, orgMembers, users] = await Promise.all([
+    fetchProjectMembers(projectId),
+    fetchOrgMembers(),
+    fetchUsers(),
+  ]);
+  if (orgMembers.length === 0 && users.length === 0) return members;
+
+  const byOrg = new Map(orgMembers.map((u) => [u.id, u]));
+  const byUser = new Map(users.map((u) => [u.id, u]));
+
+  return members.map((m) => {
+    const o = byOrg.get(m.userId);
+    const u = byUser.get(m.userId);
+    if (!o && !u) return m;
+    return {
+      ...m,
+      name: m.name ?? o?.name ?? u?.name,
+      email: m.email ?? o?.email ?? u?.email,
+      phone: m.phone ?? o?.phone ?? u?.phone,
+    };
+  });
+}
+
+// POST /projects/:projectId/members — assign an org member a project role.
+export async function addProjectMember(
+  projectId: string,
+  payload: { userId: string; roleId: string }
+): Promise<void> {
+  const res = await fetchWithSessionRetry(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/members`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: { accept: "application/json", "content-type": "application/json" },
+      body: JSON.stringify(payload),
+    }
+  );
+  if (!res.ok) throw await mutationError(res, "Couldn't add this member");
+}
+
+// PATCH /projects/:projectId/members/:userId — change an existing assignment's role.
+export async function updateProjectMemberRole(
+  projectId: string,
+  userId: string,
+  roleId: string
+): Promise<void> {
+  const res = await fetchWithSessionRetry(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/members/${encodeURIComponent(userId)}`,
+    {
+      method: "PATCH",
+      credentials: "include",
+      headers: { accept: "application/json", "content-type": "application/json" },
+      body: JSON.stringify({ roleId }),
+    }
+  );
+  if (!res.ok) throw await mutationError(res, "Couldn't update this member's role");
+}
+
+// DELETE /projects/:projectId/members/:userId — revoke the assignment.
+export async function removeProjectMember(
+  projectId: string,
+  userId: string
+): Promise<void> {
+  const res = await fetchWithSessionRetry(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/members/${encodeURIComponent(userId)}`,
+    {
+      method: "DELETE",
+      credentials: "include",
+      headers: { accept: "application/json" },
+    }
+  );
+  if (!res.ok) throw await mutationError(res, "Couldn't remove this member");
+}
+
 export async function fetchProject(projectId: string): Promise<Project | null> {
   try {
     const res = await fetchWithSessionRetry(

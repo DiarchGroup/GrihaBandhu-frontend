@@ -66,13 +66,42 @@ function toSessionUser(raw: any): SessionUser | null {
   };
 }
 
-function fetchMe(cookieHeader: string): Promise<Response> {
+// Transient network faults (DNS blips, dropped sockets, a cold connection that
+// overran the budget) are not "logged out" — but every throw here lands in the
+// catch below, which returns null and reads as an expired session. Retry those
+// once; HTTP responses (401 included) are answers and pass straight through.
+function isTransientNetworkError(error: unknown): boolean {
+  const err = error as { name?: string; cause?: { code?: string }; code?: string };
+  if (err?.name === "TimeoutError" || err?.name === "AbortError") return true;
+  const code = err?.cause?.code ?? err?.code;
+  return (
+    code === "ENOTFOUND" ||
+    code === "EAI_AGAIN" ||
+    code === "ECONNRESET" ||
+    code === "ECONNREFUSED" ||
+    code === "UND_ERR_CONNECT_TIMEOUT" ||
+    code === "UND_ERR_SOCKET"
+  );
+}
+
+function requestMe(cookieHeader: string): Promise<Response> {
   return fetch(`${API_BASE}/api/v1/auth/me`, {
     method: "GET",
     headers: { cookie: cookieHeader, accept: "application/json" },
     cache: "no-store",
-    signal: AbortSignal.timeout(3_000),
+    // Matches the /api/session/sync budget. 3s was tight enough that a cold
+    // connection (fresh DNS + TLS) could trip it while the backend was healthy.
+    signal: AbortSignal.timeout(8_000),
   });
+}
+
+async function fetchMe(cookieHeader: string): Promise<Response> {
+  try {
+    return await requestMe(cookieHeader);
+  } catch (error) {
+    if (!isTransientNetworkError(error)) throw error;
+    return requestMe(cookieHeader);
+  }
 }
 
 

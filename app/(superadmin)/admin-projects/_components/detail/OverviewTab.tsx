@@ -1,22 +1,119 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
-  Home, Activity, UserPlus, ChevronDown, Search,
+  Home, Activity, UserPlus, Search, Loader2,
   Briefcase, Hash, User, Building2, MapPin, CalendarDays, CalendarCheck, AlertCircle,
 } from "lucide-react";
 import { inr, mapThumbnail, type ProjectModel } from "./data";
 import { Card, Panel, InfoRow, GoldButton } from "./shared";
+import AddUserModal from "@/app/(superadmin)/admin-team/_components/AddUserModal";
+import EditRoleModal from "@/app/(superadmin)/admin-team/_components/EditRoleModal";
+import {
+  fetchProjectMembersWithUsers, addProjectMember, updateProjectMemberRole,
+  removeProjectMember, invalidateUserCache, type ProjectMember,
+} from "@/lib/projects";
+import { isAssignableRole, roleLabel } from "@/lib/project-roles";
+import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
 
-export default function OverviewTab({ m }: { m: ProjectModel }) {
-  const [showAllPeople, setShowAllPeople] = useState(false);
+// A member row as the table renders it. The members endpoint pins down only
+// userId/roleId; GET /users supplies the real name/email, and anything still
+// missing shows as "—" rather than a seeded placeholder. userId is kept because
+// it's the path parameter for the PATCH/DELETE calls.
+type PersonRow = {
+  userId: string;
+  roleId: string;
+  role: string;
+  name: string;
+  email: string;
+  phone: string;
+};
+
+function toRow(m: ProjectMember): PersonRow {
+  return {
+    userId: m.userId,
+    roleId: m.roleId,
+    // Prefer the backend's own role name; fall back to labelling the id.
+    role: m.roleName || roleLabel(m.roleId),
+    name: m.name || m.userId,
+    email: m.email || "—",
+    phone: m.phone || "—",
+  };
+}
+
+// The project's client/homeowner is who the project is for, so their row leads
+// regardless of the order the API returns assignments in. Matched on role id or
+// name, since that role isn't among the assignable ids.
+function isClientRow(p: PersonRow): boolean {
+  return /client|homeowner/i.test(p.roleId) || /client|homeowner/i.test(p.role);
+}
+
+// Client first, then everyone else in the order the API sent them — that order
+// is meaningful (assignment order), so it isn't otherwise disturbed.
+function sortPeople(rows: PersonRow[]): PersonRow[] {
+  const clients = rows.filter(isClientRow);
+  const rest = rows.filter((p) => !isClientRow(p));
+  return [...clients, ...rest];
+}
+
+export default function OverviewTab({
+  m, projectId, projectName,
+}: {
+  m: ProjectModel;
+  // Passed separately because the People & Roles calls need it even when the
+  // model isn't built yet; same value as ProjectModel.projectId.
+  projectId?: string;
+  projectName?: string;
+}) {
   const [peopleQuery, setPeopleQuery] = useState("");
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [people, setPeople] = useState<PersonRow[]>([]);
+  const [loadingPeople, setLoadingPeople] = useState(false);
+  const [peopleError, setPeopleError] = useState<string | null>(null);
+
+  // The member whose role is being edited — drives EditRoleModal.
+  const [editing, setEditing] = useState<PersonRow | null>(null);
+
+  const [removing, setRemoving] = useState<PersonRow | null>(null);
+  const [removeBusy, setRemoveBusy] = useState(false);
+  const [removeError, setRemoveError] = useState<string | null>(null);
+
+  const loadMembers = useCallback(async () => {
+    if (!projectId) return;
+    setLoadingPeople(true);
+    setPeopleError(null);
+    try {
+      const members = await fetchProjectMembersWithUsers(projectId);
+      setPeople(sortPeople(members.map(toRow)));
+    } catch (err) {
+      setPeopleError(err instanceof Error ? err.message : "Couldn't load team members.");
+      setPeople([]);
+    } finally {
+      setLoadingPeople(false);
+    }
+  }, [projectId]);
+
+  useEffect(() => { void loadMembers(); }, [loadMembers]);
+
+  async function confirmRemove() {
+    if (!projectId || !removing || removeBusy) return;
+    setRemoveBusy(true);
+    setRemoveError(null);
+    try {
+      await removeProjectMember(projectId, removing.userId);
+      setRemoving(null);
+      await loadMembers();
+    } catch (err) {
+      setRemoveError(err instanceof Error ? err.message : "Couldn't remove this member.");
+    } finally {
+      setRemoveBusy(false);
+    }
+  }
 
   const q = peopleQuery.trim().toLowerCase();
-  const matched = q
-    ? m.team.filter((p) => [p.role, p.name, p.email].some((v) => v.toLowerCase().includes(q)))
-    : m.team;
-  const visiblePeople = showAllPeople ? matched : matched.slice(0, 5);
+  const visiblePeople = q
+    ? people.filter((p) => [p.role, p.name, p.email].some((v) => v.toLowerCase().includes(q)))
+    : people;
 
   return (
     <>
@@ -30,12 +127,18 @@ export default function OverviewTab({ m }: { m: ProjectModel }) {
             {/* Two columns split by a hairline; rows split by another. */}
             <dl className="grid grid-cols-1 sm:grid-cols-2 sm:divide-x sm:divide-white/[0.06]">
               <InfoRow label="Project Name" value={m.name} icon={<Briefcase className="size-4" strokeWidth={1.75} />} />
-              <InfoRow label="Project ID" value={m.projectId} icon={<Hash className="size-4" strokeWidth={1.75} />} />
+              <InfoRow label="Customer" value={m.customer} icon={<User className="size-4" strokeWidth={1.75} />} />
             </dl>
             <div className="mx-3 h-px bg-white/[0.06]" />
+
+            {/* Full width, not a half-width cell: the real id is ~44 chars and
+                has to be readable whole to be quoted in an API call or ticket. */}
+            <ProjectIdRow value={m.projectId} />
+            <div className="mx-3 h-px bg-white/[0.06]" />
+
             <dl className="grid grid-cols-1 sm:grid-cols-2 sm:divide-x sm:divide-white/[0.06]">
-              <InfoRow label="Customer" value={m.customer} icon={<User className="size-4" strokeWidth={1.75} />} />
               <InfoRow label="Organization" value={m.organization} icon={<Building2 className="size-4" strokeWidth={1.75} />} />
+              <InfoRow label="Status" value={m.status} icon={<Activity className="size-4" strokeWidth={1.75} />} />
             </dl>
             <div className="mx-3 h-px bg-white/[0.06]" />
 
@@ -129,16 +232,20 @@ export default function OverviewTab({ m }: { m: ProjectModel }) {
                 className="h-10 w-[260px] rounded-full border border-white/[0.09] bg-[#161514] pl-10 pr-4 text-[12.5px] text-white outline-none transition-colors placeholder:text-white/40 focus:border-[#C9A24D]/50"
               />
             </div>
-            <GoldButton onClick={() => alert("Invite user — wire this to your invite flow.")}>
-              <UserPlus className="size-3.5" strokeWidth={2} /> Invite User
-            </GoldButton>
+            {/* Inviting POSTs to /projects/:projectId/members, so it needs the
+                real id — hidden rather than shown broken without one. */}
+            {projectId && (
+              <GoldButton onClick={() => setInviteOpen(true)}>
+                <UserPlus className="size-3.5" strokeWidth={2} /> Invite Team Member
+              </GoldButton>
+            )}
           </div>
         </header>
 
-        {/* Height follows the data — the collapsed 5 rows and the expanded full
-            team both fit without an inner scrollbar; the cap only bites on
-            unusually large teams. */}
-        <div className="no-scrollbar max-h-[620px] overflow-auto px-4 pb-4">
+        {/* The full team always renders; the page scrolls rather than the table,
+            so no row sits hidden behind an inner scrollbar. x-only overflow
+            keeps the narrow-viewport horizontal scroll for min-w-[720px]. */}
+        <div className="no-scrollbar overflow-x-auto px-4 pb-4">
           <table className="w-full min-w-[720px] border-separate border-spacing-0 text-left">
             <thead>
               <tr className="text-[12px] font-semibold text-[#C9A24D]">
@@ -150,23 +257,55 @@ export default function OverviewTab({ m }: { m: ProjectModel }) {
               </tr>
             </thead>
             <tbody>
-              {visiblePeople.length === 0 ? (
+              {loadingPeople ? (
                 <tr>
                   <td colSpan={5} className="py-12 text-center text-[13px] text-white/45">
-                    No people match your search.
+                    <span className="inline-flex items-center gap-2">
+                      <Loader2 className="size-4 animate-spin" /> Loading team…
+                    </span>
+                  </td>
+                </tr>
+              ) : peopleError ? (
+                <tr>
+                  <td colSpan={5} className="py-12 text-center text-[13px]">
+                    <span className="text-[#F87171]">{peopleError}</span>
+                    <button
+                      type="button"
+                      onClick={() => void loadMembers()}
+                      className="ml-3 font-semibold text-[#C9A24D] underline-offset-2 hover:underline cursor-pointer"
+                    >
+                      Retry
+                    </button>
+                  </td>
+                </tr>
+              ) : visiblePeople.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-12 text-center text-[13px] text-white/45">
+                    {/* Distinguish "search found nothing" from "no members yet". */}
+                    {people.length === 0
+                      ? "No team members assigned to this project yet."
+                      : "No people match your search."}
                   </td>
                 </tr>
               ) : (
                 visiblePeople.map((person, i) => {
                   const cell = rowCell(i);
+                  // userId is unique per project assignment, so it keys the rows.
                   return (
-                    <tr key={`${person.email}-${i}`} className="group text-[12.5px]">
+                    <tr key={person.userId} className="group text-[12.5px]">
                       <Td className={`${cell} pl-5 font-medium text-white`}>{person.role}</Td>
                       <Td className={`${cell} text-white/85`}>{person.name}</Td>
                       <Td className={`${cell} text-white/70`}>{person.email}</Td>
                       <Td className={`${cell} text-white/85`}>{person.phone}</Td>
                       <Td className={`${cell} pr-5`}>
-                        <PersonActions name={person.name} />
+                        <PersonActions
+                          name={person.name}
+                          // PATCH takes only the six assignable ids, so a role
+                          // outside them (the client/homeowner) can't be changed.
+                          canEdit={isAssignableRole(person.roleId)}
+                          onEdit={() => setEditing(person)}
+                          onRemove={() => { setRemoveError(null); setRemoving(person); }}
+                        />
                       </Td>
                     </tr>
                   );
@@ -175,23 +314,73 @@ export default function OverviewTab({ m }: { m: ProjectModel }) {
             </tbody>
           </table>
         </div>
-
-        {/* Always rendered (just emptied when there's nothing to expand) so the
-            card's height doesn't jump as search results cross the 5-row mark. */}
-        <footer className="flex h-11 items-center justify-center">
-          {matched.length > 5 && (
-            <button
-              type="button"
-              onClick={() => setShowAllPeople((v) => !v)}
-              className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-white/70 transition-colors hover:text-white cursor-pointer"
-            >
-              {showAllPeople ? "Show Less" : `View All (${matched.length})`}
-              <ChevronDown className={`size-4 transition-transform ${showAllPeople ? "rotate-180" : ""}`} />
-            </button>
-          )}
-        </footer>
       </section>
+
+      <AddUserModal
+        open={inviteOpen}
+        projects={projectId ? [{ id: projectId, name: projectName ?? m.name }] : []}
+        onClose={() => setInviteOpen(false)}
+        onSubmit={async (u) => {
+          if (!projectId) throw new Error("Missing project id.");
+          // Throwing keeps the modal open and surfaces the message inline.
+          await addProjectMember(projectId, { userId: u.userId, roleId: u.roleId });
+          // The invitee may be new to the directory — refetch it, or their row
+          // would show the raw userId until the cache expires.
+          invalidateUserCache();
+          await loadMembers();
+        }}
+      />
+
+      <EditRoleModal
+        open={editing !== null}
+        member={editing}
+        onClose={() => setEditing(null)}
+        onSubmit={async (roleId) => {
+          if (!projectId || !editing) throw new Error("Missing project id.");
+          // Throwing keeps the modal open and surfaces the message inline.
+          await updateProjectMemberRole(projectId, editing.userId, roleId);
+          await loadMembers();
+        }}
+      />
+
+      {removing && (
+        <ConfirmDeleteModal
+          eyebrow="Remove member"
+          title="Remove this member from the project?"
+          confirmLabel="Remove"
+          body={
+            <>
+              <span className="font-medium text-white/85">{removing.name}</span> will lose{" "}
+              {removing.role === "—" ? "their role" : `their ${removing.role} role`} on this
+              project. You can invite them again later.
+            </>
+          }
+          error={removeError}
+          busy={removeBusy}
+          onCancel={() => setRemoving(null)}
+          onConfirm={() => void confirmRemove()}
+        />
+      )}
     </>
+  );
+}
+
+// The project's real backend id. Monospaced and wrapping rather than truncated
+// — a partially shown id is useless for the thing an id is for. select-all makes
+// it a one-click selection to copy manually.
+function ProjectIdRow({ value }: { value: string }) {
+  return (
+    <div className="flex items-center gap-3 px-4 py-3.5">
+      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/[0.05] text-[#C9A24D]">
+        <Hash className="size-4" strokeWidth={1.75} />
+      </span>
+      <span className="min-w-0 flex-1 leading-tight">
+        <dt className="text-[12px] text-white/50">Project ID</dt>
+        <dd className="mt-1 break-all font-mono text-[12.5px] font-semibold text-white/90 select-all">
+          {value}
+        </dd>
+      </span>
+    </div>
   );
 }
 
@@ -220,16 +409,31 @@ function rowCell(i: number) {
   return `transition-colors group-hover:bg-white/[0.05] ${i % 2 === 1 ? "bg-white/[0.025]" : ""}`;
 }
 
-function PersonActions({ name }: { name: string }) {
+function PersonActions({
+  name, canEdit, onEdit, onRemove,
+}: {
+  name: string;
+  canEdit: boolean;
+  onEdit: () => void;
+  onRemove: () => void;
+}) {
   return (
     <span className="flex items-center justify-center gap-0.5">
       <button type="button" aria-label={`View ${name}`} title="View" className="p-1 transition-colors hover:opacity-75 cursor-pointer">
         <EyeGlyph />
       </button>
-      <button type="button" aria-label={`Edit ${name}`} title="Edit" className="p-1 text-[#22C55E] transition-colors hover:text-[#4ADE80] cursor-pointer">
+      {/* Kept in place rather than hidden so the action columns stay aligned. */}
+      <button
+        type="button"
+        onClick={onEdit}
+        disabled={!canEdit}
+        aria-label={`Edit ${name}`}
+        title={canEdit ? "Change role" : "This role can't be changed"}
+        className="p-1 text-[#22C55E] transition-colors hover:text-[#4ADE80] disabled:cursor-not-allowed disabled:text-white/20 disabled:hover:text-white/20 cursor-pointer"
+      >
         <PencilGlyph />
       </button>
-      <button type="button" aria-label={`Remove ${name}`} title="Remove" className="p-1 text-[#EF4444] transition-colors hover:text-[#F87171] cursor-pointer">
+      <button type="button" onClick={onRemove} aria-label={`Remove ${name}`} title="Remove" className="p-1 text-[#EF4444] transition-colors hover:text-[#F87171] cursor-pointer">
         <TrashGlyph />
       </button>
     </span>

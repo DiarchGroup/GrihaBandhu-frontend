@@ -220,7 +220,7 @@ export default function ProjectsView({ myOrgId, orgName, isSuperAdmin = false }:
       {view === "list" ? (
         <section className="relative z-10 flex flex-col rounded-2xl border border-[#C9A24D]/60 bg-[#0D0C0B] px-4 pb-4 pt-5 shadow-[0_0_22px_-2px_rgba(201,162,77,0.22),0_18px_40px_-12px_rgba(0,0,0,0.85)]">
           <header className="px-2 pb-4">
-            <h2 className="font-[Canela,serif] text-[16px] font-bold text-white!">Top Projects</h2>
+            <h2 className="font-[Canela,serif] text-[16px] font-bold text-white!">All Projects</h2>
           </header>
 
           {/* Fixed height (header + a full 8-row page) so the card doesn't
@@ -334,10 +334,25 @@ function Row({ p, index, onEdit, onDeleted, onStatusChange }: { p: Project; inde
   return (
     <tr className="group text-[12.5px]">
       <Td className={`${cell} pl-5`}>
-        <span className="font-medium text-white">{p.name}</span>
+        {/* A real link, not an onClick: middle-click and open-in-new-tab work.
+            text-white! because a portal-scoped rule otherwise wins over plain
+            text-white and renders the name dim — same reason the headings on
+            this page use it. */}
+        <Link
+          href={`/admin-projects/${encodeURIComponent(p.id)}`}
+          title={`Open ${p.name}`}
+          className="font-medium text-white! underline-offset-2 hover:underline"
+        >
+          {p.name}
+        </Link>
       </Td>
       <Td className={`${cell} text-white/80`}>{p.customerName ?? "—"}</Td>
-      <Td className={`${cell} max-w-[180px] truncate text-white/70`}>{p.location ?? "—"}</Td>
+      {/* title on the span, not the Td — that wrapper only forwards className. */}
+      <Td className={`${cell} text-white/70`}>
+        <span className="block max-w-[180px] truncate" title={p.location ?? undefined}>
+          {p.location ?? "—"}
+        </span>
+      </Td>
       <Td className={cell}><ProgressBar value={p.progressPercent} /></Td>
       <Td className={`${cell} font-semibold text-[#F97316]`}>{formatInr(p.amountPaidInr)}</Td>
       <Td className={`${cell} text-white`}>{formatInr(p.totalBudgetInr)}</Td>
@@ -433,9 +448,9 @@ function ProjectCard({ p, orgName, onStatusChange }: {
               <Building2 className="size-3 text-[#C9A24D]" strokeWidth={1.75} />
               <span className="truncate">{orgName}</span>
             </span>
-            <span className="inline-flex items-center gap-1">
-              <MapPin className="size-3 text-[#C9A24D]" strokeWidth={1.75} />
-              <span className="truncate">{p.location ?? "—"}</span>
+            <span className="inline-flex min-w-0 items-center gap-1">
+              <MapPin className="size-3 shrink-0 text-[#C9A24D]" strokeWidth={1.75} />
+              <span className="truncate" title={p.location ?? undefined}>{p.location ?? "—"}</span>
             </span>
           </p>
         </div>

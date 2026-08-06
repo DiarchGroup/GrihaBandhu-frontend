@@ -131,12 +131,12 @@ export default function TeamView() {
           projects from GET /projects, teams/managers from each project's
           assignments, roles from GET /roles. */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard label="Total projects" value={String(totals.projects)} sub="Across all projects" image="/team-folder-documents.webp" />
-        <StatCard label="Total teams" value={String(totals.teams)} sub="Projects with members" image="/team-notebook.webp" />
+        <StatCard label="Total projects" value={String(totals.projects)} sub="Across all projects" image="/admin/team-folder-documents.webp" />
+        <StatCard label="Total teams" value={String(totals.teams)} sub="Projects with members" image="/admin/team-notebook.webp" />
         {/* These two read larger than the others at equal height, so they get
             a smaller cap. */}
-        <StatCard label="Number of managers" value={String(totals.managers)} sub="Assigned across projects" image="/team-member-card.webp" imageClass="max-h-[68px]" />
-        <StatCard label="Total roles" value={String(totals.roles)} sub="Assignable project roles" image="/team-avatar-tile.webp" imageClass="max-h-[68px]" />
+        <StatCard label="Number of managers" value={String(totals.managers)} sub="Assigned across projects" image="/admin/team-member-card.webp" imageClass="max-h-[68px]" />
+        <StatCard label="Total roles" value={String(totals.roles)} sub="Assignable project roles" image="/admin/team-avatar-tile.webp" imageClass="max-h-[68px]" />
       </div>
 
       {/* Filter bar — same gold capsule as the projects/payments pages. The role

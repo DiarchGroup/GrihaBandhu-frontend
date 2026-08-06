@@ -100,10 +100,10 @@ export default function ProjectPaymentsView({ project }: { project: PaymentProje
         </div>
 
         <div className="mt-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <MiniStat tone="plain" label="Total collected" value={inr(collected)} sub={`${pct}% of total budget`} image="/payment-invoice-clock.webp" />
-          <MiniStat tone="amber" label="Due now" value={inr(r.dueNow)} sub={plural(r.dueCount)} image="/payment-wallet-cards.webp" />
-          <MiniStat tone="green" label="Upcoming" value={inr(r.upcoming)} sub={plural(r.upcomingCount)} image="/payment-wallet-cash.webp" />
-          <MiniStat tone="red" label="Overdue" value={inr(r.overdue)} sub={r.overdueCount ? plural(r.overdueCount) : "No overdue"} image="/payment-wallet-alert.webp" />
+          <MiniStat tone="plain" label="Total collected" value={inr(collected)} sub={`${pct}% of total budget`} image="/admin/payment-invoice-clock.webp" />
+          <MiniStat tone="amber" label="Due now" value={inr(r.dueNow)} sub={plural(r.dueCount)} image="/admin/payment-wallet-cards.webp" />
+          <MiniStat tone="green" label="Upcoming" value={inr(r.upcoming)} sub={plural(r.upcomingCount)} image="/admin/payment-wallet-cash.webp" />
+          <MiniStat tone="red" label="Overdue" value={inr(r.overdue)} sub={r.overdueCount ? plural(r.overdueCount) : "No overdue"} image="/admin/payment-wallet-alert.webp" />
         </div>
       </section>
 

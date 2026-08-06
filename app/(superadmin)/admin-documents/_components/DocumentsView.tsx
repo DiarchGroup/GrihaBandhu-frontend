@@ -1,89 +1,36 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import {
-  Search, SlidersHorizontal, FileStack, RotateCcw, Loader2, X,
-  ChevronDown, ChevronLeft, ChevronRight, Check, Eye, Pencil, Trash2,
+  Search, SlidersHorizontal, FileStack, RotateCcw, X,
+  ChevronDown, ChevronLeft, ChevronRight, Check,
 } from "lucide-react";
-import { fetchProjects } from "@/lib/projects";
-import { useDocumentOverrides } from "@/lib/document-files-store";
-import {
-  toDocumentProject, rollup, approvedPercent, type DocumentProject,
-} from "./documents-data";
 
-const PAGE_SIZE = 5;
-
-// Status filter -> the rollup field a project must have a non-zero count in.
+// Kept for the toolbar chips; inert until real counts exist to filter on.
 const STATUS_OPTIONS = ["Approved", "Pending", "Rejected"] as const;
+const VOLUME_OPTIONS = ["1–5 documents", "6–10 documents", "11+ documents"];
 
-// "Any documents" volume buckets, matched against a project's document count.
-const VOLUME_RANGES: Record<string, [number, number]> = {
-  "1–5 documents": [1, 5],
-  "6–10 documents": [6, 10],
-  "11+ documents": [11, Number.MAX_SAFE_INTEGER],
-};
-const VOLUME_OPTIONS = Object.keys(VOLUME_RANGES);
+// Placeholder until the documents backend lands. No counts are computed here.
+const SOON = "Coming soon";
 
-// myOrgId/orgName are accepted for the page's call signature; the redesigned
-// header doesn't surface the org chip, and the list is already org-scoped.
+function ComingSoon({ className = "" }: { className?: string }) {
+  return (
+    <span className={`text-[#F04438] font-semibold whitespace-nowrap ${className}`}>{SOON}</span>
+  );
+}
+
+// myOrgId/orgName are accepted for the page's call signature; nothing is
+// org-scoped here yet because there's no data to scope.
 export default function DocumentsView(_props: { myOrgId: string | null; orgName: string }) {
-  const router = useRouter();
-  const [projects, setProjects] = useState<DocumentProject[]>([]);
-  const [loading, setLoading] = useState(true);
+  // Toolbar/pager are chrome only until the documents API exists — nothing to
+  // fetch, filter or page through yet.
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [volumeFilter, setVolumeFilter] = useState("");
   const [page, setPage] = useState(1);
-  const overrides = useDocumentOverrides();
+  const pageCount = 1;
 
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      setLoading(true);
-      // Org-scoped GET /projects — any org member can read it (no platform-admin 403).
-      const list = await fetchProjects();
-      if (!active) return;
-      setProjects(list.map((p, i) => toDocumentProject(p, i)));
-      setLoading(false);
-    })();
-    return () => { active = false; };
-  }, []);
-
-  // Apply any local document edits on top of the generated sets.
-  const withOverrides = useMemo(
-    () => projects.map((p) => (overrides[p.id] ? { ...p, files: overrides[p.id] } : p)),
-    [projects, overrides],
-  );
-
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const range = VOLUME_RANGES[volumeFilter];
-    const status = statusFilter.toLowerCase();
-    return withOverrides.filter((p) => {
-      const matchesQuery =
-        !q || [p.name, p.code, p.location].some((v) => v?.toLowerCase().includes(q));
-      const r = rollup(p.files);
-      const matchesVolume = !range || (r.total >= range[0] && r.total <= range[1]);
-      const matchesStatus =
-        !status ||
-        (status === "approved" && r.approved > 0) ||
-        (status === "pending" && r.pending > 0) ||
-        (status === "rejected" && r.rejected > 0);
-      return matchesQuery && matchesVolume && matchesStatus;
-    });
-  }, [withOverrides, query, statusFilter, volumeFilter]);
-
-  // Platform-wide totals across every (filtered) project.
-  const totals = useMemo(() => rollup(filtered.flatMap((p) => p.files)), [filtered]);
-
-  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const pageStart = (page - 1) * PAGE_SIZE;
-  const pageRows = filtered.slice(pageStart, pageStart + PAGE_SIZE);
-
-  const share = (n: number) => (totals.total ? `${((n / totals.total) * 100).toFixed(2)}% of total` : "—");
   const resetAll = () => { setQuery(""); setStatusFilter(""); setVolumeFilter(""); setPage(1); };
-  const open = (id: string) => router.push(`/admin-documents/${encodeURIComponent(id)}`);
 
   return (
     <div className="flex flex-1 flex-col gap-5">
@@ -94,10 +41,10 @@ export default function DocumentsView(_props: { myOrgId: string | null; orgName:
       </div>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard label="Total documents" value={String(totals.total)} sub="Across all projects" tone="plain" image="/doc-total.webp" />
-        <StatCard label="Approved" value={String(totals.approved)} sub={share(totals.approved)} tone="green" image="/doc-approved.webp" />
-        <StatCard label="Pending reviews" value={String(totals.pending)} sub={share(totals.pending)} tone="amber" image="/doc-pending.webp" />
-        <StatCard label="Rejected" value={String(totals.rejected)} sub={share(totals.rejected)} tone="red" image="/doc-rejected.webp" />
+        <StatCard label="Total documents" image="/admin/doc-total.webp" />
+        <StatCard label="Approved" image="/admin/doc-approved.webp" />
+        <StatCard label="Pending reviews" image="/admin/doc-pending.webp" />
+        <StatCard label="Rejected" image="/admin/doc-rejected.webp" />
       </div>
 
       {/* Filter bar — same gold capsule as the projects page. */}
@@ -154,9 +101,7 @@ export default function DocumentsView(_props: { myOrgId: string | null; orgName:
           <h2 className="font-[Canela,serif] text-[16px] font-bold text-white!">Documents</h2>
         </header>
 
-        {/* Fixed height (header + a full 5-row page) so the card doesn't resize
-            on short or filtered pages. */}
-        <div className="no-scrollbar h-[390px] overflow-auto">
+        <div className="no-scrollbar overflow-auto">
           <table className="w-full min-w-[860px] border-separate border-spacing-0 text-left">
             <thead>
               <tr className="text-[12.5px] font-semibold tracking-wide text-[#C9A24D]">
@@ -170,17 +115,12 @@ export default function DocumentsView(_props: { myOrgId: string | null; orgName:
               </tr>
             </thead>
             <tbody>
-              {loading ? (
-                <tr><td colSpan={7} className="py-14 text-center text-sm text-white/45">
-                  <span className="inline-flex items-center gap-2"><Loader2 className="size-4 animate-spin" /> Loading documents…</span>
-                </td></tr>
-              ) : pageRows.length === 0 ? (
-                <tr><td colSpan={7} className="py-14 text-center text-sm text-white/45">
-                  {query || statusFilter || volumeFilter ? "No projects match your filters." : "No projects found."}
-                </td></tr>
-              ) : (
-                pageRows.map((p, i) => <ProjectRow key={p.id} p={p} index={i} onOpen={() => open(p.id)} />)
-              )}
+              {/* No documents data source yet — one placeholder instead of a row per project. */}
+              <tr>
+                <td colSpan={7} className="py-20 text-center">
+                  <ComingSoon className="font-[Canela,serif] text-[22px]!" />
+                </td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -215,84 +155,15 @@ export default function DocumentsView(_props: { myOrgId: string | null; orgName:
   );
 }
 
-/* ---------- Projects table row ---------- */
-
-function ProjectRow({ p, index, onOpen }: { p: DocumentProject; index: number; onOpen: () => void }) {
-  const r = rollup(p.files);
-  const pct = approvedPercent(p);
-  // Zebra stripe on cells: border-separate won't paint a <tr> background.
-  const cell = `transition-colors group-hover:bg-white/[0.05] ${index % 2 === 1 ? "bg-white/[0.022]" : ""}`;
-  return (
-    <tr className="group text-[12.5px]">
-      <Td className={`${cell} pl-5`}>
-        <span className="font-medium text-white">{p.name}</span>
-      </Td>
-      <Td className={`${cell} text-white/85`}>{r.total}</Td>
-      <Td className={`${cell} font-semibold text-[#22C55E]`}>{r.approved}</Td>
-      <Td className={`${cell} font-semibold ${r.pending ? "text-[#F0B429]" : "text-white/35"}`}>{r.pending}</Td>
-      <Td className={`${cell} font-semibold ${r.rejected ? "text-[#F04438]" : "text-white/35"}`}>{r.rejected}</Td>
-      <Td className={cell}>
-        <span className="flex items-center gap-2">
-          <span className="h-1.5 w-[90px] shrink-0 overflow-hidden rounded-full bg-white/[0.09]">
-            <span className="block h-full rounded-full bg-[#22C55E]" style={{ width: `${pct}%` }} />
-          </span>
-          <span className="text-[11px] font-semibold tabular-nums text-[#22C55E]">{pct}%</span>
-        </span>
-      </Td>
-      <Td className={`${cell} pr-5`}>
-        <span className="flex items-center justify-center gap-0.5">
-          <button
-            type="button"
-            onClick={onOpen}
-            aria-label={`View ${p.name}`}
-            title="View documents"
-            className="p-1 text-[#C77DFF] transition-colors hover:text-[#E0AAFF] cursor-pointer"
-          >
-            <Eye className="size-4" strokeWidth={2.25} />
-          </button>
-          <button
-            type="button"
-            onClick={onOpen}
-            aria-label={`Edit ${p.name}`}
-            title="Edit"
-            className="p-1 text-[#22C55E] transition-colors hover:text-[#4ADE80] cursor-pointer"
-          >
-            <Pencil className="size-4" />
-          </button>
-          <button
-            type="button"
-            aria-label={`Delete ${p.name}`}
-            title="Delete"
-            className="p-1 text-[#EF4444] transition-colors hover:text-[#F87171] cursor-pointer"
-          >
-            <Trash2 className="size-4" />
-          </button>
-        </span>
-      </Td>
-    </tr>
-  );
-}
-
 /* ---------- Stat card ---------- */
 
-const TONES = {
-  plain: "text-white",
-  green: "text-[#22C55E]",
-  amber: "text-[#F0B429]",
-  red: "text-[#F04438]",
-} as const;
-
-function StatCard({
-  label, value, sub, tone, image,
-}: {
-  label: string; value: string; sub: string; tone: keyof typeof TONES; image: string;
-}) {
+function StatCard({ label, image }: { label: string; image: string }) {
   return (
     <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#C9A24D]/30 bg-[linear-gradient(150deg,#191510_0%,#121110_55%,#0F0E0D_100%)] px-4 py-4">
       <div className="min-w-0">
         <p className="text-[12px] text-white/60">{label}</p>
-        <p className={`mt-1.5 text-[26px] font-bold leading-none tabular-nums ${TONES[tone]}`}>{value}</p>
-        <p className="mt-2 text-[11px] text-white/40">{sub}</p>
+        <p className="mt-1.5 truncate text-[19px] font-bold leading-none text-[#F04438]">{SOON}</p>
+        <p className="mt-2 text-[11px] text-white/40">Not available yet</p>
       </div>
       {/* Decorative art sits beside the text at its natural size, so nothing
           is scaled up or cropped by the card edge. */}
@@ -413,10 +284,6 @@ function FilterSelect({
 function Th({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return <th className={`sticky top-0 z-10 bg-[#191817] px-3 py-3.5 font-semibold ${className}`}>{children}</th>;
 }
-function Td({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <td className={`px-3 py-5 align-middle ${className}`}>{children}</td>;
-}
-
 function PagerButton({ children, disabled, onClick, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button

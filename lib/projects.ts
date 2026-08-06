@@ -225,7 +225,7 @@ export type NewProjectPayload = {
 };
 
 // On a 401, sync the rotated cookie once and retry before surfacing the failure.
-async function fetchWithSessionRetry(
+export async function fetchWithSessionRetry(
   input: RequestInfo,
   init: RequestInit
 ): Promise<Response> {

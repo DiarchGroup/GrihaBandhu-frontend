@@ -190,62 +190,79 @@ export default function SuperAdminDashboard({
         {/* Metric Cards 4-Column Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 relative z-10">
           {/* Card 1: Organization */}
-          <div className="bg-[#18181A] rounded-2xl p-4.5 border border-zinc-800/80 flex flex-col justify-between h-[125px] relative overflow-hidden group shadow-sm">
+          <div className="bg-[#18181A] rounded-2xl p-4.5 border border-zinc-800/80 flex flex-col justify-between h-[104px] relative overflow-hidden group">
             <span className="text-xs font-medium text-zinc-400">Organization</span>
             <div className="flex items-end justify-between relative z-10">
-              <span className="font-serif font-bold text-base sm:text-lg text-white max-w-[140px] leading-snug break-words" title={resolvedOrgName || "GrihaBandhu"}>
+              {/* Capped at two lines: the shorter card would clip a long name
+                  mid-glyph, and an ellipsis reads better than a cut-off word. */}
+              <span
+                className="font-serif font-bold text-base sm:text-lg text-white max-w-[140px] leading-snug line-clamp-2 break-words"
+                title={resolvedOrgName || "GrihaBandhu"}
+              >
                 {resolvedOrgName || "GrihaBandhu"}
               </span>
               <img
-                src="/building1.webp"
-                alt="Organization"
-                className="h-16 sm:h-18 w-auto max-w-[130px] object-contain shrink-0 absolute -bottom-1 -right-1 opacity-95 transition-transform group-hover:scale-105"
+                src="/admin/dash-organization.webp"
+                alt=""
+                aria-hidden
+                className="h-18 sm:h-20 w-auto max-w-[140px] object-contain shrink-0 absolute bottom-0 right-3 opacity-95 transition-transform group-hover:scale-105"
               />
             </div>
           </div>
 
           {/* Card 2: Projects Created */}
-          <div className="bg-[#18181A] rounded-2xl p-4.5 border border-zinc-800/80 flex flex-col justify-between h-[125px] relative overflow-hidden group shadow-sm">
+          <div className="bg-[#18181A] rounded-2xl p-4.5 border border-zinc-800/80 flex flex-col justify-between h-[104px] relative overflow-hidden group">
             <span className="text-xs font-medium text-zinc-400">Projects Created</span>
             <div className="flex items-end justify-between relative z-10">
               <span className="text-3xl font-extrabold text-[#22C55E]">
                 {loading ? "—" : String(totalProjects)}
               </span>
               <img
-                src="/project1.webp"
-                alt="Projects Created"
-                className="h-16 sm:h-18 w-auto max-w-[130px] object-contain shrink-0 absolute -bottom-1 -right-1 opacity-95 transition-transform group-hover:scale-105"
+                src="/admin/dash-projects-created.webp"
+                alt=""
+                aria-hidden
+                className="h-18 sm:h-20 w-auto max-w-[140px] object-contain shrink-0 absolute bottom-0 right-3 opacity-95 transition-transform group-hover:scale-105"
               />
             </div>
           </div>
 
           {/* Card 3: In Progress */}
-          <div className="bg-[#18181A] rounded-2xl p-4.5 border border-zinc-800/80 flex flex-col justify-between h-[125px] relative overflow-hidden shadow-sm">
+          <div className="bg-[#18181A] rounded-2xl p-4.5 border border-zinc-800/80 flex flex-col justify-between h-[104px] relative overflow-hidden group">
             <span className="text-xs font-medium text-zinc-400">In Progress</span>
             <div className="flex items-end justify-between relative z-10">
               <span className="text-3xl font-extrabold text-[#E5C158]">
                 {loading ? "—" : String(projects.filter((p) => (p.status ?? "").toLowerCase().includes("progress")).length)}
               </span>
-              <div className="flex items-end gap-1.5 h-8 shrink-0 pb-1">
-                <span className="w-3.5 h-3 rounded-sm bg-zinc-700/60" />
-                <span className="w-3.5 h-5 rounded-sm bg-zinc-700/60" />
-                <span className="w-3.5 h-8 rounded-sm bg-[#D4A345] shadow-[0_0_10px_rgba(212,163,69,0.5)]" />
-                <span className="w-3.5 h-5.5 rounded-sm bg-zinc-700/60" />
-              </div>
+              <img
+                src="/admin/dash-in-progress.webp"
+                alt=""
+                aria-hidden
+                className="h-18 sm:h-20 w-auto max-w-[140px] object-contain shrink-0 absolute bottom-0 right-3 opacity-95 transition-transform group-hover:scale-105"
+              />
             </div>
           </div>
 
           {/* Card 4: Team Members */}
-          <div className="bg-[#18181A] rounded-2xl p-4.5 border border-zinc-800/80 flex flex-col justify-between h-[125px] relative overflow-hidden shadow-sm">
+          <div className="bg-[#18181A] rounded-2xl p-4.5 border border-zinc-800/80 flex flex-col justify-between h-[104px] relative overflow-hidden group">
             <span className="text-xs font-medium text-zinc-400">Team Members</span>
-            <div className="flex items-baseline justify-between">
+            <div className="flex items-end justify-between relative z-10">
               {/* Same source as the Teams page table: GET /organizations/me/members. */}
-              <span className="text-3xl font-extrabold text-white">
-                {loadingMembers ? "—" : String(teamMembers)}
-              </span>
-              <span className="text-xs font-medium text-zinc-500 pb-1">
-                In your organization
-              </span>
+              <div className="min-w-0">
+                <span className="block text-3xl font-extrabold leading-none text-white">
+                  {loadingMembers ? "—" : String(teamMembers)}
+                </span>
+                {/* leading-none above + no top margin: this card stacks three
+                    text rows where the others stack two. */}
+                <span className="block text-[11px] font-medium text-zinc-500">
+                  In your organization
+                </span>
+              </div>
+              <img
+                src="/admin/dash-team-members.webp"
+                alt=""
+                aria-hidden
+                className="h-14 sm:h-16 w-auto max-w-[130px] object-contain shrink-0 absolute bottom-0 right-3 opacity-95 transition-transform group-hover:scale-105"
+              />
             </div>
           </div>
         </div>

@@ -115,6 +115,11 @@ export const getAuthenticatedUser = cache(async function getAuthenticatedUser():
         email: "ranjan@example.com",
         phone: "+91 98765 43210",
         project_id: DEFAULT_PROJECT_ID,
+        // Opt-in: the default mock is a portal member, so the admin section
+        // redirects it away. Set this to exercise /admin-* under PLAYWRIGHT_TEST.
+        ...(process.env.PLAYWRIGHT_TEST_ADMIN === "true"
+          ? { isPlatformAdmin: true }
+          : {}),
       };
     }
 

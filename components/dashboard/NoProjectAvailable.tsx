@@ -4,6 +4,7 @@ import { useState } from "react";
 import { RefreshCw, Copy, Check, LogOut, Loader2 } from "lucide-react";
 import { logout } from "@/lib/logout";
 import Image from "next/image";
+import Link from "next/link";
 
 interface NoProjectAvailableProps {
   email?: string;
@@ -138,13 +139,12 @@ export default function NoProjectAvailable({
           <p className="text-[13px] leading-5 text-[#514A53]">
             <strong className="font-medium text-[#2A252C]">Want to try DiArch?</strong>
           </p>
-          <button
-            type="button"
-            onClick={() => alert("Creating demo project...")}
-            className="inline-flex h-9 w-full items-center justify-center rounded-[10px] bg-[#2B123C] px-5 text-[12px] font-medium tracking-wide text-white shadow-[0_2px_5px_rgba(43,18,60,0.16)] transition-[background-color,transform,box-shadow] duration-200 hover:scale-[1.02] hover:bg-[#1E0C2A] hover:shadow-[0_4px_10px_rgba(43,18,60,0.2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2B123C]/25"
+          <Link
+            href="/demo"
+            className="inline-flex h-9 w-full items-center justify-center rounded-[10px] bg-[#2B123C] px-5 text-[12px] font-medium tracking-wide !text-white shadow-[0_2px_5px_rgba(43,18,60,0.16)] transition-[background-color,transform,box-shadow] duration-200 hover:scale-[1.02] hover:bg-[#1E0C2A] hover:shadow-[0_4px_10px_rgba(43,18,60,0.2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2B123C]/25"
           >
             Create Demo Project
-          </button>
+          </Link>
           </div>
         </div>
       </div>

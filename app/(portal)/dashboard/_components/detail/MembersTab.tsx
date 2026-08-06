@@ -5,7 +5,7 @@ import { PERMISSIONS } from "@/lib/permissions";
 import { useProjectAccess } from "@/lib/client/project-access-context";
 import { fetchProjectResource, isForbidden } from "@/lib/client/project-data";
 import { EmptyState } from "./shared";
-import { ShieldCheck, User } from "lucide-react";
+import { ShieldCheck, User, Calendar } from "lucide-react";
 
 // GET /projects/:projectId/members → [{ userId, role: { id, name }, assignedAt }].
 // The route enriches each row from GET /users, so name/email are present
@@ -57,6 +57,11 @@ function formatTimestamp(v: unknown): string | null {
   });
 }
 
+function getInitials(name: string) {
+  if (!name || name === "Unknown Member") return "??";
+  return name.trim().split(/\s+/).map(n => n[0]).filter(Boolean).join("").toUpperCase().slice(0, 2);
+}
+
 export default function MembersTab({ projectId }: { projectId: string }) {
   const { can } = useProjectAccess();
 
@@ -91,37 +96,41 @@ export default function MembersTab({ projectId }: { projectId: string }) {
         />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {members.map((member) => (
-            <div key={member.userId} className="bg-white rounded-[32px] p-8 border border-[#ECE6DD] shadow-sm hover:shadow-[0_12px_40px_rgba(43,10,69,0.06)] transition-all duration-300 group flex flex-col justify-between">
-              <div>
-                <div className="flex justify-between items-start mb-6">
-                  <div className="size-16 rounded-full bg-[#FCFAF6] border border-[#ECE6DD] flex items-center justify-center text-[#2B0A45] font-header text-[20px] shadow-sm group-hover:bg-[#2B0A45] group-hover:text-[#D4A34A] transition-colors">
-                    ID
-                  </div>
-                  {member.roleName && (
-                    <span className="bg-purple-50 text-purple-700 text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-widest border border-purple-100">
-                      {member.roleName}
-                    </span>
-                  )}
-                </div>
+          {members.map((member) => {
+            const displayName = member.name || "Unknown Member";
+            const initials = getInitials(displayName);
 
-                <div className="mb-8">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-[#8F8A94] mb-2">Member ID</p>
-                  <div className="flex items-center gap-2">
-                    <ShieldCheck className="size-4 text-emerald-500" />
-                    <p className="text-[13px] font-mono text-[#0D0B0E] bg-[#FCFAF6] p-2.5 rounded-[12px] border border-[#ECE6DD] truncate w-full group-hover:border-[#2B0A45]/30 transition-colors">
-                      {member.userId}
-                    </p>
+            return (
+              <div key={member.userId} className="bg-white border border-[#ECE6DD] rounded-[24px] p-6 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between min-h-[220px]">
+                <div>
+                  <div className="flex justify-between items-start mb-5">
+                    <div className="size-12 rounded-full bg-white border border-[#D4A34A] text-[#2B0A45] text-[16px] font-bold grid place-items-center shrink-0 shadow-sm">
+                      {initials}
+                    </div>
+                    {member.roleName && (
+                      <div className="bg-[#2B0A45] text-white text-[12px] font-medium px-3 py-1.5 rounded-full flex items-center gap-1.5 shrink-0 shadow-sm">
+                        {member.roleName}
+                      </div>
+                    )}
                   </div>
+                  
+                  <div>
+                    <h3 className="text-[18px] font-semibold text-[#0D0B0E] mb-1">
+                      {displayName}
+                    </h3>
+                  </div>
+                </div>
+                
+                <div className="mt-8 pt-4 border-t border-[#ECE6DD] flex items-center justify-between text-[13px] text-[#8F8A94]">
+                  <span className="font-medium">Assigned</span>
+                  <span className="flex items-center gap-1.5">
+                    <Calendar className="size-3.5" />
+                    {member.assignedAt || "Unknown Date"}
+                  </span>
                 </div>
               </div>
-
-              <div className="pt-6 border-t border-[#ECE6DD] flex items-center justify-between text-[12px] font-medium text-[#8F8A94]">
-                <span className="uppercase tracking-widest text-[10px] font-bold">Assigned</span>
-                <span className="text-[#0D0B0E] font-medium">{member.assignedAt}</span>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

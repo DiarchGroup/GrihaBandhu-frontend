@@ -94,13 +94,14 @@ export default function ReviewsSlider() {
           {visibleReviews.map((review, idx) => (
             <div
               key={`${review.id}-${idx}`}
-              className={`lux-ref-card ${idx === 1 ? "is-staggered-middle" : ""}`}
+              className={`lux-ref-card !rounded-none !pt-0 !px-0 !overflow-hidden flex flex-col ${idx === 1 ? "is-staggered-middle" : ""}`}
+              style={{ borderRadius: '0px', padding: '0px', paddingBottom: '24px' }}
             >
-              <div className="lux-ref-card-img-frame">
-                <img src={review.image} alt={review.title} />
+              <div className="lux-ref-card-img-frame !rounded-none w-full" style={{ borderRadius: '0px', overflow: 'hidden', margin: '0px' }}>
+                <img src={review.image} alt={review.title} className="!rounded-none w-full object-cover" style={{ borderRadius: '0px' }} />
               </div>
 
-              <div className="lux-ref-card-body">
+              <div className="lux-ref-card-body" style={{ padding: '24px 24px 0px 24px' }}>
                 <h3>{review.title}</h3>
                 <p>&ldquo;{review.quote}&rdquo;</p>
 

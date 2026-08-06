@@ -28,6 +28,8 @@ import OverviewTab from "./detail/OverviewTab";
 import MembersTab from "./detail/MembersTab";
 import TeamTab from "./detail/TeamTab";
 import MilestonesTab from "./detail/MilestonesTab";
+import { PageHeader, PageHeaderMeta } from "@/components/ui/page-header";
+import { Tabs } from "@/components/ui/tabs";
 
 type DashboardPayload = Record<string, unknown>;
 
@@ -81,170 +83,57 @@ export default function OwnerDashboard({
   const m = useProjectModel(merged);
 
   return (
-    <div className="min-h-screen bg-[#FCFAF6] p-4 md:p-8 space-y-10 font-sans text-[#0D0B0E] selection:bg-[#2B0A45] selection:text-[#D4A34A] rounded-[32px] border border-[#ECE6DD] relative overflow-hidden z-0 shadow-[inset_0_2px_20px_rgba(0,0,0,0.02)]">
+    <div className="min-h-screen bg-[#FCFAF6] p-4 md:p-8 space-y-8 font-sans text-[#0D0B0E] selection:bg-[#2B0A45] selection:text-[#D4A34A] rounded-[24px] border border-[#ECE6DD] relative overflow-hidden z-0 shadow-sm">
       
-      {/* Premium Hero Background Layer */}
-      <div 
-        className="absolute top-0 left-0 right-0 h-[450px] md:h-[520px] pointer-events-none -z-10 overflow-hidden"
-        style={{
-          maskImage: "linear-gradient(to bottom, black 60%, transparent 100%)",
-          WebkitMaskImage: "linear-gradient(to bottom, black 60%, transparent 100%)"
-        }}
-      >
-        <Image
-          src="/dashboard_construction.png"
-          alt="Luxury Construction Site"
-          fill
-          priority
-          unoptimized={true}
-          className="object-cover object-[center_30%]"
-          sizes="100vw"
-        />
-        {/* Soft Ivory to Transparent Gradient + Blur */}
-        <div className="absolute inset-0 bg-gradient-to-b from-[#FCFAF6]/90 via-[#FCFAF6]/60 to-transparent backdrop-blur-[8px]" />
-        {/* Subtle Vignette */}
-        <div className="absolute inset-0 shadow-[inset_0_0_100px_rgba(0,0,0,0.1)]" />
-      </div>
-
-      {/* ── 1. HERO SECTION ─────────────────────────── */}
-      <div className="flex flex-col xl:flex-row gap-8 justify-between items-start pt-4 relative z-10">
-        {/* Left: Metadata — flex-1 so KPI cards never sit on top of labels */}
-        <div className="space-y-4 min-w-0 flex-1 max-w-2xl">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 mb-2">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#10B981] animate-pulse" />
-              <span className="text-[10px] font-bold tracking-[0.2em] text-[#8F8A94] uppercase">Project Overview</span>
-            </div>
-            <div className="flex flex-wrap items-center gap-3 min-w-0">
-              <h1 className="font-header text-[40px] sm:text-[48px] md:text-[56px] tracking-[-0.04em] leading-[1.05] text-[#0D0B0E] min-w-0 break-words">
-                {m.name}
-              </h1>
-              <EditProjectAction projectId={projectId} />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-5 gap-y-4 pt-1 min-w-0">
-            <div className="min-w-0">
-              <p className="text-[10px] text-[#8F8A94] uppercase tracking-widest font-bold mb-1">Project ID</p>
-              <p className="font-medium text-[14px] break-all leading-snug">{projectId}</p>
-            </div>
-            <div className="min-w-0">
-              <p className="text-[10px] text-[#8F8A94] uppercase tracking-widest font-bold mb-1">Client</p>
-              <p className="font-medium text-[14px] break-words leading-snug">{m.customer}</p>
-            </div>
-            <div className="min-w-0">
-              <p className="text-[10px] text-[#8F8A94] uppercase tracking-widest font-bold mb-1">Current Stage</p>
-              <div className="min-w-0">
-                <StatusBadge status={m.status} />
-              </div>
-            </div>
-            <div className="min-w-0">
-              <p className="text-[10px] text-[#8F8A94] uppercase tracking-widest font-bold mb-1">Location</p>
-              <p className="font-medium text-[14px] flex items-start gap-1.5 min-w-0 leading-snug">
-                <MapPin className="size-3.5 text-[#8F8A94] shrink-0 mt-0.5" />
-                <span className="min-w-0 break-words">{m.location}</span>
+      <PageHeader
+        title={
+          <div className="flex items-center gap-4 flex-wrap">
+            <span>{m.name}</span>
+            {m.alert && (
+              <p className="rounded-full border border-[#F5E6C4] bg-[#FDF9F0] px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-[#8C6D23] shadow-sm inline-flex items-center gap-2">
+                <span className="size-1.5 rounded-full bg-[#D4A34A] shrink-0" aria-hidden />
+                <span className="whitespace-nowrap">{m.alert}</span>
               </p>
-            </div>
+            )}
+            <EditProjectAction projectId={projectId} />
           </div>
-        </div>
-
-        {/* Right: Floating KPI Cards — wide enough for Indian-format INR */}
-        <div className="grid grid-cols-2 gap-3 w-full xl:w-[400px] shrink-0 min-w-0">
-          <HeroProgressCard percent={m.progress} />
-          <HeroStat label="Days Left" value={m.daysLeft === null ? null : String(m.daysLeft)} unit="days" accent />
-          {canViewPayments ? (
-            <>
-              <HeroStat label="Amount Paid" value={m.amountPaid === null ? null : inr(m.amountPaid)} compact />
-              <HeroStat label="Total Budget" value={m.totalBudget === null ? null : inr(m.totalBudget)} compact />
-            </>
-          ) : (
-            <>
-              <HeroStat label="Days on Site" value={m.daysOnSite === null ? null : String(m.daysOnSite)} unit="days" />
-              <div />
-            </>
-          )}
-        </div>
-      </div>
-      {/* Enterprise Trust Ribbon — same pattern as Payments */}
-      <div
-        className="relative overflow-hidden py-4 border-y border-[#ECE6DD] bg-white/50 backdrop-blur-sm rounded-[24px]"
-        style={{
-          maskImage:
-            "linear-gradient(to right, transparent, black 10%, black 90%, transparent)",
-          WebkitMaskImage:
-            "linear-gradient(to right, transparent, black 10%, black 90%, transparent)",
-        }}
-      >
-        <style
-          dangerouslySetInnerHTML={{
-            __html: `
-          @keyframes marquee {
-            0% { transform: translateX(0); }
-            100% { transform: translateX(-50%); }
-          }
-          .animate-marquee {
-            animation: marquee 25s linear infinite;
-          }
-          .animate-marquee:hover {
-            animation-play-state: paused;
-          }
-        `,
-          }}
-        />
-        <div className="flex whitespace-nowrap animate-marquee w-max">
-          {[...trustFeatures, ...trustFeatures, ...trustFeatures, ...trustFeatures].map(
-            (feat, idx) => (
-              <div
-                key={idx}
-                className="flex items-center gap-2 group cursor-default px-10 shrink-0"
-              >
-                <feat.icon className="size-4 text-[#A8A3AD] group-hover:text-[#2B0A45] transition-colors" />
-                <span className="text-[11px] font-bold text-[#65606B] group-hover:text-[#0D0B0E] transition-colors">
-                  {feat.label}
-                </span>
-              </div>
-            )
-          )}
-        </div>
-      </div>
-
-      {m.alert && (
-        <div className="w-full min-w-0">
-          <p className="rounded-xl border border-[#F5E6C4] bg-[#FDF9F0] px-4 py-2.5 text-[12px] font-medium leading-relaxed tracking-wide text-[#8C6D23] shadow-sm flex items-start gap-2 w-full max-w-full">
-            <span className="size-1.5 rounded-full bg-[#D4A34A] shrink-0 mt-1.5" aria-hidden />
-            <span className="min-w-0 flex-1 break-words whitespace-normal">{m.alert}</span>
-          </p>
-        </div>
-      )}
+        }
+        metadata={
+          <>
+            <PageHeaderMeta label="Client" value={m.customer} />
+            <PageHeaderMeta label="Current Stage" value={<StatusBadge status={m.status} />} />
+            <PageHeaderMeta label="Location" value={m.location} icon={MapPin} />
+          </>
+        }
+        kpis={
+          <>
+            <HeroProgressCard percent={m.progress} />
+            <HeroStat label="Days Left" value={m.daysLeft === null ? null : String(m.daysLeft)} unit="days" accent />
+            {canViewPayments ? (
+              <>
+                <HeroStat label="Amount Paid" value={m.amountPaid === null ? null : inr(m.amountPaid)} compact />
+                <HeroStat label="Total Budget" value={m.totalBudget === null ? null : inr(m.totalBudget)} compact />
+              </>
+            ) : (
+              <>
+                <HeroStat label="Days on Site" value={m.daysOnSite === null ? null : String(m.daysOnSite)} unit="days" />
+              </>
+            )}
+          </>
+        }
+      />
 
       {/* Navigation Tabs */}
-      <div className="max-w-[1400px] mx-auto w-full border-b border-[#ECE6DD]">
-        <nav className="flex items-center gap-8 overflow-x-auto scrollbar-none px-2" aria-label="Tabs">
-          {TABS.map((t) => {
-            const Icon = t.icon;
-            const active = tab === t.key;
-            return (
-              <button
-                key={t.key}
-                type="button"
-                onClick={() => setTab(t.key)}
-                className={`flex items-center gap-2 py-4 border-b-2 transition-all select-none cursor-pointer whitespace-nowrap ${
-                  active
-                    ? "border-[#2B0A45] text-[#0D0B0E]"
-                    : "border-transparent text-[#8F8A94] hover:text-[#0D0B0E] hover:border-[#ECE6DD]"
-                }`}
-              >
-                <Icon className={`size-4 ${active ? "text-[#2B0A45]" : "text-[#A8A3AD]"}`} strokeWidth={active ? 2 : 1.75} />
-                <span className={`text-[13px] ${active ? "font-bold" : "font-medium"}`}>{t.label}</span>
-              </button>
-            );
-          })}
-        </nav>
-      </div>
+      <Tabs
+        tabs={TABS.map(t => ({ id: t.key, label: t.label, icon: t.icon }))}
+        activeTab={tab}
+        onChange={setTab}
+        className="max-w-[1400px] mx-auto w-full mb-8"
+      />
 
       <div className="max-w-[1400px] mx-auto w-full grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-8">
-          {tab === "overview" && <OverviewTab m={m} canViewPayments={canViewPayments} />}
+          {tab === "overview" && <OverviewTab m={m} />}
           {tab === "members" && <MembersTab projectId={projectId} />}
           {tab === "team" && <TeamTab team={m.team} />}
           {tab === "milestones" && <MilestonesTab milestones={m.milestones} />}

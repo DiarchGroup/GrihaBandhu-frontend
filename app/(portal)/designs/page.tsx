@@ -2,6 +2,10 @@
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { PageHeader, PageHeaderMeta } from "@/components/ui/page-header";
+import { KPICard } from "@/components/ui/kpi-card";
+import { Tabs } from "@/components/ui/tabs";
+import { ToolbarContainer, ToolbarActions, ToolbarSearch, ToolbarButton, PrimaryCTAButton, IconButton } from "@/components/ui/toolbar";
 import { fetchCurrentUser } from "@/lib/me";
 import { useProjectAccess } from "@/lib/client/project-access-context";
 import {
@@ -311,170 +315,85 @@ export default function DesignsPage() {
 
   return (
     <PermissionGate permission={PERMISSIONS.drawingView} title="Designs & Drawings">
-      <div className="flex-1 flex flex-col overflow-hidden bg-[#FFFCF6] bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-white/40 via-[#FFFCF6] to-[#FFFCF6] p-8 font-sans text-[#0D0B0E] animate-fadeIn rounded-[24px] border border-black/[0.04] shadow-sm">
+      <div className="min-h-screen bg-[#FCFAF6] p-4 md:p-8 space-y-8 font-sans text-[#0D0B0E] selection:bg-[#2B0A45] selection:text-[#D4A34A] rounded-[24px] border border-[#ECE6DD] relative overflow-hidden z-0 shadow-sm">
 
-      {/* Subtle background noise and ambient gradient */}
-      <div className="pointer-events-none fixed inset-0 opacity-[0.25] mix-blend-overlay z-0" style={{ backgroundImage: "url('https://grainy-gradients.vercel.app/noise.svg')" }}></div>
-      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-white/60 via-[#FCFAF6]/80 to-[#FCFAF6] z-0"></div>
-
-      {/* TOAST */}
-      {toastText && (
-        <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[9999] flex items-center gap-3 bg-[#111111]/90 backdrop-blur-xl text-white px-5 py-3.5 rounded-full border border-white/10 shadow-[0_20px_40px_rgba(0,0,0,0.15)] animate-fadeInUp select-none font-sans">
-          <CheckCircle2 className="size-4 text-[#D4A34A]" />
-          <span className="text-[13px] font-medium leading-tight">{toastText}</span>
-        </div>
-      )}
-
-      <div className="relative z-10 max-w-[1400px] mx-auto space-y-12">
-        {/* ── 1. HERO SECTION ──────────────────────── */}
-        <div className="grid lg:grid-cols-12 gap-8 lg:gap-12 items-end">
-
-          {/* Left: Project Details */}
-          <div className="lg:col-span-5 space-y-6">
-            <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 bg-white border border-[#ECE6DD] rounded-full shadow-[0_2px_8px_rgba(0,0,0,0.02)] mb-5">
-                <span className="size-2 rounded-full bg-[#2B0A45] animate-pulse" />
-                <span className="text-[10px] font-bold tracking-[0.15em] text-[#2B0A45] uppercase">Design Library</span>
-              </div>
-              <h1 className="font-header text-[48px] md:text-[64px] tracking-[-0.04em] leading-[1] text-[#0D0B0E] mb-6">
-                {projectName}
-              </h1>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-6">
-              <div className="space-y-1">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-[#8F8A94]">Project ID</p>
-                <p className="text-[13px] font-medium text-[#0D0B0E] break-all">{projectId}</p>
-              </div>
-              <div className="space-y-1">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-[#8F8A94]">Client</p>
-                <div className="flex items-center gap-1.5">
-                  <User className="size-3 text-[#D4A34A]" />
-                  <p className="text-[13px] font-medium text-[#0D0B0E] break-words">
-                    {clientName}
-                  </p>
-                </div>
-              </div>
-              <div className="space-y-1">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-[#8F8A94]">Architect</p>
-                <p className="text-[13px] font-medium text-[#0D0B0E]">Studio Axis</p>
-              </div>
-              <div className="space-y-1">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-[#8F8A94]">Location</p>
-                <div className="flex items-center gap-1.5">
-                  <MapPin className="size-3 text-[#D4A34A] shrink-0" />
-                  <p className="text-[13px] font-medium text-[#0D0B0E] break-words">{projectLocation}</p>
-                </div>
-              </div>
-              <div className="space-y-1">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-[#8F8A94]">Last Updated</p>
-                <p className="text-[13px] font-medium text-[#0D0B0E]">Today, 10:45 AM</p>
-              </div>
-            </div>
+        {/* TOAST */}
+        {toastText && (
+          <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[9999] flex items-center gap-3 bg-[#111111]/90 backdrop-blur-xl text-white px-5 py-3.5 rounded-full border border-white/10 shadow-[0_20px_40px_rgba(0,0,0,0.15)] animate-fadeInUp select-none font-sans">
+            <CheckCircle2 className="size-4 text-[#D4A34A]" />
+            <span className="text-[13px] font-medium leading-tight">{toastText}</span>
           </div>
+        )}
 
-          {/* Right: Floating Stats Cards */}
-          <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-4">
-            {[
-              {
-                label: "Drawings",
-                val: isLoading ? "…" : String(documents.length),
-                icon: ClipboardList,
-              },
-              {
-                label: "AI Studio",
-                val: isLoading ? "…" : String(aiCount),
-                icon: Sparkles,
-              },
-              {
-                label: "Approved",
-                val: isLoading ? "…" : String(approvedCount),
-                icon: ShieldCheck,
-              },
-              {
-                label: "Revisions left",
-                val: isLoading ? "…" : String(data?.revisions.remaining ?? "—"),
-                icon: History,
-              },
-            ].map((stat, i) => (
-              <div key={i} className="bg-white/80 backdrop-blur-xl border border-[#ECE6DD] rounded-[24px] p-5 shadow-[0_8px_30px_rgba(0,0,0,0.02)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_12px_40px_rgba(43,10,69,0.06)] group">
-                <stat.icon className="size-5 text-[#8F8A94] group-hover:text-[#2B0A45] transition-colors mb-4" />
-                <p className="text-[28px] font-medium tracking-tight text-[#0D0B0E] leading-none mb-1.5">{stat.val}</p>
-                <p className="text-[11px] font-medium text-[#8F8A94]">{stat.label}</p>
-              </div>
-            ))}
-          </div>
-        </div>
+        <PageHeader
+          title="Design Library"
+          metadata={
+            <>
+              <PageHeaderMeta label="Project Name" value={projectName} />
+              <PageHeaderMeta label="Client" value={clientName} icon={User} />
+              <PageHeaderMeta label="Architect" value="Studio Axis" />
+              <PageHeaderMeta label="Location" value={projectLocation} icon={MapPin} />
+              <PageHeaderMeta label="Last Updated" value={<><Clock className="size-3.5 text-[#8F8A94] inline mr-1" />Today, 10:45 AM</>} />
+            </>
+          }
+          kpis={
+            <>
+              <KPICard label="Drawings" value={isLoading ? "…" : String(documents.length)} icon={ClipboardList} />
+              <KPICard label="AI Studio" value={isLoading ? "…" : String(aiCount)} icon={Sparkles} />
+              <KPICard label="Approved" value={isLoading ? "…" : String(approvedCount)} icon={ShieldCheck} />
+              <KPICard label="Revisions left" value={isLoading ? "…" : String(data?.revisions.remaining ?? "—")} icon={History} />
+            </>
+          }
+        />
 
         {/* ── 2. SEGMENTED CONTROLS & TOOLBAR ──────────────────────── */}
-        <div className="space-y-6">
+        <div className="space-y-6 pt-2">
 
           {/* Segmented Controls */}
-          <div className="inline-flex p-1.5 bg-white/60 backdrop-blur-md border border-[#ECE6DD] rounded-full overflow-x-auto max-w-full hide-scrollbar shadow-[0_2px_10px_rgba(0,0,0,0.01)]">
-            {categories.map((cat) => {
-              const active = activeCategory === cat;
-              const Icon = categoryIcons[cat];
-              return (
-                <button
-                  key={cat}
-                  onClick={() => setActiveCategory(cat)}
-                  className={cn(
-                    "flex items-center gap-2 px-5 py-2.5 rounded-full text-[13px] transition-all duration-300 ease-out whitespace-nowrap",
-                    active
-                      ? "bg-[#2B0A45] text-white font-medium shadow-[0_4px_15px_rgba(43,10,69,0.25)] scale-100"
-                      : "text-[#65606B] hover:text-[#0D0B0E] hover:bg-white/80 scale-95 hover:scale-100"
-                  )}
-                >
-                  <Icon className={cn("size-3.5", active ? "text-[#D4A34A]" : "")} />
-                  {cat}
-                </button>
-              );
-            })}
-          </div>
+          <Tabs
+            tabs={categories.map(cat => ({
+              id: cat,
+              label: cat,
+              icon: categoryIcons[cat],
+            }))}
+            activeTab={activeCategory}
+            onChange={setActiveCategory}
+          />
 
           {/* Search & Actions */}
-    
 
-      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+
+          <ToolbarContainer>
 
             {/* Search */}
-            <div className="relative w-full lg:max-w-md group">
-              <div className="absolute inset-y-0 left-4 flex items-center pointer-events-none">
-                <Search className="size-4 text-[#A8A3AD] group-focus-within:text-[#2B0A45] transition-colors" />
-              </div>
-              <input
-                type="text"
-                placeholder="Search drawings by ID, title, or reviewer..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full h-12 pl-11 pr-5 rounded-full bg-white border border-[#ECE6DD] text-[13px] text-[#0D0B0E] placeholder:text-[#A8A3AD] focus:outline-none focus:ring-4 focus:ring-[#2B0A45]/10 focus:border-[#2B0A45]/30 transition-all shadow-[0_2px_10px_rgba(0,0,0,0.01)]"
-              />
-            </div>
+            <ToolbarSearch
+              placeholder="Search drawings by ID, title, or reviewer..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              shortcut="⌘ K"
+            />
 
             {/* Actions */}
-            <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
-              <button className="h-12 px-5 rounded-full bg-white border border-[#ECE6DD] text-[12px] font-medium text-[#4A4551] hover:text-[#0D0B0E] hover:border-[#D0C9D6] transition-all flex items-center gap-2 shadow-[0_2px_8px_rgba(0,0,0,0.02)] hover:shadow-[0_4px_12px_rgba(0,0,0,0.04)] hover:-translate-y-0.5">
-                <SlidersHorizontal className="size-3.5" /> Filter
-              </button>
-              <button className="h-12 px-5 rounded-full bg-white border border-[#ECE6DD] text-[12px] font-medium text-[#4A4551] hover:text-[#0D0B0E] hover:border-[#D0C9D6] transition-all flex items-center gap-2 shadow-[0_2px_8px_rgba(0,0,0,0.02)] hover:shadow-[0_4px_12px_rgba(0,0,0,0.04)] hover:-translate-y-0.5">
-                <ArrowUpDown className="size-3.5" /> Sort
-              </button>
-              <button className="size-12 rounded-full bg-white border border-[#ECE6DD] text-[#4A4551] hover:text-[#0D0B0E] transition-all flex items-center justify-center shadow-[0_2px_8px_rgba(0,0,0,0.02)] hover:shadow-[0_4px_12px_rgba(0,0,0,0.04)] hover:-translate-y-0.5">
-                <LayoutGrid className="size-4" />
-              </button>
-              <button className="h-12 px-5 rounded-full bg-white border border-[#ECE6DD] text-[12px] font-medium text-[#4A4551] hover:text-[#0D0B0E] hover:border-[#D0C9D6] transition-all flex items-center gap-2 shadow-[0_2px_8px_rgba(0,0,0,0.02)] hover:shadow-[0_4px_12px_rgba(0,0,0,0.04)] hover:-translate-y-0.5">
-                <Download className="size-3.5" /> Download All
-              </button>
+            <ToolbarActions>
+              <ToolbarButton icon={SlidersHorizontal}>
+                Filter
+              </ToolbarButton>
+              <ToolbarButton icon={ArrowUpDown}>
+                Sort
+              </ToolbarButton>
+              <IconButton icon={LayoutGrid} />
+              <ToolbarButton icon={Download}>
+                Download All
+              </ToolbarButton>
 
-              <button
+              <PrimaryCTAButton
                 onClick={() => document.getElementById("revision-form-section")?.scrollIntoView({ behavior: "smooth" })}
-                className="h-12 px-6 rounded-full bg-[#2B0A45] hover:bg-[#1E0632] text-white text-[13px] font-medium transition-all flex items-center gap-2 shadow-[0_8px_20px_rgba(43,10,69,0.2)] hover:shadow-[0_12px_24px_rgba(43,10,69,0.3)] hover:-translate-y-0.5 relative overflow-hidden group ml-auto lg:ml-2"
+                icon={Upload}
               >
-                <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/10 to-white/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700 ease-in-out" />
-                <Upload className="size-3.5 text-[#D4A34A]" /> Upload Revision
-              </button>
-            </div>
-          </div>
+                Upload Revision
+              </PrimaryCTAButton>
+            </ToolbarActions>
+          </ToolbarContainer>
         </div>
 
         {/* ── 3. DRAWINGS GRID (Apple-inspired Cards) ──────────────────────── */}
@@ -511,9 +430,9 @@ export default function DesignsPage() {
             </p>
             <a
               href="/ai-planner"
-              className="mt-6 inline-flex h-11 items-center gap-2 rounded-full bg-[#2B0A45] px-5 text-[13px] font-medium text-white"
+              className="group mt-6 inline-flex h-11 items-center gap-2 rounded-full bg-[#2B0A45] px-5 text-[13px] font-medium text-white hover:text-white hover:bg-[#1E0632] transition-colors"
             >
-              Open AI Studio <ArrowRight className="size-4 text-[#D4A34A]" />
+              <span className="text-white">Open AI Studio</span> <ArrowRight className="size-4 text-white group-hover:translate-x-1 transition-transform" />
             </a>
           </div>
         ) : (
@@ -663,9 +582,9 @@ export default function DesignsPage() {
                         edits of it, so there is nothing to hang them off until it
                         exists. */}
                     {draw.source === "ai-planner" &&
-                    draw.drawingType === "floor-plan" &&
-                    draw.sessionId &&
-                    draw.floor ? (
+                      draw.drawingType === "floor-plan" &&
+                      draw.sessionId &&
+                      draw.floor ? (
                       <DrawingAddRow
                         projectId={projectId}
                         sessionId={draw.sessionId}
@@ -785,66 +704,8 @@ export default function DesignsPage() {
           </div>
         </section>
 
-        {/* ── 5. REVISION HISTORY TIMELINE ──────────────────────── */}
-        <section className="mt-16">
-          <div className="mb-8">
-            <h2 className="font-header text-[28px] text-[#0D0B0E] tracking-[-0.02em]">Activity Timeline</h2>
-          </div>
-
-          <div className="bg-white rounded-[32px] border border-[#ECE6DD] p-8 shadow-sm">
-            <div className="space-y-8 relative before:absolute before:inset-0 before:ml-5 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-px before:bg-gradient-to-b before:from-transparent before:via-[#ECE6DD] before:to-transparent">
-
-              {/* Timeline Item 1 */}
-              <div className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group is-active">
-                <div className="flex items-center justify-center w-10 h-10 rounded-full border-4 border-white bg-[#10B981] shadow shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 z-10">
-                  <Check className="size-4 text-white" />
-                </div>
-                <div className="w-[calc(100%-4rem)] md:w-[calc(50%-2.5rem)] bg-[#FCFAF6] border border-[#ECE6DD] rounded-[20px] p-5 shadow-[0_2px_10px_rgba(0,0,0,0.01)] transition-transform hover:-translate-y-1">
-                  <div className="flex justify-between items-start mb-2">
-                    <span className="px-2.5 py-1 rounded-full bg-[#10B981]/15 text-[#047857] text-[9px] font-bold uppercase tracking-widest">Approved</span>
-                    <time className="text-[11px] font-medium text-[#8F8A94]">Yesterday, 4:30 PM</time>
-                  </div>
-                  <h4 className="font-header text-[18px] text-[#0D0B0E] mb-1">Version 4.2 Approved</h4>
-                  <p className="text-[13px] text-[#65606B]">Studio Axis approved the latest ground floor architectural plan.</p>
-                </div>
-              </div>
-
-              {/* Timeline Item 2 */}
-              <div className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group">
-                <div className="flex items-center justify-center w-10 h-10 rounded-full border-4 border-white bg-[#F59E0B] shadow shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 z-10">
-                  <History className="size-4 text-white" />
-                </div>
-                <div className="w-[calc(100%-4rem)] md:w-[calc(50%-2.5rem)] bg-white border border-[#ECE6DD] rounded-[20px] p-5">
-                  <div className="flex justify-between items-start mb-2">
-                    <span className="px-2.5 py-1 rounded-full bg-[#F59E0B]/15 text-[#B45309] text-[9px] font-bold uppercase tracking-widest">Requested</span>
-                    <time className="text-[11px] font-medium text-[#8F8A94]">3 days ago</time>
-                  </div>
-                  <h4 className="font-header text-[18px] text-[#0D0B0E] mb-1">Changes Requested</h4>
-                  <p className="text-[13px] text-[#65606B]">Requested expansion of master bedroom by 2ft.</p>
-                </div>
-              </div>
-
-              {/* Timeline Item 3 */}
-              <div className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group">
-                <div className="flex items-center justify-center w-10 h-10 rounded-full border-4 border-white bg-[#2B0A45] shadow shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 z-10">
-                  <Upload className="size-4 text-white" />
-                </div>
-                <div className="w-[calc(100%-4rem)] md:w-[calc(50%-2.5rem)] bg-white border border-[#ECE6DD] rounded-[20px] p-5">
-                  <div className="flex justify-between items-start mb-2">
-                    <span className="px-2.5 py-1 rounded-full bg-[#2B0A45]/10 text-[#2B0A45] text-[9px] font-bold uppercase tracking-widest">Uploaded</span>
-                    <time className="text-[11px] font-medium text-[#8F8A94]">1 week ago</time>
-                  </div>
-                  <h4 className="font-header text-[18px] text-[#0D0B0E] mb-1">Version 4.0 Uploaded</h4>
-                  <p className="text-[13px] text-[#65606B]">Initial draft uploaded by architect team.</p>
-                </div>
-              </div>
-
-            </div>
-          </div>
-        </section>
 
       </div>
-    </div>
     </PermissionGate>
   );
 }

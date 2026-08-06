@@ -19,7 +19,27 @@ export const paymentConfirmSchema = z.object({
   paymentIntentId: z.string().min(1),
 });
 
+// Mirrors DrawingType in the backend's ai-provider.interface.ts. The backend
+// rejects anything outside this set with a 400.
+const plannerDrawingTypeSchema = z.enum([
+  "floor-plan",
+  "electrical",
+  "plumbing",
+  "vastu",
+  "elevation",
+]);
+
+const plannerFloorSpecSchema = z.object({
+  floor: z.string().min(1),
+  rooms: z.array(z.string()),
+  notes: z.string().optional(),
+});
+
+// Must stay non-.strict(): zod's default key-stripping is what stops a stray
+// client field from tripping the backend's forbidNonWhitelisted validation.
 export const plannerPreferencesSchema = z.object({
+  // Attaches the plan to an existing chat thread, replacing any plan on it.
+  sessionId: z.string().min(1).optional(),
   bhk: z.string().min(1),
   kitchen: z.string().min(1),
   specials: z.array(z.string()),
@@ -27,6 +47,9 @@ export const plannerPreferencesSchema = z.object({
   vastu: z.string().min(1),
   plotSize: z.string().optional(),
   budget: z.string().optional(),
+  floors: z.number().int().min(1).max(5).optional(),
+  floorSpecs: z.array(plannerFloorSpecSchema).max(5).optional(),
+  drawingTypes: z.array(plannerDrawingTypeSchema).min(1).max(5).optional(),
 });
 
 export const plannerChatSchema = z.object({

@@ -6,4 +6,3 @@ export { getDesigns, createDesignRevision } from "./designs";
 export { getPayments, createPaymentIntent, confirmMockPayment } from "./payments";
 export { saveContactMessage } from "./contact";
 export { saveFranchiseApplication } from "./franchise";
-export { DEFAULT_PROJECT_ID } from "../project-context";

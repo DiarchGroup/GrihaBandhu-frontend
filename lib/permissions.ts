@@ -8,6 +8,7 @@ export const PERMISSIONS = {
   cameraView: "camera:view",
   boqView: "boq:view",
   drawingView: "drawing:view",
+  drawingUploadRevision: "drawing:upload_revision",
   paymentView: "payment:view",
 } as const;
 

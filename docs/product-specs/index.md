@@ -1,6 +1,6 @@
 # Product Surface Catalog
 
-Last verified: 2026-07-27
+Last verified: 2026-08-05
 
 ## Public
 
@@ -17,6 +17,8 @@ Last verified: 2026-07-27
 - Dashboard and analytics.
 - Project schedule, inspections, team, contractors, and live monitoring.
 - Designs, materials, BOQ estimation, payments, and AI planner.
+- The AI planner is backed by the real backend service: it interviews the owner in chat, then
+  generates a written plan and architectural drawings that persist across reloads.
 - Account settings.
 - Authenticated pages use a white-first workspace with royal purple navigation and primary actions,
   restrained gold premium/status accents, and shared responsive sidebar/topbar behavior.

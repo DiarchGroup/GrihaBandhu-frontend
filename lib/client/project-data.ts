@@ -64,3 +64,46 @@ export async function fetchProjectResource<T>(
 
   return (await res.json()) as T;
 }
+
+// Writes to a project-scoped endpoint. Same 401-then-sync-then-retry rule as
+// the read path. Unlike reads, a 403 is thrown with the BFF error text — a
+// failed action must explain itself, not collapse into a hide-the-widget signal.
+//
+// Retrying the POST is safe: a 401 is thrown by the backend's auth guard before
+// any handler runs, so the first attempt cannot have had a side effect.
+export async function writeProjectResource<T>(
+  projectId: string,
+  resource: string,
+  body: unknown,
+  options?: { signal?: AbortSignal }
+): Promise<T> {
+  const url = `/api/projects/${encodeURIComponent(projectId)}/${resource}`;
+  const init: RequestInit = {
+    method: "POST",
+    credentials: "include",
+    headers: { accept: "application/json", "content-type": "application/json" },
+    body: JSON.stringify(body ?? {}),
+    cache: "no-store",
+    ...(options?.signal ? { signal: options.signal } : {}),
+  };
+
+  let res = await fetch(url, init);
+
+  if (res.status === 401) {
+    const recovered = await syncSession();
+    if (!recovered) redirectToLogin();
+    res = await fetch(url, init);
+    if (res.status === 401) redirectToLogin();
+  }
+
+  // Writes surface the 403 body. Unlike reads (where FORBIDDEN means "hide the
+  // section"), a failed generate/chat must explain why — e.g. missing
+  // permission or lost project access — rather than always saying the same
+  // generic line. 401 above already covers "session died".
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new Error(body?.error ?? `Request failed (${res.status})`);
+  }
+
+  return (await res.json()) as T;
+}

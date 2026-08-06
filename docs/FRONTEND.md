@@ -1,6 +1,6 @@
 # Frontend Guide
 
-Last verified: 2026-07-24
+Last verified: 2026-08-05
 
 ## Rendering and state
 
@@ -23,6 +23,11 @@ authorization section in `ARCHITECTURE.md`.
 - A missing permission means the surface is **absent**, not disabled with an error.
 - Read project data with `fetchProjectResource(projectId, resource)` and treat `isForbidden(data)`
   as "hide this section". Never surface a 403 as a failure.
+- Write project data with `writeProjectResource(projectId, resource, body)`, which applies the same
+  403 and session-sync rules. Server side, back it with `proxyProjectWrite` (not `proxyProjectRead`),
+  which validates the body with a zod schema and mirrors the upstream status and message. Keep those
+  schemas non-`.strict()`: zod's key-stripping is what stops a stray field from failing the
+  backend's reject-unknown validation.
 - Add new permission strings to `PERMISSIONS` in `lib/permissions.ts` rather than inlining literals.
 
 ## Visual system

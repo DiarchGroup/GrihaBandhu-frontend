@@ -1,9 +1,13 @@
 import type { NextConfig } from "next";
 
+// Falls back to the local backend default (see .env.example), NOT to a real
+// deployed host. A baked-in remote IP means a production build with the env var
+// missing silently proxies to whatever box that IP is — the failure has to be
+// loud (connection refused) rather than working against the wrong backend.
 const BACKEND_ORIGIN =
   process.env.BACKEND_ORIGIN ??
   process.env.NEXT_PUBLIC_API_BASE_URL ??
-  "http://18.61.148.28:3000";
+  "http://localhost:3000";
 
 const nextConfig: NextConfig = {
   // `standalone` exists for the Docker image, which copies .next/standalone.

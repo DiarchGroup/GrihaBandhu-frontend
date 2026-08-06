@@ -32,21 +32,44 @@ function classify(status: number): AccessFailure {
   return "unavailable";
 }
 
+// Sends `send(cookie)`, and on a 401 retries once with the rotated cookie the
+// backend handed back. A 401 usually means we sent a cookie that a concurrent
+// call already superseded, not that the user is logged out. Shared by the read
+// and write paths so the retry rule exists in exactly one place.
+async function sendWithRotation(
+  send: (cookie: string) => Promise<Response>,
+  cookieHeader: string
+): Promise<Response> {
+  const res = await send(cookieHeader);
+  if (res.status !== 401) return res;
+
+  const rotated = parseRotatedSession(res);
+  if (!rotated) return res;
+  return send(replaceSessionCookie(cookieHeader, rotated.value));
+}
+
+// Resolves the cookie header to send, or null outside a request scope.
+async function requestCookies(): Promise<{
+  cookieHeader: string;
+  store: Awaited<ReturnType<typeof cookies>>;
+} | null> {
+  try {
+    const store = await cookies();
+    const cookieHeader = await currentCookieHeader();
+    if (!cookieHeader) return null;
+    return { cookieHeader, store };
+  } catch {
+    // Outside a request scope (unit tests): treat as unauthenticated.
+    return null;
+  }
+}
+
 // Single GET against the backend with the caller's cookies forwarded. Never
 // throws for HTTP status — callers branch on `failure` instead, because a 403
 // here is a normal "hide this feature" outcome, not an error.
 export async function backendFetch<T = unknown>(path: string): Promise<BackendResult<T>> {
-  let cookieHeader = "";
-  let store: Awaited<ReturnType<typeof cookies>> | undefined;
-  try {
-    store = await cookies();
-    cookieHeader = await currentCookieHeader();
-  } catch {
-    // Outside a request scope (unit tests): treat as unauthenticated.
-    return { ok: false, failure: "unauthenticated", status: 401 };
-  }
-
-  if (!cookieHeader) return { ok: false, failure: "unauthenticated", status: 401 };
+  const ctx = await requestCookies();
+  if (!ctx) return { ok: false, failure: "unauthenticated", status: 401 };
 
   const send = (cookie: string) =>
     fetch(`${API_BASE}${path}`, {
@@ -58,28 +81,108 @@ export async function backendFetch<T = unknown>(path: string): Promise<BackendRe
 
   let res: Response;
   try {
-    res = await send(cookieHeader);
-
-    // The backend rotates wos_session constantly. A 401 usually means we sent a
-    // cookie that a concurrent call already superseded, not that the user is
-    // logged out — retry once with the rotated value before believing it.
-    if (res.status === 401) {
-      const rotated = parseRotatedSession(res);
-      if (rotated) {
-        res = await send(replaceSessionCookie(cookieHeader, rotated.value));
-      }
-    }
+    res = await sendWithRotation(send, ctx.cookieHeader);
   } catch {
     return { ok: false, failure: "unavailable", status: 0 };
   }
 
   // Carry any rotation forward for the rest of this request.
-  noteRotation(res, store);
+  noteRotation(res, ctx.store);
 
   if (!res.ok) return { ok: false, failure: classify(res.status), status: res.status };
 
   const body = await res.json().catch(() => null);
   return { ok: true, data: (body?.data ?? body) as T };
+}
+
+// Writes need two things reads don't: the upstream status (so a 201 stays a 201)
+// and the upstream message. classify() collapses every 4xx/5xx into four buckets
+// and drops the body, but the planner surfaces real text to users — Nest's
+// validation array, "AI planner is not configured.", the throttle message — so
+// those have to survive the hop.
+//
+// Deliberately a sibling type rather than a field on BackendResult: the ok branch
+// of BackendResult is asserted with toEqual in project-access.test.ts, and an
+// extra key would break it.
+type WriteResult<T> =
+  | { ok: true; status: number; data: T }
+  | { ok: false; status: number; failure: AccessFailure; message?: string };
+
+const WRITE_TIMEOUT_MS = 20_000;
+
+// Flattens Nest's error body, whose `message` is an array for validation errors.
+function readErrorMessage(body: unknown): string | undefined {
+  if (!body || typeof body !== "object") return undefined;
+  const { message, error } = body as { message?: unknown; error?: unknown };
+  if (Array.isArray(message)) {
+    const parts = message.filter((m): m is string => typeof m === "string");
+    return parts.length > 0 ? parts.join(", ") : undefined;
+  }
+  if (typeof message === "string" && message) return message;
+  if (typeof error === "string" && error) return error;
+  return undefined;
+}
+
+// Single write against the backend with the caller's cookies forwarded. Like
+// backendFetch, never throws for HTTP status.
+export async function backendWrite<T = unknown>(
+  path: string,
+  init: {
+    method: "POST" | "PATCH" | "PUT";
+    body: unknown;
+    timeoutMs?: number;
+  }
+): Promise<WriteResult<T>> {
+  const ctx = await requestCookies();
+  if (!ctx) return { ok: false, status: 401, failure: "unauthenticated" };
+
+  // Serialized once and reused: the retry has to replay the identical payload,
+  // which a stream body could not do.
+  const payload = JSON.stringify(init.body ?? {});
+
+  const send = (cookie: string) =>
+    fetch(`${API_BASE}${path}`, {
+      method: init.method,
+      headers: {
+        cookie,
+        accept: "application/json",
+        "content-type": "application/json",
+      },
+      body: payload,
+      cache: "no-store",
+      signal: AbortSignal.timeout(init.timeoutMs ?? WRITE_TIMEOUT_MS),
+    });
+
+  let res: Response;
+  try {
+    res = await sendWithRotation(send, ctx.cookieHeader);
+  } catch {
+    // Includes the AbortSignal timeout. For a long-running write the work may
+    // well have succeeded upstream, so callers must not treat this as "nothing
+    // happened".
+    return { ok: false, status: 0, failure: "unavailable" };
+  }
+
+  // A route handler's cookies() is writable, unlike an SSR render, so the
+  // rotation actually reaches the browser from here.
+  noteRotation(res, ctx.store);
+
+  const body = await res.json().catch(() => null);
+
+  if (!res.ok) {
+    return {
+      ok: false,
+      status: res.status,
+      failure: classify(res.status),
+      message: readErrorMessage(body),
+    };
+  }
+
+  return {
+    ok: true,
+    status: res.status,
+    data: ((body as { data?: unknown } | null)?.data ?? body) as T,
+  };
 }
 
 // GET /projects/:projectId/me — the caller's effective permissions on this

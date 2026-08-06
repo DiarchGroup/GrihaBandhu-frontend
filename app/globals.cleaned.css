@@ -6118,3 +6118,22 @@ h4 *,
     padding-right: var(--marketing-copy-gutter);
   }
 }
+
+/* AI planner (features/ai-planner) — moved out of an inline
+   <style dangerouslySetInnerHTML> in planner-shell.tsx. */
+.ai-glass {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(40px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+}
+
+.ai-card {
+  transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ai-card:hover {
+  transform: translateY(-4px) scale(1.01);
+  box-shadow:
+    0 20px 40px -10px rgba(0, 0, 0, 0.08),
+    0 1px 3px rgba(0, 0, 0, 0.04);
+}

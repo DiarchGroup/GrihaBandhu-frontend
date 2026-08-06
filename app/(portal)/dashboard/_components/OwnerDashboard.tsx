@@ -2,7 +2,21 @@
 
 import Image from "next/image";
 import { useMemo, useState } from "react";
-import { MapPin, Pencil, Home, Map, Users, Contact } from "lucide-react";
+import {
+  MapPin,
+  Pencil,
+  Home,
+  Map,
+  Users,
+  Contact,
+  CheckCircle2,
+  Activity,
+  Sparkles,
+  CalendarCheck,
+  Wallet,
+  Landmark,
+  type LucideIcon,
+} from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { PERMISSIONS } from "@/lib/permissions";
 import { useProjectAccess } from "@/lib/client/project-access-context";
@@ -93,67 +107,77 @@ export default function OwnerDashboard({
       </div>
 
       {/* ── 1. HERO SECTION ─────────────────────────── */}
-      <div className="flex flex-col lg:flex-row gap-8 justify-between items-start pt-4 relative z-10">
-        {/* Left: Metadata */}
-        <div className="space-y-4 max-w-xl">
-          <div>
+      <div className="flex flex-col xl:flex-row gap-8 justify-between items-start pt-4 relative z-10">
+        {/* Left: Metadata — flex-1 so KPI cards never sit on top of labels */}
+        <div className="space-y-4 min-w-0 flex-1 max-w-2xl">
+          <div className="min-w-0">
             <div className="flex items-center gap-2 mb-2">
               <span className="h-1.5 w-1.5 rounded-full bg-[#10B981] animate-pulse" />
               <span className="text-[10px] font-bold tracking-[0.2em] text-[#8F8A94] uppercase">Project Overview</span>
             </div>
-            <h1 className="font-header text-[48px] md:text-[64px] tracking-[-0.04em] leading-[0.9] text-[#0D0B0E] flex items-center gap-4">
-              {m.name}
+            <div className="flex flex-wrap items-center gap-3 min-w-0">
+              <h1 className="font-header text-[40px] sm:text-[48px] md:text-[56px] tracking-[-0.04em] leading-[1.05] text-[#0D0B0E] min-w-0 break-words">
+                {m.name}
+              </h1>
               <EditProjectAction projectId={projectId} />
-            </h1>
+            </div>
           </div>
-          
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 pt-2">
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-5 gap-y-4 pt-1 min-w-0">
             <div className="min-w-0">
-              <p className="text-[10px] text-[#8F8A94] uppercase tracking-widest font-bold mb-1 truncate">Project ID</p>
-              <p className="font-medium text-[14px] break-all">{projectId}</p>
+              <p className="text-[10px] text-[#8F8A94] uppercase tracking-widest font-bold mb-1">Project ID</p>
+              <p className="font-medium text-[14px] break-all leading-snug">{projectId}</p>
             </div>
             <div className="min-w-0">
-              <p className="text-[10px] text-[#8F8A94] uppercase tracking-widest font-bold mb-1 truncate">Client</p>
-              <p className="font-medium text-[14px] break-words">{m.customer}</p>
+              <p className="text-[10px] text-[#8F8A94] uppercase tracking-widest font-bold mb-1">Client</p>
+              <p className="font-medium text-[14px] break-words leading-snug">{m.customer}</p>
             </div>
             <div className="min-w-0">
-              <p className="text-[10px] text-[#8F8A94] uppercase tracking-widest font-bold mb-1 truncate">Current Stage</p>
-              <p className="font-medium text-[14px] flex items-center gap-1 text-purple-600">
+              <p className="text-[10px] text-[#8F8A94] uppercase tracking-widest font-bold mb-1">Current Stage</p>
+              <div className="min-w-0">
                 <StatusBadge status={m.status} />
-              </p>
+              </div>
             </div>
             <div className="min-w-0">
-              <p className="text-[10px] text-[#8F8A94] uppercase tracking-widest font-bold mb-1 truncate">Location</p>
-              <p className="font-medium text-[14px] flex items-start gap-1.5 break-words">
-                <MapPin className="size-3.5 text-[#8F8A94] shrink-0 mt-0.5" /> <span>{m.location}</span>
+              <p className="text-[10px] text-[#8F8A94] uppercase tracking-widest font-bold mb-1">Location</p>
+              <p className="font-medium text-[14px] flex items-start gap-1.5 min-w-0 leading-snug">
+                <MapPin className="size-3.5 text-[#8F8A94] shrink-0 mt-0.5" />
+                <span className="min-w-0 break-words">{m.location}</span>
               </p>
             </div>
           </div>
         </div>
 
-        {/* Right: Floating KPI Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-2 gap-3 w-full lg:w-auto">
+        {/* Right: Floating KPI Cards — wide enough for Indian-format INR */}
+        <div className="grid grid-cols-2 gap-3 w-full xl:w-[400px] shrink-0 min-w-0">
           <HeroProgressCard percent={m.progress} />
           <HeroStat label="Days Left" value={m.daysLeft === null ? null : String(m.daysLeft)} unit="days" accent />
           {canViewPayments ? (
             <>
-              <HeroStat label="Amount Paid" value={m.amountPaid === null ? null : inr(m.amountPaid)} />
-              <HeroStat label="Total Budget" value={m.totalBudget === null ? null : inr(m.totalBudget)} />
+              <HeroStat label="Amount Paid" value={m.amountPaid === null ? null : inr(m.amountPaid)} compact />
+              <HeroStat label="Total Budget" value={m.totalBudget === null ? null : inr(m.totalBudget)} compact />
             </>
           ) : (
-             <>
-               <HeroStat label="Days on Site" value={m.daysOnSite === null ? null : String(m.daysOnSite)} unit="days" />
-               <div />
-             </>
+            <>
+              <HeroStat label="Days on Site" value={m.daysOnSite === null ? null : String(m.daysOnSite)} unit="days" />
+              <div />
+            </>
           )}
         </div>
       </div>
-      {/* Enterprise Trust Ribbon */}
-      <div 
+      {/* Enterprise Trust Ribbon — same pattern as Payments */}
+      <div
         className="relative overflow-hidden py-4 border-y border-[#ECE6DD] bg-white/50 backdrop-blur-sm rounded-[24px]"
-        style={{ maskImage: "linear-gradient(to right, transparent, black 10%, black 90%, transparent)", WebkitMaskImage: "linear-gradient(to right, transparent, black 10%, black 90%, transparent)" }}
+        style={{
+          maskImage:
+            "linear-gradient(to right, transparent, black 10%, black 90%, transparent)",
+          WebkitMaskImage:
+            "linear-gradient(to right, transparent, black 10%, black 90%, transparent)",
+        }}
       >
-        <style dangerouslySetInnerHTML={{ __html: `
+        <style
+          dangerouslySetInnerHTML={{
+            __html: `
           @keyframes marquee {
             0% { transform: translateX(0); }
             100% { transform: translateX(-50%); }
@@ -164,44 +188,31 @@ export default function OwnerDashboard({
           .animate-marquee:hover {
             animation-play-state: paused;
           }
-        `}} />
+        `,
+          }}
+        />
         <div className="flex whitespace-nowrap animate-marquee w-max">
-          {[1, 2, 3, 4].map((_, i) => (
-            <div key={i} className="flex shrink-0">
-              <div className="flex items-center gap-2 group cursor-default px-10 shrink-0">
-                <span className="size-4 text-[#A8A3AD] group-hover:text-[#2B0A45] transition-colors">✔</span>
-                <span className="text-[11px] font-bold text-[#65606B] group-hover:text-[#0D0B0E] transition-colors">AI Monitoring Active</span>
+          {[...trustFeatures, ...trustFeatures, ...trustFeatures, ...trustFeatures].map(
+            (feat, idx) => (
+              <div
+                key={idx}
+                className="flex items-center gap-2 group cursor-default px-10 shrink-0"
+              >
+                <feat.icon className="size-4 text-[#A8A3AD] group-hover:text-[#2B0A45] transition-colors" />
+                <span className="text-[11px] font-bold text-[#65606B] group-hover:text-[#0D0B0E] transition-colors">
+                  {feat.label}
+                </span>
               </div>
-              <div className="flex items-center gap-2 group cursor-default px-10 shrink-0">
-                <span className="size-4 text-[#A8A3AD] group-hover:text-[#2B0A45] transition-colors">✔</span>
-                <span className="text-[11px] font-bold text-[#65606B] group-hover:text-[#0D0B0E] transition-colors">Project On Schedule</span>
-              </div>
-              <div className="flex items-center gap-2 group cursor-default px-10 shrink-0">
-                <span className="size-4 text-[#A8A3AD] group-hover:text-[#2B0A45] transition-colors">✔</span>
-                <span className="text-[11px] font-bold text-[#65606B] group-hover:text-[#0D0B0E] transition-colors">Budget Healthy</span>
-              </div>
-              <div className="flex items-center gap-2 group cursor-default px-10 shrink-0">
-                <span className="size-4 text-[#A8A3AD] group-hover:text-[#2B0A45] transition-colors">✔</span>
-                <span className="text-[11px] font-bold text-[#65606B] group-hover:text-[#0D0B0E] transition-colors">Escrow Linked</span>
-              </div>
-              <div className="flex items-center gap-2 group cursor-default px-10 shrink-0">
-                <span className="size-4 text-[#A8A3AD] group-hover:text-[#2B0A45] transition-colors">✔</span>
-                <span className="text-[11px] font-bold text-[#65606B] group-hover:text-[#0D0B0E] transition-colors">Site Verified</span>
-              </div>
-              <div className="flex items-center gap-2 group cursor-default px-10 shrink-0">
-                <span className="size-4 text-[#A8A3AD] group-hover:text-[#2B0A45] transition-colors">✔</span>
-                <span className="text-[11px] font-bold text-[#65606B] group-hover:text-[#0D0B0E] transition-colors">Daily Sync Completed</span>
-              </div>
-            </div>
-          ))}
+            )
+          )}
         </div>
       </div>
 
       {m.alert && (
-        <div className="max-w-[1400px] mx-auto w-full flex">
-          <p className="rounded-xl border border-[#F5E6C4] bg-[#FDF9F0] px-4 py-2 text-[12px] font-medium tracking-wide text-[#8C6D23] shadow-sm flex items-center gap-2">
-            <span className="size-1.5 rounded-full bg-[#D4A34A]" />
-            {m.alert}
+        <div className="w-full min-w-0">
+          <p className="rounded-xl border border-[#F5E6C4] bg-[#FDF9F0] px-4 py-2.5 text-[12px] font-medium leading-relaxed tracking-wide text-[#8C6D23] shadow-sm flex items-start gap-2 w-full max-w-full">
+            <span className="size-1.5 rounded-full bg-[#D4A34A] shrink-0 mt-1.5" aria-hidden />
+            <span className="min-w-0 flex-1 break-words whitespace-normal">{m.alert}</span>
           </p>
         </div>
       )}
@@ -274,7 +285,18 @@ export default function OwnerDashboard({
   );
 }
 
+// Same structure as Payments trust ribbon (icons + 4× duplicate marquee).
+const trustFeatures: { icon: LucideIcon; label: string }[] = [
+  { icon: CheckCircle2, label: "Site Verified" },
+  { icon: Activity, label: "Daily Sync Completed" },
+  { icon: Sparkles, label: "AI Monitoring Active" },
+  { icon: CalendarCheck, label: "Project On Schedule" },
+  { icon: Wallet, label: "Budget Healthy" },
+  { icon: Landmark, label: "Escrow Linked" },
+];
+
 // Only rendered with project:edit — the permission, not a role name.
+// Kept outside the h1 so header/serif styles never cascade onto the control.
 function EditProjectAction({ projectId }: { projectId: string }) {
   const { can } = useProjectAccess();
   if (!can(PERMISSIONS.projectEdit)) return null;
@@ -282,10 +304,12 @@ function EditProjectAction({ projectId }: { projectId: string }) {
   return (
     <a
       href={`/admin-projects/${encodeURIComponent(projectId)}`}
-      className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-[var(--lux-line)] bg-white px-3.5 text-[12.5px] font-medium text-[var(--lux-deep)] transition-colors hover:bg-[var(--lux-paper)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2B123C]/15"
+      // Inline color: portal styles override text-* on anchors in some routes.
+      style={{ color: "#2B0A45", fontFamily: "inherit" }}
+      className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-[#ECE6DD] bg-white px-3.5 font-sans text-[12px] font-medium tracking-normal no-underline shadow-sm transition-colors hover:bg-[#FCFAF6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2B123C]/15"
     >
-      <Pencil className="size-3.5" strokeWidth={1.8} aria-hidden="true" />
-      Edit Project
+      <Pencil className="size-3.5 shrink-0" strokeWidth={1.8} aria-hidden="true" />
+      <span className="whitespace-nowrap">Edit Project</span>
     </a>
   );
 }

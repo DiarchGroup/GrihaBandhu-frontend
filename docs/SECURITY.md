@@ -1,6 +1,6 @@
 # Security Boundaries
 
-Last verified: 2026-07-24
+Last verified: 2026-08-05
 
 ## Authentication and authorization
 
@@ -16,6 +16,16 @@ Last verified: 2026-07-24
 - Treat backend responses and AI-generated content as untrusted before using or persisting them.
 - Do not accept identifiers as proof of access; resolve ownership/scope server-side.
 - Avoid logging session cookies, authorization headers, personal data, secrets, or full AI prompts.
+
+## Backend-served media
+
+- Backend files are referenced by a same-origin `/api/v1/...` path so the session cookie is attached
+  by the browser and no credential handling is needed in the component.
+- A URL that arrives inside a backend or AI-generated payload is untrusted. Validate it against the
+  expected path prefix before it reaches an `src` or `href`, and drop anything else — see
+  `toImageSrc` in `features/ai-planner/lib/api.ts`.
+- Do not add `images.remotePatterns` to `next.config.ts` to make such a URL render. That is what
+  turns an arbitrary model-supplied URL into a request the browser will make.
 
 ## Secrets and browser exposure
 

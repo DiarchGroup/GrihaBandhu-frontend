@@ -1,6 +1,6 @@
 # Architecture
 
-Last verified: 2026-07-24
+Last verified: 2026-08-05
 
 ## System context
 
@@ -63,6 +63,14 @@ empty there rather than a placeholder — a fake id reads as a real project and 
 - On the client, `fetchProjectResource()` resolves 403 to the `FORBIDDEN` sentinel so callers hide
   a section instead of showing an error, and retries once through `/api/session/sync` on 401
   before bouncing to login.
+- Writes use the parallel pair `backendWrite()` and `proxyProjectWrite()`, plus
+  `writeProjectResource()` on the client. They keep the same cookie-rotation retry and 403 rules as
+  the read path, and additionally carry the upstream status and message through, so a `201` stays a
+  `201` and a backend validation or service message reaches the user instead of being flattened.
+- Files served by the backend are referenced by their same-origin `/api/v1/...` path, which the
+  `next.config.ts` rewrite forwards, so the browser attaches the session cookie itself. A URL that
+  arrives inside a backend or model-generated payload is validated against its expected path prefix
+  before it reaches an `src` — see `toImageSrc` in `features/ai-planner/lib/api.ts`.
 - Role names from `/me` (`project.roles[].name`) are display-only.
 
 Payment triggering (`payment:trigger_request`) is intentionally not implemented; the backend

@@ -21,15 +21,21 @@ function buildModel(p: any) {
     num(p.budgetRemainingInr ?? p.budgetRemaining ?? p.budget_remaining) ??
     (totalBudget !== null && amountPaid !== null ? Math.max(0, totalBudget - amountPaid) : null);
 
+  const progress = num(p.progress_percent ?? p.progressPercent ?? p.progress);
+
   return {
     projectId: str(p.projectId ?? p.project_id ?? p.id),
     name: str(p.projectName ?? p.name ?? p.project_name),
     customer: str(p.customerName ?? p.customer ?? p.customer_name),
     location: str(p.location),
-    status: str(p.status ?? p.current_stage ?? p.project_status ?? p.alertText ?? p.alert_text),
+    // Never fall back to alert_text here — that string is a multi-sentence
+    // site note and overflows the hero badge. Alerts render in their own row.
+    status:
+      str(p.status ?? p.current_stage ?? p.project_status) ??
+      stageFromProgress(progress),
     alert: str(p.alertText ?? p.alert_text),
     lastUpdated: formatTimestamp(p.lastUpdatedAt ?? p.last_updated_at ?? p.updated_at),
-    progress: num(p.progress_percent ?? p.progressPercent ?? p.progress),
+    progress,
     daysOnSite: num(p.daysOnSite ?? p.days_on_site),
     daysLeft: num(p.daysRemaining ?? p.daysLeft ?? p.days_remaining),
     totalBudget,
@@ -50,6 +56,17 @@ function str(v: unknown): string | null {
   if (typeof v !== "string") return null;
   const t = v.trim();
   return t === "" ? null : t;
+}
+
+/** Short stage label when the API has no status field (projects table often doesn't). */
+function stageFromProgress(progress: number | null): string | null {
+  if (progress === null) return "Active";
+  if (progress <= 0) return "Not started";
+  if (progress < 25) return "Foundation";
+  if (progress < 50) return "Structure";
+  if (progress < 75) return "Finishing";
+  if (progress < 100) return "Handover prep";
+  return "Completed";
 }
 
 function num(v: unknown): number | null {

@@ -4,7 +4,11 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchCurrentUser } from "@/lib/me";
 import { useProjectAccess } from "@/lib/client/project-access-context";
-import { fetchProjectResource, isForbidden } from "@/lib/client/project-data";
+import {
+  fetchProjectResource,
+  isForbidden,
+  writeProjectResource,
+} from "@/lib/client/project-data";
 import { PERMISSIONS } from "@/lib/permissions";
 import PermissionGate from "@/components/dashboard/PermissionGate";
 import {
@@ -55,30 +59,83 @@ const drawingTypeOptions: SelectOption[] = [
   { value: "Vastu plan", label: "Vastu plan" },
 ];
 
+type DesignDocument = {
+  id: string;
+  title: string;
+  status: string;
+  description: string;
+  fileType: string;
+  version?: string;
+  fileUrl: string;
+  sortOrder?: number;
+  source?: "catalog" | "ai-planner";
+  floor?: string;
+  drawingType?: string;
+  sessionId?: string;
+  bytes?: number;
+  createdAt?: string;
+};
+
 type DesignsResponse = {
-  documents: Array<{ id: string; title: string; status: string; description: string; fileType: string; fileUrl: string }>;
+  documents: DesignDocument[];
   revisions: { freeLimit: number; used: number; remaining: number };
 };
 
-async function fetchDesigns(): Promise<DesignsResponse> {
-  const response = await fetch("/api/designs");
-  if (!response.ok) throw new Error("Unable to load designs");
-  return response.json();
+function normalizeDesignsPayload(raw: unknown): DesignsResponse {
+  const root = (raw as { data?: unknown } | null)?.data ?? raw;
+  const body = root as Record<string, unknown> | null;
+  const docs = Array.isArray(body?.documents) ? body!.documents : [];
+  const rev = (body?.revisions ?? body?.revisionQuota ?? {}) as Record<string, unknown>;
+
+  return {
+    documents: docs.map((entry, i) => {
+      const d = entry as Record<string, unknown>;
+      return {
+        id: String(d.id ?? `doc-${i}`),
+        title: String(d.title ?? "Drawing"),
+        status: String(d.status ?? "In Review"),
+        description: String(d.description ?? ""),
+        fileType: String(d.fileType ?? d.file_type ?? ""),
+        version: d.version != null ? String(d.version) : undefined,
+        fileUrl: String(d.fileUrl ?? d.file_url ?? ""),
+        sortOrder:
+          typeof d.sortOrder === "number"
+            ? d.sortOrder
+            : typeof d.sort_order === "number"
+              ? d.sort_order
+              : undefined,
+        source: d.source === "ai-planner" ? "ai-planner" : "catalog",
+        floor: d.floor != null ? String(d.floor) : undefined,
+        drawingType:
+          d.drawingType != null
+            ? String(d.drawingType)
+            : d.drawing_type != null
+              ? String(d.drawing_type)
+              : undefined,
+        sessionId:
+          d.sessionId != null
+            ? String(d.sessionId)
+            : d.session_id != null
+              ? String(d.session_id)
+              : undefined,
+        bytes: typeof d.bytes === "number" ? d.bytes : undefined,
+        createdAt:
+          d.createdAt != null
+            ? String(d.createdAt)
+            : d.created_at != null
+              ? String(d.created_at)
+              : undefined,
+      } satisfies DesignDocument;
+    }),
+    revisions: {
+      freeLimit: Number(rev.freeLimit ?? rev.free_limit ?? 3),
+      used: Number(rev.used ?? 0),
+      remaining: Number(rev.remaining ?? 3),
+    },
+  };
 }
 
-async function submitRevision(input: { drawingType: string; details: string }) {
-  const response = await fetch("/api/designs/revisions", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(input),
-  });
-  if (!response.ok) {
-    const payload = await response.json().catch(() => ({}));
-    throw new Error(payload.error ?? "Unable to submit revision");
-  }
-  return response.json();
-}
-
+// Fallback thumbs only when a catalog row has no real image URL.
 const designImageUrls: Record<string, string> = {
   "2d floor plans": "/images/floor_plan.webp",
   "3d elevation": "/images/villa_render.webp",
@@ -87,6 +144,45 @@ const designImageUrls: Record<string, string> = {
   "plumbing layout": "/images/plumbing_layout.webp",
   "vastu plan": "/images/vastu_plan.webp",
 };
+
+function thumbnailFor(doc: DesignDocument): string | null {
+  if (doc.fileUrl && (doc.source === "ai-planner" || doc.fileUrl.startsWith("/api/"))) {
+    return doc.fileUrl;
+  }
+  if (doc.fileUrl && /\.(png|jpe?g|webp|gif)(\?|$)/i.test(doc.fileUrl)) {
+    return doc.fileUrl;
+  }
+  return designImageUrls[doc.title.toLowerCase()] ?? null;
+}
+
+function categoryFor(doc: DesignDocument): string {
+  if (doc.source === "ai-planner") return "AI Studio";
+  const t = `${doc.title} ${doc.drawingType ?? ""}`.toLowerCase();
+  if (/electric/.test(t)) return "Electrical";
+  if (/plumb/.test(t)) return "Plumbing";
+  if (/struct|column|beam|slab/.test(t)) return "Structure";
+  if (/interior|furniture|sofa/.test(t)) return "Interior";
+  if (/landscape|garden|terrace/.test(t)) return "Landscape";
+  return "Architecture";
+}
+
+function formatBytes(bytes?: number): string {
+  if (bytes == null || !Number.isFinite(bytes)) return "—";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function formatDate(iso?: string): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso.slice(0, 10);
+  return d.toLocaleDateString(undefined, {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}
 
 const drawingMetadata: Record<string, {
   dwgId: string;
@@ -107,6 +203,7 @@ const drawingMetadata: Record<string, {
 
 const categoryIcons: Record<string, React.ElementType> = {
   "All": Layers,
+  "AI Studio": Sparkles,
   "Architecture": Box,
   "Structure": HardHat,
   "Electrical": Zap,
@@ -134,17 +231,45 @@ export default function DesignsPage() {
   const projectLocation = project && !isForbidden(project) ? (project.project?.location ?? project.location ?? "Loading...") : "Loading...";
 
   const queryClient = useQueryClient();
-  const { data, isLoading } = useQuery({ queryKey: ["designs"], queryFn: fetchDesigns });
+  const { data, isLoading, isError, error } = useQuery({
+    queryKey: ["designs", projectId],
+    queryFn: async () => {
+      const payload = await fetchProjectResource<unknown>(projectId, "designs");
+      if (isForbidden(payload)) {
+        throw new Error("You do not have access to designs on this project.");
+      }
+      return normalizeDesignsPayload(payload);
+    },
+    enabled: !!projectId,
+    retry: false,
+  });
   const { data: user } = useQuery({ queryKey: ["currentUser"], queryFn: fetchCurrentUser });
 
+  const documents = data?.documents ?? [];
+  const aiCount = documents.filter((d) => d.source === "ai-planner").length;
+  const approvedCount = documents.filter((d) => d.status === "Approved").length;
+
+  const filteredDocuments = documents.filter((draw) => {
+    if (activeCategory !== "All" && categoryFor(draw) !== activeCategory) return false;
+    if (!searchQuery.trim()) return true;
+    const q = searchQuery.toLowerCase();
+    return (
+      draw.title.toLowerCase().includes(q) ||
+      draw.description.toLowerCase().includes(q) ||
+      (draw.floor?.toLowerCase().includes(q) ?? false) ||
+      (draw.drawingType?.toLowerCase().includes(q) ?? false)
+    );
+  });
+
   const revisionMutation = useMutation({
-    mutationFn: submitRevision,
+    mutationFn: (input: { drawingType: string; details: string }) =>
+      writeProjectResource(projectId, "designs/revisions", input),
     onSuccess: () => {
       showToast(`Revision request submitted for ${formData.drawingType}! Architect will respond within 3 working days.`);
       setFormData({ drawingType: "2D floor plan", details: "" });
-      queryClient.invalidateQueries({ queryKey: ["designs"] });
+      queryClient.invalidateQueries({ queryKey: ["designs", projectId] });
     },
-    onError: (error) => showToast(error instanceof Error ? error.message : "Unable to submit revision."),
+    onError: (err) => showToast(err instanceof Error ? err.message : "Unable to submit revision."),
   });
 
   const showToast = (msg: string) => {
@@ -161,10 +286,19 @@ export default function DesignsPage() {
     revisionMutation.mutate(formData);
   };
 
-  const categories = ["All", "Architecture", "Structure", "Electrical", "Plumbing", "Interior", "Landscape"];
+  const categories = [
+    "All",
+    "AI Studio",
+    "Architecture",
+    "Structure",
+    "Electrical",
+    "Plumbing",
+    "Interior",
+    "Landscape",
+  ];
 
   return (
-    <PermissionGate permission={PERMISSIONS.projectView} title="Designs & Drawings">
+    <PermissionGate permission={PERMISSIONS.drawingView} title="Designs & Drawings">
       <div className="flex-1 flex flex-col overflow-hidden bg-[#FFFCF6] bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-white/40 via-[#FFFCF6] to-[#FFFCF6] p-8 font-sans text-[#0D0B0E] animate-fadeIn rounded-[24px] border border-black/[0.04] shadow-sm">
 
       {/* Subtle background noise and ambient gradient */}
@@ -230,10 +364,26 @@ export default function DesignsPage() {
           {/* Right: Floating Stats Cards */}
           <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-4">
             {[
-              { label: "Drawings", val: "--", icon: ClipboardList },
-              { label: "Revisions", val: "--", icon: History },
-              { label: "Approval", val: "--", icon: ShieldCheck },
-              { label: "Storage", val: "--", icon: Cloud },
+              {
+                label: "Drawings",
+                val: isLoading ? "…" : String(documents.length),
+                icon: ClipboardList,
+              },
+              {
+                label: "AI Studio",
+                val: isLoading ? "…" : String(aiCount),
+                icon: Sparkles,
+              },
+              {
+                label: "Approved",
+                val: isLoading ? "…" : String(approvedCount),
+                icon: ShieldCheck,
+              },
+              {
+                label: "Revisions left",
+                val: isLoading ? "…" : String(data?.revisions.remaining ?? "—"),
+                icon: History,
+              },
             ].map((stat, i) => (
               <div key={i} className="bg-white/80 backdrop-blur-xl border border-[#ECE6DD] rounded-[24px] p-5 shadow-[0_8px_30px_rgba(0,0,0,0.02)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_12px_40px_rgba(43,10,69,0.06)] group">
                 <stat.icon className="size-5 text-[#8F8A94] group-hover:text-[#2B0A45] transition-colors mb-4" />
@@ -332,46 +482,98 @@ export default function DesignsPage() {
               </div>
             ))}
           </div>
+        ) : isError ? (
+          <div className="rounded-[24px] border border-[#ECE6DD] bg-white p-10 text-center">
+            <AlertCircle className="mx-auto mb-3 size-8 text-[#B45309]" />
+            <p className="text-[15px] font-semibold text-[#0D0B0E]">Couldn’t load designs</p>
+            <p className="mt-2 text-[13px] text-[#65606B]">
+              {error instanceof Error ? error.message : "Something went wrong."}
+            </p>
+          </div>
+        ) : filteredDocuments.length === 0 ? (
+          <div className="rounded-[24px] border border-[#ECE6DD] bg-white p-10 text-center">
+            <Sparkles className="mx-auto mb-3 size-8 text-[#D4A34A]" />
+            <p className="text-[15px] font-semibold text-[#0D0B0E]">No drawings yet</p>
+            <p className="mt-2 text-[13px] text-[#65606B] max-w-md mx-auto">
+              Generate a plan in AI Studio and the drawings will show up here automatically.
+            </p>
+            <a
+              href="/ai-planner"
+              className="mt-6 inline-flex h-11 items-center gap-2 rounded-full bg-[#2B0A45] px-5 text-[13px] font-medium text-white"
+            >
+              Open AI Studio <ArrowRight className="size-4 text-[#D4A34A]" />
+            </a>
+          </div>
         ) : (
           <section className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {(data?.documents ?? []).map((draw) => {
+            {filteredDocuments.map((draw) => {
               const meta = drawingMetadata[draw.title.toLowerCase()] ?? {
-                dwgId: `DWG-2026-U${draw.id}`, rev: "Rev 1.0", appDate: draw.status === "Approved" ? "18 Jun 2026" : "Pending", reviewer: "Studio Axis", size: "12 MB", pages: "2 Pages", sub: draw.description
+                dwgId:
+                  draw.source === "ai-planner"
+                    ? `AI-${draw.id.slice(0, 10)}`
+                    : `DWG-${draw.id.slice(0, 8)}`,
+                rev: draw.version ?? (draw.source === "ai-planner" ? "AI" : "Rev 1.0"),
+                appDate:
+                  draw.source === "ai-planner"
+                    ? formatDate(draw.createdAt)
+                    : draw.status === "Approved"
+                      ? "—"
+                      : "Pending",
+                reviewer: draw.source === "ai-planner" ? "AI Studio" : "Studio Axis",
+                size: formatBytes(draw.bytes),
+                pages: draw.fileType?.toUpperCase() || "—",
+                sub: draw.description,
               };
-              const imgKey = draw.title.toLowerCase();
-              const hasImage = designImageUrls[imgKey];
-
-              if (searchQuery && !draw.title.toLowerCase().includes(searchQuery.toLowerCase())) return null;
+              const thumb = thumbnailFor(draw);
 
               return (
                 <div key={draw.id} className="group bg-white rounded-[28px] border border-[#ECE6DD] p-3 shadow-[0_4px_20px_rgba(0,0,0,0.02)] hover:shadow-[0_20px_60px_rgba(43,10,69,0.08)] hover:border-[#D0C9D6] transition-all duration-500 ease-out flex flex-col hover:-translate-y-1">
 
                   {/* Media Header */}
                   <div className="relative w-full aspect-[16/9] rounded-[22px] overflow-hidden bg-zinc-100 mb-4 shadow-inner isolate">
-                    {hasImage ? (
-                      <img src={designImageUrls[imgKey]} alt={draw.title} className="w-full h-full object-cover transition-transform duration-[1200ms] ease-out group-hover:scale-105" />
+                    {thumb ? (
+                      <img
+                        src={thumb}
+                        alt={draw.title}
+                        className={cn(
+                          "w-full h-full transition-transform duration-[1200ms] ease-out group-hover:scale-105",
+                          draw.source === "ai-planner" ? "object-contain bg-white p-2" : "object-cover"
+                        )}
+                      />
                     ) : (
                       <div className="absolute inset-0 flex flex-col items-center justify-center p-4 bg-gradient-to-br from-zinc-50 to-zinc-100">
                         <HardHat className="size-10 text-zinc-300 mb-2" />
-                        <span className="text-xs text-zinc-400 font-medium">Processing File</span>
+                        <span className="text-xs text-zinc-400 font-medium">No preview</span>
                       </div>
                     )}
 
                     {/* Gradient Overlay */}
-                    <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/20 mix-blend-multiply opacity-50 group-hover:opacity-70 transition-opacity duration-500" />
+                    <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/20 mix-blend-multiply opacity-50 group-hover:opacity-70 transition-opacity duration-500 pointer-events-none" />
 
                     {/* Status Badge */}
                     <div className="absolute top-4 right-4 z-10">
                       <span className={cn(
                         "inline-flex items-center gap-1.5 px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-widest rounded-full backdrop-blur-xl border shadow-sm transition-all duration-300 group-hover:scale-105",
-                        draw.status === "Approved" ? "bg-[#10B981]/15 border-[#10B981]/20 text-[#047857]" :
-                          draw.status === "In Review" ? "bg-[#F59E0B]/15 border-[#F59E0B]/20 text-[#B45309]" :
-                            draw.fileType === "soon" ? "bg-[#0D0B0E]/30 border-white/10 text-white" :
-                              "bg-[#EF4444]/15 border-[#EF4444]/20 text-[#B91C1C]"
+                        draw.status === "Approved"
+                          ? "bg-[#10B981]/15 border-[#10B981]/20 text-[#047857]"
+                          : draw.status === "AI Generated"
+                            ? "bg-[#2B0A45]/15 border-[#2B0A45]/20 text-[#2B0A45]"
+                            : draw.status === "In Review"
+                              ? "bg-[#F59E0B]/15 border-[#F59E0B]/20 text-[#B45309]"
+                              : draw.fileType === "soon"
+                                ? "bg-[#0D0B0E]/30 border-white/10 text-white"
+                                : "bg-[#EF4444]/15 border-[#EF4444]/20 text-[#B91C1C]"
                       )}>
                         {draw.status === "Approved" && <CheckCircle2 className="size-3" />}
+                        {draw.status === "AI Generated" && <Sparkles className="size-3" />}
                         {draw.status === "In Review" && <Clock className="size-3" />}
-                        {draw.status === "Approved" ? "Approved" : draw.fileType === "soon" ? "Coming Soon" : "In Review"}
+                        {draw.status === "Approved"
+                          ? "Approved"
+                          : draw.status === "AI Generated"
+                            ? "AI Studio"
+                            : draw.fileType === "soon"
+                              ? "Coming Soon"
+                              : draw.status || "In Review"}
                       </span>
                     </div>
                   </div>
@@ -384,7 +586,7 @@ export default function DesignsPage() {
                     <div className="grid grid-cols-2 gap-y-4 gap-x-2 text-[12px] mb-6">
                       <div className="space-y-1">
                         <span className="text-[10px] font-bold uppercase tracking-widest text-[#A8A3AD]">ID</span>
-                        <p className="font-mono font-medium text-[#0D0B0E]">{meta.dwgId}</p>
+                        <p className="font-mono font-medium text-[#0D0B0E] break-all">{meta.dwgId}</p>
                       </div>
                       <div className="space-y-1">
                         <span className="text-[10px] font-bold uppercase tracking-widest text-[#A8A3AD]">Revision</span>
@@ -395,26 +597,53 @@ export default function DesignsPage() {
                         <p className="font-mono font-medium text-[#0D0B0E]">{meta.appDate}</p>
                       </div>
                       <div className="space-y-1">
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-[#A8A3AD]">Reviewer</span>
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-[#A8A3AD]">
+                          {draw.source === "ai-planner" ? "Source" : "Reviewer"}
+                        </span>
                         <p className="font-medium text-[#0D0B0E]">{meta.reviewer}</p>
                       </div>
                     </div>
 
                     {/* Footer Actions */}
                     <div className="mt-auto pt-4 border-t border-[#ECE6DD] flex items-center justify-between">
-                      <button className="h-9 px-4 rounded-full bg-[#FCFAF6] hover:bg-[#F3EBE0] text-[#2B0A45] text-[12px] font-medium transition-colors flex items-center gap-1.5">
-                        <Eye className="size-3.5" /> Preview
-                      </button>
+                      {draw.fileUrl ? (
+                        <a
+                          href={draw.fileUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="h-9 px-4 rounded-full bg-[#FCFAF6] hover:bg-[#F3EBE0] text-[#2B0A45] text-[12px] font-medium transition-colors flex items-center gap-1.5"
+                        >
+                          <Eye className="size-3.5" /> Preview
+                        </a>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled
+                          className="h-9 px-4 rounded-full bg-[#FCFAF6] text-[#A8A3AD] text-[12px] font-medium flex items-center gap-1.5 cursor-not-allowed"
+                        >
+                          <Eye className="size-3.5" /> Preview
+                        </button>
+                      )}
                       <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-300 translate-y-2 group-hover:translate-y-0">
-                        <button className="size-9 rounded-full bg-[#FCFAF6] hover:bg-[#F3EBE0] text-[#65606B] hover:text-[#0D0B0E] transition-colors flex items-center justify-center">
-                          <Download className="size-3.5" />
-                        </button>
-                        <button className="size-9 rounded-full bg-[#FCFAF6] hover:bg-[#F3EBE0] text-[#65606B] hover:text-[#0D0B0E] transition-colors flex items-center justify-center">
-                          <History className="size-3.5" />
-                        </button>
-                        <button className="size-9 rounded-full bg-[#FCFAF6] hover:bg-[#F3EBE0] text-[#65606B] hover:text-[#0D0B0E] transition-colors flex items-center justify-center">
-                          <MoreHorizontal className="size-3.5" />
-                        </button>
+                        {draw.fileUrl ? (
+                          <a
+                            href={draw.fileUrl}
+                            download
+                            className="size-9 rounded-full bg-[#FCFAF6] hover:bg-[#F3EBE0] text-[#65606B] hover:text-[#0D0B0E] transition-colors flex items-center justify-center"
+                            title="Download"
+                          >
+                            <Download className="size-3.5" />
+                          </a>
+                        ) : null}
+                        {draw.source === "ai-planner" ? (
+                          <a
+                            href="/ai-planner"
+                            className="size-9 rounded-full bg-[#FCFAF6] hover:bg-[#F3EBE0] text-[#65606B] hover:text-[#0D0B0E] transition-colors flex items-center justify-center"
+                            title="Open AI Studio"
+                          >
+                            <Sparkles className="size-3.5" />
+                          </a>
+                        ) : null}
                       </div>
                     </div>
                   </div>

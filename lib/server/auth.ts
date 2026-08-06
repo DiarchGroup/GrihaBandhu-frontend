@@ -108,7 +108,15 @@ async function fetchMe(cookieHeader: string): Promise<Response> {
 
 export const getAuthenticatedUser = cache(async function getAuthenticatedUser(): Promise<SessionUser | null> {
   try {
-    if (process.env.PLAYWRIGHT_TEST === "true") {
+    // Playwright's webServer runs `npm run dev` (playwright.config.ts), so this
+    // only ever needs to work outside a production build. The NODE_ENV check is
+    // the actual security control: without it, setting one env var on a deployed
+    // instance hands every visitor an authenticated session — and with
+    // PLAYWRIGHT_TEST_ADMIN, a platform-admin one.
+    if (
+      process.env.PLAYWRIGHT_TEST === "true" &&
+      process.env.NODE_ENV !== "production"
+    ) {
       return {
         id: "usr-ranjan",
         name: "Ranjan Ojha",

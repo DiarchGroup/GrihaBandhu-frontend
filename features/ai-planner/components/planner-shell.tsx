@@ -10,6 +10,7 @@ import { usePlanner } from "../hooks/use-planner";
 import { ChatPanel } from "./chat-panel";
 import { Composer } from "./composer";
 import { DrawingGallery } from "./drawing-gallery";
+import MissingFloors from "./missing-floors";
 import { GenerateProgress } from "./generate-progress";
 import { PlanSummary } from "./plan-summary";
 import { ProgressRail } from "./progress-rail";
@@ -27,6 +28,7 @@ export function PlannerShell() {
   const {
     state,
     plan,
+    drawingFloor,
     step,
     ready,
     missing,
@@ -217,6 +219,13 @@ export function PlannerShell() {
             ) : plan ? (
               <div className="space-y-6">
                 <PlanSummary plan={plan} />
+                <MissingFloors
+                  projectId={projectId}
+                  sessionId={state.sessionId}
+                  plan={plan}
+                  drawingFloor={drawingFloor}
+                  onGenerated={checkForPlan}
+                />
                 <DrawingGallery
                   drawings={plan.drawings}
                   projectName={projectName}

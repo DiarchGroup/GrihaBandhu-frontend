@@ -4,14 +4,16 @@ import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 
 // Advanced by elapsed time, and worded as what the system is doing. There is no
-// real progress signal from the backend — no stream, no per-drawing callback —
-// so a percentage or a completed-item count would be fabricated.
+// real progress signal from the backend for this step — no stream, no callback —
+// so a percentage would be fabricated.
+//
+// This covers the WRITTEN plan only, which is one chat call and lands in seconds.
+// The floor plans are drawn afterwards, one request per floor, and report real
+// progress ("2 of 3 done") because each completion is an actual event.
 const STAGES = [
   { after: 0, label: "Drafting the layout" },
-  { after: 20, label: "Sizing and placing rooms" },
-  { after: 45, label: "Checking Vastu orientation" },
-  { after: 75, label: "Drawing the plans" },
-  { after: 140, label: "Finishing the drawings" },
+  { after: 6, label: "Sizing and placing rooms" },
+  { after: 14, label: "Checking Vastu orientation" },
 ];
 
 export function GenerateProgress({ onStopWaiting }: { onStopWaiting: () => void }) {
@@ -36,7 +38,7 @@ export function GenerateProgress({ onStopWaiting }: { onStopWaiting: () => void 
           {formatElapsed(seconds)}
         </p>
         <p className="mt-1 text-[12.5px] text-zinc-500">
-          Usually takes 1–3 minutes. You can leave this open.
+          Then each floor is drawn separately, about a minute apiece.
         </p>
       </div>
 

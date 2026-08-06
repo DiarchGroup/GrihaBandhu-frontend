@@ -19,10 +19,3 @@ export const DRAWING_TYPE_LABELS: Record<DrawingType, string> = {
   vastu: "Vastu",
   elevation: "Elevation",
 };
-
-// floors × drawingTypes per request. The backend renders each drawing serially
-// with a 60s model timeout, so 4 keeps a generate near 90s rather than many
-// minutes — which matters because the reverse proxy in front of the app, not
-// this code, sets the real ceiling. Enforced in the chip tray and again in the
-// generate route.
-export const MAX_DRAWINGS = 4;

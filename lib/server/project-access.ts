@@ -110,6 +110,19 @@ type WriteResult<T> =
 
 const WRITE_TIMEOUT_MS = 20_000;
 
+// Our own AbortSignal.timeout surfaces as a TimeoutError, but Node's fetch has
+// its own timeouts underneath (undici's headersTimeout/bodyTimeout, 300s each)
+// and those arrive as a plain `TypeError: fetch failed` with the real reason on
+// `cause.code`. Both mean the same thing to a caller: the request was cut off,
+// so the work may still be running upstream. Anything else — refused, DNS, TLS —
+// is a genuine "never arrived".
+function isTimeout(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  if (error.name === "TimeoutError") return true;
+  const code = (error.cause as { code?: unknown } | undefined)?.code;
+  return code === "UND_ERR_HEADERS_TIMEOUT" || code === "UND_ERR_BODY_TIMEOUT";
+}
+
 // Flattens Nest's error body, whose `message` is an array for validation errors.
 function readErrorMessage(body: unknown): string | undefined {
   if (!body || typeof body !== "object") return undefined;
@@ -156,10 +169,27 @@ export async function backendWrite<T = unknown>(
   let res: Response;
   try {
     res = await sendWithRotation(send, ctx.cookieHeader);
-  } catch {
+  } catch (error) {
     // Includes the AbortSignal timeout. For a long-running write the work may
     // well have succeeded upstream, so callers must not treat this as "nothing
     // happened".
+    //
+    // A timeout is reported as 504 specifically so the client can tell it apart
+    // from a dead backend and offer "check for the result" instead of claiming
+    // the write failed. Everything else (DNS, refused, TLS) stays status 0.
+    console.error(
+      `backendWrite ${init.method} ${path} failed:`,
+      error instanceof Error ? `${error.name}: ${error.message}` : String(error)
+    );
+    if (isTimeout(error)) {
+      return {
+        ok: false,
+        status: 504,
+        failure: "unavailable",
+        message:
+          "This is taking longer than expected. It may still finish — check again in a moment.",
+      };
+    }
     return { ok: false, status: 0, failure: "unavailable" };
   }
 

@@ -50,12 +50,13 @@ Every pre-existing layer was GET-only, so writes needed a path:
 
 ### Routes
 
-Four, all project-scoped and all gated on `project:view`:
+Five, all project-scoped and all gated on `project:view`:
 
 | Route | Method |
 | --- | --- |
 | `app/api/projects/[projectId]/ai-planner/chat` | POST |
 | `app/api/projects/[projectId]/ai-planner/generate` | POST |
+| `app/api/projects/[projectId]/ai-planner/drawings` | POST |
 | `app/api/projects/[projectId]/ai-planner/sessions` | GET |
 | `app/api/projects/[projectId]/ai-planner/sessions/[sessionId]` | GET |
 
@@ -80,8 +81,8 @@ an arbitrary AI-supplied URL possible.
 
 A declarative step array plus a pure reducer, no zustand:
 
-- `features/ai-planner/lib/planner-steps.ts` — nine steps, chip options,
-  `REQUIRED_FIELDS`, `MAX_DRAWINGS`.
+- `features/ai-planner/lib/planner-steps.ts` — eight steps, chip options,
+  `REQUIRED_FIELDS`.
 - `features/ai-planner/lib/planner-machine.ts` — reducer and selectors, with no
   React import so it tests as plain functions.
 - `features/ai-planner/hooks/use-planner.ts` — `useReducer` plus the queries and
@@ -107,7 +108,7 @@ readiness is key presence, not truthiness, so `specials: []` after choosing
 
 The end-to-end pass still to run:
 
-1. Answer all nine steps by chip; confirm Generate stays disabled until the
+1. Answer all eight steps by chip; confirm Generate stays disabled until the
    fifth required field and that its tooltip names what is missing.
 2. Mid-interview, type a free-form question. A reply appears, the same interview
    question is still pending, and `sessionId` is now set.
@@ -148,10 +149,40 @@ The end-to-end pass still to run:
   is the contract `lib/client/project-data.ts` reads. Payloads are small now that
   drawings are URLs.
 
-- **`MAX_DRAWINGS = 4`.** The backend renders each drawing serially with a 60s
-  model timeout, so an unbounded request runs for many minutes. Enforced in the
-  chip tray and again in the route. Consequence: a 4-floor plan gets one drawing
-  type per request.
+- **Generate produces text only. Every image is its own request.** `POST
+  generate` returns the written plan, its rooms and the floor list in ~4s and
+  renders nothing. `POST .../ai-planner/drawings` renders one named (floor, type)
+  per call, and the client walks the floors sequentially.
+
+  Two measurements forced this. One render is ~50s, so a multi-floor generate
+  could not fit a request window; rendering floors concurrently to make it fit
+  provoked transient upstream failures — a bodyless `520`, or `TypeError:
+  terminated` from a socket closing mid-body — on roughly one call in four, and
+  each one silently cost a floor. Sequential single-image requests avoid both:
+  4 floors drew 4/4 in 164s total with no failures, where the concurrent version
+  took 306s and needed a retry to reach 4/4.
+
+  Consequences: the drawing-type interview step and `MAX_DRAWINGS` are gone
+  (`floors`, capped at 5, is the whole budget); `generate`'s `maxDuration` dropped
+  from 300 to 60; `IMAGE_CONCURRENCY`, `inBatches` and the per-floor retry loop
+  are deleted; the Designs page grew per-floor generate controls; and the same
+  endpoint serves the first render, the overlay, and the retry.
+
+- **`maxRetries` on the image client must stay above 0.** Setting it to 0 to bound
+  latency cost a floor per generate: the SDK's request-level retry is what
+  recovers the `520`. Pinned by a test, because the mistake looked reasonable.
+
+- **The plan carries `floors`, not just its drawings.** A floor whose render
+  failed is skipped rather than fatal, which previously made it invisible — ask
+  for two storeys, get one drawing, no explanation. Listing every intended floor
+  is what lets the UI show the gap and redraw just that one.
+
+- **Overlay specs are re-derived, never stored.** `POST drawings` re-runs
+  `normalize` + `allocateRoomsToFloors` over the session's saved preferences to
+  rebuild the floor's rooms and layout lock. Sound only because the allocator is
+  deterministic — that property is now load-bearing, not just tidy. A session
+  with `preferences_json === '{}'` (a chat-only thread) is rejected up front,
+  matching how `DesignsService` draws the same line.
 
 - **An abort is not a failure.** Plans are persisted server-side, so a stopped or
   timed-out request may have succeeded. The UI offers "Check for plan" rather
@@ -170,11 +201,18 @@ The end-to-end pass still to run:
 
 ## Handoff
 
-The reverse proxy in front of the container must allow a read timeout longer than
-the generate budget. An ALB or nginx default of 60s kills a multi-minute generate
-regardless of `maxDuration` or the client timeout — `maxDuration` is inert on
-this self-hosted standalone build anyway. This is a deploy-side change, not a
-code one.
+This app deploys to Vercel, so `maxDuration` in the generate route is the real
+ceiling, not a reverse proxy — the earlier note here assumed the self-hosted
+standalone build and was wrong. Vercel kills the function at `maxDuration` and
+answers with its own `FUNCTION_INVOCATION_TIMEOUT` 504, so `GENERATE_TIMEOUT_MS`
+is derived from `maxDuration` to fire first and return our own message. 300s is
+the Fluid Compute default on every plan and the cap on Hobby; Pro/Enterprise
+allow up to 800s. Confirm Fluid Compute is enabled — without it a Hobby function
+caps at 60s, which no generate can meet.
+
+The backend is a long-lived container, so it keeps rendering after the function
+is killed and still persists the session. That is what makes the client's
+"check for plan" recovery correct rather than wishful.
 
 `components/layout/Dashboard-sidebar.tsx` is still unused dead code carrying a
 stale "NEW"-badged AI Planner entry, while the live nav is

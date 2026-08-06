@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Check, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { MAX_DRAWINGS, type PlannerStep } from "../lib/planner-steps";
+import { type PlannerStep } from "../lib/planner-steps";
 import type { PlannerAnswers } from "../lib/planner-machine";
 
 // The chip tray for the current step. Writes deterministically into the answers
@@ -38,14 +38,8 @@ export function QuickReplies({
     setText(typeof existing === "string" ? existing : "");
   }, [step.id, existing]);
 
-  const floors = answers.floors ?? 1;
-  // Only the drawingTypes step is budget-constrained: the backend renders one
-  // image per floor × type, serially.
-  const typeBudget =
-    step.id === "drawingTypes"
-      ? Math.max(1, Math.floor(MAX_DRAWINGS / Math.max(1, floors)))
-      : Infinity;
-
+  // No step is budget-constrained any more: the planner renders one floor plan
+  // per floor, and `floors` is capped by the step's own options.
   return (
     <div className="shrink-0 border-t border-[#ECE6DD] bg-white/70 backdrop-blur-sm p-4 space-y-3">
       <div className="flex items-center justify-between gap-2">
@@ -92,15 +86,12 @@ export function QuickReplies({
         <div className="flex flex-wrap gap-2">
           {step.options.map((option) => {
             const isSelected = selected.includes(option.value);
-            const atBudget =
-              step.kind === "multi" && !isSelected && selected.length >= typeBudget;
-
             return (
               <button
                 key={option.value}
                 type="button"
-                disabled={disabled || atBudget}
-                title={atBudget ? `At most ${typeBudget} for ${floors} floor(s)` : option.hint}
+                disabled={disabled}
+                title={option.hint}
                 onClick={() => {
                   if (step.kind === "single") {
                     const value = step.numeric ? Number(option.value) : option.value;
@@ -118,7 +109,7 @@ export function QuickReplies({
                   isSelected
                     ? "border-[#2B0A45] bg-[#2B0A45] text-white shadow-sm"
                     : "border-[#ECE6DD] bg-white text-[#374151] hover:border-zinc-300",
-                  (disabled || atBudget) && "opacity-40 cursor-not-allowed"
+                  disabled && "opacity-40 cursor-not-allowed"
                 )}
               >
                 {option.label}

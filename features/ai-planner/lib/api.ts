@@ -26,6 +26,10 @@ export type PlannerPlan = {
   estimatedCost: string;
   vastuScore: string;
   nextStep: string;
+  // Every floor the plan covers, whether or not its drawing rendered. A floor
+  // here with no matching drawing is one whose image failed — the gallery offers
+  // to render just that floor instead of leaving it silently absent.
+  floors: string[];
   drawings: PlannerDrawing[];
 };
 
@@ -62,7 +66,6 @@ export type GeneratePayload = {
   plotSize?: string;
   budget?: string;
   floors?: number;
-  drawingTypes?: DrawingType[];
 };
 
 const RESOURCE = "ai-planner";
@@ -81,6 +84,10 @@ function asRecord(value: unknown): Record<string, unknown> | null {
 
 function asString(value: unknown): string {
   return typeof value === "string" ? value : "";
+}
+
+function asStrings(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string" && !!v) : [];
 }
 
 function asDrawingType(value: unknown): DrawingType | null {
@@ -182,6 +189,7 @@ export function toPlan(projectId: string, raw: unknown): PlannerPlan | null {
     estimatedCost: asString(source.estimatedCost),
     vastuScore: asString(source.vastuScore),
     nextStep: asString(source.nextStep),
+    floors: asStrings(source.floors),
     drawings: toDrawings(projectId, source.floorPlans ?? source.drawings),
   };
 }
@@ -293,9 +301,35 @@ export async function postPlannerGenerate(
       estimatedCost: "",
       vastuScore: "",
       nextStep: "",
+      floors: [],
       drawings: [],
     },
   };
+}
+
+// Renders one more drawing for one floor of a saved session. The planner only
+// ever produces floor plans; this is how the Designs page adds an electrical,
+// plumbing or vastu overlay to a floor — or redraws its plan — one at a time.
+// Overlays are edited from the stored floor plan, so the backend 400s when that
+// floor has no plan yet.
+export async function postPlannerDrawing(
+  projectId: string,
+  input: { sessionId: string; floor: string; drawingType: DrawingType },
+  signal?: AbortSignal
+): Promise<PlannerDrawing | null> {
+  const raw = await writeProjectResource<unknown>(
+    projectId,
+    `${RESOURCE}/drawings`,
+    input,
+    {
+      ...(signal ? { signal } : {}),
+    }
+  );
+
+  const body = asRecord(raw);
+  // toImageSrc drops anything that is not a path under this project's planner
+  // prefix, so a null here means the response was unusable, not that it 404'd.
+  return toDrawings(projectId, [asRecord(body?.data) ?? body])[0] ?? null;
 }
 
 export async function fetchPlannerSessions(

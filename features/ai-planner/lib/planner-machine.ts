@@ -1,6 +1,5 @@
-import type { DrawingType, GeneratePayload, PlannerHistoryEntry } from "./api";
+import type { GeneratePayload, PlannerHistoryEntry } from "./api";
 import {
-  MAX_DRAWINGS,
   PLANNER_STEPS,
   REQUIRED_FIELDS,
   stepIndexOf,
@@ -16,7 +15,6 @@ export type PlannerAnswers = {
   plotSize?: string;
   budget?: string;
   floors?: number;
-  drawingTypes?: DrawingType[];
 };
 
 export type PlannerMessage = {
@@ -293,16 +291,6 @@ export function missingRequiredFields(state: PlannerState): PlannerFieldId[] {
   return REQUIRED_FIELDS.filter((field) => state.answers[field] === undefined);
 }
 
-export function drawingCount(answers: PlannerAnswers): number {
-  const floors = answers.floors ?? 1;
-  const types = answers.drawingTypes?.length ?? 1;
-  return floors * types;
-}
-
-export function isOverDrawingBudget(answers: PlannerAnswers): boolean {
-  return drawingCount(answers) > MAX_DRAWINGS;
-}
-
 // Builds exactly the backend's whitelist. Absent optionals are omitted rather
 // than sent as undefined/null: the backend's ValidationPipe runs with
 // forbidNonWhitelisted, and a null where a string is expected is a 400.
@@ -322,12 +310,9 @@ export function toGeneratePayload(state: PlannerState): GeneratePayload {
   if (a.budget) payload.budget = a.budget;
   if (a.floors !== undefined) payload.floors = a.floors;
 
-  const types = a.drawingTypes?.length ? a.drawingTypes : (["floor-plan"] as DrawingType[]);
-  // Clamp so the request cannot exceed what the route will accept.
-  const floors = a.floors ?? 1;
-  const allowedTypes = Math.max(1, Math.floor(MAX_DRAWINGS / Math.max(1, floors)));
-  payload.drawingTypes = types.slice(0, allowedTypes);
-
+  // No drawingTypes: generate renders one floor plan per floor and nothing else.
+  // `floors` is capped at 5 by the schema on both sides, which is the whole
+  // budget now that overlays are requested one at a time from Designs.
   return payload;
 }
 
@@ -359,11 +344,6 @@ export function toAnswers(preferences: unknown): PlannerAnswers {
   }
   if (Array.isArray(raw.features)) {
     answers.features = raw.features.filter((s): s is string => typeof s === "string");
-  }
-  if (Array.isArray(raw.drawingTypes)) {
-    answers.drawingTypes = raw.drawingTypes.filter(
-      (s): s is DrawingType => typeof s === "string"
-    );
   }
   return answers;
 }

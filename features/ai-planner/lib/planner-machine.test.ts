@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   currentStep,
-  drawingCount,
   initialPlannerState,
   isGenerateReady,
-  isOverDrawingBudget,
   missingRequiredFields,
   plannerReducer,
   toAnswers,
@@ -13,7 +11,6 @@ import {
   type PlannerState,
 } from "./planner-machine";
 import {
-  MAX_DRAWINGS,
   PLANNER_STEPS,
   REQUIRED_FIELDS,
   type PlannerFieldId,
@@ -123,7 +120,7 @@ describe("free-typed advice", () => {
   });
 
   it("does not repeat a question once every step is done", () => {
-    const done = run([...ALL_REQUIRED, { type: "skip", field: "drawingTypes" }]);
+    const done = run([...ALL_REQUIRED, { type: "skip", field: "budget" }]);
 
     const state = run(
       [
@@ -258,7 +255,6 @@ describe("toGeneratePayload", () => {
         answer("floors", 2),
         answer("plotSize", "30x50 ft"),
         answer("budget", "85 lakh"),
-        answer("drawingTypes", ["floor-plan"], "Floor plan"),
       ])
     );
 
@@ -266,7 +262,6 @@ describe("toGeneratePayload", () => {
       [
         "bhk",
         "budget",
-        "drawingTypes",
         "features",
         "floors",
         "kitchen",
@@ -277,9 +272,6 @@ describe("toGeneratePayload", () => {
     );
   });
 
-  it("defaults drawingTypes to floor-plan", () => {
-    expect(toGeneratePayload(run(ALL_REQUIRED)).drawingTypes).toEqual(["floor-plan"]);
-  });
 
   it("includes sessionId once a chat thread exists, so the plan attaches to it", () => {
     const state = run(
@@ -293,53 +285,9 @@ describe("toGeneratePayload", () => {
     expect(toGeneratePayload(state).sessionId).toBe("planner_7");
   });
 
-  it("clamps drawingTypes so floors × types never exceeds the cap", () => {
-    const payload = toGeneratePayload(
-      run([
-        ...ALL_REQUIRED,
-        answer("floors", 4),
-        answer("drawingTypes", ["floor-plan", "electrical", "plumbing"], "3 types"),
-      ])
-    );
 
-    expect(payload.floors! * payload.drawingTypes!.length).toBeLessThanOrEqual(
-      MAX_DRAWINGS
-    );
-    expect(payload.drawingTypes).toEqual(["floor-plan"]);
-  });
-
-  it("allows the full budget on a single floor", () => {
-    const payload = toGeneratePayload(
-      run([
-        ...ALL_REQUIRED,
-        answer("floors", 1),
-        answer(
-          "drawingTypes",
-          ["floor-plan", "electrical", "plumbing", "vastu"],
-          "4 types"
-        ),
-      ])
-    );
-
-    expect(payload.drawingTypes).toHaveLength(4);
-  });
 });
 
-describe("drawing budget", () => {
-  it("multiplies floors by drawing types", () => {
-    expect(drawingCount({ floors: 2, drawingTypes: ["floor-plan", "electrical"] })).toBe(
-      4
-    );
-    expect(drawingCount({})).toBe(1);
-  });
-
-  it("flags a request over the cap", () => {
-    expect(isOverDrawingBudget({ floors: 3, drawingTypes: ["floor-plan", "vastu"] })).toBe(
-      true
-    );
-    expect(isOverDrawingBudget({ floors: 2, drawingTypes: ["floor-plan"] })).toBe(false);
-  });
-});
 
 describe("generate lifecycle", () => {
   it("treats an abort as recoverable, not failed", () => {
@@ -459,6 +407,7 @@ describe("toAnswers", () => {
         bhk: "3",
         floors: 2,
         specials: ["pooja room", 42],
+        // Persisted by older sessions, before the planner stopped asking.
         drawingTypes: ["floor-plan"],
         sessionId: "planner_1",
         nonsense: true,
@@ -467,7 +416,6 @@ describe("toAnswers", () => {
       bhk: "3",
       floors: 2,
       specials: ["pooja room"],
-      drawingTypes: ["floor-plan"],
     });
   });
 

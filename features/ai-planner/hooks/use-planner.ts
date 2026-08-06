@@ -7,6 +7,7 @@ import {
   fetchPlannerSession,
   fetchPlannerSessions,
   postPlannerChat,
+  postPlannerDrawing,
   postPlannerGenerate,
   type PlannerPlan,
 } from "../lib/api";
@@ -33,6 +34,8 @@ export function usePlanner() {
   const queryClient = useQueryClient();
   const [state, dispatch] = useReducer(plannerReducer, undefined, initialPlannerState);
   const [plan, setPlan] = useState<PlannerPlan | null>(null);
+  // Which floor is being drawn right now, for the progress copy. null when idle.
+  const [drawingFloor, setDrawingFloor] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const hydratedRef = useRef(false);
 
@@ -135,6 +138,42 @@ export function usePlanner() {
 
   const cancelEdit = useCallback(() => dispatch({ type: "edit/cancel" }), []);
 
+  // Draws the plan's floors ONE AT A TIME, appending each to the plan as it
+  // lands. Deliberately sequential rather than concurrent: rendering floors in
+  // parallel is what provoked transient upstream failures (a bodyless 520, a
+  // socket closing mid-body) that silently cost a floor, and each request is
+  // short enough on its own that no request ceiling is in play.
+  //
+  // A floor that fails is left alone — it stays listed in plan.floors with no
+  // drawing, which is exactly what the MissingFloors banner offers to redraw. One
+  // bad floor must not abandon the ones after it.
+  const drawFloorsSequentially = useCallback(
+    async (sessionId: string, floors: string[], signal: AbortSignal) => {
+      for (const floor of floors) {
+        if (signal.aborted) return;
+        setDrawingFloor(floor);
+        try {
+          const drawing = await postPlannerDrawing(
+            projectId,
+            { sessionId, floor, drawingType: "floor-plan" },
+            signal
+          );
+          if (!drawing) continue;
+          setPlan((current) =>
+            current
+              ? { ...current, drawings: [...current.drawings, drawing] }
+              : current
+          );
+        } catch {
+          // Swallowed on purpose: the banner is the report, and the next floor
+          // still deserves its turn.
+        }
+      }
+      setDrawingFloor(null);
+    },
+    [projectId]
+  );
+
   const generate = useCallback(async () => {
     const controller = new AbortController();
     abortRef.current = controller;
@@ -151,6 +190,15 @@ export function usePlanner() {
       queryClient.invalidateQueries({
         queryKey: ["ai-planner", "sessions", projectId],
       });
+
+      // generate returns the written plan with no drawings; the images follow.
+      if (result.sessionId) {
+        await drawFloorsSequentially(
+          result.sessionId,
+          result.plan.floors,
+          controller.signal
+        );
+      }
     } catch (error) {
       // An abort or timeout is not proof of failure: the plan is persisted
       // server-side, so the work may have completed after we stopped waiting.
@@ -165,8 +213,9 @@ export function usePlanner() {
       });
     } finally {
       abortRef.current = null;
+      setDrawingFloor(null);
     }
-  }, [generateMutation, projectId, queryClient]);
+  }, [drawFloorsSequentially, generateMutation, projectId, queryClient]);
 
   const stopWaiting = useCallback(() => abortRef.current?.abort(), []);
 
@@ -199,6 +248,7 @@ export function usePlanner() {
   return {
     state,
     plan,
+    drawingFloor,
     step: currentStep(state),
     ready: isGenerateReady(state),
     missing: missingRequiredFields(state),

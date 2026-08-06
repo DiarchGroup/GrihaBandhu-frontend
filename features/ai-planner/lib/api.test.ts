@@ -110,8 +110,21 @@ describe("toPlan", () => {
       estimatedCost: "",
       vastuScore: "",
       nextStep: "",
+      floors: [],
       drawings: [],
     });
+  });
+
+  it("keeps the floors a plan covers, so a floor with no drawing stays visible", () => {
+    const plan = toPlan(PROJECT, {
+      floors: ["Ground floor", "First floor", 42, ""],
+      floorPlans: [
+        { id: "plimg_1", floor: "Ground floor", drawingType: "floor-plan" },
+      ],
+    });
+
+    expect(plan?.floors).toEqual(["Ground floor", "First floor"]);
+    expect(plan?.drawings).toHaveLength(1);
   });
 
   it("returns null for a non-object payload", () => {

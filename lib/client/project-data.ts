@@ -102,7 +102,13 @@ export async function writeProjectResource<T>(
   // generic line. 401 above already covers "session died".
   if (!res.ok) {
     const body = await res.json().catch(() => null);
-    throw new Error(body?.error ?? `Request failed (${res.status})`);
+    const error = new Error(body?.error ?? `Request failed (${res.status})`);
+    // 504 means the hop timed out, not that the write failed — either our BFF's
+    // own upstream timeout or a reverse proxy cutting the request off. Callers
+    // whose work is persisted server-side (planner generate) already treat a
+    // TimeoutError as "may have succeeded", so reuse that name.
+    if (res.status === 504) error.name = "TimeoutError";
+    throw error;
   }
 
   return (await res.json()) as T;

@@ -1,4 +1,3 @@
-import { DRAWING_TYPES, DRAWING_TYPE_LABELS, MAX_DRAWINGS } from "./drawing-types";
 
 export type PlannerFieldId =
   | "bhk"
@@ -8,8 +7,7 @@ export type PlannerFieldId =
   | "features"
   | "vastu"
   | "plotSize"
-  | "budget"
-  | "drawingTypes";
+  | "budget";
 
 export type ChipOption = { value: string; label: string; hint?: string };
 
@@ -24,7 +22,6 @@ export const FIELD_LABELS: Record<PlannerFieldId, string> = {
   vastu: "Vastu",
   plotSize: "Plot size",
   budget: "Budget",
-  drawingTypes: "Drawings",
 };
 
 export type PlannerStep =
@@ -62,8 +59,6 @@ export const REQUIRED_FIELDS = [
   "features",
   "vastu",
 ] as const satisfies readonly PlannerFieldId[];
-
-export { MAX_DRAWINGS };
 
 export const PLANNER_STEPS: readonly PlannerStep[] = [
   {
@@ -162,16 +157,11 @@ export const PLANNER_STEPS: readonly PlannerStep[] = [
     question: "What's your budget?",
     placeholder: "e.g. 85 lakh",
   },
-  {
-    id: "drawingTypes",
-    kind: "multi",
-    required: false,
-    question: "Which drawings should I generate?",
-    options: DRAWING_TYPES.map((type) => ({
-      value: type,
-      label: DRAWING_TYPE_LABELS[type],
-    })),
-  },
+  // No drawingTypes step: the planner gathers requirements and renders the floor
+  // plans, full stop. Electrical, plumbing, vastu and elevation are requested per
+  // floor from the Designs page instead, because each is an EDIT of that floor's
+  // finished plan — asking for them up front meant one request had to sit through
+  // the whole matrix, which is what kept timing out.
 ];
 
 export function stepIndexOf(field: PlannerFieldId): number {

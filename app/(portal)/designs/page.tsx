@@ -49,6 +49,7 @@ import {
   CloudLightning,
   Cloud
 } from "lucide-react";
+import DrawingAddRow from "@/features/ai-planner/components/drawing-add-row";
 import { Select, type SelectOption } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
@@ -247,6 +248,17 @@ export default function DesignsPage() {
 
   const documents = data?.documents ?? [];
   const aiCount = documents.filter((d) => d.source === "ai-planner").length;
+
+  // Which drawing types already exist per floor, so the on-demand row offers each
+  // type once. Keyed by floor label because that is what the planner allocates
+  // rooms to and what the drawings endpoint takes.
+  const typesByFloor = new Map<string, Set<string>>();
+  for (const doc of documents) {
+    if (doc.source !== "ai-planner" || !doc.floor || !doc.drawingType) continue;
+    const set = typesByFloor.get(doc.floor) ?? new Set<string>();
+    set.add(doc.drawingType);
+    typesByFloor.set(doc.floor, set);
+  }
   const approvedCount = documents.filter((d) => d.status === "Approved").length;
 
   const filteredDocuments = documents.filter((draw) => {
@@ -646,6 +658,27 @@ export default function DesignsPage() {
                         ) : null}
                       </div>
                     </div>
+
+                    {/* On-demand drawings. Only on a floor plan: the overlays are
+                        edits of it, so there is nothing to hang them off until it
+                        exists. */}
+                    {draw.source === "ai-planner" &&
+                    draw.drawingType === "floor-plan" &&
+                    draw.sessionId &&
+                    draw.floor ? (
+                      <DrawingAddRow
+                        projectId={projectId}
+                        sessionId={draw.sessionId}
+                        floor={draw.floor}
+                        existing={typesByFloor.get(draw.floor) ?? new Set()}
+                        onGenerated={() => {
+                          showToast(`New drawing added for ${draw.floor}.`);
+                          queryClient.invalidateQueries({
+                            queryKey: ["designs", projectId],
+                          });
+                        }}
+                      />
+                    ) : null}
                   </div>
                 </div>
               );

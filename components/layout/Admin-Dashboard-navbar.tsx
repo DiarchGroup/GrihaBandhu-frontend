@@ -55,6 +55,8 @@ function AdminDashboardNavbar({ user }: { user: SessionUser }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
+  const onNotifications = pathname.startsWith("/admin-notifications");
+
   useEffect(() => {
     if (!menuOpen) return;
     const onDown = (e: MouseEvent) => {
@@ -127,15 +129,23 @@ function AdminDashboardNavbar({ user }: { user: SessionUser }) {
             </nav>
           </div>
 
-          {/* Glowing Notification Bell Button */}
-          <button
-            type="button"
-            className="relative grid size-10 place-items-center rounded-xl bg-[#141416] border border-[#3E3423]/90 text-[#E5C158] hover:bg-[#1F1F22] hover:border-[#9A7D43] transition-all cursor-pointer shadow-[0_0_15px_rgba(201,162,77,0.15)]"
+          {/* Glowing Notification Bell — opens the notifications page. */}
+          <Link
+            href="/admin-notifications"
+            prefetch={false}
+            aria-label="Notifications"
             title="Notifications"
+            aria-current={onNotifications ? "page" : undefined}
+            className={`relative grid size-10 place-items-center rounded-xl bg-[#141416] border text-[#E5C158] hover:bg-[#1F1F22] hover:border-[#9A7D43] transition-all cursor-pointer shadow-[0_0_15px_rgba(201,162,77,0.15)] ${
+              onNotifications ? "border-[#9A7D43] bg-[#1F1F22]" : "border-[#3E3423]/90"
+            }`}
           >
             <GoldBellIcon className="size-4" />
-            <span className="absolute top-2 right-2 size-2 bg-[#EF4444] rounded-full ring-2 ring-[#141416]" />
-          </button>
+            {/* Unread marker is noise while you're reading the list. */}
+            {!onNotifications && (
+              <span className="absolute top-2 right-2 size-2 bg-[#EF4444] rounded-full ring-2 ring-[#141416]" />
+            )}
+          </Link>
 
           {/* User Account: avatar opens the profile page, chevron the dropdown. */}
           <div ref={menuRef} className="relative flex items-center gap-0.5">

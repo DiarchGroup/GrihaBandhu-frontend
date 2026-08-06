@@ -108,10 +108,10 @@ export default function ProjectDocumentsView({ project }: { project: DocumentPro
         </div>
 
         <div className="mt-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <MiniStat tone="plain" label="Total documents" value={String(r.total)} sub={`${pct}% approved`} image="/doc-total.webp" />
-          <MiniStat tone="green" label="Approved" value={String(r.approved)} sub={share(r.approved, r.total)} image="/doc-approved.webp" />
-          <MiniStat tone="amber" label="Pending reviews" value={String(r.pending)} sub={share(r.pending, r.total)} image="/doc-pending.webp" />
-          <MiniStat tone="red" label="Rejected" value={String(r.rejected)} sub={share(r.rejected, r.total)} image="/doc-rejected.webp" />
+          <MiniStat tone="plain" label="Total documents" value={String(r.total)} sub={`${pct}% approved`} image="/admin/doc-total.webp" />
+          <MiniStat tone="green" label="Approved" value={String(r.approved)} sub={share(r.approved, r.total)} image="/admin/doc-approved.webp" />
+          <MiniStat tone="amber" label="Pending reviews" value={String(r.pending)} sub={share(r.pending, r.total)} image="/admin/doc-pending.webp" />
+          <MiniStat tone="red" label="Rejected" value={String(r.rejected)} sub={share(r.rejected, r.total)} image="/admin/doc-rejected.webp" />
         </div>
       </section>
 

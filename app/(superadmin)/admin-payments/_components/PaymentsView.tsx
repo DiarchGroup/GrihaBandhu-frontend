@@ -1,77 +1,32 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import {
-  Search, SlidersHorizontal, RotateCcw, Loader2, X,
-  ChevronDown, ChevronLeft, ChevronRight, Check, Eye, Pencil, Trash2,
+  Search, SlidersHorizontal, RotateCcw, X,
+  ChevronDown, ChevronLeft, ChevronRight, Check,
 } from "lucide-react";
-import { fetchProjects } from "@/lib/projects";
-import { usePaymentOverrides } from "@/lib/payment-installments-store";
-import {
-  toPaymentProject, rollup, progressPercent, inr, type PaymentProject,
-} from "./payments-data";
 
-const PAGE_SIZE = 5;
-
-// Status filter -> the rollup bucket a project must have a non-zero amount in.
+// Kept for the toolbar chip; inert until real amounts exist to filter on.
 const STATUS_OPTIONS = ["Collected", "Due now", "Upcoming", "Overdue"] as const;
 
+// Placeholder until the payments backend lands. No figures are computed here.
+const SOON = "Coming soon";
+
+function ComingSoon({ className = "" }: { className?: string }) {
+  return (
+    <span className={`text-[#F04438] font-semibold whitespace-nowrap ${className}`}>{SOON}</span>
+  );
+}
+
 export default function PaymentsView(_props: { myOrgId: string | null; orgName: string }) {
-  const router = useRouter();
-  const [projects, setProjects] = useState<PaymentProject[]>([]);
-  const [loading, setLoading] = useState(true);
+  // Toolbar/pager are chrome only until the payments API exists — nothing to
+  // fetch, filter or page through yet.
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [page, setPage] = useState(1);
-  const overrides = usePaymentOverrides();
+  const pageCount = 1;
 
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      setLoading(true);
-      // Org-scoped GET /projects — any org member can read it (no platform-admin 403).
-      const list = await fetchProjects();
-      if (!active) return;
-      setProjects(list.map((p, i) => toPaymentProject(p, i)));
-      setLoading(false);
-    })();
-    return () => { active = false; };
-  }, []);
-
-  // Apply any local installment edits on top of the generated schedules.
-  const withOverrides = useMemo(
-    () => projects.map((p) => (overrides[p.id] ? { ...p, installments: overrides[p.id] } : p)),
-    [projects, overrides],
-  );
-
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const status = statusFilter.toLowerCase();
-    return withOverrides.filter((p) => {
-      const matchesQuery =
-        !q || [p.name, p.code, p.location].some((v) => v?.toLowerCase().includes(q));
-      const r = rollup(p.installments);
-      const matchesStatus =
-        !status ||
-        (status === "collected" && r.collected > 0) ||
-        (status === "due now" && r.dueNow > 0) ||
-        (status === "upcoming" && r.upcoming > 0) ||
-        (status === "overdue" && r.overdue > 0);
-      return matchesQuery && matchesStatus;
-    });
-  }, [withOverrides, query, statusFilter]);
-
-  // Platform-wide totals across every (filtered) project.
-  const totals = useMemo(() => rollup(filtered.flatMap((p) => p.installments)), [filtered]);
-
-  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const pageStart = (page - 1) * PAGE_SIZE;
-  const pageRows = filtered.slice(pageStart, pageStart + PAGE_SIZE);
-
-  const plural = (n: number) => `${n} installment${n === 1 ? "" : "s"}`;
   const resetAll = () => { setQuery(""); setStatusFilter(""); setPage(1); };
-  const open = (id: string) => router.push(`/admin-payments/${encodeURIComponent(id)}`);
 
   return (
     <div className="flex flex-1 flex-col gap-5">
@@ -82,10 +37,10 @@ export default function PaymentsView(_props: { myOrgId: string | null; orgName: 
       </div>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard tone="plain" label="Total collected" value={inr(totals.collected)} sub="Across all projects" image="/payment-invoice-clock.webp" />
-        <StatCard tone="amber" label="Due now" value={inr(totals.dueNow)} sub={plural(totals.dueCount)} image="/payment-wallet-cards.webp" />
-        <StatCard tone="green" label="Upcoming" value={inr(totals.upcoming)} sub={plural(totals.upcomingCount)} image="/payment-wallet-cash.webp" />
-        <StatCard tone="red" label="Overdue" value={inr(totals.overdue)} sub={plural(totals.overdueCount)} image="/payment-wallet-alert.webp" />
+        <StatCard label="Total collected" image="/admin/payment-invoice-clock.webp" />
+        <StatCard label="Due now" image="/admin/payment-wallet-cards.webp" />
+        <StatCard label="Upcoming" image="/admin/payment-wallet-cash.webp" />
+        <StatCard label="Overdue" image="/admin/payment-wallet-alert.webp" />
       </div>
 
       {/* Filter bar — same gold capsule as the projects/documents pages. */}
@@ -133,8 +88,7 @@ export default function PaymentsView(_props: { myOrgId: string | null; orgName: 
           <h2 className="font-[Canela,serif] text-[16px] font-bold text-white!">Payments</h2>
         </header>
 
-        {/* Height follows the data, capped so long lists scroll internally. */}
-        <div className="no-scrollbar max-h-[420px] overflow-auto">
+        <div className="no-scrollbar overflow-auto">
           <table className="w-full min-w-[900px] border-separate border-spacing-0 text-left">
             <thead>
               <tr className="text-[12.5px] font-semibold tracking-wide text-[#C9A24D]">
@@ -149,17 +103,12 @@ export default function PaymentsView(_props: { myOrgId: string | null; orgName: 
               </tr>
             </thead>
             <tbody>
-              {loading ? (
-                <tr><td colSpan={8} className="py-14 text-center text-sm text-white/45">
-                  <span className="inline-flex items-center gap-2"><Loader2 className="size-4 animate-spin" /> Loading payments…</span>
-                </td></tr>
-              ) : pageRows.length === 0 ? (
-                <tr><td colSpan={8} className="py-14 text-center text-sm text-white/45">
-                  {query || statusFilter ? "No projects match your filters." : "No projects found."}
-                </td></tr>
-              ) : (
-                pageRows.map((p, i) => <ProjectRow key={p.id} p={p} index={i} onOpen={() => open(p.id)} />)
-              )}
+              {/* No payments data source yet — one placeholder instead of a row per project. */}
+              <tr>
+                <td colSpan={8} className="py-20 text-center">
+                  <ComingSoon className="font-[Canela,serif] text-[22px]!" />
+                </td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -194,87 +143,15 @@ export default function PaymentsView(_props: { myOrgId: string | null; orgName: 
   );
 }
 
-/* ---------- Projects table row ---------- */
-
-function ProjectRow({ p, index, onOpen }: { p: PaymentProject; index: number; onOpen: () => void }) {
-  const r = rollup(p.installments);
-  const pct = progressPercent(p);
-  // Zebra stripe on cells: border-separate won't paint a <tr> background.
-  const cell = `transition-colors group-hover:bg-white/[0.05] ${index % 2 === 1 ? "bg-white/[0.022]" : ""}`;
-  const meterColor = pct >= 80 ? "bg-[#22C55E]" : pct >= 50 ? "bg-[#F97316]" : "bg-[#EF4444]";
-  const meterText = pct >= 80 ? "text-[#22C55E]" : pct >= 50 ? "text-[#F97316]" : "text-[#EF4444]";
-  return (
-    <tr className="group text-[12.5px]">
-      <Td className={`${cell} pl-5`}>
-        <span className="font-medium text-white">{p.name}</span>
-      </Td>
-      <Td className={`${cell} text-white/85`}>{inr(p.totalBudget)}</Td>
-      <Td className={`${cell} font-semibold text-white/85`}>{inr(r.collected)}</Td>
-      <Td className={`${cell} font-semibold ${r.dueNow ? "text-[#F0B429]" : "text-white/35"}`}>{inr(r.dueNow)}</Td>
-      <Td className={`${cell} font-semibold ${r.upcoming ? "text-white/85" : "text-white/35"}`}>{inr(r.upcoming)}</Td>
-      <Td className={`${cell} font-semibold ${r.overdue ? "text-[#F04438]" : "text-white/35"}`}>{inr(r.overdue)}</Td>
-      <Td className={cell}>
-        <span className="flex items-center gap-2">
-          <span className="h-1.5 w-[90px] shrink-0 overflow-hidden rounded-full bg-white/[0.09]">
-            <span className={`block h-full rounded-full ${meterColor}`} style={{ width: `${pct}%` }} />
-          </span>
-          <span className={`text-[11px] font-semibold tabular-nums ${meterText}`}>{pct}%</span>
-        </span>
-      </Td>
-      <Td className={`${cell} pr-5`}>
-        <span className="flex items-center justify-center gap-0.5">
-          <button
-            type="button"
-            onClick={onOpen}
-            aria-label={`View ${p.name}`}
-            title="View payments"
-            className="p-1 text-[#C77DFF] transition-colors hover:text-[#E0AAFF] cursor-pointer"
-          >
-            <Eye className="size-4" strokeWidth={2.25} />
-          </button>
-          <button
-            type="button"
-            onClick={onOpen}
-            aria-label={`Edit ${p.name}`}
-            title="Edit"
-            className="p-1 text-[#22C55E] transition-colors hover:text-[#4ADE80] cursor-pointer"
-          >
-            <Pencil className="size-4" />
-          </button>
-          <button
-            type="button"
-            aria-label={`Delete ${p.name}`}
-            title="Delete"
-            className="p-1 text-[#EF4444] transition-colors hover:text-[#F87171] cursor-pointer"
-          >
-            <Trash2 className="size-4" />
-          </button>
-        </span>
-      </Td>
-    </tr>
-  );
-}
-
 /* ---------- Stat card ---------- */
 
-const TONES = {
-  plain: "text-white",
-  green: "text-[#22C55E]",
-  amber: "text-[#F0B429]",
-  red: "text-[#F04438]",
-} as const;
-
-function StatCard({
-  tone, label, value, sub, image,
-}: {
-  tone: keyof typeof TONES; label: string; value: string; sub: string; image: string;
-}) {
+function StatCard({ label, image }: { label: string; image: string }) {
   return (
     <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#C9A24D]/30 bg-[linear-gradient(150deg,#191510_0%,#121110_55%,#0F0E0D_100%)] px-4 py-4">
       <div className="min-w-0">
         <p className="text-[12px] text-white/60">{label}</p>
-        <p className={`mt-1.5 truncate text-[26px] font-bold leading-none tabular-nums ${TONES[tone]}`}>{value}</p>
-        <p className="mt-2 text-[11px] text-white/40">{sub}</p>
+        <p className="mt-1.5 truncate text-[19px] font-bold leading-none text-[#F04438]">{SOON}</p>
+        <p className="mt-2 text-[11px] text-white/40">Not available yet</p>
       </div>
       {/* Decorative art beside the text at its natural size. */}
       <img
@@ -394,10 +271,6 @@ function FilterSelect({
 function Th({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return <th className={`sticky top-0 z-10 bg-[#191817] px-3 py-3.5 font-semibold ${className}`}>{children}</th>;
 }
-function Td({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <td className={`px-3 py-5 align-middle ${className}`}>{children}</td>;
-}
-
 function PagerButton({ children, disabled, onClick, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button

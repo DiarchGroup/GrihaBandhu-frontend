@@ -16,6 +16,7 @@ import { PlanSummary } from "./plan-summary";
 import { ProgressRail } from "./progress-rail";
 import { QuickReplies } from "./quick-replies";
 import { FIELD_LABELS, PLANNER_STEPS } from "../lib/planner-steps";
+import { PageHeader, PageHeaderMeta } from "@/components/ui/page-header";
 
 export function PlannerShell() {
   const { projectId } = useProjectAccess();
@@ -94,19 +95,18 @@ export function PlannerShell() {
   }
 
   return (
-    <div className="flex flex-col h-full bg-[#FCFAF6] font-sans overflow-hidden rounded-[32px]">
+    <div className="flex flex-col h-full bg-[#FCFAF6] font-sans overflow-hidden rounded-[24px]">
       {/* --- TOP BAR --- */}
-      <div className="h-20 shrink-0 border-b border-[#ECE6DD] bg-white/50 backdrop-blur-xl flex items-center justify-between gap-4 px-6 lg:px-8 z-40">
-        <div className="min-w-0">
-          <h1 className="font-serif text-[21px] text-[#111827] leading-none tracking-tight">
-            AI Studio
-          </h1>
-          {projectName && (
-            <p className="text-[11.5px] font-medium text-[#6B7280] mt-1 uppercase tracking-widest truncate">
-              Project <span className="text-[#D4A34A]">{projectName}</span>
-            </p>
-          )}
-        </div>
+      <div className="px-6 lg:px-8 pt-6 pb-2">
+        <PageHeader
+          title="AI Studio"
+          metadata={<PageHeaderMeta label="Project" value={projectName || "None"} />}
+          className="border-none mb-0 pb-2"
+        />
+      </div>
+      
+      <div className="border-b border-[#ECE6DD] bg-white/50 backdrop-blur-xl flex items-center justify-between gap-4 px-6 lg:px-8 py-4 z-40">
+        <div className="flex-1 min-w-0" />
 
         <ProgressRail
           answers={state.answers}

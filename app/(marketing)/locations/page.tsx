@@ -22,13 +22,13 @@ export default function LocationsPage() {
       </section>
       <section className="lux-city-grid">
         {cities.map((city, index) => (
-          <article key={city.name}>
-            <img src={city.image} alt={`GrihaBandhu project serving ${city.name}`} />
-            <div className="lux-city-index">0{index + 1}</div>
+          <article key={city.name} className="!rounded-none" style={{ borderRadius: '0px' }}>
+            <img src={city.image} alt={`GrihaBandhu project serving ${city.name}`} className="!rounded-none" style={{ borderRadius: '0px' }} />
+            <div className="lux-city-index !text-white/90 !border-white/30">0{index + 1}</div>
             <div>
-              <span>{city.region}</span>
-              <h2>{city.name}</h2>
-              <p>{city.status}</p>
+              <span className="!text-white/80">{city.region}</span>
+              <h2 className="!text-white">{city.name}</h2>
+              <p className="!text-white/90">{city.status}</p>
             </div>
             <Link href="/contact" aria-label={`Enquire in ${city.name}`}><ArrowUpRight size={17} /></Link>
           </article>

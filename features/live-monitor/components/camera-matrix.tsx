@@ -174,9 +174,7 @@ export function CameraMatrix() {
       <div className="pt-2 pb-4 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
           <div>
-            <span className="text-[10px] font-bold tracking-widest text-[#C9A24D] uppercase leading-none block mb-1">
-              LIVE COMMAND CENTER
-            </span>
+
             <h1 className="font-serif font-medium text-[38px] sm:text-[56px] tracking-[-0.03em] leading-[0.95] text-[#0D0B0E]">
               Villa Patna Phase 1
             </h1>

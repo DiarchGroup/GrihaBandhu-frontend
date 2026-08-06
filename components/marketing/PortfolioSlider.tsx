@@ -111,34 +111,15 @@ export default function PortfolioSlider() {
 
         <div className="royal-project-slider-track" ref={sliderRef}>
           {projects.map((project, index) => (
-            <Link href="/portfolio" className="royal-project-card royal-project-card-slide lux-card-elevated" key={project.name}>
-              <div className="royal-project-img-frame">
+            <Link href="/portfolio" className="lux-portfolio-card royal-project-card-slide" key={project.name} style={{ textDecoration: 'none', flexShrink: 0 }}>
+              <div className="lux-portfolio-image">
                 <img src={project.image} alt={`${project.name}, ${project.city}`} />
-                <div className="lux-card-top-bar">
-                  <span className="lux-card-badge-num">0{index + 1}</span>
-                  <span className="lux-card-city-badge">
-                    <MapPin size={11} /> {project.city}
-                  </span>
-                </div>
-                <div className="lux-card-glass-tag">
-                  <span>{project.tag}</span>
-                  <span className="lux-card-dot">•</span>
-                  <span>{project.area}</span>
-                </div>
-                <i className="royal-project-arrow lux-card-hover-arrow">
-                  <ArrowUpRight size={16} />
-                </i>
               </div>
-
-              <div className="royal-project-info lux-card-body-enhanced">
-                <div className="lux-card-header-row">
-                  <span className="royal-project-city lux-city-gold">{project.city}</span>
-                  <span className="royal-project-year lux-year-pill">{project.year}</span>
-                </div>
-                <h3 className="lux-card-title">{project.name}</h3>
-                <div className="lux-card-footer-cta">
-                  <span>Explore project</span>
-                  <ArrowUpRight size={14} />
+              <div className="lux-portfolio-meta" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', width: '100%' }}>
+                <span style={{ marginBottom: '4px' }}>0{index + 1} · {project.city}</span>
+                <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+                  <h2>{project.name}</h2>
+                  <p>{project.tag}</p>
                 </div>
               </div>
             </Link>
@@ -159,11 +140,11 @@ export default function PortfolioSlider() {
       <div className="royal-projects-cta flex justify-center items-center mt-12 mb-4">
         <Link
           href="/portfolio"
-          className="group relative inline-flex items-center justify-center gap-3.5 px-9 py-4 rounded-full bg-gradient-to-r from-[#2b123c] via-[#441a5c] to-[#2b123c] border border-[#c9a24d]/50 text-white text-xs font-bold tracking-[0.15em] uppercase no-underline shadow-[0_14px_35px_rgba(43,18,60,0.22)] hover:shadow-[0_20px_45px_rgba(113,48,142,0.4),0_0_25px_rgba(201,162,77,0.45)] hover:border-[#c9a24d] hover:-translate-y-1 hover:scale-[1.02] transition-all duration-300 lux-btn-gold-glow"
+          className="group relative inline-flex h-14 items-center justify-center gap-3 px-8 rounded-full bg-[#2B0A45] hover:bg-[#1E0632] text-white text-[13px] font-bold tracking-[0.1em] uppercase no-underline shadow-[0_8px_20px_rgba(43,10,69,0.2)] hover:shadow-[0_12px_24px_rgba(43,10,69,0.3)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300"
         >
-          <span className="relative z-10 text-white font-bold">VIEW ALL PROJECTS</span>
-          <i className="relative z-10 w-7 h-7 rounded-full bg-white/15 text-[#c9a24d] flex items-center justify-center transition-all duration-300 group-hover:bg-[#c9a24d] group-hover:text-[#2b123c] group-hover:translate-x-1 lux-btn-icon-bubble">
-            <ArrowRight size={15} />
+          <span className="relative z-10 text-white">VIEW ALL PROJECTS</span>
+          <i className="relative z-10 flex items-center justify-center transition-transform duration-300 group-hover:translate-x-1">
+            <ArrowRight size={16} className="text-white" />
           </i>
         </Link>
       </div>

@@ -90,15 +90,14 @@ export function HeroStat({
   if (value === null) return null;
 
   return (
-    <div className="bg-white/80 backdrop-blur-xl border border-[#ECE6DD] rounded-[24px] p-4 sm:p-5 shadow-[0_8px_30px_rgba(0,0,0,0.02)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_12px_40px_rgba(43,10,69,0.06)] min-h-[120px] h-full flex flex-col justify-end group min-w-0 overflow-hidden">
-      <div className="flex items-baseline gap-1 mb-1.5 min-w-0">
+    <div className="bg-white border border-[#ECE6DD] p-5 sm:p-6 rounded-[24px] shadow-sm flex flex-col justify-end group min-w-0 overflow-hidden relative min-h-[140px]">
+      <div className="flex items-baseline gap-1 mb-1 min-w-0">
         <p
           title={value}
-          className={`min-w-0 font-medium tracking-tight leading-none tabular-nums ${
-            compact
-              ? "text-[18px] sm:text-[20px] xl:text-[22px] break-all"
-              : "text-[24px] sm:text-[28px] truncate"
-          } ${accent ? "text-[#D4A34A]" : "text-[#0D0B0E]"}`}
+          className={`min-w-0 font-serif tracking-[-0.02em] leading-none tabular-nums ${compact
+              ? "text-[20px] sm:text-[24px] xl:text-[26px] break-all"
+              : "text-[28px] sm:text-[32px] truncate"
+            } ${accent ? "text-[#D4A34A]" : "text-[#0D0B0E]"}`}
         >
           {value}
         </p>
@@ -108,7 +107,7 @@ export function HeroStat({
           </span>
         )}
       </div>
-      <h3 className="text-[11px] font-medium text-[#8F8A94] truncate">{label}</h3>
+      <h3 className="text-[12px] font-medium text-[#8F8A94] truncate">{label}</h3>
     </div>
   );
 }
@@ -117,16 +116,16 @@ export function HeroProgressCard({ percent }: { percent: number | null }) {
   if (percent === null) return null;
 
   return (
-    <div className="bg-white/80 backdrop-blur-xl border border-[#ECE6DD] rounded-[24px] p-4 sm:p-5 shadow-[0_8px_30px_rgba(0,0,0,0.02)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_12px_40px_rgba(43,10,69,0.06)] min-h-[120px] h-full flex flex-col justify-end relative overflow-hidden group min-w-0">
-      <div className="flex items-end justify-between z-10 mb-1.5 min-w-0">
-        <p className="text-[24px] sm:text-[28px] font-medium tracking-tight text-[#2B0A45] leading-none tabular-nums">
+    <div className="bg-white border border-[#ECE6DD] p-5 sm:p-6 rounded-[24px] shadow-sm flex flex-col justify-end group min-w-0 overflow-hidden relative min-h-[140px]">
+      <div className="flex items-end justify-between z-10 mb-1 min-w-0">
+        <p className="text-[28px] sm:text-[32px] font-serif tracking-[-0.02em] text-[#0D0B0E] leading-none tabular-nums">
           {percent}%
         </p>
       </div>
-      <h3 className="text-[11px] font-medium text-[#8F8A94] z-10">Progress</h3>
+      <h3 className="text-[12px] font-medium text-[#8F8A94] z-10">Progress</h3>
 
       {/* Background decoration representing a progress bar */}
-      <div className="absolute bottom-0 left-0 w-full h-1">
+      <div className="absolute bottom-0 left-0 w-full h-1 bg-zinc-100">
         <div
           className="h-full bg-[#2B0A45] rounded-r-full max-w-full"
           style={{ width: `${Math.min(100, Math.max(0, percent))}%` }}

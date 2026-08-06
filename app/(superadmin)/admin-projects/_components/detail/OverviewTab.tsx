@@ -131,10 +131,7 @@ export default function OverviewTab({
             </dl>
             <div className="mx-3 h-px bg-white/[0.06]" />
 
-            {/* Full width, not a half-width cell: the real id is ~44 chars and
-                has to be readable whole to be quoted in an API call or ticket. */}
-            <ProjectIdRow value={m.projectId} />
-            <div className="mx-3 h-px bg-white/[0.06]" />
+
 
             <dl className="grid grid-cols-1 sm:grid-cols-2 sm:divide-x sm:divide-white/[0.06]">
               <InfoRow label="Organization" value={m.organization} icon={<Building2 className="size-4" strokeWidth={1.75} />} />

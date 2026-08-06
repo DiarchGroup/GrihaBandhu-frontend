@@ -10,6 +10,9 @@ import {
 import { cn } from "@/lib/utils";
 import { PERMISSIONS } from "@/lib/permissions";
 import PermissionGate from "@/components/dashboard/PermissionGate";
+import { PageHeader, PageHeaderMeta } from "@/components/ui/page-header";
+import { KPICard } from "@/components/ui/kpi-card";
+import { Chip } from "@/components/ui/chip";
 
 // ─── SVG Sparkline Component ───────────────────────────────────────────────
 function Sparkline({ data, color = "#2B0A45" }: { data: number[]; color?: string; }) {
@@ -38,7 +41,7 @@ const operationalChips = [
 
 export default function LiveMonitorPage() {
   const [activeCam, setActiveCam] = useState(1);
-  
+
   // Camera Control States
   const [snapshotFlash, setSnapshotFlash] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
@@ -68,73 +71,41 @@ export default function LiveMonitorPage() {
 
   return (
     <PermissionGate permission={PERMISSIONS.projectView} title="Live Monitor">
-      <div className="flex-1 flex flex-col overflow-hidden bg-[#FFFCF6] bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-white/40 via-[#FFFCF6] to-[#FFFCF6] p-8 space-y-8 font-sans text-[#0D0B0E] animate-fadeIn select-none rounded-[24px] border border-black/[0.04] shadow-sm">
-        
-        {/* Subtle ambient gradients */}
-        <div className="pointer-events-none fixed inset-0 opacity-[0.3] mix-blend-overlay z-0" style={{ backgroundImage: "url('https://grainy-gradients.vercel.app/noise.svg')" }}></div>
-        <div className="pointer-events-none absolute -top-[40%] -left-[10%] w-[80%] h-[80%] bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-white via-white/40 to-transparent z-0 opacity-80" />
+      <div className="flex-1 flex flex-col overflow-hidden bg-[#FFFCF6] p-4 md:p-8 space-y-8 font-sans text-[#0D0B0E] animate-fadeIn select-none rounded-[24px] border border-black/[0.04] shadow-sm">
 
-        {/* ── 1. HERO SECTION: Operations Command Center ────────────────────────── */}
-        <div className="flex flex-col xl:flex-row gap-8 justify-between items-start pt-4 relative z-10">
-          
-          {/* Left: Metadata */}
-          <div className="space-y-5 max-w-2xl">
-            <div>
-              <div className="flex items-center gap-2 mb-2">
-                <span className="text-[10px] font-bold tracking-[0.2em] text-[#D4A34A] uppercase">Live Command Center</span>
-              </div>
-              <h1 className="font-serif text-[48px] md:text-[64px] tracking-[-0.04em] leading-[0.9] text-[#0D0B0E]">
-                Villa Patna Phase 1
-              </h1>
-            </div>
-            
-            <div className="flex flex-wrap items-center gap-4 pb-2 text-[11px] font-bold uppercase tracking-widest text-[#8F8A94]">
-              {operationalChips.map((chip, idx) => (
-                <div key={idx} className="flex items-center gap-2">
-                  <span className={cn("size-2 rounded-full", chip.color, chip.glow)} />
-                  {chip.label}
-                  {idx !== operationalChips.length - 1 && <span className="mx-2 opacity-30">•</span>}
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Right: Actions */}
-          <div className="flex gap-4">
-            <button className="h-11 px-6 rounded-full bg-white border border-[#ECE6DD] text-[#0D0B0E] text-[12px] font-bold shadow-sm hover:shadow-md transition-all flex items-center gap-2">
-              <Activity className="size-4 text-[#8F8A94]" /> Calibrate Streams
-            </button>
-            <button className="h-11 px-6 rounded-full bg-white border border-[#ECE6DD] text-[#0D0B0E] text-[12px] font-bold shadow-sm hover:shadow-md transition-all flex items-center gap-2">
-              <Maximize2 className="size-4 text-[#8F8A94]" /> Site Blueprint
-            </button>
-          </div>
-        </div>
-
-        {/* Operational Ribbon */}
-        <div className="relative z-10 overflow-hidden py-3 px-6 border border-[#ECE6DD] bg-white/70 backdrop-blur-md rounded-full flex items-center gap-8 shadow-sm">
-          {[
-            { icon: Camera, label: "4 Cameras" },
-            { icon: Eye, label: "AI Detection Active" },
-            { icon: CloudRain, label: "Weather Clear" },
-            { icon: Thermometer, label: "28°C" },
-            { icon: Wind, label: "Wind 6 km/h" },
-            { icon: Wifi, label: "Network Excellent" },
-            { icon: Video, label: "4K Recording" }
-          ].map((feat, idx) => (
-            <div key={idx} className="flex items-center gap-2 group cursor-default shrink-0">
-              <feat.icon className="size-4 text-[#A8A3AD] group-hover:text-[#2B0A45] transition-colors" />
-              <span className="text-[11px] font-bold text-[#65606B] group-hover:text-[#0D0B0E] transition-colors">{feat.label}</span>
-            </div>
-          ))}
-        </div>
+        {/* ── 1. HERO SECTION ────────────────────────── */}
+        <PageHeader
+          title="Live Monitor"
+          metadata={
+            <>
+              <PageHeaderMeta label="Project Name" value="Villa Patna Phase 1" />
+              <PageHeaderMeta label="Cameras" value="4 Active Streams" icon={Camera} />
+              <PageHeaderMeta label="AI Status" value={<><Sparkles className="size-3.5 inline mr-1 text-[#D4A34A]" /> AI Monitoring Enabled</>} />
+            </>
+          }
+          chips={
+            <>
+              <Chip variant="success" icon={CheckCircle2}>Operational</Chip>
+              <Chip variant="default" icon={Clock}>Last Sync 12 sec ago</Chip>
+            </>
+          }
+          kpis={
+            <>
+              <KPICard label="Cameras Online" value="4/4" icon={Video} trend="100%" trendUp />
+              <KPICard label="AI Detection" value="Active" icon={Eye} trend="Tracking" />
+              <KPICard label="Network Status" value="98%" icon={Wifi} trend="Excellent" />
+              <KPICard label="Temperature" value="28°C" icon={Thermometer} trend="Clear Weather" />
+            </>
+          }
+        />
 
         {/* ── 2. PREMIUM SURVEILLANCE DASHBOARD ────────────────────────────────── */}
         <div className="grid lg:grid-cols-[1fr_360px] gap-6 relative z-10">
-          
+
           {/* Main Feed */}
           <div className="bg-[#0D0B0E] rounded-[32px] overflow-hidden shadow-2xl border border-zinc-800 relative group aspect-video lg:aspect-auto h-full min-h-[500px]">
             <img src="dashboard-img.webp" alt="Live Feed" className="absolute inset-0 w-full h-full object-cover opacity-80" />
-            
+
             {/* AI Detection Overlays (Simulated) */}
             <div className="absolute top-[30%] left-[40%] w-[120px] h-[180px] border-2 border-purple-400 rounded-lg shadow-[0_0_15px_rgba(192,132,252,0.3)] bg-purple-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-700">
               <div className="absolute -top-6 left-0 bg-purple-500 text-white text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-sm flex items-center gap-1">
@@ -167,7 +138,8 @@ export default function LiveMonitorPage() {
             </div>
 
             {/* Custom Animation Styles */}
-            <style dangerouslySetInnerHTML={{ __html: `
+            <style dangerouslySetInnerHTML={{
+              __html: `
               @keyframes scan {
                 0% { left: -10%; }
                 100% { left: 110%; }
@@ -201,23 +173,23 @@ export default function LiveMonitorPage() {
 
             {/* Floating AI Command Dock */}
             <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex items-center gap-1.5 bg-zinc-800/80 backdrop-blur-[24px] border border-white/10 p-1 rounded-full opacity-0 group-hover:opacity-100 transition-all duration-300 translate-y-4 group-hover:translate-y-0 shadow-[0_20px_40px_rgba(0,0,0,0.4)] z-20">
-              
+
               {/* Snapshot */}
-              <button 
+              <button
                 onClick={handleSnapshot}
                 className="relative px-4 py-1.5 rounded-full hover:bg-white/10 active:scale-[0.97] text-white transition-all duration-200 group/btn whitespace-nowrap"
               >
                 <div className="flex items-center gap-2">
-                  <Camera className="size-3.5 group-hover/btn:scale-110 transition-transform duration-300" /> 
+                  <Camera className="size-3.5 group-hover/btn:scale-110 transition-transform duration-300" />
                   <span className="text-[10px] font-bold uppercase tracking-widest">Snapshot</span>
                 </div>
                 <span className="absolute bottom-1 right-1.5 text-[7px] font-bold text-white/30 opacity-0 group-hover/btn:opacity-100 transition-opacity">S</span>
               </button>
-              
+
               <div className="w-px h-5 bg-white/10" />
 
               {/* Record */}
-              <button 
+              <button
                 onClick={() => setIsRecording(!isRecording)}
                 className="relative px-4 py-1.5 rounded-full hover:bg-white/10 active:scale-[0.97] text-white transition-all duration-200 group/btn flex justify-center whitespace-nowrap"
               >
@@ -229,7 +201,7 @@ export default function LiveMonitorPage() {
                     </>
                   ) : (
                     <>
-                      <Video className="size-3.5 group-hover/btn:text-[#FF3B30] transition-colors duration-300" /> 
+                      <Video className="size-3.5 group-hover/btn:text-[#FF3B30] transition-colors duration-300" />
                       <span className="text-[10px] font-bold uppercase tracking-widest">Record</span>
                     </>
                   )}
@@ -240,17 +212,17 @@ export default function LiveMonitorPage() {
               <div className="w-px h-5 bg-white/10" />
 
               {/* AI Detect */}
-              <button 
+              <button
                 onClick={() => setIsAIDetecting(!isAIDetecting)}
                 className={cn(
                   "relative px-4 py-1.5 rounded-full active:scale-[0.97] text-white transition-all duration-200 group/btn overflow-hidden border flex justify-center whitespace-nowrap",
-                  isAIDetecting 
-                    ? "bg-[#00E59B]/10 border-[#00E59B]/40 shadow-[0_0_20px_rgba(0,229,155,0.2)]" 
+                  isAIDetecting
+                    ? "bg-[#00E59B]/10 border-[#00E59B]/40 shadow-[0_0_20px_rgba(0,229,155,0.2)]"
                     : "bg-gradient-to-r from-purple-900/40 to-teal-900/40 border-[rgba(255,255,255,0.1)] hover:border-[#00E59B]/50 hover:shadow-[0_0_15px_rgba(0,229,155,0.15)]"
                 )}
               >
                 <div className="flex items-center gap-2 relative z-10">
-                  <Sparkles className={cn("size-3.5 transition-transform duration-300", isAIDetecting ? "text-[#00E59B] animate-pulse" : "group-hover/btn:text-[#00E59B]")} /> 
+                  <Sparkles className={cn("size-3.5 transition-transform duration-300", isAIDetecting ? "text-[#00E59B] animate-pulse" : "group-hover/btn:text-[#00E59B]")} />
                   <span className={cn("text-[10px] font-bold uppercase tracking-widest transition-colors", isAIDetecting && "text-[#00E59B]")}>
                     {isAIDetecting ? "Detecting..." : "AI Detect"}
                   </span>
@@ -290,7 +262,7 @@ export default function LiveMonitorPage() {
               )} onClick={() => setActiveCam(cam.id)}>
                 <img src="dashboard-img.webp" alt={cam.name} className="absolute inset-0 w-full h-full object-cover opacity-60 group-hover:scale-105 transition-transform duration-700" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
-                
+
                 <div className="absolute top-2 left-2 bg-yellow-500/20 border border-yellow-500/30 px-1.5 py-0.5 rounded-sm flex items-center gap-1">
                   <span className="size-1.5 rounded-full bg-yellow-500 animate-pulse" />
                   <span className="text-[8px] font-bold uppercase tracking-widest text-yellow-100">Live</span>
@@ -298,7 +270,7 @@ export default function LiveMonitorPage() {
                 <div className="absolute top-2 right-2 text-[9px] font-mono text-zinc-300 bg-black/40 px-1.5 py-0.5 rounded-sm">
                   Camera {cam.id}
                 </div>
-                
+
                 <div className="absolute bottom-3 left-3">
                   <p className="text-[13px] font-bold text-white leading-none mb-1">{cam.name}</p>
                   <p className="text-[8px] text-purple-400 font-mono tracking-widest uppercase">AI ENABLED</p>
@@ -312,14 +284,14 @@ export default function LiveMonitorPage() {
 
         {/* ── 3. ACTIVITY TIMELINE, STATS & AI INSIGHTS ────────────────────────── */}
         <div className="grid lg:grid-cols-3 gap-8 relative z-10">
-          
+
           {/* Activity Timeline (Operations Log) */}
-          <div className="bg-white border border-[#ECE6DD] rounded-[32px] p-8 shadow-sm">
+          <div className="bg-white border border-[#ECE6DD] rounded-[32px] p-8 shadow-sm flex flex-col">
             <div className="mb-8">
               <h3 className="font-serif text-[24px] text-[#0D0B0E] leading-none mb-1">Activity Timeline</h3>
               <p className="text-[11px] font-medium text-[#8F8A94]">Chronological site monitor logs.</p>
             </div>
-            
+
             <div className="relative border-l-2 border-zinc-100 ml-4 space-y-8 pb-4">
               {[
                 { time: "10:32", title: "Concrete Pour Started", type: "engineer", icon: CheckCircle2, color: "text-purple-500", bg: "bg-purple-50 border-purple-200" },
@@ -341,13 +313,13 @@ export default function LiveMonitorPage() {
               ))}
             </div>
 
-            <button className="w-full h-11 rounded-full bg-[#FCFAF6] border border-[#ECE6DD] hover:bg-white text-[#0D0B0E] text-[12px] font-bold transition-all flex items-center justify-center gap-2 mt-4 shadow-sm">
+            <button className="w-full h-11 rounded-full bg-[#FCFAF6] border border-[#ECE6DD] hover:bg-white text-[#0D0B0E] text-[12px] font-bold transition-all flex items-center justify-center gap-2 mt-auto shadow-sm">
               <FileText className="size-4" /> View Full Activity Log
             </button>
           </div>
 
           {/* Site Statistics (Enterprise Analytics) */}
-          <div className="bg-white border border-[#ECE6DD] rounded-[32px] p-8 shadow-sm">
+          <div className="bg-white border border-[#ECE6DD] rounded-[32px] p-8 shadow-sm flex flex-col">
             <div className="mb-8">
               <h3 className="font-serif text-[24px] text-[#0D0B0E] leading-none mb-1">Site Statistics</h3>
               <p className="text-[11px] font-medium text-[#8F8A94]">Key operational metrics verified today.</p>
@@ -376,7 +348,7 @@ export default function LiveMonitorPage() {
               </div>
             </div>
 
-            <button className="w-full h-11 rounded-full bg-[#FCFAF6] border border-[#ECE6DD] hover:bg-white text-[#0D0B0E] text-[12px] font-bold transition-all flex items-center justify-center gap-2 mt-4 shadow-sm">
+            <button className="w-full h-11 rounded-full bg-[#FCFAF6] border border-[#ECE6DD] hover:bg-white text-[#0D0B0E] text-[12px] font-bold transition-all flex items-center justify-center gap-2 mt-auto shadow-sm">
               <BarChart3 className="size-4" /> View Analytics Matrix
             </button>
           </div>
@@ -390,7 +362,7 @@ export default function LiveMonitorPage() {
               </div>
             </div>
             <p className="text-[11px] font-medium text-[#8F8A94] mb-6">Real-time computer vision highlights.</p>
-            
+
             <div className="space-y-3 mb-6">
               {[
                 { text: "No safety violations detected on site.", icon: ShieldCheck, type: "good" },
@@ -414,7 +386,7 @@ export default function LiveMonitorPage() {
 
         {/* ── 4. NEW ENTERPRISE MODULES ────────────────────────────────────────── */}
         <div className="grid lg:grid-cols-2 gap-8 relative z-10">
-          
+
           {/* Site Heatmap & Environment */}
           <div className="bg-white border border-[#ECE6DD] rounded-[32px] p-8 shadow-sm flex flex-col">
             <div className="flex justify-between items-center mb-6">
@@ -424,25 +396,25 @@ export default function LiveMonitorPage() {
               </div>
               <button className="size-9 rounded-full bg-[#FCFAF6] border border-[#ECE6DD] grid place-items-center hover:bg-white transition-colors"><Map className="size-4 text-[#2B0A45]" /></button>
             </div>
-            
-            <div className="relative flex-1 bg-zinc-100 rounded-[20px] min-h-[200px] border border-[#ECE6DD] overflow-hidden isolate">
-               {/* Simulated Map Background */}
-               <div className="absolute inset-0 opacity-20" style={{ backgroundImage: "radial-gradient(#0D0B0E 1px, transparent 1px)", backgroundSize: "20px 20px" }} />
-               
-               {/* Heatmap Blobs */}
-               <div className="absolute top-1/4 left-1/4 size-32 bg-yellow-500/40 blur-2xl rounded-full animate-pulse" />
-               <div className="absolute top-1/2 right-1/4 size-40 bg-purple-500/30 blur-2xl rounded-full" />
-               
-               {/* Pins */}
-               <div className="absolute top-1/4 left-1/4 flex flex-col items-center -translate-x-1/2 -translate-y-1/2">
-                  <span className="bg-white p-1 rounded-full shadow-lg border border-[#ECE6DD]"><AlertTriangle className="size-3 text-yellow-500" /></span>
-                  <span className="bg-white/80 backdrop-blur-md px-2 py-0.5 rounded-full text-[8px] font-bold mt-1 shadow-sm">High Density</span>
-               </div>
 
-               <div className="absolute top-1/2 right-1/4 flex flex-col items-center -translate-x-1/2 -translate-y-1/2">
-                  <span className="bg-white p-1 rounded-full shadow-lg border border-[#ECE6DD]"><MapPin className="size-3 text-purple-500" /></span>
-                  <span className="bg-white/80 backdrop-blur-md px-2 py-0.5 rounded-full text-[8px] font-bold mt-1 shadow-sm">Safe Zone</span>
-               </div>
+            <div className="relative flex-1 bg-zinc-100 rounded-[20px] min-h-[200px] border border-[#ECE6DD] overflow-hidden isolate">
+              {/* Simulated Map Background */}
+              <div className="absolute inset-0 opacity-20" style={{ backgroundImage: "radial-gradient(#0D0B0E 1px, transparent 1px)", backgroundSize: "20px 20px" }} />
+
+              {/* Heatmap Blobs */}
+              <div className="absolute top-1/4 left-1/4 size-32 bg-yellow-500/40 blur-2xl rounded-full animate-pulse" />
+              <div className="absolute top-1/2 right-1/4 size-40 bg-purple-500/30 blur-2xl rounded-full" />
+
+              {/* Pins */}
+              <div className="absolute top-1/4 left-1/4 flex flex-col items-center -translate-x-1/2 -translate-y-1/2">
+                <span className="bg-white p-1 rounded-full shadow-lg border border-[#ECE6DD]"><AlertTriangle className="size-3 text-yellow-500" /></span>
+                <span className="bg-white/80 backdrop-blur-md px-2 py-0.5 rounded-full text-[8px] font-bold mt-1 shadow-sm">High Density</span>
+              </div>
+
+              <div className="absolute top-1/2 right-1/4 flex flex-col items-center -translate-x-1/2 -translate-y-1/2">
+                <span className="bg-white p-1 rounded-full shadow-lg border border-[#ECE6DD]"><MapPin className="size-3 text-purple-500" /></span>
+                <span className="bg-white/80 backdrop-blur-md px-2 py-0.5 rounded-full text-[8px] font-bold mt-1 shadow-sm">Safe Zone</span>
+              </div>
             </div>
           </div>
 
@@ -476,19 +448,19 @@ export default function LiveMonitorPage() {
                   </div>
 
                   <div className="flex items-center gap-6 text-right">
-                     <div>
-                       <p className="text-[10px] font-bold uppercase tracking-widest text-[#8F8A94] mb-1">Fuel</p>
-                       <div className="flex items-center gap-2 w-20">
-                         <div className="h-1.5 w-full bg-zinc-200 rounded-full overflow-hidden">
-                           <div className="h-full bg-[#2B0A45] rounded-full" style={{ width: `0%` }} />
-                         </div>
-                         <span className="text-[10px] font-bold">{eq.fuel}</span>
-                       </div>
-                     </div>
-                     <div>
-                       <p className="text-[10px] font-bold uppercase tracking-widest text-[#8F8A94] mb-1">Runtime</p>
-                       <p className="text-[12px] font-bold">{eq.runtime}</p>
-                     </div>
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-widest text-[#8F8A94] mb-1">Fuel</p>
+                      <div className="flex items-center gap-2 w-20">
+                        <div className="h-1.5 w-full bg-zinc-200 rounded-full overflow-hidden">
+                          <div className="h-full bg-[#2B0A45] rounded-full" style={{ width: `0%` }} />
+                        </div>
+                        <span className="text-[10px] font-bold">{eq.fuel}</span>
+                      </div>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-widest text-[#8F8A94] mb-1">Runtime</p>
+                      <p className="text-[12px] font-bold">{eq.runtime}</p>
+                    </div>
                   </div>
                 </div>
               ))}

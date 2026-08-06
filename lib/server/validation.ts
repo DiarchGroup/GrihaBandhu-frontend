@@ -49,7 +49,18 @@ export const plannerPreferencesSchema = z.object({
   budget: z.string().optional(),
   floors: z.number().int().min(1).max(5).optional(),
   floorSpecs: z.array(plannerFloorSpecSchema).max(5).optional(),
-  drawingTypes: z.array(plannerDrawingTypeSchema).min(1).max(5).optional(),
+  // No drawingTypes: generate renders floor plans only. The backend still accepts
+  // the field for older clients, but nothing here sends it, and zod's default
+  // key-stripping drops it if something tries.
+});
+
+// One on-demand drawing for one floor of an existing session. The floor is named
+// rather than referenced by image id, matching the backend: an id would pin the
+// request to a specific render that regenerating the plan would invalidate.
+export const plannerDrawingSchema = z.object({
+  sessionId: z.string().min(1),
+  floor: z.string().min(1),
+  drawingType: plannerDrawingTypeSchema,
 });
 
 export const plannerChatSchema = z.object({

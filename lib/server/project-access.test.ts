@@ -312,13 +312,36 @@ describe("backendWrite", () => {
   });
 
   // A timeout on a long generate is NOT proof that nothing happened upstream,
-  // so it reports unavailable with status 0 rather than a definite failure.
-  it("reports unavailable with status 0 when the request throws or times out", async () => {
-    fetchMock.mockRejectedValue(new Error("TimeoutError"));
+  // so it reports unavailable rather than a definite failure.
+  it("reports unavailable with status 0 when the request throws", async () => {
+    fetchMock.mockRejectedValue(new Error("connect ECONNREFUSED"));
 
     const res = await post();
 
     expect(res).toEqual({ ok: false, status: 0, failure: "unavailable" });
+  });
+
+  // 504, not 0: the client keys off it to say "may still be finishing".
+  it("reports 504 with a retry message when the request times out", async () => {
+    const timeout = new Error("The operation was aborted due to timeout");
+    timeout.name = "TimeoutError";
+    fetchMock.mockRejectedValue(timeout);
+
+    const res = await post();
+
+    expect(res).toMatchObject({ ok: false, status: 504, failure: "unavailable" });
+    expect(res).toHaveProperty("message", expect.stringContaining("still finish"));
+  });
+
+  // Node's fetch reports its own timeouts this way, not as a TimeoutError.
+  it("treats an undici headers timeout as a timeout too", async () => {
+    const failed = new TypeError("fetch failed");
+    failed.cause = { code: "UND_ERR_HEADERS_TIMEOUT" };
+    fetchMock.mockRejectedValue(failed);
+
+    const res = await post();
+
+    expect(res).toMatchObject({ ok: false, status: 504, failure: "unavailable" });
   });
 
   it("honours a caller-supplied timeout", async () => {

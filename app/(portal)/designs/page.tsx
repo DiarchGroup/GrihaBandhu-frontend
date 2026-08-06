@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchCurrentUser } from "@/lib/me";
@@ -165,11 +166,30 @@ export default function DesignsPage() {
 
   return (
     <PermissionGate permission={PERMISSIONS.projectView} title="Designs & Drawings">
-      <div className="flex-1 flex flex-col overflow-hidden bg-[#FFFCF6] bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-white/40 via-[#FFFCF6] to-[#FFFCF6] p-8 font-sans text-[#0D0B0E] animate-fadeIn rounded-[24px] border border-black/[0.04] shadow-sm">
+      <div className="flex-1 flex flex-col overflow-hidden bg-[#FCFAF6] p-8 font-sans text-[#0D0B0E] animate-fadeIn rounded-[24px] border border-[#ECE6DD] relative z-0 shadow-[inset_0_2px_20px_rgba(0,0,0,0.02)]">
 
-      {/* Subtle background noise and ambient gradient */}
-      <div className="pointer-events-none fixed inset-0 opacity-[0.25] mix-blend-overlay z-0" style={{ backgroundImage: "url('https://grainy-gradients.vercel.app/noise.svg')" }}></div>
-      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-white/60 via-[#FCFAF6]/80 to-[#FCFAF6] z-0"></div>
+      {/* Premium Hero Background Layer */}
+      <div 
+        className="absolute top-0 left-0 right-0 h-[450px] md:h-[520px] pointer-events-none -z-10 overflow-hidden"
+        style={{
+          maskImage: "linear-gradient(to bottom, black 60%, transparent 100%)",
+          WebkitMaskImage: "linear-gradient(to bottom, black 60%, transparent 100%)"
+        }}
+      >
+        <Image
+          src="/dashboard_construction.png"
+          alt="Luxury Construction Site"
+          fill
+          priority
+          unoptimized={true}
+          className="object-cover object-[center_30%]"
+          sizes="100vw"
+        />
+        {/* Soft Ivory to Transparent Gradient + Blur */}
+        <div className="absolute inset-0 bg-gradient-to-b from-[#FCFAF6]/90 via-[#FCFAF6]/60 to-transparent backdrop-blur-[8px]" />
+        {/* Subtle Vignette */}
+        <div className="absolute inset-0 shadow-[inset_0_0_100px_rgba(0,0,0,0.1)]" />
+      </div>
 
       {/* TOAST */}
       {toastText && (

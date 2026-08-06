@@ -294,7 +294,7 @@ export default function WelcomeClient({ user, destination }: WelcomeClientProps)
       </div>
 
       {/* GENERAL CONTAINER */}
-      <div className="relative z-10 min-h-screen flex flex-col justify-between max-w-7xl mx-auto px-6 sm:px-12 lg:px-16 py-8">
+      <div className="relative z-10 min-h-screen flex flex-col justify-between w-full px-6 sm:px-12 lg:px-16 py-8">
 
         {/* TOP HEADER */}
         <header className="w-full flex justify-between items-center opacity-0 animate-fade-in-up header-welcome">

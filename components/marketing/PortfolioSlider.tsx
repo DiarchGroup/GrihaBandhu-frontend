@@ -111,37 +111,21 @@ export default function PortfolioSlider() {
 
         <div className="royal-project-slider-track" ref={sliderRef}>
           {projects.map((project, index) => (
-            <Link href="/portfolio" className="royal-project-card royal-project-card-slide lux-card-elevated" key={project.name}>
-              <div className="royal-project-img-frame">
+            <article className="lux-portfolio-card royal-project-card-slide" key={project.name}>
+              <div className="lux-portfolio-image">
                 <img src={project.image} alt={`${project.name}, ${project.city}`} />
-                <div className="lux-card-top-bar">
-                  <span className="lux-card-badge-num">0{index + 1}</span>
-                  <span className="lux-card-city-badge">
-                    <MapPin size={11} /> {project.city}
-                  </span>
-                </div>
-                <div className="lux-card-glass-tag">
-                  <span>{project.tag}</span>
-                  <span className="lux-card-dot">•</span>
-                  <span>{project.area}</span>
-                </div>
-                <i className="royal-project-arrow lux-card-hover-arrow">
-                  <ArrowUpRight size={16} />
-                </i>
+                <Link href="/portfolio" aria-label={`View ${project.name}`}>
+                  <ArrowUpRight size={17} />
+                </Link>
               </div>
-
-              <div className="royal-project-info lux-card-body-enhanced">
-                <div className="lux-card-header-row">
-                  <span className="royal-project-city lux-city-gold">{project.city}</span>
-                  <span className="royal-project-year lux-year-pill">{project.year}</span>
-                </div>
-                <h3 className="lux-card-title">{project.name}</h3>
-                <div className="lux-card-footer-cta">
-                  <span>Explore project</span>
-                  <ArrowUpRight size={14} />
+              <div className="lux-portfolio-meta">
+                <span>0{index + 1} · {project.city}</span>
+                <div>
+                  <h2>{project.name}</h2>
+                  <p>{project.tag} · {project.area}</p>
                 </div>
               </div>
-            </Link>
+            </article>
           ))}
         </div>
 

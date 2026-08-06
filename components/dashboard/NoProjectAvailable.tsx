@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { RefreshCw, Copy, Check, LogOut, Loader2, HardHat, Sparkles, ArrowLeft } from "lucide-react";
+import { RefreshCw, Copy, Check, LogOut, Loader2, ArrowLeft } from "lucide-react";
 import { logout } from "@/lib/logout";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
@@ -64,21 +64,10 @@ export default function NoProjectAvailable({
         <div className="relative z-10 my-auto flex w-full max-w-[1200px] flex-col items-center justify-center p-6 text-center animate-fadeIn">
           <div className="w-full max-w-[700px] rounded-[32px] border border-white/55 bg-[rgba(253,252,251,0.7)] px-8 py-12 shadow-[0_18px_50px_rgba(25,17,28,0.08)] backdrop-blur-[8px]">
             <div className="flex flex-col items-center justify-center space-y-8">
-              {/* Decorative Icon */}
-              <div className="relative">
-                <div className="absolute inset-0 bg-[#D4A34A]/20 blur-xl rounded-full" />
-                <div className="relative bg-white border border-[#ECE6DD] p-5 rounded-[24px] shadow-sm">
-                  <HardHat className="size-12 text-[#2B0A45]" strokeWidth={1.5} />
-                  <div className="absolute -top-2 -right-2 bg-[#D4A34A] text-white p-1.5 rounded-full shadow-md animate-bounce">
-                    <Sparkles className="size-3" />
-                  </div>
-                </div>
-              </div>
-
               {/* Text Content */}
               <div className="space-y-4">
                 <h1 className="font-header text-[36px] md:text-[48px] tracking-[-0.03em] leading-[1.1] text-[#0D0B0E]">
-                  Demo Projects are <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#2B0A45] to-[#713B92]">Coming Soon</span>
+                  Demo Projects are Coming Soon
                 </h1>
                 <p className="text-[14px] sm:text-[15px] leading-relaxed text-[#777179] max-w-[480px] mx-auto">
                   We are currently building a fully immersive, interactive demo environment to let you experience the full power of DiArch's platform without needing an active construction project. 
@@ -90,10 +79,10 @@ export default function NoProjectAvailable({
                 <button
                   type="button"
                   onClick={() => setShowDemo(false)}
-                  className="inline-flex h-12 items-center justify-center gap-2 rounded-[14px] border border-[#ECE6DD] bg-white px-6 text-[14px] font-medium tracking-wide text-[#2B123C] shadow-[0_2px_4px_rgba(20,14,22,0.02)] transition-all duration-300 hover:scale-[1.02] hover:border-[#D4A34A]/30 hover:shadow-[0_8px_16px_rgba(212,163,74,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2B123C]/15"
+                  className="group inline-flex h-12 items-center justify-center gap-2 rounded-[14px] bg-[#2B0A45] px-6 text-[14px] font-medium tracking-wide text-white shadow-[0_2px_5px_rgba(43,10,69,0.16)] transition-all duration-300 hover:scale-[1.02] hover:bg-[#1E0632] hover:shadow-[0_5px_12px_rgba(43,10,69,0.2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2B0A45]/25"
                 >
-                  <ArrowLeft className="size-4 text-[#8C858D] transition-colors group-hover:text-[#2B123C]" />
-                  Return
+                  <ArrowLeft className="size-4 text-white/80 transition-colors group-hover:text-white" />
+                  Back to Dashboard
                 </button>
               </div>
             </div>

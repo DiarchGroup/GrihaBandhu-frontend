@@ -1005,8 +1005,8 @@ button {
 .marketing-site .lux-services-page .lux-editorial-features article::before {
   background-position: center;
   background-size: cover;
-  filter: saturate(0.78) contrast(0.94);
-  opacity: 0.5;
+  filter: saturate(0.85) contrast(0.96);
+  opacity: 0.75;
   transform: scale(1.01);
   transition: opacity 320ms ease, transform 650ms cubic-bezier(0.2, 0.7, 0.2, 1);
   z-index: 0;
@@ -1014,7 +1014,7 @@ button {
 
 .marketing-site .lux-services-page .lux-editorial-features article::after {
   background:
-    linear-gradient(180deg, rgb(255 255 255 / 20%) 0%, rgb(250 247 251 / 50%) 45%, rgb(255 255 255 / 90%) 100%),
+    linear-gradient(180deg, rgb(255 255 255 / 5%) 0%, rgb(250 247 251 / 25%) 45%, rgb(255 255 255 / 80%) 100%),
     linear-gradient(135deg, rgb(228 211 235 / 12%), rgb(239 213 151 / 8%));
   z-index: 0;
 }
@@ -1158,7 +1158,7 @@ button {
 
 .lux-contact-submit {
   align-items: center;
-  background: linear-gradient(105deg, #321542 0%, #674078 58%, #c49a3f 120%);
+  background: #2B0A45;
   border: 0;
   border-radius: 11px;
   box-shadow: 0 14px 28px rgb(43 18 60 / 18%);
@@ -1699,6 +1699,10 @@ button {
   text-transform: uppercase;
 }
 
+.lux-portfolio-meta > div {
+  text-align: right;
+}
+
 .lux-portfolio-meta h2 {
   font-family: Canela, Georgia, serif;
   font-size: 24px;
@@ -1778,7 +1782,7 @@ button {
   z-index: 2;
 }
 
-.lux-city-grid article>div span {
+.marketing-site .lux-site .lux-city-grid article>div span {
   color: #d2b679;
   font-size: 7px;
   font-weight: 800;
@@ -1786,12 +1790,13 @@ button {
   text-transform: uppercase;
 }
 
-.lux-city-grid h2 {
+.marketing-site .lux-site .lux-city-grid h2 {
+  color: #fff;
   font-size: 32px;
   margin: 5px 0 3px;
 }
 
-.lux-city-grid p {
+.marketing-site .lux-site .lux-city-grid p {
   color: #c2c7bf;
   font-size: 8px;
   margin: 0;
@@ -3695,8 +3700,8 @@ h4 *,
 }
 
 .marketing-site .lux-button-dark {
-  background: var(--royal-gold);
-  color: #160e19;
+  background: #2B0A45;
+  color: #fff;
 }
 
 .marketing-site .lux-editorial-features article {
@@ -3907,6 +3912,7 @@ h4 *,
   }
 
   .royal-bento {
+    grid-auto-flow: dense;
     grid-auto-rows: 145px;
     grid-template-columns: 1fr 1fr;
   }
@@ -4237,8 +4243,8 @@ h4 *,
 .marketing-site .lux-about-page .lux-editorial-features article::before {
   background-position: center;
   background-size: cover;
-  filter: saturate(0.8) contrast(0.96) brightness(0.94);
-  opacity: 0.48;
+  filter: saturate(0.85) contrast(0.96) brightness(0.94);
+  opacity: 0.75;
   transform: scale(1.01);
   transition: opacity 350ms ease, transform 650ms cubic-bezier(0.2, 0.7, 0.2, 1);
   z-index: 0;
@@ -4246,7 +4252,7 @@ h4 *,
 
 .marketing-site .lux-about-page .lux-editorial-features article::after {
   background:
-    linear-gradient(180deg, rgb(255 255 255 / 25%) 0%, rgb(250 247 251 / 48%) 48%, rgb(255 255 255 / 82%) 100%),
+    linear-gradient(180deg, rgb(255 255 255 / 5%) 0%, rgb(250 247 251 / 25%) 48%, rgb(255 255 255 / 80%) 100%),
     linear-gradient(135deg, rgb(225 208 233 / 9%), rgb(238 211 148 / 6%));
   z-index: 0;
 }

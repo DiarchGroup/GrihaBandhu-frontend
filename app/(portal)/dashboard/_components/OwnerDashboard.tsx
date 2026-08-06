@@ -125,7 +125,7 @@ export default function OwnerDashboard({
             <div className="min-w-0">
               <p className="text-[10px] text-[#8F8A94] uppercase tracking-widest font-bold mb-1 truncate">Location</p>
               <p className="font-medium text-[14px] flex items-start gap-1.5 break-words">
-                <MapPin className="size-3.5 text-[#8F8A94] shrink-0 mt-0.5" /> <span className="line-clamp-2" title={m.location}>{m.location}</span>
+                <MapPin className="size-3.5 text-[#8F8A94] shrink-0 mt-0.5" /> <span className="line-clamp-2" title={m.location ?? undefined}>{m.location}</span>
               </p>
             </div>
           </div>

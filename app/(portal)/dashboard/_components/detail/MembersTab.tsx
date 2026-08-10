@@ -130,7 +130,7 @@ export default function MembersTab({ projectId }: { projectId: string }) {
                       </div>
                     )}
                   </div>
-                  
+
                   <div>
                     <h3 className="text-[18px] font-semibold text-[#0D0B0E] mb-1">
                       {displayName}
@@ -143,7 +143,7 @@ export default function MembersTab({ projectId }: { projectId: string }) {
                     )}
                   </div>
                 </div>
-                
+
                 <div className="mt-8 pt-4 border-t border-[#ECE6DD] flex items-center justify-between text-[13px] text-[#8F8A94]">
                   <span className="font-medium">Assigned</span>
                   <span className="flex items-center gap-1.5">

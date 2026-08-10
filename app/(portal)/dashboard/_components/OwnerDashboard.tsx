@@ -8,6 +8,7 @@ import {
   Home,
   Map,
   Contact,
+  Users,
   CheckCircle2,
   Activity,
   Sparkles,
@@ -26,6 +27,7 @@ import { StatusBadge, HeroStat, HeroProgressCard } from "./detail/shared";
 import OverviewTab from "./detail/OverviewTab";
 import MembersTab from "./detail/MembersTab";
 import MilestonesTab from "./detail/MilestonesTab";
+import TeamTab from "./detail/TeamTab";
 import { PageHeader, PageHeaderMeta } from "@/components/ui/page-header";
 import { Tabs } from "@/components/ui/tabs";
 
@@ -45,6 +47,7 @@ export default function OwnerDashboard({
   const TABS = [
     { key: "overview", label: "Overview", icon: Home },
     { key: "milestones", label: "Milestones", icon: Map },
+    { key: "team", label: "Team", icon: Users },
     { key: "members", label: "Members", icon: Contact },
   ];
 
@@ -81,7 +84,7 @@ export default function OwnerDashboard({
 
   return (
     <div className="min-h-screen bg-[#FCFAF6] p-4 md:p-8 space-y-8 font-sans text-[#0D0B0E] selection:bg-[#2B0A45] selection:text-[#D4A34A] rounded-[24px] border border-[#ECE6DD] relative overflow-hidden z-0 shadow-sm">
-      
+
       <PageHeader
         title={
           <div className="flex items-center gap-4 flex-wrap">
@@ -125,8 +128,9 @@ export default function OwnerDashboard({
       <div className="max-w-[1400px] mx-auto w-full grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-8">
           {tab === "overview" && <OverviewTab m={m} />}
+          {tab === "team" && <TeamTab team={m.team} />}
           {tab === "members" && <MembersTab projectId={projectId} />}
-          {tab === "milestones" && <MilestonesTab milestones={m.milestones} projectId={projectId} />}
+          {tab === "milestones" && <MilestonesTab milestones={m.milestones} />}
         </div>
 
         {/* Analytics Sidebar */}
@@ -138,7 +142,7 @@ export default function OwnerDashboard({
                 </div>
                 <h3 className="font-header text-[22px] tracking-tight">AI Project Insights</h3>
               </div>
-              
+
               <div className="space-y-5 flex-1">
                 <div className="p-4 bg-[#FAF5FF] border border-[#E9D5FF] rounded-[20px] transition-all hover:shadow-md">
                   <p className="text-[10px] font-bold uppercase tracking-widest text-[#2B0A45] mb-1">Timeline Risk</p>

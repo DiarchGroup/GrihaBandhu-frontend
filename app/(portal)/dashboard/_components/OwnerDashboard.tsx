@@ -7,7 +7,6 @@ import {
   Pencil,
   Home,
   Map,
-  Users,
   Contact,
   CheckCircle2,
   Activity,
@@ -26,7 +25,6 @@ import { inr, useProjectModel } from "./detail/data";
 import { StatusBadge, HeroStat, HeroProgressCard } from "./detail/shared";
 import OverviewTab from "./detail/OverviewTab";
 import MembersTab from "./detail/MembersTab";
-import TeamTab from "./detail/TeamTab";
 import MilestonesTab from "./detail/MilestonesTab";
 import { PageHeader, PageHeaderMeta } from "@/components/ui/page-header";
 import { Tabs } from "@/components/ui/tabs";
@@ -47,7 +45,6 @@ export default function OwnerDashboard({
   const TABS = [
     { key: "overview", label: "Overview", icon: Home },
     { key: "milestones", label: "Milestones", icon: Map },
-    { key: "team", label: "Team", icon: Users },
     { key: "members", label: "Members", icon: Contact },
   ];
 
@@ -89,12 +86,6 @@ export default function OwnerDashboard({
         title={
           <div className="flex items-center gap-4 flex-wrap">
             <span>{m.name}</span>
-            {m.alert && (
-              <p className="rounded-full border border-[#F5E6C4] bg-[#FDF9F0] px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-[#8C6D23] shadow-sm inline-flex items-center gap-2">
-                <span className="size-1.5 rounded-full bg-[#D4A34A] shrink-0" aria-hidden />
-                <span className="whitespace-nowrap">{m.alert}</span>
-              </p>
-            )}
             <EditProjectAction projectId={projectId} />
           </div>
         }
@@ -135,8 +126,7 @@ export default function OwnerDashboard({
         <div className="lg:col-span-2 space-y-8">
           {tab === "overview" && <OverviewTab m={m} />}
           {tab === "members" && <MembersTab projectId={projectId} />}
-          {tab === "team" && <TeamTab team={m.team} />}
-          {tab === "milestones" && <MilestonesTab milestones={m.milestones} />}
+          {tab === "milestones" && <MilestonesTab milestones={m.milestones} projectId={projectId} />}
         </div>
 
         {/* Analytics Sidebar */}

@@ -90,7 +90,7 @@ export function HeroStat({
   if (value === null) return null;
 
   return (
-    <div className="bg-white border border-[#ECE6DD] p-5 sm:p-6 rounded-[24px] shadow-sm flex flex-col justify-end group min-w-0 overflow-hidden relative min-h-[140px]">
+    <div className="bg-white border border-[#ECE6DD] p-3.5 sm:p-4 rounded-[24px] shadow-sm flex flex-col justify-end group min-w-0 overflow-hidden relative min-h-[120px]">
       <div className="flex items-baseline gap-1 mb-1 min-w-0">
         <p
           title={value}
@@ -116,7 +116,7 @@ export function HeroProgressCard({ percent }: { percent: number | null }) {
   if (percent === null) return null;
 
   return (
-    <div className="bg-white border border-[#ECE6DD] p-5 sm:p-6 rounded-[24px] shadow-sm flex flex-col justify-end group min-w-0 overflow-hidden relative min-h-[140px]">
+    <div className="bg-white border border-[#ECE6DD] p-3.5 sm:p-4 rounded-[24px] shadow-sm flex flex-col justify-end group min-w-0 overflow-hidden relative min-h-[120px]">
       <div className="flex items-end justify-between z-10 mb-1 min-w-0">
         <p className="text-[28px] sm:text-[32px] font-serif tracking-[-0.02em] text-[#0D0B0E] leading-none tabular-nums">
           {percent}%

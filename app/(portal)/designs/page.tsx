@@ -51,9 +51,14 @@ import {
   XCircle,
   Sparkles,
   CloudLightning,
-  Cloud
+  Cloud,
+  Maximize2
 } from "lucide-react";
 import DrawingAddRow from "@/features/ai-planner/components/drawing-add-row";
+import DrawingDetailModal, {
+  type DrawingDetail,
+  type DrawingDetailGroup,
+} from "@/features/ai-planner/components/drawing-detail-modal";
 import { Select, type SelectOption } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
@@ -178,14 +183,44 @@ function formatBytes(bytes?: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function formatDate(iso?: string): string {
-  if (!iso) return "—";
+// Header stamp: "Today, 10:45 AM" while it's recent enough for that to mean
+// something, then an absolute date. Returns null when there's no timestamp to
+// show — the caller drops the field rather than inventing one.
+function formatLastUpdated(iso?: string): string | null {
+  if (!iso) return null;
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso.slice(0, 10);
+  if (Number.isNaN(d.getTime())) return null;
+
+  const time = d.toLocaleTimeString(undefined, {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  const midnight = new Date();
+  midnight.setHours(0, 0, 0, 0);
+  const dayDiff = Math.round(
+    (midnight.getTime() - new Date(d).setHours(0, 0, 0, 0)) / 86_400_000
+  );
+
+  if (dayDiff === 0) return `Today, ${time}`;
+  if (dayDiff === 1) return `Yesterday, ${time}`;
   return d.toLocaleDateString(undefined, {
     day: "2-digit",
     month: "short",
     year: "numeric",
+  });
+}
+
+// Long form for the detail modal, where the exact timestamp is useful.
+function formatDateTime(iso?: string): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString(undefined, {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
   });
 }
 
@@ -222,6 +257,9 @@ export default function DesignsPage() {
   const [formData, setFormData] = useState({ drawingType: "2D floor plan", details: "" });
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState("All");
+  // Held by id, not by object, so the modal keeps showing fresh data after a
+  // refetch (e.g. a new on-demand drawing invalidates the designs query).
+  const [openDocId, setOpenDocId] = useState<string | null>(null);
 
   const { projectId } = useProjectAccess();
   const { data: project } = useQuery({
@@ -264,6 +302,93 @@ export default function DesignsPage() {
     typesByFloor.set(doc.floor, set);
   }
   const approvedCount = documents.filter((d) => d.status === "Approved").length;
+
+  // Newest drawing timestamp = when this library last changed. Only AI rows
+  // carry createdAt today, so a catalog-only project has none and the header
+  // field is dropped instead of showing a made-up time.
+  const lastUpdated = formatLastUpdated(
+    documents.reduce<string | undefined>((newest, d) => {
+      if (!d.createdAt) return newest;
+      return !newest || d.createdAt > newest ? d.createdAt : newest;
+    }, undefined)
+  );
+
+  // Resolved from the live list each render, so an invalidation refreshes the
+  // open modal instead of pinning a stale snapshot.
+  const openDoc = documents.find((d) => d.id === openDocId) ?? null;
+
+  // Everything the card no longer shows, in three groups: what it is, where it
+  // sits in the building, and the file itself. Catalog rows fall back to the
+  // seeded metadata table; AI rows derive from the payload. Empty groups drop.
+  const openDocGroups: DrawingDetailGroup[] = openDoc
+    ? (() => {
+        const seed = drawingMetadata[openDoc.title.toLowerCase()];
+        const isAi = openDoc.source === "ai-planner";
+
+        const identity: DrawingDetail[] = [
+          {
+            label: "Drawing ID",
+            value:
+              seed?.dwgId ??
+              (isAi
+                ? `AI-${openDoc.id.slice(0, 10)}`
+                : `DWG-${openDoc.id.slice(0, 8)}`),
+            mono: true,
+          },
+          {
+            label: "Revision",
+            value: seed?.rev ?? openDoc.version ?? (isAi ? "AI" : "Rev 1.0"),
+            mono: true,
+          },
+          {
+            label: isAi ? "Source" : "Reviewer",
+            value: seed?.reviewer ?? (isAi ? "AI Studio" : "Studio Axis"),
+          },
+          {
+            label: "Status",
+            value:
+              openDoc.status === "AI Generated"
+                ? "AI Studio"
+                : openDoc.fileType === "soon"
+                  ? "Coming Soon"
+                  : openDoc.status || "In Review",
+          },
+        ];
+
+        const placement: DrawingDetail[] = [];
+        if (openDoc.floor) placement.push({ label: "Floor", value: openDoc.floor });
+        if (openDoc.drawingType)
+          placement.push({
+            label: "Drawing type",
+            // Payload sends kebab-case ("floor-plan"); read it as prose.
+            value:
+              openDoc.drawingType.charAt(0).toUpperCase() +
+              openDoc.drawingType.slice(1).replace(/-/g, " "),
+          });
+        placement.push({ label: "Category", value: categoryFor(openDoc) });
+
+        const file: DrawingDetail[] = [
+          {
+            label: isAi ? "Generated" : "Approval date",
+            value: isAi
+              ? formatDateTime(openDoc.createdAt)
+              : (seed?.appDate ??
+                (openDoc.status === "Approved" ? "—" : "Pending")),
+          },
+          {
+            label: "Format",
+            value: seed?.pages ?? (openDoc.fileType?.toUpperCase() || "—"),
+          },
+          { label: "Size", value: seed?.size ?? formatBytes(openDoc.bytes) },
+        ];
+
+        return [
+          { title: "Identification", rows: identity },
+          { title: "Placement", rows: placement },
+          { title: "File", rows: file },
+        ].filter((g) => g.rows.length > 0);
+      })()
+    : [];
 
   const filteredDocuments = documents.filter((draw) => {
     if (activeCategory !== "All" && categoryFor(draw) !== activeCategory) return false;
@@ -331,9 +456,17 @@ export default function DesignsPage() {
             <>
               <PageHeaderMeta label="Project Name" value={projectName} />
               <PageHeaderMeta label="Client" value={clientName} icon={User} />
-              <PageHeaderMeta label="Architect" value="Studio Axis" />
               <PageHeaderMeta label="Location" value={projectLocation} icon={MapPin} />
-              <PageHeaderMeta label="Last Updated" value={<><Clock className="size-3.5 text-[#8F8A94] inline mr-1" />Today, 10:45 AM</>} />
+              {/* Dropped entirely when nothing in the payload dates the library —
+                  a placeholder time here reads as fact. */}
+              {isLoading ? (
+                <PageHeaderMeta label="Last Updated" value="…" />
+              ) : lastUpdated ? (
+                <PageHeaderMeta
+                  label="Last Updated"
+                  value={<><Clock className="size-3.5 text-[#8F8A94] inline mr-1" />{lastUpdated}</>}
+                />
+              ) : null}
             </>
           }
           kpis={
@@ -438,39 +571,51 @@ export default function DesignsPage() {
         ) : (
           <section className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {filteredDocuments.map((draw) => {
-              const meta = drawingMetadata[draw.title.toLowerCase()] ?? {
-                dwgId:
-                  draw.source === "ai-planner"
-                    ? `AI-${draw.id.slice(0, 10)}`
-                    : `DWG-${draw.id.slice(0, 8)}`,
-                rev: draw.version ?? (draw.source === "ai-planner" ? "AI" : "Rev 1.0"),
-                appDate:
-                  draw.source === "ai-planner"
-                    ? formatDate(draw.createdAt)
-                    : draw.status === "Approved"
-                      ? "—"
-                      : "Pending",
-                reviewer: draw.source === "ai-planner" ? "AI Studio" : "Studio Axis",
-                size: formatBytes(draw.bytes),
-                pages: draw.fileType?.toUpperCase() || "—",
-                sub: draw.description,
-              };
+              // Cards carry the description only now — ID, revision, date and
+              // source all moved into the detail modal.
+              const subtitle =
+                drawingMetadata[draw.title.toLowerCase()]?.sub ?? draw.description;
               const thumb = thumbnailFor(draw);
 
               return (
                 <div key={draw.id} className="group bg-white rounded-[28px] border border-[#ECE6DD] p-3 shadow-[0_4px_20px_rgba(0,0,0,0.02)] hover:shadow-[0_20px_60px_rgba(43,10,69,0.08)] hover:border-[#D0C9D6] transition-all duration-500 ease-out flex flex-col hover:-translate-y-1">
 
-                  {/* Media Header */}
-                  <div className="relative w-full aspect-[16/9] rounded-[22px] overflow-hidden bg-zinc-100 mb-4 shadow-inner isolate">
+                  {/* Media Header. Opens the detail modal — a button, not a
+                      card-wide handler, so the footer links stay their own
+                      targets and keyboard order stays sane. */}
+                  <button
+                    type="button"
+                    onClick={() => setOpenDocId(draw.id)}
+                    aria-label={`View full details for ${draw.title}`}
+                    className="relative w-full aspect-[16/9] rounded-[22px] overflow-hidden bg-zinc-100 mb-4 shadow-inner isolate block text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B0A45]"
+                  >
                     {thumb ? (
                       <img
                         src={thumb}
-                        alt={draw.title}
+                        // Empty alt: the button already has an aria-label, and a
+                        // failed load would otherwise sprawl the title across the
+                        // tile as broken-image text. Swap in the placeholder.
+                        alt=""
+                        loading="lazy"
+                        onError={(e) => {
+                          e.currentTarget.style.display = "none";
+                          const fb = e.currentTarget.nextElementSibling as HTMLElement | null;
+                          if (fb) fb.style.display = "flex";
+                        }}
                         className={cn(
                           "w-full h-full transition-transform duration-[1200ms] ease-out group-hover:scale-105",
                           draw.source === "ai-planner" ? "object-contain bg-white p-2" : "object-cover"
                         )}
                       />
+                    ) : null}
+                    {thumb ? (
+                      <div
+                        style={{ display: "none" }}
+                        className="absolute inset-0 flex-col items-center justify-center p-4 bg-gradient-to-br from-zinc-50 to-zinc-100"
+                      >
+                        <HardHat className="size-10 text-zinc-300 mb-2" />
+                        <span className="text-xs text-zinc-400 font-medium">Preview unavailable</span>
+                      </div>
                     ) : (
                       <div className="absolute inset-0 flex flex-col items-center justify-center p-4 bg-gradient-to-br from-zinc-50 to-zinc-100">
                         <HardHat className="size-10 text-zinc-300 mb-2" />
@@ -481,101 +626,71 @@ export default function DesignsPage() {
                     {/* Gradient Overlay */}
                     <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/20 mix-blend-multiply opacity-50 group-hover:opacity-70 transition-opacity duration-500 pointer-events-none" />
 
-                    {/* Status Badge */}
-                    <div className="absolute top-4 right-4 z-10">
-                      <span className={cn(
-                        "inline-flex items-center gap-1.5 px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-widest rounded-full backdrop-blur-xl border shadow-sm transition-all duration-300 group-hover:scale-105",
-                        draw.status === "Approved"
-                          ? "bg-[#10B981]/15 border-[#10B981]/20 text-[#047857]"
-                          : draw.status === "AI Generated"
-                            ? "bg-[#2B0A45]/15 border-[#2B0A45]/20 text-[#2B0A45]"
-                            : draw.status === "In Review"
-                              ? "bg-[#F59E0B]/15 border-[#F59E0B]/20 text-[#B45309]"
-                              : draw.fileType === "soon"
-                                ? "bg-[#0D0B0E]/30 border-white/10 text-white"
-                                : "bg-[#EF4444]/15 border-[#EF4444]/20 text-[#B91C1C]"
-                      )}>
-                        {draw.status === "Approved" && <CheckCircle2 className="size-3" />}
-                        {draw.status === "AI Generated" && <Sparkles className="size-3" />}
-                        {draw.status === "In Review" && <Clock className="size-3" />}
-                        {draw.status === "Approved"
-                          ? "Approved"
-                          : draw.status === "AI Generated"
-                            ? "AI Studio"
-                            : draw.fileType === "soon"
-                              ? "Coming Soon"
-                              : draw.status || "In Review"}
+                    {/* No status badge — status reads from the detail modal. */}
+
+                    {/* Hover affordance for the detail modal. Chip sits in the
+                        top-right corner so it never covers the drawing itself. */}
+                    <span className="absolute inset-0 z-[5] flex items-start justify-end p-3 bg-[#2B0A45]/0 opacity-0 transition-all duration-300 group-hover:bg-[#2B0A45]/[0.14] group-hover:opacity-100">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-[11px] font-semibold text-[#2B0A45] shadow-[0_6px_18px_rgba(0,0,0,0.12)] backdrop-blur-xl">
+                        <Maximize2 className="size-3 shrink-0" /> View details
                       </span>
-                    </div>
-                  </div>
+                    </span>
+                  </button>
 
                   {/* Information block */}
                   <div className="px-4 pb-2 flex-1 flex flex-col">
-                    <h3 className="font-header text-[20px] leading-tight tracking-[-0.02em] text-[#0D0B0E] mb-1.5 group-hover:text-[#2B0A45] transition-colors">{draw.title}</h3>
-                    <p className="text-[12px] text-[#65606B] font-medium mb-5">{meta.sub}</p>
+                    <button
+                      type="button"
+                      onClick={() => setOpenDocId(draw.id)}
+                      className="text-left cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B0A45]"
+                    >
+                      <h3 className="font-header text-[20px] leading-tight tracking-[-0.02em] text-[#0D0B0E] mb-1.5 group-hover:text-[#2B0A45] transition-colors">{draw.title}</h3>
+                    </button>
+                    {/* line-clamp + min-h keeps footers aligned across the row
+                        whether a description runs one line or three. */}
+                    <p className="text-[12px] text-[#65606B] font-medium leading-snug mb-4 line-clamp-2 min-h-[2.4em]">{subtitle}</p>
 
-                    <div className="grid grid-cols-2 gap-y-4 gap-x-2 text-[12px] mb-6">
-                      <div className="space-y-1">
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-[#A8A3AD]">ID</span>
-                        <p className="font-mono font-medium text-[#0D0B0E] break-all">{meta.dwgId}</p>
-                      </div>
-                      <div className="space-y-1">
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-[#A8A3AD]">Revision</span>
-                        <p className="font-mono font-medium text-[#0D0B0E]">{meta.rev}</p>
-                      </div>
-                      <div className="space-y-1">
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-[#A8A3AD]">Date</span>
-                        <p className="font-mono font-medium text-[#0D0B0E]">{meta.appDate}</p>
-                      </div>
-                      <div className="space-y-1">
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-[#A8A3AD]">
-                          {draw.source === "ai-planner" ? "Source" : "Reviewer"}
-                        </span>
-                        <p className="font-medium text-[#0D0B0E]">{meta.reviewer}</p>
-                      </div>
-                    </div>
-
-                    {/* Footer Actions */}
-                    <div className="mt-auto pt-4 border-t border-[#ECE6DD] flex items-center justify-between">
+                    {/* Footer Actions. Equal-width columns — basis-0 so the
+                        differing label widths don't skew the split. */}
+                    <div className="mt-auto pt-4 border-t border-[#ECE6DD] flex items-center gap-2">
                       {draw.fileUrl ? (
                         <a
                           href={draw.fileUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="h-9 px-4 rounded-full bg-[#FCFAF6] hover:bg-[#F3EBE0] text-[#2B0A45] text-[12px] font-medium transition-colors flex items-center gap-1.5"
+                          className="h-9 flex-1 basis-0 rounded-full bg-[#2B0A45] hover:bg-[#1E0632] text-white text-[12px] font-medium transition-colors flex items-center justify-center gap-1.5 shadow-[0_4px_14px_rgba(43,10,69,0.18)]"
                         >
-                          <Eye className="size-3.5" /> Preview
+                          <Eye className="size-3.5 shrink-0 text-white" />
+                          <span className="text-white">Preview</span>
                         </a>
                       ) : (
                         <button
                           type="button"
                           disabled
-                          className="h-9 px-4 rounded-full bg-[#FCFAF6] text-[#A8A3AD] text-[12px] font-medium flex items-center gap-1.5 cursor-not-allowed"
+                          className="h-9 flex-1 basis-0 rounded-full bg-[#FCFAF6] border border-[#ECE6DD] text-[#A8A3AD] text-[12px] font-medium flex items-center justify-center gap-1.5 cursor-not-allowed"
                         >
-                          <Eye className="size-3.5" /> Preview
+                          <Eye className="size-3.5 shrink-0" /> Preview
                         </button>
                       )}
-                      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-300 translate-y-2 group-hover:translate-y-0">
-                        {draw.fileUrl ? (
-                          <a
-                            href={draw.fileUrl}
-                            download
-                            className="size-9 rounded-full bg-[#FCFAF6] hover:bg-[#F3EBE0] text-[#65606B] hover:text-[#0D0B0E] transition-colors flex items-center justify-center"
-                            title="Download"
-                          >
-                            <Download className="size-3.5" />
-                          </a>
-                        ) : null}
-                        {draw.source === "ai-planner" ? (
-                          <a
-                            href="/ai-planner"
-                            className="size-9 rounded-full bg-[#FCFAF6] hover:bg-[#F3EBE0] text-[#65606B] hover:text-[#0D0B0E] transition-colors flex items-center justify-center"
-                            title="Open AI Studio"
-                          >
-                            <Sparkles className="size-3.5" />
-                          </a>
-                        ) : null}
-                      </div>
+                      {draw.fileUrl ? (
+                        <a
+                          href={draw.fileUrl}
+                          download
+                          className="h-9 flex-1 basis-0 rounded-full border border-[#ECE6DD] bg-white hover:border-[#2B0A45]/25 hover:bg-[#FCFAF6] text-[#65606B] hover:text-[#2B0A45] text-[12px] font-medium transition-colors flex items-center justify-center gap-1.5"
+                          title="Download"
+                        >
+                          <Download className="size-3.5 shrink-0" /> Save
+                        </a>
+                      ) : null}
+                      {draw.source === "ai-planner" ? (
+                        <a
+                          href="/ai-planner"
+                          className="h-9 flex-1 basis-0 rounded-full border border-[#ECE6DD] bg-white hover:border-[#2B0A45]/25 hover:bg-[#2B0A45]/[0.04] text-[#65606B] hover:text-[#2B0A45] text-[12px] font-medium transition-colors flex items-center justify-center gap-1.5"
+                          title="Open AI Studio"
+                        >
+                          <Sparkles className="size-3.5 shrink-0" /> Studio
+                        </a>
+                      ) : null}
                     </div>
 
                     {/* On-demand drawings. Only on a floor plan: the overlays are
@@ -604,6 +719,22 @@ export default function DesignsPage() {
             })}
           </section>
         )}
+
+        {/* ── DRAWING DETAIL MODAL ──────────────────────── */}
+        {openDoc ? (
+          <DrawingDetailModal
+            title={openDoc.title}
+            subtitle={
+              drawingMetadata[openDoc.title.toLowerCase()]?.sub ??
+              openDoc.description
+            }
+            thumb={thumbnailFor(openDoc)}
+            fileUrl={openDoc.fileUrl}
+            isAiPlanner={openDoc.source === "ai-planner"}
+            groups={openDocGroups}
+            onClose={() => setOpenDocId(null)}
+          />
+        ) : null}
 
         {/* ── 4. REVISION REQUEST MODULE ──────────────────────── */}
         <section id="revision-form-section" className="bg-white rounded-[32px] border border-[#ECE6DD] shadow-[0_8px_30px_rgba(0,0,0,0.02)] overflow-hidden mt-8">

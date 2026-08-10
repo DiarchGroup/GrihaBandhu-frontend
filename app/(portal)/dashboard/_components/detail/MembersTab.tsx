@@ -36,6 +36,23 @@ function normalizeMembers(raw: unknown): Member[] {
   }));
 }
 
+// The homeowner is the project's owner, so their card leads. Matches on the
+// stable role id, falling back to the label for other payload shapes.
+function isClientHomeowner(m: Member): boolean {
+  return (
+    m.roleId === "role_client_homeowner" ||
+    /client|homeowner/i.test(m.roleName ?? "")
+  );
+}
+
+// Stable: only the homeowner is lifted, everything else keeps API order.
+function sortMembers(members: Member[]): Member[] {
+  return [
+    ...members.filter(isClientHomeowner),
+    ...members.filter((m) => !isClientHomeowner(m)),
+  ];
+}
+
 function str(v: unknown): string | null {
   if (typeof v !== "string") return null;
   const t = v.trim();
@@ -75,7 +92,7 @@ export default function MembersTab({ projectId }: { projectId: string }) {
   // A 403 hides the section entirely — gating, not an error.
   if (isForbidden(data)) return null;
 
-  const members = data ? normalizeMembers(data) : [];
+  const members = data ? sortMembers(normalizeMembers(data)) : [];
 
   return (
     <div className="w-full">
@@ -118,6 +135,12 @@ export default function MembersTab({ projectId }: { projectId: string }) {
                     <h3 className="text-[18px] font-semibold text-[#0D0B0E] mb-1">
                       {displayName}
                     </h3>
+                    {/* Absent when the caller can't list the directory. */}
+                    {member.email && (
+                      <p className="text-[13px] text-[#8F8A94] break-all" title={member.email}>
+                        <span className="font-medium text-black">Email:</span> {member.email}
+                      </p>
+                    )}
                   </div>
                 </div>
                 

@@ -7,8 +7,11 @@ import {
   TrendingUp, TrendingDown, Thermometer, Droplets, Wind, Sparkles, Plus, PlayCircle,
   FileText, Search, Map, Battery, Wrench, BarChart3, Info, Bell, MapPin
 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { PERMISSIONS } from "@/lib/permissions";
+import { useProjectAccess } from "@/lib/client/project-access-context";
+import { fetchProjectResource, isForbidden } from "@/lib/client/project-data";
 import PermissionGate from "@/components/dashboard/PermissionGate";
 import { PageHeader, PageHeaderMeta } from "@/components/ui/page-header";
 import { KPICard } from "@/components/ui/kpi-card";
@@ -32,6 +35,17 @@ function Sparkline({ data, color = "#2B0A45" }: { data: number[]; color?: string
   );
 }
 
+// First value that parses as a finite number, else null — the same figure
+// appears under different keys depending on the payload shape.
+function firstNumber(candidates: unknown[]): number | null {
+  for (const c of candidates) {
+    if (c === null || c === undefined || c === "") continue;
+    const n = Number(c);
+    if (Number.isFinite(n)) return n;
+  }
+  return null;
+}
+
 const operationalChips = [
   { icon: Activity, label: "Operational", color: "text-purple-500", glow: "shadow-[0_0_10px_rgba(168,85,247,0.4)]" },
   { icon: Video, label: "4 Cameras Live", color: "text-yellow-500", glow: "shadow-[0_0_10px_rgba(234,179,8),0.4)]" },
@@ -41,6 +55,47 @@ const operationalChips = [
 
 export default function LiveMonitorPage() {
   const [activeCam, setActiveCam] = useState(1);
+  const { projectId, can } = useProjectAccess();
+
+  // GET /api/v1/projects/:projectId/live-monitor via the BFF proxy, which
+  // enforces camera:view server-side. Fetched but not yet rendered — the UI
+  // below is still static; this only puts the payload on the wire so the
+  // response shape can be inspected before wiring it in.
+  const { data: liveMonitor } = useQuery({
+    queryKey: ["live-monitor", projectId],
+    queryFn: () => fetchProjectResource<unknown>(projectId, "live-monitor"),
+    enabled: Boolean(projectId) && can(PERMISSIONS.cameraView),
+    retry: false,
+  });
+
+  // Two KPIs read the backend; the rest of this page is still static.
+  // FORBIDDEN/loading both fall through to null, which renders as "—".
+  const monitor =
+    liveMonitor && !isForbidden(liveMonitor) ? (liveMonitor as any) : null;
+  const root = monitor?.data ?? monitor;
+  const cameras: any[] = Array.isArray(root?.cameras) ? root.cameras : [];
+  const logs: any[] = Array.isArray(root?.logs) ? root.logs : [];
+  const stats = root?.stats ?? {};
+
+  // Cameras report status: "live" (see the site_cameras seed / repository).
+  const camerasOnline = Number.isFinite(Number(stats?.activeCameras))
+    ? Number(stats.activeCameras)
+    : cameras.filter((c) => c?.status === "live").length;
+
+  // daysOnSite sits at the root; workDaysDone is the same value under stats.
+  const daysOnSite = firstNumber([root?.daysOnSite, stats?.workDaysDone]);
+
+  // Watched viewers across live cameras — the closest thing the payload has to
+  // "is anything actually being monitored right now".
+  const activeViewers = cameras.reduce(
+    (sum, c) => sum + (Number.isFinite(Number(c?.activeViewers)) ? Number(c.activeViewers) : 0),
+    0
+  );
+
+  // AI-attributed entries in the activity log drive the detection card.
+  const aiLogCount = logs.filter((l) =>
+    /ai/i.test(String(l?.badge ?? l?.colorKey ?? ""))
+  ).length;
 
   // Camera Control States
   const [snapshotFlash, setSnapshotFlash] = useState(false);
@@ -79,7 +134,17 @@ export default function LiveMonitorPage() {
           metadata={
             <>
               <PageHeaderMeta label="Project Name" value="Villa Patna Phase 1" />
-              <PageHeaderMeta label="Cameras" value="4 Active Streams" icon={Camera} />
+              <PageHeaderMeta
+                label="Cameras"
+                value={
+                  !root
+                    ? "—"
+                    : cameras.length === 0
+                      ? "No Active Streams"
+                      : `${cameras.length} Active Stream${cameras.length === 1 ? "" : "s"}`
+                }
+                icon={Camera}
+              />
               <PageHeaderMeta label="AI Status" value={<><Sparkles className="size-3.5 inline mr-1 text-[#D4A34A]" /> AI Monitoring Enabled</>} />
             </>
           }
@@ -91,10 +156,51 @@ export default function LiveMonitorPage() {
           }
           kpis={
             <>
-              <KPICard label="Cameras Online" value="4/4" icon={Video} trend="100%" trendUp />
-              <KPICard label="AI Detection" value="Active" icon={Eye} trend="Tracking" />
-              <KPICard label="Network Status" value="98%" icon={Wifi} trend="Excellent" />
-              <KPICard label="Temperature" value="28°C" icon={Thermometer} trend="Clear Weather" />
+              <KPICard
+                label="Cameras Online"
+                value={root ? `${camerasOnline}/${cameras.length}` : "—"}
+                icon={Video}
+                trend={cameras.length ? `${Math.round((camerasOnline / cameras.length) * 100)}%` : "No cameras"}
+                trendUp={cameras.length > 0 && camerasOnline === cameras.length}
+              />
+              <KPICard
+                label="Days On Site"
+                value={daysOnSite === null ? "—" : String(daysOnSite)}
+                icon={Calendar}
+                trend={daysOnSite === null ? undefined : daysOnSite === 1 ? "Day" : "Days elapsed"}
+              />
+              <KPICard
+                label="AI Detection"
+                value={!root ? "—" : aiLogCount > 0 ? "Active" : "Idle"}
+                icon={Eye}
+                trend={
+                  !root
+                    ? undefined
+                    : aiLogCount > 0
+                      ? `${aiLogCount} detection${aiLogCount === 1 ? "" : "s"}`
+                      : "No detections"
+                }
+                trendUp={aiLogCount > 0}
+              />
+              <KPICard
+                label="Stream Health"
+                value={
+                  !root
+                    ? "—"
+                    : cameras.length === 0
+                      ? "No feeds"
+                      : `${Math.round((camerasOnline / cameras.length) * 100)}%`
+                }
+                icon={Wifi}
+                trend={
+                  !root
+                    ? undefined
+                    : cameras.length === 0
+                      ? "Awaiting setup"
+                      : `${activeViewers} viewer${activeViewers === 1 ? "" : "s"}`
+                }
+                trendUp={cameras.length > 0 && camerasOnline === cameras.length}
+              />
             </>
           }
         />

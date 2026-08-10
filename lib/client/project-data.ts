@@ -31,6 +31,24 @@ function redirectToLogin(): never {
   throw new Error("Your session expired. Redirecting you to sign in again…");
 }
 
+// Reads that must keep going through the BFF because the route does real
+// server-side work. `members` joins /projects/:id/members with /users — the
+// directory read is admin-only, so the browser can't do that join itself.
+// ai-planner reads sit beside its writes, which stay proxied for validation.
+function isProxiedRead(resource: string): boolean {
+  return resource === "members" || resource.startsWith("ai-planner");
+}
+
+// Passthrough reads call the backend directly (rewritten by next.config.ts) —
+// the same convention the admin/superadmin screens use, so they show up as
+// /api/v1/... in the network tab.
+function readUrl(projectId: string, resource: string): string {
+  const id = encodeURIComponent(projectId);
+  if (isProxiedRead(resource)) return `/api/projects/${id}/${resource}`;
+  // resource === "" means the project detail itself — no trailing slash.
+  return resource ? `/api/v1/projects/${id}/${resource}` : `/api/v1/projects/${id}`;
+}
+
 // Reads a project-scoped endpoint. Resolves to FORBIDDEN on 403 so the caller
 // can hide the section; redirects to login on a 401 that survives one session
 // sync (the backend rotates wos_session, so the first 401 is often stale-cookie).
@@ -38,7 +56,7 @@ export async function fetchProjectResource<T>(
   projectId: string,
   resource: string
 ): Promise<T | Forbidden> {
-  const url = `/api/projects/${encodeURIComponent(projectId)}/${resource}`;
+  const url = readUrl(projectId, resource);
   const init: RequestInit = {
     method: "GET",
     credentials: "include",
@@ -59,7 +77,11 @@ export async function fetchProjectResource<T>(
 
   if (!res.ok) {
     const body = await res.json().catch(() => null);
-    throw new Error(body?.error ?? `Failed to load ${resource} (${res.status})`);
+    // The BFF reports {error}; the backend reports {message}. Both paths are
+    // live now, so accept either.
+    throw new Error(
+      body?.error ?? body?.message ?? `Failed to load ${resource} (${res.status})`
+    );
   }
 
   return (await res.json()) as T;
@@ -77,6 +99,9 @@ export async function writeProjectResource<T>(
   body: unknown,
   options?: { signal?: AbortSignal }
 ): Promise<T> {
+  // Writes always go through the BFF: every write route validates the body with
+  // zod before forwarding, and the planner routes also set their own
+  // maxDuration/timeout ceilings. Bypassing that would lose both.
   const url = `/api/projects/${encodeURIComponent(projectId)}/${resource}`;
   const init: RequestInit = {
     method: "POST",
@@ -102,7 +127,9 @@ export async function writeProjectResource<T>(
   // generic line. 401 above already covers "session died".
   if (!res.ok) {
     const body = await res.json().catch(() => null);
-    const error = new Error(body?.error ?? `Request failed (${res.status})`);
+    const error = new Error(
+      body?.error ?? body?.message ?? `Request failed (${res.status})`
+    );
     // 504 means the hop timed out, not that the write failed — either our BFF's
     // own upstream timeout or a reverse proxy cutting the request off. Callers
     // whose work is persisted server-side (planner generate) already treat a

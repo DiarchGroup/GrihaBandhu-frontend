@@ -1,4 +1,6 @@
-import { CheckCircle2, FileSignature, Map as Flag, Plus } from "lucide-react";
+"use client";
+
+import { CheckCircle2, FileSignature, Map as Flag } from "lucide-react";
 import type { Milestone } from "./data";
 import { EmptyState } from "./shared";
 import { cn } from "@/lib/utils";
@@ -6,9 +8,9 @@ import { cn } from "@/lib/utils";
 export default function MilestonesTab({ milestones }: { milestones: Milestone[] }) {
   if (milestones.length === 0) {
     return (
-      <EmptyState 
+      <EmptyState
         icon={<Flag className="size-6" />}
-        message="No milestones have been created for this project yet." 
+        message="No milestones have been created for this project yet."
         action={
           <button className="h-10 px-6 mt-2 rounded-full bg-[#FCFAF6] border border-[#ECE6DD] text-[#0D0B0E] text-[12px] font-bold hover:bg-[#2B0A45] hover:text-white transition-all shadow-sm">
             + Add Milestone
@@ -51,12 +53,12 @@ export default function MilestonesTab({ milestones }: { milestones: Milestone[] 
 function MilestoneRow({ ms, index }: { ms: Milestone; index: number }) {
   const done = ms.status === "completed";
   const active = ms.status === "in-progress";
-  
+
   return (
     <div className="relative pl-16 group">
-      <div className={cn("absolute left-5 top-1.5 size-4 rounded-full border-2 z-10 bg-white transition-all", 
-        done ? "border-purple-500 bg-purple-500 shadow-[0_0_10px_rgba(168,85,247,0.5)]" : 
-        active ? "border-yellow-500 shadow-[0_0_10px_rgba(234,179,8,0.5)]" : 
+      <div className={cn("absolute left-5 top-1.5 size-4 rounded-full border-2 z-10 bg-white transition-all",
+        done ? "border-purple-500 bg-purple-500 shadow-[0_0_10px_rgba(168,85,247,0.5)]" :
+        active ? "border-yellow-500 shadow-[0_0_10px_rgba(234,179,8,0.5)]" :
         "border-zinc-300"
       )} />
 
@@ -73,7 +75,7 @@ function MilestoneRow({ ms, index }: { ms: Milestone; index: number }) {
             </div>
           </div>
         </div>
-        
+
         <div className="text-right shrink-0">
           <span className={cn("inline-flex px-3 py-1 text-[10px] font-bold uppercase tracking-widest rounded-full border",
             done ? "bg-purple-50 text-purple-700 border-purple-200" :

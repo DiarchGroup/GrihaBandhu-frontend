@@ -1,9 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import {
-  Check, Plus, Minus, MoreVertical, Boxes, Grid3x3, Droplets, Zap, PaintRoller,
+  Check, MoreVertical, Boxes, Grid3x3, Droplets, Zap, PaintRoller,
   Package, ShieldCheck, Sparkles, AlertTriangle, FileDown, Search, Activity,
   Leaf, ArrowUpRight, ArrowDownRight, Factory, Cpu, TrendingUp, Filter, MessageSquare, Landmark,
   Clock, CheckCircle2
@@ -13,6 +13,8 @@ import { PageHeader, PageHeaderMeta } from "@/components/ui/page-header";
 import { KPICard } from "@/components/ui/kpi-card";
 import { Tabs } from "@/components/ui/tabs";
 import { ToolbarContainer, ToolbarActions, ToolbarSearch, ToolbarButton } from "@/components/ui/toolbar";
+import { useProjectAccess } from "@/lib/client/project-access-context";
+import { fetchProjectResource, isForbidden } from "@/lib/client/project-data";
 
 type BoqLine = {
   id: string;
@@ -24,26 +26,67 @@ type BoqLine = {
   total: number;
 };
 
+type BoqTotals = { subtotal: number; gst: number; grandTotal: number; gstRate: number };
+
 type BoqResponse = {
   lines: BoqLine[];
-  totals: { subtotal: number; gst: number; grandTotal: number; gstRate: number };
+  totals: BoqTotals;
 };
 
-// --- MOCK API ---
-async function fetchBoq(): Promise<BoqResponse> {
-  const response = await fetch("/api/boq");
-  if (!response.ok) throw new Error("Unable to load BOQ");
-  return response.json();
-}
+const GST_RATE = 0.18;
 
-async function patchBoq(input: { id: string; quantity: number }): Promise<BoqResponse> {
-  const response = await fetch("/api/boq", {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(input),
+const num = (v: unknown): number => {
+  const n = typeof v === "string" ? Number(v) : v;
+  return typeof n === "number" && Number.isFinite(n) ? n : 0;
+};
+
+const str = (v: unknown): string => (typeof v === "string" ? v : "");
+
+// GET /api/v1/projects/{projectId}/boq is proxied by the BFF, which passes the
+// backend payload through untouched. Field names aren't guaranteed to match the
+// old local shape, so each line is normalised and snake_case is accepted
+// alongside camelCase; totals are recomputed when the response omits them.
+function normalize(raw: unknown): BoqResponse {
+  const body = (raw ?? {}) as Record<string, unknown>;
+  const rawLines = Array.isArray(body.lines)
+    ? body.lines
+    : Array.isArray(body.items)
+      ? body.items
+      : Array.isArray(raw)
+        ? (raw as unknown[])
+        : [];
+
+  const lines: BoqLine[] = rawLines.map((entry, i) => {
+    const l = (entry ?? {}) as Record<string, unknown>;
+    const quantity = num(l.quantity ?? l.qty);
+    const unitRate = num(l.unitRate ?? l.unit_rate_inr ?? l.unitRateInr ?? l.rate);
+    return {
+      id: str(l.id ?? l.lineId ?? l.line_id) || `boq-${i}`,
+      label: str(l.label ?? l.name ?? l.description) || "Untitled item",
+      category: str(l.category ?? l.categoryName ?? l.category_name),
+      quantity,
+      unitRate,
+      unit: str(l.unit ?? l.uom),
+      total: num(l.total ?? l.amount) || quantity * unitRate,
+    };
   });
-  if (!response.ok) throw new Error("Unable to update BOQ quantity");
-  return response.json();
+
+  // The backend sends totals flat: { lines, subtotal, gst, grandTotal }. Fall
+  // back to a nested `totals` object, then to summing the lines.
+  const t = (body.totals ?? body) as Record<string, unknown>;
+  const subtotal = num(t.subtotal) || lines.reduce((sum, l) => sum + l.total, 0);
+  const gstRate = num(t.gstRate ?? t.gst_rate) || GST_RATE;
+  const gst = num(t.gst) || Math.round(subtotal * gstRate);
+
+  return {
+    lines,
+    totals: {
+      subtotal,
+      gst,
+      gstRate,
+      grandTotal: num(t.grandTotal ?? t.grand_total) || subtotal + gst,
+    },
+  };
 }
 
 const tabs = ["All", "Structure", "Flooring", "Electrical", "Plumbing", "Finishes", "MEP"] as const;
@@ -61,16 +104,35 @@ function classify(line: BoqLine): { tab: string; icon: typeof Boxes } {
 }
 
 export function BoqPanel() {
-  const queryClient = useQueryClient();
-  const { data } = useQuery({ queryKey: ["boq"], queryFn: fetchBoq });
+  const { projectId } = useProjectAccess();
+
+  const { data } = useQuery({
+    queryKey: ["project-boq", projectId],
+    queryFn: async () => {
+      const res = await fetchProjectResource<unknown>(projectId, "boq");
+      // A 403 means BOQ is gated off for this user; PermissionGate already
+      // handles the page-level case, so render an empty estimate rather than
+      // surfacing an error.
+      return isForbidden(res) ? normalize(null) : normalize(res);
+    },
+    enabled: !!projectId,
+    retry: false,
+  });
+
+  const { data: project } = useQuery({
+    queryKey: ["project", projectId],
+    queryFn: () => fetchProjectResource<any>(projectId, ""),
+    enabled: !!projectId,
+    retry: false,
+  });
+
+  const projectName =
+    project && !isForbidden(project)
+      ? (project.project?.projectName ?? project.project?.name ?? project.name ?? "BOQ Estimator")
+      : "BOQ Estimator";
 
   const [activeTab, setActiveTab] = useState<string>("All");
   const [searchQuery, setSearchQuery] = useState("");
-
-  const updateQuantity = useMutation({
-    mutationFn: patchBoq,
-    onSuccess: (nextBoq) => queryClient.setQueryData(["boq"], nextBoq),
-  });
 
   const lines = data?.lines ?? [];
 
@@ -84,17 +146,16 @@ export function BoqPanel() {
   const logistics = Math.round(civilSubtotal * 0.04);
   const labor = Math.round(civilSubtotal * 0.12);
   const contingency = Math.round(civilSubtotal * 0.03);
-  const grandTotal = Math.round(civilSubtotal + gst + logistics + labor + contingency);
 
-  const budget = 5500000;
-  const savings = Math.max(0, budget - grandTotal);
-  const budgetHealth = grandTotal <= budget ? "Healthy" : "Over Budget";
+  // The backend's grandTotal is authoritative; the loadings above are only used
+  // for the breakdown rows and as a fallback when the payload omits it.
+  const grandTotal =
+    data?.totals.grandTotal ||
+    Math.round(civilSubtotal + gst + logistics + labor + contingency);
 
-  const updateStep = (line: BoqLine, inc: boolean) => {
-    const step = line.unit === "kg" ? 100 : line.unit === "bag" ? 10 : 25;
-    const newQty = inc ? line.quantity + step : Math.max(0, line.quantity - step);
-    updateQuantity.mutate({ id: line.id, quantity: newQty });
-  };
+  // An empty BOQ (no lines, zero totals) is "not estimated yet", not "healthy".
+  const hasEstimate = lines.length > 0 || grandTotal > 0;
+  const budgetHealth = !hasEstimate ? "--" : "Estimated";
 
   const visibleLines = useMemo(() => {
     const matched = activeTab === "All" ? lines : lines.filter((l) => classify(l).tab === activeTab);
@@ -103,7 +164,6 @@ export function BoqPanel() {
   }, [lines, activeTab, searchQuery]);
 
   const inr = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
-  const shortInr = (n: number) => `₹${(n / 100000).toFixed(2)}L`;
 
   return (
     <div className="font-sans text-[#0D0B0E] -m-8 bg-[#FAFAFA] min-h-[90vh] pb-32">
@@ -140,7 +200,7 @@ export function BoqPanel() {
       {/* ── 1. EXECUTIVE DASHBOARD HERO ───────────────────────────────────── */}
       <div className="bg-white/60 backdrop-blur-3xl px-8 pt-6 pb-2 shadow-sm">
         <PageHeader
-          title="Villa Patna Phase 1"
+          title={projectName}
           metadata={
             <>
               <PageHeaderMeta label="Phase" value="Procurement" />
@@ -149,10 +209,30 @@ export function BoqPanel() {
           }
           kpis={
             <>
-              <KPICard label="Estimated Cost" value={shortInr(grandTotal)} icon={Landmark} trend={`-${(savings / (grandTotal + savings + 0.0001) * 100).toFixed(1)}%`} trendUp />
-              <KPICard label="Budget Health" value={budgetHealth} icon={Activity} trend={`₹${(savings / 100000).toFixed(1)}L`} />
-              <KPICard label="Supplier Trust" value="94/100" icon={ShieldCheck} trend="Reliable" />
-              <KPICard label="Carbon Score" value="A+" icon={Leaf} trend="LEED" trendUp />
+              <KPICard
+                label="grandTotal"
+                value={String(grandTotal)}
+                icon={Landmark}
+                trend={budgetHealth}
+              />
+              <KPICard
+                label="subtotal"
+                value={String(civilSubtotal)}
+                icon={Activity}
+                trend={budgetHealth}
+              />
+              <KPICard
+                label="lines"
+                value={String(lines.length)}
+                icon={ShieldCheck}
+                trend={lines.length === 0 ? "Empty BOQ" : `${visibleLines.length} shown`}
+              />
+              <KPICard
+                label="gst"
+                value={String(gst)}
+                icon={Leaf}
+                trend={`${Math.round((data?.totals.gstRate ?? GST_RATE) * 100)}%`}
+              />
             </>
           }
           className="border-none mb-0 max-w-none"
@@ -227,23 +307,14 @@ export function BoqPanel() {
                         </p>
                       </div>
 
-                      {/* Quantity Stepper */}
-                      <div className="bg-[#F8F9FA] rounded-full p-1.5 flex items-center border border-black/[0.04] shadow-sm">
-                        <button
-                          onClick={() => updateStep(line, false)}
-                          className="size-8 rounded-full bg-white flex items-center justify-center shadow-sm hover:scale-105 active:scale-95 transition-all text-zinc-600 hover:text-[#111827]"
-                        >
-                          <Minus className="size-4" />
-                        </button>
-                        <div className="w-16 text-center font-mono font-bold text-[15px] text-[#111827] select-none">
-                          {line.quantity}
-                        </div>
-                        <button
-                          onClick={() => updateStep(line, true)}
-                          className="size-8 rounded-full bg-white flex items-center justify-center shadow-sm hover:scale-105 active:scale-95 transition-all text-zinc-600 hover:text-[#111827]"
-                        >
-                          <Plus className="size-4" />
-                        </button>
+                      {/* Quantity — read-only: the backend exposes GET only, so
+                          there's nothing to persist an edit to yet. */}
+                      <div className="text-right">
+                        <p className="text-[11px] font-bold tracking-widest uppercase text-zinc-400 mb-1">Quantity</p>
+                        <p className="font-mono font-bold text-[15px] text-[#111827]">
+                          {line.quantity.toLocaleString("en-IN")}
+                          <span className="text-[11px] font-normal text-zinc-400"> {line.unit}</span>
+                        </p>
                       </div>
 
                       {/* Total Cost */}
@@ -288,9 +359,11 @@ export function BoqPanel() {
                 </p>
                 <div className="flex items-center justify-between mb-8">
                   <span className="bg-[#2B0A45] border border-white/10 text-white px-2 py-1 rounded-md flex items-center gap-1 shadow-sm">
-                    <ArrowDownRight className="size-3" /> ₹{(savings / 100000).toFixed(1)}L Savings
+                    <ArrowDownRight className="size-3" /> {inr(gst)} GST
                   </span>
-                  <span className="text-zinc-400">vs Standard BOQ</span>
+                  <span className="text-zinc-400">
+                    {lines.length === 0 ? "No line items yet" : `${lines.length} line items`}
+                  </span>
                 </div>
               </div>
 
@@ -302,16 +375,26 @@ export function BoqPanel() {
                 <BreakdownRow label="Contingency Buffer" value={inr(contingency)} />
               </div>
 
-              {/* Progress Bar Chart */}
+              {/* Share of the estimate that is materials, the rest being GST and
+                  the derived loadings. No budget figure exists upstream, so this
+                  reports composition rather than utilisation. */}
               <div className="space-y-2">
                 <div className="flex justify-between text-[11px] font-bold text-zinc-400 uppercase tracking-widest">
-                  <span>Budget Utilized</span>
-                  <span>{((grandTotal / budget) * 100).toFixed(1)}%</span>
+                  <span>Materials Share</span>
+                  <span>
+                    {grandTotal > 0
+                      ? `${((civilSubtotal / grandTotal) * 100).toFixed(1)}%`
+                      : "--"}
+                  </span>
                 </div>
                 <div className="h-2 w-full bg-white/10 rounded-full overflow-hidden">
                   <div
-                    className={cn("h-full rounded-full transition-all duration-1000", grandTotal > budget ? "bg-[#D4A34A]" : "bg-gradient-to-r from-[#D4A34A] to-[#FCD34D]")}
-                    style={{ width: `${Math.min((grandTotal / budget) * 100, 100)}%` }}
+                    className="h-full rounded-full transition-all duration-1000 bg-gradient-to-r from-[#D4A34A] to-[#FCD34D]"
+                    style={{
+                      width: grandTotal > 0
+                        ? `${Math.min((civilSubtotal / grandTotal) * 100, 100)}%`
+                        : "0%",
+                    }}
                   />
                 </div>
               </div>

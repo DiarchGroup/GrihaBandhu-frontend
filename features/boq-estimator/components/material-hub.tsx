@@ -1,20 +1,21 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useMemo, useState } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import {
   Search, SlidersHorizontal, Download, Headphones, ShieldCheck, Tag, Truck, BadgeCheck,
-  ChevronDown, ChevronRight, Boxes, Grid3x3, ShowerHead, PaintRoller, Sparkles, Star,
-  CheckCircle2, TrendingUp, Clock, Loader2, Mic, Command, Plus, Heart, Scale, MessageSquare,
+  ChevronDown, ChevronRight, Boxes, Grid3x3, ShowerHead, PaintRoller, Sparkles,
+  CheckCircle2, TrendingUp, Loader2, Mic, Command, Heart, Scale, MessageSquare,
   AlertCircle, ArrowUpRight, BarChart3, PieChart, Bell, FileText, CheckCircle, CircleDashed,
-  TrendingDown, Box, Users, History, Activity, Zap, ShieldAlert
+  TrendingDown, Box, History, Activity, Zap, ShieldAlert
 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { PageHeader, PageHeaderMeta } from "@/components/ui/page-header";
 import { KPICard } from "@/components/ui/kpi-card";
 import { Tabs } from "@/components/ui/tabs";
 import { ToolbarContainer, ToolbarActions, ToolbarSearch, DropdownButton, PrimaryCTAButton } from "@/components/ui/toolbar";
-import { Chip } from "@/components/ui/chip";
+import { fetchMaterials, categoryLabel } from "@/lib/client/materials";
 
 // ─── SVG Sparkline Component ───────────────────────────────────────────────
 function Sparkline({ data, color = "#2B0A45", trend = "up" }: { data: number[]; color?: string; trend?: "up" | "down" | "neutral" }) {
@@ -43,15 +44,41 @@ function Sparkline({ data, color = "#2B0A45", trend = "up" }: { data: number[]; 
 }
 
 // ─── Data & Constants ──────────────────────────────────────────────────────
-const categories = ["All", "Cement", "Steel", "Aggregate", "Paint", "Electrical", "Finishing"] as const;
 
-const kpiData = [
-  { label: "Verified Materials", value: "--", icon: Box },
-  { label: "Estimated Budget", value: "--", icon: PieChart },
-  { label: "Departments", value: "--", icon: Boxes },
-  { label: "Inventory Health", value: "--", icon: Activity },
-  { label: "Live Suppliers", value: "--", icon: Users },
+// Catalogue photo, from /public/images. The item name is tried first so a
+// distinct product gets its own photo — "AAC Blocks" sits in the aggregate
+// category but must not show a sand pile. Patterns are specific enough that a
+// name can't pull an item off-theme: only product words match, so a steel "GI
+// Binding Wire" still falls through to the steel category image.
+const NAME_IMAGES: [RegExp, string][] = [
+  [/\bblock|\bbrick|\baac\b|masonry/, "/images/concrete_block.webp"],
+  [/\btile|marble|granite|ceramic|vitrified/, "/images/vitrified_tile.webp"],
+  [/\bpaint|primer|putty|emulsion|enamel/, "/images/paint_bucket.webp"],
+  [/\bcement|\brmc\b|mortar/, "/images/cement_bag.webp"],
+  [/\bsand\b|aggregate|gravel|grit|murram/, "/images/river_sand.webp"],
+  [/\bsteel|\btmt\b|rebar|reinforce/, "/images/steel_rebar.webp"],
 ];
+
+// Category is the fallback, so every item still resolves to something on-theme.
+const CATEGORY_IMAGES: [RegExp, string][] = [
+  [/cement|concrete|rmc|mortar/, "/images/cement_bag.webp"],
+  [/steel|tmt|iron|reinforce/, "/images/steel_rebar.webp"],
+  [/aggregate|sand|gravel|stone|grit|murram/, "/images/river_sand.webp"],
+  [/block|brick|aac|masonry/, "/images/concrete_block.webp"],
+  [/paint|finish|coat/, "/images/paint_bucket.webp"],
+  [/tile|floor|marble|granite|ceramic/, "/images/vitrified_tile.webp"],
+  [/electric|wiring/, "/images/electrical_layout.webp"],
+  [/plumb|sanitary|bath/, "/images/plumbing_layout.webp"],
+];
+
+const FALLBACK_IMAGE = "/images/construction_site.webp";
+
+function categoryImage(category: string, name = ""): string {
+  const byName = NAME_IMAGES.find(([pattern]) => pattern.test(name.toLowerCase()))?.[1];
+  if (byName) return byName;
+  const hay = category.toLowerCase();
+  return CATEGORY_IMAGES.find(([pattern]) => pattern.test(hay))?.[1] ?? FALLBACK_IMAGE;
+}
 
 const statusChips = [
   { label: "Verified Suppliers", color: "bg-[#2B0A45]", text: "text-[#2B0A45]" },
@@ -60,44 +87,97 @@ const statusChips = [
   { label: "AI Optimized", color: "bg-[#D4A34A]", text: "text-[#D4A34A]" },
 ];
 
-const cardExtras: Record<string, any> = {
-  "opc 53 grade cement": { stars: 5, badge: "Verified", supplier: "UltraTech Cement", eta: "4 hrs", stock: "1,200 bags", quality: "ISI Certified", trend: "up", change: "+1.2%", sparkline: [415, 420, 418, 425, 430, 425] },
-  "tmt fe 550 steel": { stars: 4, badge: "Trending", supplier: "Tata Tiscon", eta: "6 hrs", stock: "18 Tons", quality: "BIS Approved", trend: "down", change: "-0.8%", sparkline: [68, 67, 65, 62, 64, 63] },
-  "river sand aggregate": { stars: 4, badge: "Eco Certified", supplier: "Ranchi Mining Co", eta: "2 hrs", stock: "250 Brass", quality: "Clean Audited", trend: "up", change: "+2.5%", sparkline: [305, 308, 315, 320, 310, 318] },
-  "emulsion wall paint": { stars: 5, badge: "AI Recommended", supplier: "Asian Paints", eta: "24 hrs", stock: "450 Liters", quality: "Low VOC", trend: "neutral", change: "0.0%", sparkline: [290, 290, 290, 290, 290, 290] },
-  "aac blocks": { stars: 5, badge: "Eco Certified", supplier: "Biltech Blocks", eta: "Today", stock: "4,500 units", quality: "GreenGuard Gold", trend: "down", change: "-1.5%", sparkline: [75, 74, 73, 71, 70, 69] }
-};
-
 export function MaterialHub() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
 
   const categoryParam = searchParams.get("category");
-  const activeCategory = categories.find((c) => c.toLowerCase() === categoryParam?.toLowerCase()) || "All";
 
-  const [materials, setMaterials] = useState<any[]>([]);
-  const [loading, setLoading] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [expandedDepts, setExpandedDepts] = useState<Record<string, boolean>>({ "Structural materials": true });
 
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    const queryCategory = activeCategory === "All" ? "all" : activeCategory.toLowerCase();
-    fetch(`/api/materials?category=${queryCategory}`)
-      .then((res) => res.json())
-      .then((data) => {
-        if (active && data?.materials) setMaterials(data.materials);
-      })
-      .finally(() => active && setLoading(false));
-    return () => { active = false; };
-  }, [activeCategory]);
+  // The whole catalogue is fetched once and filtered client-side: the category
+  // tabs are derived from it, so a server-side narrow would hide the very
+  // categories the tabs need to list.
+  const { data: materials = [], isLoading: loading } = useQuery({
+    queryKey: ["materials", "all"],
+    queryFn: () => fetchMaterials("all"),
+    retry: false,
+  });
 
-  const handleCategoryChange = (cat: string) => {
+  // Keyed on the raw category value, with the prettified name kept alongside:
+  // categoryLabel() isn't reversible ("wall_finish" -> "Wall Finish"), so
+  // lowercasing the label back into a lookup key would silently miss.
+  const categories = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const m of materials) {
+      if (!m.category || m.category === "—") continue;
+      const key = m.category.toLowerCase();
+      if (!seen.has(key)) seen.set(key, categoryLabel(m.category));
+    }
+    return [
+      { key: "all", label: "All" },
+      ...[...seen.entries()]
+        .map(([key, label]) => ({ key, label }))
+        .sort((a, b) => a.label.localeCompare(b.label)),
+    ];
+  }, [materials]);
+
+  const activeCategory =
+    categories.find((c) => c.key === categoryParam?.toLowerCase())?.key ?? "all";
+
+  const searchMatches = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return materials;
+    return materials.filter(
+      (m) =>
+        m.name.toLowerCase().includes(q) ||
+        m.category.toLowerCase().includes(q) ||
+        (m.description?.toLowerCase().includes(q) ?? false),
+    );
+  }, [materials, searchQuery]);
+
+  const visibleMaterials = useMemo(
+    () =>
+      activeCategory === "all"
+        ? searchMatches
+        : searchMatches.filter((m) => m.category.toLowerCase() === activeCategory),
+    [searchMatches, activeCategory],
+  );
+
+  const inr = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
+
+  // Derived from visibleMaterials, so the tiles describe the current category /
+  // search selection rather than the whole catalogue. "Categories" stays a
+  // catalogue-wide count — it's the filter's own domain, not a filtered result.
+  const kpiData = useMemo(() => {
+    const rated = visibleMaterials.filter((m) => m.rateInr > 0);
+    const avgRate = rated.length
+      ? rated.reduce((sum, m) => sum + m.rateInr, 0) / rated.length
+      : 0;
+    const filtered = visibleMaterials.length !== materials.length;
+    return [
+      {
+        label: filtered ? "Items Shown" : "Catalogue Items",
+        value: String(visibleMaterials.length),
+        icon: Box,
+      },
+      { label: "Categories", value: String(Math.max(0, categories.length - 1)), icon: Boxes },
+      { label: "Average Rate", value: rated.length ? inr(avgRate) : "--", icon: PieChart },
+      {
+        label: "Priced Items",
+        value: `${rated.length}/${visibleMaterials.length}`,
+        icon: Activity,
+      },
+    ];
+  }, [visibleMaterials, materials, categories]);
+
+  // `key` is the raw category value, already lowercased.
+  const handleCategoryChange = (key: string) => {
     const params = new URLSearchParams(searchParams.toString());
-    if (cat === "All") params.delete("category");
-    else params.set("category", cat.toLowerCase());
+    if (key === "all") params.delete("category");
+    else params.set("category", key);
     router.push(`${pathname}?${params.toString()}`);
   };
 
@@ -111,9 +191,8 @@ export function MaterialHub() {
         title="Material Hub"
         metadata={
           <>
-            <PageHeaderMeta label="Project Name" value="Villa Patna Phase 1" />
-            <PageHeaderMeta label="Current Stage" value="Superstructure" />
-            <PageHeaderMeta label="Last Sync" value={<><Clock className="size-3.5 inline mr-1 text-[#8F8A94]" />Just now</>} />
+            <PageHeaderMeta label="Catalogue" value="Shared across all projects" />
+            <PageHeaderMeta label="Items" value={loading ? "Loading…" : `${materials.length}`} />
           </>
         }
         kpis={kpiData.map((kpi, idx) => (
@@ -161,7 +240,13 @@ export function MaterialHub() {
         <div className="space-y-6">
           {/* Segmented Control Categories */}
           <Tabs
-            tabs={categories.map(cat => ({ id: cat, label: cat }))}
+            tabs={categories.map(cat => ({ id: cat.key, label: cat.label }))}
+            trailing={
+              <span className="text-[15px] font-medium text-[#8F8A94] whitespace-nowrap">
+                <span className="text-[17px] font-bold tabular-nums text-[#0D0B0E]">{visibleMaterials.length}</span>
+                {visibleMaterials.length === 1 ? " item" : " items"}
+              </span>
+            }
             activeTab={activeCategory}
             onChange={handleCategoryChange}
             className="mb-8"
@@ -174,31 +259,29 @@ export function MaterialHub() {
                 <Loader2 className="size-8 text-[#2B0A45] animate-spin mb-4" />
                 <p className="text-[#8F8A94] text-xs font-mono uppercase tracking-widest">Loading Catalog...</p>
               </div>
-            ) : materials.length === 0 ? (
+            ) : visibleMaterials.length === 0 ? (
               <div className="col-span-full py-20 text-center text-[#8F8A94] text-sm font-medium border border-dashed border-[#D0C9D6] rounded-[32px]">
                 No materials match your criteria.
               </div>
             ) : (
-              materials.filter(m => !searchQuery || m.name.toLowerCase().includes(searchQuery.toLowerCase())).map(m => {
-                const info = cardExtras[m.name.toLowerCase()] || cardExtras["opc 53 grade cement"];
+              visibleMaterials.map(m => {
                 return (
                   <div key={m.id} className="group bg-white rounded-[28px] border border-[#ECE6DD] p-3 shadow-[0_4px_20px_rgba(0,0,0,0.02)] hover:shadow-[0_20px_60px_rgba(43,10,69,0.08)] hover:border-[#D0C9D6] transition-all duration-500 ease-out flex flex-col hover:-translate-y-1.5 relative overflow-hidden">
 
                     {/* Top Thumbnail */}
                     <div className="relative w-full aspect-[16/9] rounded-[20px] bg-zinc-100 overflow-hidden mb-4 isolate">
-                      <img src="dashboard-img.webp" alt={m.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-[1200ms] ease-out" />
+                      <img
+                        src={categoryImage(m.category, m.name)}
+                        alt={m.name}
+                        loading="lazy"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-[1200ms] ease-out"
+                      />
                       <div className="absolute inset-0 bg-black/5 group-hover:bg-black/20 transition-colors duration-500" />
 
                       {/* Floating Badge */}
                       <div className="absolute top-3 left-3 z-10">
-                        <span className={cn(
-                          "px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-widest rounded-full backdrop-blur-md shadow-sm border",
-                          info.badge === "Verified" ? "bg-[#2B0A45] text-white border-[#2B0A45]" :
-                            info.badge === "Eco Certified" ? "bg-[#D4A34A] text-white border-[#D4A34A]" :
-                              info.badge === "Best Price" ? "bg-[#D4A34A] text-white border-[#D4A34A]" :
-                                "bg-[#2B0A45] text-white border-[#2B0A45]"
-                        )}>
-                          {info.badge}
+                        <span className="px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-widest rounded-full backdrop-blur-md shadow-sm border bg-[#2B0A45] text-white border-[#2B0A45]">
+                          {categoryLabel(m.category)}
                         </span>
                       </div>
 
@@ -212,57 +295,33 @@ export function MaterialHub() {
 
                     {/* Middle Info */}
                     <div className="px-2 flex-1 flex flex-col">
-                      <div className="flex items-center gap-1 mb-1.5">
-                        {Array.from({ length: 5 }).map((_, i) => (
-                          <Star key={i} className={cn("size-3", i < info.stars ? "text-[#D4A34A] fill-[#D4A34A]" : "text-zinc-200")} />
-                        ))}
-                      </div>
                       <h3 className="font-serif text-[20px] leading-tight tracking-[-0.02em] text-[#0D0B0E] mb-1 line-clamp-1">{m.name}</h3>
-                      <p className="text-[12px] text-[#8F8A94] font-medium mb-4 uppercase tracking-wider">{m.category}</p>
+                      <p className="text-[12px] text-[#8F8A94] font-medium mb-3 uppercase tracking-wider">{categoryLabel(m.category)}</p>
 
-                      <div className="grid grid-cols-2 gap-y-3 gap-x-2 text-[11.5px] mb-4">
-                        <div className="space-y-0.5">
-                          <p className="text-[9px] font-bold uppercase tracking-widest text-[#A8A3AD]">Supplier</p>
-                          <p className="font-medium text-[#0D0B0E] truncate">{info.supplier}</p>
-                        </div>
-                        <div className="space-y-0.5">
-                          <p className="text-[9px] font-bold uppercase tracking-widest text-[#A8A3AD]">Lead Time</p>
-                          <p className="font-medium text-[#0D0B0E]">{info.eta}</p>
-                        </div>
-                        <div className="space-y-0.5">
-                          <p className="text-[9px] font-bold uppercase tracking-widest text-[#A8A3AD]">Stock</p>
-                          <p className="font-medium text-[#0D0B0E]">{info.stock}</p>
-                        </div>
-                        <div className="space-y-0.5">
-                          <p className="text-[9px] font-bold uppercase tracking-widest text-[#A8A3AD]">Quality</p>
-                          <p className="font-medium text-[#0D0B0E] truncate">{info.quality}</p>
-                        </div>
-                      </div>
+                      {m.description && (
+                        <p className="text-[12.5px] text-[#65606B] leading-relaxed mb-4 line-clamp-2">{m.description}</p>
+                      )}
 
-                      {/* Bottom Live Pricing */}
+                      {/* Bottom Pricing */}
                       <div className="mt-auto pt-4 border-t border-[#ECE6DD]">
                         <div className="flex items-end justify-between mb-3">
                           <div>
-                            <p className="text-[10px] font-bold uppercase tracking-widest text-[#8F8A94] mb-0.5">Live Price</p>
+                            <p className="text-[10px] font-bold uppercase tracking-widest text-[#8F8A94] mb-0.5">Rate</p>
                             <div className="flex items-baseline gap-1">
-                              <span className="font-serif text-[26px] tracking-tight text-[#0D0B0E] leading-none group-hover:text-[#2B0A45] transition-colors">₹{m.rateInr}</span>
-                              <span className="text-[12px] text-[#8F8A94]">/{m.unit}</span>
+                              {m.rateInr > 0 ? (
+                                <>
+                                  <span className="font-serif text-[26px] tracking-tight text-[#0D0B0E] leading-none group-hover:text-[#2B0A45] transition-colors">{inr(m.rateInr)}</span>
+                                  <span className="text-[12px] text-[#8F8A94]">/{m.unit}</span>
+                                </>
+                              ) : (
+                                <span className="font-serif text-[20px] tracking-tight text-[#A8A3AD] leading-none">Rate on request</span>
+                              )}
                             </div>
                           </div>
-                          <div className="w-[60px] text-right">
-                            <span className={cn("text-[10px] font-bold block mb-1", info.trend === "up" ? "text-[#2B0A45]" : info.trend === "down" ? "text-[#D4A34A]" : "text-[#A8A3AD]")}>{info.change}</span>
-                            <Sparkline data={info.sparkline} color={info.trend === "up" ? "#2B0A45" : info.trend === "down" ? "#D4A34A" : "#A8A3AD"} trend={info.trend} />
+                          <div className="text-right">
+                            <p className="text-[9px] font-bold uppercase tracking-widest text-[#A8A3AD] mb-0.5">Unit</p>
+                            <p className="text-[13px] font-medium text-[#0D0B0E]">{m.unit}</p>
                           </div>
-                        </div>
-
-                        {/* Action Buttons */}
-                        <div className="flex items-center gap-2">
-                          <button className="flex-1 h-10 rounded-full bg-[#FCFAF6] border border-[#ECE6DD] hover:bg-[#2B0A45] hover:border-[#2B0A45] hover:text-white text-[#0D0B0E] text-[12px] font-bold transition-all flex items-center justify-center gap-1.5 shadow-sm">
-                            <Plus className="size-3.5" /> BOQ
-                          </button>
-                          <button className="flex-1 h-10 rounded-full bg-white border border-[#ECE6DD] hover:bg-[#F3EBE0] text-[#0D0B0E] text-[12px] font-bold transition-all shadow-sm">
-                            Quote
-                          </button>
                         </div>
                       </div>
                     </div>

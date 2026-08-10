@@ -7,8 +7,8 @@ import {
   Pencil,
   Home,
   Map,
-  Users,
   Contact,
+  Users,
   CheckCircle2,
   Activity,
   Sparkles,
@@ -26,8 +26,8 @@ import { inr, useProjectModel } from "./detail/data";
 import { StatusBadge, HeroStat, HeroProgressCard } from "./detail/shared";
 import OverviewTab from "./detail/OverviewTab";
 import MembersTab from "./detail/MembersTab";
-import TeamTab from "./detail/TeamTab";
 import MilestonesTab from "./detail/MilestonesTab";
+import TeamTab from "./detail/TeamTab";
 import { PageHeader, PageHeaderMeta } from "@/components/ui/page-header";
 import { Tabs } from "@/components/ui/tabs";
 
@@ -84,17 +84,11 @@ export default function OwnerDashboard({
 
   return (
     <div className="min-h-screen bg-[#FCFAF6] p-4 md:p-8 space-y-8 font-sans text-[#0D0B0E] selection:bg-[#2B0A45] selection:text-[#D4A34A] rounded-[24px] border border-[#ECE6DD] relative overflow-hidden z-0 shadow-sm">
-      
+
       <PageHeader
         title={
           <div className="flex items-center gap-4 flex-wrap">
             <span>{m.name}</span>
-            {m.alert && (
-              <p className="rounded-full border border-[#F5E6C4] bg-[#FDF9F0] px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-[#8C6D23] shadow-sm inline-flex items-center gap-2">
-                <span className="size-1.5 rounded-full bg-[#D4A34A] shrink-0" aria-hidden />
-                <span className="whitespace-nowrap">{m.alert}</span>
-              </p>
-            )}
             <EditProjectAction projectId={projectId} />
           </div>
         }
@@ -134,8 +128,8 @@ export default function OwnerDashboard({
       <div className="max-w-[1400px] mx-auto w-full grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-8">
           {tab === "overview" && <OverviewTab m={m} />}
-          {tab === "members" && <MembersTab projectId={projectId} />}
           {tab === "team" && <TeamTab team={m.team} />}
+          {tab === "members" && <MembersTab projectId={projectId} />}
           {tab === "milestones" && <MilestonesTab milestones={m.milestones} />}
         </div>
 
@@ -148,7 +142,7 @@ export default function OwnerDashboard({
                 </div>
                 <h3 className="font-header text-[22px] tracking-tight">AI Project Insights</h3>
               </div>
-              
+
               <div className="space-y-5 flex-1">
                 <div className="p-4 bg-[#FAF5FF] border border-[#E9D5FF] rounded-[20px] transition-all hover:shadow-md">
                   <p className="text-[10px] font-bold uppercase tracking-widest text-[#2B0A45] mb-1">Timeline Risk</p>

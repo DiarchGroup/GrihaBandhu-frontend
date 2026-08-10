@@ -13,9 +13,11 @@ export interface TabsProps {
   activeTab: string;
   onChange: (id: string) => void;
   className?: string;
+  /** Optional content pinned to the right end of the tab row. */
+  trailing?: React.ReactNode;
 }
 
-export function Tabs({ tabs, activeTab, onChange, className }: TabsProps) {
+export function Tabs({ tabs, activeTab, onChange, className, trailing }: TabsProps) {
   return (
     <div className={cn("w-full border-b border-[#ECE6DD]", className)}>
       <nav className="flex items-center gap-3 overflow-x-auto scrollbar-none pb-4 px-2" aria-label="Tabs">
@@ -45,6 +47,7 @@ export function Tabs({ tabs, activeTab, onChange, className }: TabsProps) {
             </button>
           );
         })}
+        {trailing && <div className="ml-auto shrink-0 pl-3">{trailing}</div>}
       </nav>
     </div>
   );

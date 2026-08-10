@@ -1,13 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Bell, ChevronDown, Building2, Mail, LogOut, Home, Palette, Box, CreditCard, Video, Brain, Calculator } from "lucide-react";
+import { Bell, ChevronDown, Building2, Mail, LogOut, Home, Palette, Box, CreditCard, Video, Brain, Calculator, BadgeCheck, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { SessionUser } from "@/lib/server/auth";
 import { logout } from "@/lib/logout";
 import { getRoleFromUser } from "@/lib/roles";
 import { useProjectAccess } from "@/lib/client/project-access-context";
+import { fetchProjectResource, isForbidden } from "@/lib/client/project-data";
+import { toProjectAccess } from "@/lib/permissions";
+import { useQuery } from "@tanstack/react-query";
 
 const navLinks = [
   { href: "/dashboard", label: "Dashboard", icon: Home },
@@ -22,7 +25,31 @@ const navLinks = [
 export default function DashboardNavbar({ user }: { user: SessionUser }) {
   const pathname = usePathname();
   const role = getRoleFromUser(user);
-  const { projectId } = useProjectAccess();
+  const { projectId, access: ssrAccess, roleLabels: ssrRoleLabels } = useProjectAccess();
+
+  // The layout already resolves /me server-side, so this refetch is not needed
+  // for correctness — it exists so the call is visible in the browser's network
+  // tab. Seeded with the SSR value, so the dropdown never renders empty first.
+  const { data: liveAccess } = useQuery({
+    queryKey: ["project-me", projectId],
+    queryFn: async () => {
+      const raw = await fetchProjectResource<unknown>(projectId, "me");
+      return isForbidden(raw) ? null : toProjectAccess(raw);
+    },
+    enabled: !!projectId,
+    initialData: ssrAccess,
+    // initialData is treated as fresh by default, which would skip the request
+    // entirely. Stale-on-arrival + refetchOnMount guarantees the call is made.
+    initialDataUpdatedAt: 0,
+    staleTime: 0,
+    refetchOnMount: "always",
+    retry: false,
+  });
+
+  const access = liveAccess ?? ssrAccess;
+  // Recomputed from the live payload; falls back to the SSR labels.
+  const roleLabels =
+    liveAccess ? liveAccess.project.roles.map((r) => r.name) : ssrRoleLabels;
 
   const visibleLinks = navLinks;
 
@@ -132,6 +159,25 @@ export default function DashboardNavbar({ user }: { user: SessionUser }) {
                   <Building2 size={15} className="shrink-0" />
                   <span className="truncate">Access Role: <span className="font-medium text-white/70">{roleLabel}</span></span>
                 </div>
+
+                {/* From GET /projects/:projectId/me. Each row is dropped when
+                    the payload has nothing for it, rather than showing blank. */}
+                {roleLabels.length > 0 && (
+                  <div className="flex items-center gap-2 rounded-lg text-white/90 text-[10px] font-bold tracking-[0.04em] min-h-[37px] px-2 w-full hover:bg-white/10 transition-colors">
+                    <BadgeCheck size={15} className="shrink-0" />
+                    <span className="truncate" title={roleLabels.join(", ")}>
+                      Project Role: <span className="font-medium text-white/70">{roleLabels.join(", ")}</span>
+                    </span>
+                  </div>
+                )}
+
+                {access.identity.platformAdmin && (
+                  <div className="flex items-center gap-2 rounded-lg text-white/90 text-[10px] font-bold tracking-[0.04em] min-h-[37px] px-2 w-full hover:bg-white/10 transition-colors">
+                    <ShieldCheck size={15} className="shrink-0" />
+                    <span className="truncate">Platform Admin: <span className="font-medium text-white/70">Yes</span></span>
+                  </div>
+                )}
+
               </div>
 
               {/* Mobile Only Links inside Dropdown since pill nav hides on small screens */}

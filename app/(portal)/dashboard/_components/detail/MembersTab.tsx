@@ -118,33 +118,33 @@ export default function MembersTab({ projectId }: { projectId: string }) {
             const initials = getInitials(displayName);
 
             return (
-              <div key={member.userId} className="bg-white border border-[#ECE6DD] rounded-[24px] p-6 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between min-h-[220px]">
+              <div key={member.userId} className="overflow-hidden rounded-2xl border border-[#C9A24D]/40 bg-[#0D0C0B] p-5 shadow-[0_0_22px_-6px_rgba(201,162,77,0.20)] hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between min-h-[220px]">
                 <div>
                   <div className="flex justify-between items-start mb-5">
-                    <div className="size-12 rounded-full bg-white border border-[#D4A34A] text-[#2B0A45] text-[16px] font-bold grid place-items-center shrink-0 shadow-sm">
+                    <div className="size-12 rounded-full bg-white/[0.06] border border-[#C9A24D]/40 text-[#C9A24D] text-[15px] font-bold grid place-items-center shrink-0">
                       {initials}
                     </div>
                     {member.roleName && (
-                      <div className="bg-[#2B0A45] text-white text-[12px] font-medium px-3 py-1.5 rounded-full flex items-center gap-1.5 shrink-0 shadow-sm">
+                      <div className="bg-[#C9A24D]/10 text-[#C9A24D] text-[11px] font-semibold px-3 py-1.5 rounded-full flex items-center gap-1.5 shrink-0 ring-1 ring-inset ring-[#C9A24D]/30">
                         {member.roleName}
                       </div>
                     )}
                   </div>
 
                   <div>
-                    <h3 className="text-[18px] font-semibold text-[#0D0B0E] mb-1">
+                    <h3 className="font-[Canela,serif] text-[16px] font-bold text-white! mb-1">
                       {displayName}
                     </h3>
                     {/* Absent when the caller can't list the directory. */}
                     {member.email && (
-                      <p className="text-[13px] text-[#8F8A94] break-all" title={member.email}>
-                        <span className="font-medium text-black">Email:</span> {member.email}
+                      <p className="text-[13px] text-white/55 break-all" title={member.email}>
+                        <span className="font-medium text-white/80">Email:</span> {member.email}
                       </p>
                     )}
                   </div>
                 </div>
 
-                <div className="mt-8 pt-4 border-t border-[#ECE6DD] flex items-center justify-between text-[13px] text-[#8F8A94]">
+                <div className="mt-8 pt-4 border-t border-white/[0.08] flex items-center justify-between text-[13px] text-white/50">
                   <span className="font-medium">Assigned</span>
                   <span className="flex items-center gap-1.5">
                     <Calendar className="size-3.5" />

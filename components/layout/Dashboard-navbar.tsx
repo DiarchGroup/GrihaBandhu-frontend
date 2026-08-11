@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Bell, ChevronDown, Building2, Mail, LogOut, Home, Palette, Box, CreditCard, Video, Brain, Calculator, BadgeCheck, ShieldCheck } from "lucide-react";
+import { ChevronDown, Building2, Mail, LogOut, BadgeCheck, ShieldCheck, Home, Palette, Package, CreditCard, Video, Sparkles, Calculator } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { SessionUser } from "@/lib/server/auth";
@@ -12,13 +12,43 @@ import { fetchProjectResource, isForbidden } from "@/lib/client/project-data";
 import { toProjectAccess } from "@/lib/permissions";
 import { useQuery } from "@tanstack/react-query";
 
+function GoldBellIcon({ className = "size-4" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" className={className}>
+      <path d="M10 2.5C7.23858 2.5 5 4.73858 5 7.5V11L3.5 13.5H16.5L15 11V7.5C15 4.73858 12.7614 2.5 10 2.5Z" fill="#E5C158" />
+      <path d="M8 15.5C8.5 16.7 9.2 17 10 17C10.8 17 11.5 16.7 12 15.5" stroke="#E5C158" strokeWidth="1.5" strokeLinecap="round" />
+      <circle cx="10" cy="13.5" r="1" fill="#9D4EDD" />
+    </svg>
+  );
+}
+
+// Account dropdown row: serif label, lighter value, truncated on overflow.
+function AccountRow({
+  icon,
+  label,
+  value,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="flex items-center gap-2 min-h-[37px] px-2 w-full rounded-lg text-white/90 text-[10px] font-extrabold tracking-[0.04em] hover:bg-white/10 transition-colors">
+      {icon}
+      <span className="truncate" title={`${label}: ${value}`}>
+        {label}: <span className="font-medium text-white/70">{value}</span>
+      </span>
+    </div>
+  );
+}
+
 const navLinks = [
   { href: "/dashboard", label: "Dashboard", icon: Home },
   { href: "/designs", label: "Designs", icon: Palette },
-  { href: "/materials", label: "Material Hub", icon: Box },
+  { href: "/materials", label: "Material Hub", icon: Package },
   { href: "/payments", label: "Payments", icon: CreditCard },
   { href: "/live-monitor", label: "Live Monitor", icon: Video },
-  { href: "/ai-planner", label: "AI Planner", icon: Brain },
+  { href: "/ai-planner", label: "AI Planner", icon: Sparkles },
   { href: "/boq", label: "BOQ Estimator", icon: Calculator },
 ];
 
@@ -77,156 +107,155 @@ export default function DashboardNavbar({ user }: { user: SessionUser }) {
     };
   }, [menuOpen]);
 
+  const isActiveLink = (href: string) =>
+    href === "/dashboard" ? pathname === "/dashboard" || pathname === "/" : pathname.startsWith(href);
+
   return (
-    <header className="h-[68px] bg-white border-b border-[#E5E7EB] flex items-center justify-between px-4 sm:px-6 shrink-0 z-30 sticky top-0 w-full">
-      {/* Left: Brand Logo */}
-      <div className="flex items-center gap-3 shrink-0">
-        <Link
-          href="/"
-          className="flex items-center gap-2 select-none hover:opacity-90 transition-opacity"
-        >
-          <img
-            src="/grihabandhu-blue-gold-logo.webp"
-            alt="Griha Bandhu"
-            className="h-8 sm:h-9 w-auto object-contain"
-          />
-        </Link>
-      </div>
+    <header className="sticky top-0 z-50 w-full bg-[#070707] text-white border-b border-neutral-900/80 shrink-0">
+      <div className="mx-auto max-w-[1440px] h-[76px] px-4 sm:px-6 lg:px-8 flex items-center justify-between relative">
 
-      {/* Center/Right: Floating Dark Purple Navigation Pill Bar */}
-      <div className="flex items-center gap-3 sm:gap-4 shrink-0 ml-auto z-20">
-        <nav className="hidden xl:flex items-center gap-1 bg-[#290B42] rounded-full p-1.5 border border-[#3E1A61]/80 shadow-lg shadow-purple-950/20 max-w-full overflow-x-auto scrollbar-none">
-          {visibleLinks.map((link) => {
-            const Icon = link.icon;
-            const active =
-              pathname === link.href ||
-              (link.href === "/dashboard" && pathname === "/");
+        {/* Left Side: Brand Logo */}
+        <div className="flex items-center gap-3 shrink-0">
+          <Link href="/dashboard" className="flex items-center gap-2 select-none hover:opacity-90 transition-opacity">
+            <img
+              src="/grihabandhu-blue-gold-logo.webp"
+              alt="GrihaBandhu"
+              className="h-8 sm:h-9 w-auto object-contain"
+            />
+          </Link>
+        </div>
 
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                // Warm the RSC payload so the click hits a cached entry.
-                prefetch
-                className={
-                  active
-                    ? "bg-[#613689] text-white rounded-full px-4 py-1.5 text-xs font-medium flex items-center gap-2 shadow-[0_0_12px_rgba(255,255,255,0.4)] border border-white/50 transition-all select-none"
-                    : "text-white hover:bg-white/15 rounded-full px-3.5 py-1.5 text-xs font-medium flex items-center gap-2 transition-all select-none hover:shadow-[0_0_10px_rgba(255,255,255,0.2)]"
-                }
-              >
-                <Icon className="size-3.5 text-white" />
-                <span className="text-white font-medium text-xs tracking-wide">{link.label}</span>
-              </Link>
-            );
-          })}
-        </nav>
+        {/* Right Side: Navigation Pill Bar + Action Buttons (Bell + Profile) */}
+        <div className="flex items-center gap-3 sm:gap-4 shrink-0 ml-auto">
+          {/* Glowing Pill Navigation Bar (Desktop) */}
+          <div className="hidden xl:flex items-center justify-center relative">
+            {/* Soft warm gold ambient halo behind the pill capsule */}
+            <div className="absolute inset-0 bg-[#C9A24D]/20 blur-2xl rounded-full pointer-events-none" />
 
-        {/* Notification Bell */}
-        <button
-          type="button"
-          aria-label="Notifications"
-          className="size-10 rounded-xl bg-[#F9FAFB] hover:bg-[#F3F4F6] text-[#7C3AED] border border-[#E5E7EB] grid place-items-center transition-colors cursor-pointer relative shrink-0"
-        >
-          <Bell className="size-5 text-[#7C3AED]" />
-        </button>
+            <nav className="relative flex items-center gap-1.5 p-1.5 rounded-full bg-[#141416] border border-[#3E3423]/90 shadow-[0_0_40px_rgba(201,162,77,0.22)]">
+              {visibleLinks.map((link) => {
+                const Icon = link.icon;
+                const isActive = isActiveLink(link.href);
 
-        {/* User Profile Avatar with Dropdown */}
-        <div ref={menuRef} className="relative shrink-0">
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    // Warm the RSC payload so the click hits a cached entry.
+                    prefetch
+                    className={`flex items-center gap-2.5 px-4 py-2 rounded-full text-xs font-semibold tracking-wide transition-all duration-200 select-none ${
+                      isActive
+                        ? "bg-[#24211A] text-white border border-[#9A7D43] shadow-[0_0_15px_rgba(201,162,77,0.30)]"
+                        : "text-zinc-300 hover:text-white hover:bg-white/5 border border-transparent"
+                    }`}
+                  >
+                    <Icon
+                      className={`size-3.5 shrink-0 ${isActive ? "text-[#E5C158]" : "text-zinc-400"}`}
+                      strokeWidth={1.75}
+                    />
+                    <span className="leading-none">{link.label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+
+          {/* Glowing Notification Bell */}
           <button
             type="button"
-            aria-haspopup="menu"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((open) => !open)}
-            className="flex items-center gap-2 rounded-full p-0.5 text-left hover:opacity-90 transition-opacity cursor-pointer group select-none"
+            aria-label="Notifications"
+            title="Notifications"
+            className="relative grid size-10 place-items-center rounded-xl bg-[#141416] border border-[#3E3423]/90 text-[#E5C158] hover:bg-[#1F1F22] hover:border-[#9A7D43] transition-all cursor-pointer shadow-[0_0_15px_rgba(201,162,77,0.15)] shrink-0"
           >
-            <div className="size-10 rounded-full bg-[#1F2937] text-white flex items-center justify-center text-xs font-bold shrink-0 overflow-hidden ring-2 ring-purple-950/10 shadow-sm">
-              {initials}
-            </div>
-            <ChevronDown
-              className={`size-3.5 text-[#4B5563] transition-transform duration-200 ${menuOpen ? "rotate-180" : ""
-                }`}
-            />
+            <GoldBellIcon className="size-4" />
+            <span className="absolute top-2 right-2 size-2 bg-[#EF4444] rounded-full ring-2 ring-[#141416]" />
           </button>
 
-          {menuOpen && (
-            <div role="menu" className="lux-account-dropdown animate-fadeIn">
-              <div className="flex flex-col mb-1 mt-1 gap-1">
-                <div className="flex items-center gap-2 rounded-lg text-white/90 text-[10px] font-bold tracking-[0.04em] min-h-[37px] px-2 w-full hover:bg-white/10 transition-colors">
-                  <Mail size={15} className="shrink-0" />
-                  <span className="truncate">User ID: <span className="font-medium text-white/70">{user.email}</span></span>
-                </div>
-                <div className="flex items-center gap-2 rounded-lg text-white/90 text-[10px] font-bold tracking-[0.04em] min-h-[37px] px-2 w-full hover:bg-white/10 transition-colors capitalize">
-                  <Building2 size={15} className="shrink-0" />
-                  <span className="truncate">Access Role: <span className="font-medium text-white/70">{roleLabel}</span></span>
-                </div>
+          {/* User Account */}
+          <div ref={menuRef} className="relative flex items-center gap-0.5 shrink-0">
+            <button
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              aria-label="Account menu"
+              onClick={() => setMenuOpen((open) => !open)}
+              className="flex items-center gap-0.5 rounded-full p-1 hover:bg-white/5 transition-colors cursor-pointer select-none"
+            >
+              <div className="size-10 rounded-full bg-gradient-to-br from-[#2B123C] to-[#3D1A52] text-white text-xs font-bold ring-2 ring-[#9A7D43]/60 flex items-center justify-center shadow-md overflow-hidden">
+                {initials}
+              </div>
+              <ChevronDown
+                className={`size-4 text-zinc-400 transition-transform duration-200 ${menuOpen ? "rotate-180 text-white" : ""}`}
+              />
+            </button>
+
+            {menuOpen && (
+              <div
+                role="menu"
+                className="absolute right-0 top-full mt-2.5 w-[276px] rounded-[14px] border border-[#D8C08D]/30 bg-[#180F1E]/97 p-2 grid gap-[3px] shadow-[0_18px_45px_rgba(0,0,0,0.25)] z-50 animate-fadeIn text-left backdrop-blur-sm"
+              >
+                <AccountRow icon={<Mail size={15} className="shrink-0" />} label="User ID" value={user.email} />
+                <AccountRow icon={<Building2 size={15} className="shrink-0" />} label="Access Role" value={roleLabel} />
 
                 {/* From GET /projects/:projectId/me. Each row is dropped when
                     the payload has nothing for it, rather than showing blank. */}
                 {roleLabels.length > 0 && (
-                  <div className="flex items-center gap-2 rounded-lg text-white/90 text-[10px] font-bold tracking-[0.04em] min-h-[37px] px-2 w-full hover:bg-white/10 transition-colors">
-                    <BadgeCheck size={15} className="shrink-0" />
-                    <span className="truncate" title={roleLabels.join(", ")}>
-                      Project Role: <span className="font-medium text-white/70">{roleLabels.join(", ")}</span>
-                    </span>
-                  </div>
+                  <AccountRow
+                    icon={<BadgeCheck size={15} className="shrink-0" />}
+                    label="Project Role"
+                    value={roleLabels.join(", ")}
+                  />
                 )}
 
                 {access.identity.platformAdmin && (
-                  <div className="flex items-center gap-2 rounded-lg text-white/90 text-[10px] font-bold tracking-[0.04em] min-h-[37px] px-2 w-full hover:bg-white/10 transition-colors">
-                    <ShieldCheck size={15} className="shrink-0" />
-                    <span className="truncate">Platform Admin: <span className="font-medium text-white/70">Yes</span></span>
-                  </div>
+                  <AccountRow
+                    icon={<ShieldCheck size={15} className="shrink-0" />}
+                    label="Platform Admin"
+                    value="Yes"
+                  />
                 )}
 
-              </div>
+                {/* The pill bar is hidden below xl, so the links live here on
+                    small screens instead of in a separate drawer. */}
+                <div className="xl:hidden grid gap-[3px]">
+                  {visibleLinks.map((link) => {
+                    const Icon = link.icon;
+                    const isActive = isActiveLink(link.href);
 
-              {/* Mobile Only Links inside Dropdown since pill nav hides on small screens */}
-              <div className="xl:hidden flex flex-col gap-[3px]">
-                {visibleLinks.map((link) => (
-                  <Link key={link.href} href={link.href} role="menuitem" onClick={() => setMenuOpen(false)}>
-                    <link.icon size={15} /> {link.label}
-                  </Link>
-                ))}
-                <div className="h-px bg-white/10 my-1 mx-2" />
-              </div>
+                    return (
+                      <Link
+                        key={link.href}
+                        href={link.href}
+                        prefetch
+                        role="menuitem"
+                        onClick={() => setMenuOpen(false)}
+                        className={`flex items-center gap-2 min-h-[37px] px-2 rounded-lg text-[11px] font-bold tracking-[0.02em] transition-colors ${
+                          isActive
+                            ? "bg-white/10 text-white"
+                            : "text-white/90 hover:bg-white/10"
+                        }`}
+                      >
+                        <Icon size={16} className={`shrink-0 ${isActive ? "text-[#E5C158]" : ""}`} />
+                        <span className="truncate">{link.label}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
 
-              <button type="button" role="menuitem" onClick={() => logout()}>
-                <LogOut size={15} /> Sign out
-              </button>
-            </div>
-          )}
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => logout()}
+                  className="w-full flex items-center gap-2 min-h-[37px] px-2 rounded-lg text-[10px] font-extrabold tracking-[0.04em] text-[#F2B5AD] hover:bg-white/10 transition-colors cursor-pointer"
+                >
+                  <LogOut size={15} className="shrink-0" /> Sign out
+                </button>
+              </div>
+            )}
+          </div>
+
         </div>
       </div>
     </header>
-  );
-}
-
-function InfoRow({
-  icon,
-  label,
-  value,
-  mono,
-  badge,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-  mono?: boolean;
-  badge?: boolean;
-}) {
-  return (
-    <div className="flex items-center gap-2.5 px-3 py-2">
-      {icon}
-      <div className="min-w-0 flex-1">
-        <p className="text-[10px] font-semibold uppercase tracking-wide text-[#9CA3AF]">{label}</p>
-        {badge ? (
-          <span className="inline-block mt-0.5 rounded-md bg-[#F0FDF4] px-1.5 py-0.5 text-[11px] font-bold text-[#16A34A]">
-            {value}
-          </span>
-        ) : (
-          <p className={`text-[13px] text-[#111827] truncate ${mono ? "font-mono" : "font-semibold"}`}>{value}</p>
-        )}
-      </div>
-    </div>
   );
 }

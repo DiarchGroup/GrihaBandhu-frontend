@@ -12,7 +12,7 @@ export default function MilestonesTab({ milestones }: { milestones: Milestone[] 
         icon={<Flag className="size-6" />}
         message="No milestones have been created for this project yet."
         action={
-          <button className="h-10 px-6 mt-2 rounded-full bg-[#FCFAF6] border border-[#ECE6DD] text-[#0D0B0E] text-[12px] font-bold hover:bg-[#2B0A45] hover:text-white transition-all shadow-sm">
+          <button className="h-10 px-6 mt-2 rounded-full border border-[#C9A24D]/40 bg-[#241E12] text-[#C9A24D] text-[12px] font-bold hover:bg-[#2E2617] transition-all cursor-pointer">
             + Add Milestone
           </button>
         }
@@ -21,17 +21,17 @@ export default function MilestonesTab({ milestones }: { milestones: Milestone[] 
   }
 
   return (
-    <div className="bg-white border border-[#ECE6DD] rounded-[32px] p-8 shadow-sm overflow-hidden">
-      <div className="flex items-center justify-between mb-8">
-        <h2 className="font-header text-[28px] tracking-tight text-[#0D0B0E]">Project Milestones</h2>
-        <div className="flex gap-2">
+    <div className="overflow-hidden rounded-2xl border border-[#C9A24D]/40 bg-[#0D0C0B] p-4 sm:p-5 shadow-[0_0_22px_-6px_rgba(201,162,77,0.20)]">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6 sm:mb-8">
+        <h2 className="font-[Canela,serif] text-[15px] font-bold text-white!">Project Milestones</h2>
+        <div className="flex flex-wrap gap-2">
           {milestones.filter(m => m.status === 'completed').length > 0 && (
-            <span className="px-3 py-1 bg-purple-50 text-purple-700 text-[10px] font-bold uppercase tracking-widest rounded-full border border-purple-100">
+            <span className="px-3 py-1 bg-[#22C55E]/10 text-[#22C55E] text-[10px] font-bold uppercase tracking-widest rounded-full ring-1 ring-inset ring-[#22C55E]/30">
               {milestones.filter(m => m.status === 'completed').length} Completed
             </span>
           )}
           {milestones.filter(m => m.status === 'in-progress').length > 0 && (
-             <span className="px-3 py-1 bg-yellow-50 text-yellow-700 text-[10px] font-bold uppercase tracking-widest rounded-full border border-yellow-100">
+             <span className="px-3 py-1 bg-[#C9A24D]/10 text-[#C9A24D] text-[10px] font-bold uppercase tracking-widest rounded-full ring-1 ring-inset ring-[#C9A24D]/30">
                {milestones.filter(m => m.status === 'in-progress').length} In Progress
              </span>
           )}
@@ -39,8 +39,9 @@ export default function MilestonesTab({ milestones }: { milestones: Milestone[] 
       </div>
 
       <div className="relative">
-        <div className="absolute left-[27px] top-4 bottom-4 w-[2px] bg-zinc-100" />
-        <div className="space-y-8">
+        {/* Rail, dot and row indent share these offsets — change them together. */}
+        <div className="absolute left-[15px] sm:left-[27px] top-4 bottom-4 w-[2px] bg-white/[0.08]" />
+        <div className="space-y-5 sm:space-y-8">
           {milestones.map((ms, i) => (
             <MilestoneRow key={i} ms={ms} index={i} />
           ))}
@@ -55,32 +56,32 @@ function MilestoneRow({ ms, index }: { ms: Milestone; index: number }) {
   const active = ms.status === "in-progress";
 
   return (
-    <div className="relative pl-16 group">
-      <div className={cn("absolute left-5 top-1.5 size-4 rounded-full border-2 z-10 bg-white transition-all",
-        done ? "border-purple-500 bg-purple-500 shadow-[0_0_10px_rgba(168,85,247,0.5)]" :
-        active ? "border-yellow-500 shadow-[0_0_10px_rgba(234,179,8,0.5)]" :
-        "border-zinc-300"
+    <div className="relative pl-9 sm:pl-16 group">
+      <div className={cn("absolute left-2 sm:left-5 top-1.5 size-4 rounded-full border-2 z-10 bg-[#0D0C0B] transition-all",
+        done ? "border-[#22C55E] bg-[#22C55E] shadow-[0_0_10px_rgba(34,197,94,0.5)]" :
+        active ? "border-[#C9A24D] shadow-[0_0_10px_rgba(201,162,77,0.5)]" :
+        "border-white/20"
       )} />
 
-      <div className="bg-white border border-[#ECE6DD] rounded-[24px] p-5 shadow-sm group-hover:shadow-md group-hover:border-[#D0C9D6] transition-all duration-300 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="rounded-xl border border-white/[0.06] bg-[#131211] p-4 sm:p-5 transition-all duration-300 group-hover:border-[#C9A24D]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
         <div className="flex-1">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-[#8F8A94] mb-1">Stage {(index + 1).toString().padStart(2, '0')} • {done ? "Finished on" : "Target"} {ms.date}</p>
-          <h4 className={cn("font-header text-[20px] leading-tight", !done && !active ? "text-zinc-400" : "text-[#0D0B0E]")}>{ms.title}</h4>
+          <p className="text-[10px] font-bold uppercase tracking-widest text-white/45 mb-1">Stage {(index + 1).toString().padStart(2, '0')} • {done ? "Finished on" : "Target"} {ms.date}</p>
+          <h4 className={cn("font-[Canela,serif] text-[15px] font-bold leading-tight", !done && !active ? "text-white/40" : "text-white!")}>{ms.title}</h4>
           <div className="flex items-center gap-4 mt-3">
-            <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#65606B]">
-              <CheckCircle2 className={cn("size-3.5", done ? "text-purple-500" : "text-zinc-300")} /> Engineer Sign-off
+            <div className="flex items-center gap-1.5 text-[11px] font-medium text-white/55">
+              <CheckCircle2 className={cn("size-3.5", done ? "text-[#22C55E]" : "text-white/25")} /> Engineer Sign-off
             </div>
-            <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#65606B]">
-              <FileSignature className={cn("size-3.5", done ? "text-purple-500" : "text-zinc-300")} /> Inspection Report
+            <div className="flex items-center gap-1.5 text-[11px] font-medium text-white/55">
+              <FileSignature className={cn("size-3.5", done ? "text-[#22C55E]" : "text-white/25")} /> Inspection Report
             </div>
           </div>
         </div>
 
         <div className="text-right shrink-0">
-          <span className={cn("inline-flex px-3 py-1 text-[10px] font-bold uppercase tracking-widest rounded-full border",
-            done ? "bg-purple-50 text-purple-700 border-purple-200" :
-            active ? "bg-yellow-50 text-yellow-700 border-yellow-200" :
-            "bg-zinc-50 text-zinc-500 border-zinc-200"
+          <span className={cn("inline-flex px-3 py-1 text-[10px] font-bold uppercase tracking-widest rounded-full ring-1 ring-inset",
+            done ? "bg-[#22C55E]/10 text-[#22C55E] ring-[#22C55E]/30" :
+            active ? "bg-[#C9A24D]/10 text-[#C9A24D] ring-[#C9A24D]/30" :
+            "bg-white/[0.06] text-white/50 ring-white/[0.12]"
           )}>
             {done ? "Completed" : active ? "In Progress" : "Pending"}
           </span>

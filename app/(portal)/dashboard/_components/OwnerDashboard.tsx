@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useMemo, useState } from "react";
 import {
   MapPin,
@@ -9,13 +8,7 @@ import {
   Map,
   Contact,
   Users,
-  CheckCircle2,
-  Activity,
   Sparkles,
-  CalendarCheck,
-  Wallet,
-  Landmark,
-  type LucideIcon,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { PERMISSIONS } from "@/lib/permissions";
@@ -82,51 +75,87 @@ export default function OwnerDashboard({
 
   const m = useProjectModel(merged);
 
+  // Negative margins cancel the portal layout's gutter (px-4 sm:px-8 pt-6
+  // pb-12) so the dark surface runs edge to edge under the navbar.
   return (
-    <div className="min-h-screen bg-[#FCFAF6] p-4 md:p-8 space-y-8 font-sans text-[#0D0B0E] selection:bg-[#2B0A45] selection:text-[#D4A34A] rounded-[24px] border border-[#ECE6DD] relative overflow-hidden z-0 shadow-sm">
-
+    <div className="-mx-4 -mt-6 -mb-12 min-h-screen sm:-mx-8 bg-black p-3 sm:p-5 font-sans text-white selection:bg-[#C9A24D] selection:text-black relative z-0">
+      {/* One constrained column so the hero, tabs and content share an edge. */}
+      <div className="max-w-[1400px] mx-auto w-full space-y-5 sm:space-y-8">
+      {/* Hero container: gold border with a soft glow spread evenly on all four
+          sides. Wraps the title + KPI row only — the tabs and tab content sit on
+          the plain black page below it. */}
+      <div className="relative rounded-3xl border border-[#C9923B]/80 bg-[#121214] p-4 sm:p-6 md:p-8 shadow-[0_0_38px_-1px_rgba(201,146,59,0.30),inset_0_0_60px_-14px_rgba(201,146,59,0.38)]">
+      <div className="relative z-10">
       <PageHeader
+        dark
+        className="pb-0 mb-0 border-b-0"
         title={
-          <div className="flex items-center gap-4 flex-wrap">
-            <span>{m.name}</span>
+          <div className="flex items-center gap-3 flex-wrap">
+            <span className="text-[#C9923B]" >{m.name}</span>
             <EditProjectAction projectId={projectId} />
           </div>
         }
         metadata={
           <>
-            <PageHeaderMeta label="Client" value={m.customer} />
-            <PageHeaderMeta label="Current Stage" value={<StatusBadge status={m.status} />} />
-            <PageHeaderMeta label="Location" value={m.location} icon={MapPin} />
+            <PageHeaderMeta dark label="Client" value={m.customer} />
+            <PageHeaderMeta dark label="Current Stage" value={<StatusBadge status={m.status} />} />
+            <PageHeaderMeta dark label="Location" value={m.location} icon={MapPin} />
           </>
         }
         kpis={
           <>
             <HeroProgressCard percent={m.progress} />
-            <HeroStat label="Days Left" value={m.daysLeft === null ? null : String(m.daysLeft)} unit="days" accent />
+            <HeroStat
+              label="Days Left"
+              value={m.daysLeft === null ? null : String(m.daysLeft)}
+              accent
+              image="/d2.png"
+            />
             {canViewPayments ? (
               <>
-                <HeroStat label="Amount Paid" value={m.amountPaid === null ? null : inr(m.amountPaid)} compact />
-                <HeroStat label="Total Budget" value={m.totalBudget === null ? null : inr(m.totalBudget)} compact />
+                <HeroStat
+                  label="Amount Paid"
+                  value={m.amountPaid === null ? null : inr(m.amountPaid)}
+                  accent
+                  compact
+                  image="/admin/material-rate.webp"
+                />
+                <HeroStat
+                  label="Total Budget"
+                  value={m.totalBudget === null ? null : inr(m.totalBudget)}
+                  danger
+                  compact
+                  image="/admin/payment-wallet-alert.webp"
+                />
               </>
             ) : (
               <>
-                <HeroStat label="Days on Site" value={m.daysOnSite === null ? null : String(m.daysOnSite)} unit="days" />
+                <HeroStat
+                  label="Days on Site"
+                  value={m.daysOnSite === null ? null : String(m.daysOnSite)}
+                  image="/admin/dash-projects-created.webp"
+                />
               </>
             )}
           </>
         }
       />
+      </div>
+      </div>
 
-      {/* Navigation Tabs */}
-      <Tabs
-        tabs={TABS.map(t => ({ id: t.key, label: t.label, icon: t.icon }))}
-        activeTab={tab}
-        onChange={setTab}
-        className="max-w-[1400px] mx-auto w-full mb-8"
-      />
+      {/* Navigation Tabs. The capsule sizes to its labels, so it needs a
+          full-width row to align with the content grid below. */}
+      <div className="w-full">
+        <Tabs
+          dark
+          tabs={TABS.map(t => ({ id: t.key, label: t.label, icon: t.icon }))}
+          activeTab={tab}
+          onChange={setTab}
+        />
+      </div>
 
-      <div className="max-w-[1400px] mx-auto w-full grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2 space-y-8">
+      <div className="w-full grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-8">
+        <div className="lg:col-span-2 space-y-5 sm:space-y-8">
           {tab === "overview" && <OverviewTab m={m} />}
           {tab === "team" && <TeamTab team={m.team} />}
           {tab === "members" && <MembersTab projectId={projectId} />}
@@ -135,48 +164,39 @@ export default function OwnerDashboard({
 
         {/* Analytics Sidebar */}
         <div className="lg:col-span-1 flex flex-col">
-          <div className="flex-1 bg-white border border-[#ECE6DD] rounded-[32px] p-8 shadow-sm flex flex-col">
-            <div className="flex items-center gap-2 mb-6">
-              <div className="size-8 rounded-full bg-[#FCFAF6] border border-[#ECE6DD] grid place-items-center">
-                  <span className="text-[#D4A34A] font-bold text-lg leading-none">✦</span>
-                </div>
-                <h3 className="font-header text-[22px] tracking-tight">AI Project Insights</h3>
-              </div>
-
-              <div className="space-y-5 flex-1">
-                <div className="p-4 bg-[#FAF5FF] border border-[#E9D5FF] rounded-[20px] transition-all hover:shadow-md">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-[#2B0A45] mb-1">Timeline Risk</p>
-                  <p className="text-[13px] text-[#2B0A45] font-medium leading-relaxed">Project recently created. No timeline risks detected yet.</p>
-                </div>
-                <div className="p-4 bg-[#FDF9F0] border border-[#F5E6C4] rounded-[20px] transition-all hover:shadow-md">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-[#8C6D23] mb-1">Material Delays</p>
-                  <p className="text-[13px] text-[#8C6D23] font-medium leading-relaxed">No material orders placed. Supply chain is currently inactive.</p>
-                </div>
-                <div className="p-4 bg-white border border-[#ECE6DD] rounded-[20px] transition-all hover:shadow-md">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-[#2B0A45] mb-1">Labour Efficiency</p>
-                  <p className="text-[13px] text-[#2B0A45] font-medium leading-relaxed">Labour tracking will begin once site work commences. Quality score is 0%.</p>
-                </div>
-              </div>
-
-              <button className="w-full h-11 mt-8 rounded-full bg-[#FCFAF6] border border-[#ECE6DD] text-[#0D0B0E] text-[12px] font-bold hover:bg-[#2B0A45] hover:text-white transition-all shadow-sm">
-                Generate Full Report
-              </button>
+          <div className="flex-1 overflow-hidden rounded-3xl border border-[#C9923B]/80 bg-[#121214] shadow-[0_0_38px_-1px_rgba(201,146,59,0.30),inset_0_0_60px_-14px_rgba(201,146,59,0.38)] flex flex-col p-5">
+            <div className="flex items-center gap-3 mb-6">
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/[0.06] text-[#C9A24D]">
+                <Sparkles className="size-4" strokeWidth={1.75} />
+              </span>
+              <h3 className="font-[Canela,serif] text-[15px] font-bold text-white!">AI Project Insights</h3>
             </div>
+
+            <div className="space-y-4 flex-1">
+              <div className="rounded-xl border border-[#C9923B]/30 bg-[#17161A] p-4">
+                <p className="font-[Canela,serif] text-[15px] font-bold text-white/55 mb-1.5">Timeline Risk</p>
+                <p className="text-[13px] text-white/75 font-medium leading-relaxed">Project recently created. No timeline risks detected yet.</p>
+              </div>
+              <div className="rounded-xl border border-[#C9923B]/30 bg-[#17161A] p-4">
+                <p className="font-[Canela,serif] text-[15px] font-bold text-white/55 mb-1.5">Material Delays</p>
+                <p className="text-[13px] text-white/75 font-medium leading-relaxed">No material orders placed. Supply chain is currently inactive.</p>
+              </div>
+              <div className="rounded-xl border border-[#C9923B]/30 bg-[#17161A] p-4">
+                <p className="font-[Canela,serif] text-[15px] font-bold text-white/55 mb-1.5">Labour Efficiency</p>
+                <p className="text-[13px] text-white/75 font-medium leading-relaxed">Labour tracking will begin once site work commences. Quality score is 0%.</p>
+              </div>
+            </div>
+
+            <button className="w-full h-12 mt-8 rounded-full border border-[#C9923B]/70 bg-transparent text-[#C9A24D] text-[14px] font-semibold transition-all hover:bg-[#C9923B]/10 cursor-pointer">
+              Generate full report
+            </button>
+          </div>
         </div>
+      </div>
       </div>
     </div>
   );
 }
-
-// Same structure as Payments trust ribbon (icons + 4× duplicate marquee).
-const trustFeatures: { icon: LucideIcon; label: string }[] = [
-  { icon: CheckCircle2, label: "Site Verified" },
-  { icon: Activity, label: "Daily Sync Completed" },
-  { icon: Sparkles, label: "AI Monitoring Active" },
-  { icon: CalendarCheck, label: "Project On Schedule" },
-  { icon: Wallet, label: "Budget Healthy" },
-  { icon: Landmark, label: "Escrow Linked" },
-];
 
 // Only rendered with project:edit — the permission, not a role name.
 // Kept outside the h1 so header/serif styles never cascade onto the control.
@@ -188,8 +208,8 @@ function EditProjectAction({ projectId }: { projectId: string }) {
     <a
       href={`/admin-projects/${encodeURIComponent(projectId)}`}
       // Inline color: portal styles override text-* on anchors in some routes.
-      style={{ color: "#2B0A45", fontFamily: "inherit" }}
-      className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-[#ECE6DD] bg-white px-3.5 font-sans text-[12px] font-medium tracking-normal no-underline shadow-sm transition-colors hover:bg-[#FCFAF6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2B123C]/15"
+      style={{ color: "#FFFFFF", fontFamily: "inherit" }}
+      className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-[#F5C77E]/40 bg-gradient-to-r from-[#C8953C] via-[#D4A345] to-[#B8852C] px-4 font-sans text-[12.5px] font-bold tracking-normal no-underline shadow-[0_4px_16px_rgba(200,149,60,0.30)] transition-all hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A24D]/40"
     >
       <Pencil className="size-3.5 shrink-0" strokeWidth={1.8} aria-hidden="true" />
       <span className="whitespace-nowrap">Edit Project</span>

@@ -17,34 +17,34 @@ export default function TeamTab({ team }: { team: TeamMember[] }) {
       {team.map((person, i) => {
         const initials = person.name ? person.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() : '?';
         return (
-          <div key={i} className="bg-white rounded-[32px] p-8 border border-[#ECE6DD] shadow-sm hover:shadow-[0_12px_40px_rgba(43,10,69,0.06)] transition-all duration-300 group flex flex-col justify-between">
+          <div key={i} className="overflow-hidden rounded-2xl border border-[#C9A24D]/40 bg-[#0D0C0B] p-5 shadow-[0_0_22px_-6px_rgba(201,162,77,0.20)] transition-all duration-300 group flex flex-col justify-between">
             <div>
               <div className="flex justify-between items-start mb-6">
-                <div className="size-16 rounded-full bg-[#FCFAF6] border border-[#ECE6DD] flex items-center justify-center text-[#2B0A45] font-header text-[20px] shadow-sm group-hover:bg-[#2B0A45] group-hover:text-[#D4A34A] transition-colors">
+                <div className="size-14 rounded-full bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-[#C9A24D] font-[Canela,serif] text-[18px] font-bold">
                   {initials}
                 </div>
-                <span className="bg-purple-50 text-purple-700 text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-widest border border-purple-100">
+                <span className="bg-[#C9A24D]/10 text-[#C9A24D] text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-widest ring-1 ring-inset ring-[#C9A24D]/30">
                   {person.role || "Member"}
                 </span>
               </div>
 
-              <h3 className="font-header text-[24px] text-[#0D0B0E] leading-tight mb-1">{person.name}</h3>
-              <div className="flex items-center gap-1.5 text-[12px] font-medium text-[#8F8A94] mb-8">
+              <h3 className="font-[Canela,serif] text-[18px] font-bold text-white! leading-tight mb-1">{person.name}</h3>
+              <div className="flex items-center gap-1.5 text-[12px] font-medium text-white/45 mb-8">
                 <Building2 className="size-3.5" /> GrihaBandhu Construction
               </div>
             </div>
 
-            <div className="space-y-3 border-t border-[#ECE6DD] pt-6">
-              <div className="flex items-center gap-3 text-[13px] font-medium text-[#0D0B0E] group-hover:text-[#2B0A45] transition-colors">
-                <Mail className="size-4 text-[#8F8A94]" />
+            <div className="space-y-3 border-t border-white/[0.08] pt-6">
+              <div className="flex items-center gap-3 text-[13px] font-medium text-white/80">
+                <Mail className="size-4 text-[#C9A24D]" />
                 <span className="truncate">{person.email || "No email provided"}</span>
               </div>
-              <div className="flex items-center gap-3 text-[13px] font-medium text-[#0D0B0E] group-hover:text-[#2B0A45] transition-colors">
-                <Phone className="size-4 text-[#8F8A94]" />
+              <div className="flex items-center gap-3 text-[13px] font-medium text-white/80">
+                <Phone className="size-4 text-[#C9A24D]" />
                 <span>{person.phone || "No phone provided"}</span>
               </div>
-              <div className="flex items-center gap-3 text-[13px] font-medium text-[#0D0B0E] group-hover:text-[#2B0A45] transition-colors">
-                <MapPin className="size-4 text-[#8F8A94]" />
+              <div className="flex items-center gap-3 text-[13px] font-medium text-white/80">
+                <MapPin className="size-4 text-[#C9A24D]" />
                 <span>On Site - Active</span>
               </div>
             </div>

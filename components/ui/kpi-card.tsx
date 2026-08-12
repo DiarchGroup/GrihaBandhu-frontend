@@ -25,7 +25,6 @@ export function KPICard({ label, value, icon: Icon, trend, trendUp, className, c
       </div>
       <div>
         <p
-          title={value}
           className={cn(
             "font-serif tracking-[-0.02em] text-[#0D0B0E] leading-none mb-1 truncate",
             compact ? "text-[20px] sm:text-[22px] xl:text-[24px]" : "text-[28px] sm:text-[32px]"

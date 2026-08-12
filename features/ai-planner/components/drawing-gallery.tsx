@@ -10,7 +10,7 @@ import {
 } from "../lib/api";
 
 const TYPE_TONE: Record<DrawingType, string> = {
-  "floor-plan": "bg-[#2B0A45]/10 text-[#2B0A45]",
+  "floor-plan": "bg-[#241E12] text-[#C9A24D]",
   electrical: "bg-[#B45309]/10 text-[#B45309]",
   plumbing: "bg-[#0E7490]/10 text-[#0E7490]",
   vastu: "bg-[#D4A34A]/15 text-[#8A6520]",
@@ -52,15 +52,15 @@ export function DrawingGallery({
     // The stub provider path (no OPENAI_API_KEY on the backend) lands here, and
     // it is the local-dev default, so it has to look deliberate.
     return (
-      <div className="bg-white rounded-[28px] border border-[#ECE6DD] shadow-sm p-10 flex flex-col items-center text-center gap-3">
+      <div className="bg-[#121214] rounded-[28px] border border-[#C9923B]/45 p-10 flex flex-col items-center text-center gap-3">
         <div className="size-12 rounded-full bg-zinc-50 flex items-center justify-center">
-          <ImageIcon className="size-5 text-zinc-400" />
+          <ImageIcon className="size-5 text-white/40" />
         </div>
         <div>
-          <p className="text-[14px] font-semibold text-[#111827]">
+          <p className="text-[14px] font-semibold text-white">
             No drawings were generated for this plan.
           </p>
-          <p className="text-[13px] text-zinc-500 mt-1">
+          <p className="text-[13px] text-white/50 mt-1">
             The written plan is above. Drawings need the image model configured.
           </p>
         </div>
@@ -68,7 +68,7 @@ export function DrawingGallery({
           <button
             type="button"
             onClick={onGenerate}
-            className="mt-1 h-10 px-5 rounded-full bg-[#2B0A45] text-white text-[12.5px] font-semibold flex items-center gap-2"
+            className="mt-1 h-10 px-5 rounded-full bg-gradient-to-b from-[#E3C077] to-[#C9923B] text-black text-[12.5px] font-semibold flex items-center gap-2 cursor-pointer"
           >
             <Sparkles className="size-4 text-[#D4A34A]" />
             Try generating again
@@ -101,12 +101,14 @@ export function DrawingGallery({
       )}
 
       {active && (
-        <figure className="relative bg-white rounded-[28px] border border-[#ECE6DD] shadow-[0_16px_40px_rgba(0,0,0,0.05)] overflow-hidden group">
-          <div className="aspect-[4/3] w-full bg-[#FAF8F4] flex items-center justify-center">
+        <figure className="relative bg-[#121214] rounded-[28px] border border-[#C9923B]/45 overflow-hidden group">
+          {/* Wider ratio plus a viewport cap: a bare aspect ratio grows with the
+              full-width canvas, which made the plan taller than the screen. */}
+          <div className="aspect-[16/9] max-h-[65vh] w-full bg-[#0E0E0F] flex items-center justify-center">
             {broken[active.id] ? (
               <div className="flex flex-col items-center gap-2 text-center px-6">
                 <AlertTriangle className="size-5 text-[#B45309]" />
-                <p className="text-[13px] text-zinc-500">
+                <p className="text-[13px] text-white/50">
                   This drawing couldn&apos;t be loaded.
                 </p>
                 <button
@@ -114,7 +116,7 @@ export function DrawingGallery({
                   onClick={() =>
                     setBroken((prev) => ({ ...prev, [active.id]: false }))
                   }
-                  className="text-[12px] font-semibold text-[#2B0A45] hover:underline"
+                  className="text-[12px] font-semibold text-[#C9A24D] hover:underline cursor-pointer"
                 >
                   Reload
                 </button>
@@ -137,7 +139,7 @@ export function DrawingGallery({
               href={active.src}
               download={downloadName(projectName, active)}
               title="Download PNG"
-              className="size-9 rounded-full ai-glass flex items-center justify-center shadow-md text-zinc-700 hover:scale-110 transition-transform"
+              className="size-9 rounded-full border border-white/12 bg-black/55 backdrop-blur-md flex items-center justify-center shadow-md text-white/70 hover:text-[#C9A24D] hover:border-[#C9923B]/50 hover:scale-110 transition-transform cursor-pointer"
             >
               <Download className="size-4" />
             </a>
@@ -147,7 +149,7 @@ export function DrawingGallery({
               target="_blank"
               rel="noreferrer"
               title="Open full size"
-              className="size-9 rounded-full ai-glass flex items-center justify-center shadow-md text-zinc-700 hover:scale-110 transition-transform"
+              className="size-9 rounded-full border border-white/12 bg-black/55 backdrop-blur-md flex items-center justify-center shadow-md text-white/70 hover:text-[#C9A24D] hover:border-[#C9923B]/50 hover:scale-110 transition-transform cursor-pointer"
             >
               <Maximize2 className="size-4" />
             </a>
@@ -159,7 +161,7 @@ export function DrawingGallery({
             </span>
             <span
               className={cn(
-                "rounded-full px-2 py-0.5 text-[10.5px] font-bold bg-white/90",
+                "rounded-full px-2 py-0.5 text-[10.5px] font-bold bg-black/70 backdrop-blur-sm",
                 TYPE_TONE[active.drawingType]
               )}
             >
@@ -169,28 +171,35 @@ export function DrawingGallery({
         </figure>
       )}
 
+      {/* no-scrollbar hides the OS scrollbar, which renders light and boxy under
+          the dark thumbnails; the fade below stands in as the "there's more" cue. */}
       {visible.length > 1 && (
-        <div className="flex gap-2.5 overflow-x-auto pb-1">
-          {visible.map((drawing, index) => (
-            <button
-              key={drawing.id}
-              type="button"
-              onClick={() => setActiveIndex(index)}
-              title={`${drawing.floor} — ${DRAWING_TYPE_LABELS[drawing.drawingType]}`}
-              className={cn(
-                "shrink-0 w-28 aspect-[4/3] rounded-[14px] overflow-hidden border bg-[#FAF8F4] group transition-all",
-                index === activeIndex
-                  ? "border-[#2B0A45] ring-1 ring-[#2B0A45]"
-                  : "border-[#ECE6DD] hover:border-zinc-300"
-              )}
-            >
-              <img
-                src={drawing.src}
-                alt=""
-                className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-105"
-              />
-            </button>
-          ))}
+        <div className="relative">
+          <div className="no-scrollbar flex gap-2.5 overflow-x-auto pb-1">
+            {visible.map((drawing, index) => (
+              <button
+                key={drawing.id}
+                type="button"
+                onClick={() => setActiveIndex(index)}
+                title={`${drawing.floor} — ${DRAWING_TYPE_LABELS[drawing.drawingType]}`}
+                className={cn(
+                  "shrink-0 w-28 aspect-[4/3] rounded-[14px] overflow-hidden border bg-[#0E0E0F] group transition-all cursor-pointer",
+                  index === activeIndex
+                    ? "border-[#C9923B] ring-1 ring-[#C9923B]"
+                    : "border-zinc-800 hover:border-[#C9923B]/50"
+                )}
+              >
+                <img
+                  src={drawing.src}
+                  alt=""
+                  className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-105"
+                />
+              </button>
+            ))}
+          </div>
+
+          {/* Fade marking the scrollable edge. */}
+          <div className="pointer-events-none absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-[#0A0A0B] to-transparent" />
         </div>
       )}
     </div>
@@ -213,8 +222,8 @@ function FilterChip({
       className={cn(
         "px-3.5 py-1.5 rounded-full text-[11.5px] font-bold transition-all",
         active
-          ? "bg-white text-[#111827] shadow-sm border border-[#ECE6DD]"
-          : "text-zinc-500 hover:text-zinc-800"
+          ? "bg-[#241E12] text-[#C9A24D] border border-[#C9923B]/50"
+          : "text-white/50 hover:text-white"
       )}
     >
       {label}

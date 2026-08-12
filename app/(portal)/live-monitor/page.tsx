@@ -1,11 +1,10 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import {
-  Video, Eye, ShieldCheck, Activity, Users, Truck, AlertTriangle, CloudRain,
-  Wifi, Camera, Maximize2, Mic, Crosshair, HardHat, Zap, Clock, Calendar, CheckCircle2,
-  TrendingUp, TrendingDown, Thermometer, Droplets, Wind, Sparkles, Plus, PlayCircle,
-  FileText, Search, Map, Battery, Wrench, BarChart3, Info, Bell, MapPin
+  Video, ShieldCheck, Activity, Truck, AlertTriangle, CloudRain,
+  Wifi, Camera, Maximize2, Crosshair, HardHat, Clock, CheckCircle2,
+  Sparkles
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
@@ -14,26 +13,16 @@ import { useProjectAccess } from "@/lib/client/project-access-context";
 import { fetchProjectResource, isForbidden } from "@/lib/client/project-data";
 import PermissionGate from "@/components/dashboard/PermissionGate";
 import { PageHeader, PageHeaderMeta } from "@/components/ui/page-header";
-import { KPICard } from "@/components/ui/kpi-card";
-import { Chip } from "@/components/ui/chip";
+import { HeroStat } from "@/app/(portal)/dashboard/_components/detail/shared";
 
-// ─── SVG Sparkline Component ───────────────────────────────────────────────
-function Sparkline({ data, color = "#2B0A45" }: { data: number[]; color?: string; }) {
-  const max = Math.max(...data);
-  const min = Math.min(...data);
-  const range = max - min === 0 ? 1 : max - min;
-  const points = data.map((val, index) => {
-    const x = (index / (data.length - 1)) * 100;
-    const y = 30 - ((val - min) / range) * 24;
-    return `${x},${y}`;
-  }).join(" ");
-
-  return (
-    <svg width="60" height="30" className="overflow-visible" preserveAspectRatio="none">
-      <polyline fill="none" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" points={points} />
-    </svg>
-  );
-}
+// Camera feeds. Shared by the main viewport and the thumbnail rail so selecting
+// a thumbnail swaps the large feed to the same still.
+const CAMERAS = [
+  { id: 1, name: "Front elevation", image: "/customer/cam-front-elevation.webp" },
+  { id: 2, name: "GF column zone", image: "/customer/cam-gf-column-zone.webp" },
+  { id: 3, name: "Site overview", image: "/customer/cam-site-overview.webp" },
+  { id: 4, name: "Material yard", image: "/customer/cam-material-yard.webp" },
+];
 
 // First value that parses as a finite number, else null — the same figure
 // appears under different keys depending on the payload shape.
@@ -46,15 +35,9 @@ function firstNumber(candidates: unknown[]): number | null {
   return null;
 }
 
-const operationalChips = [
-  { icon: Activity, label: "Operational", color: "text-purple-500", glow: "shadow-[0_0_10px_rgba(168,85,247,0.4)]" },
-  { icon: Video, label: "4 Cameras Live", color: "text-yellow-500", glow: "shadow-[0_0_10px_rgba(234,179,8),0.4)]" },
-  { icon: Sparkles, label: "AI Monitoring Enabled", color: "text-[#D4A34A]", glow: "shadow-[0_0_10px_rgba(212,163,74,0.4)]" },
-  { icon: Clock, label: "Last Sync 12 sec ago", color: "text-[#8F8A94]", glow: "" }
-];
-
 export default function LiveMonitorPage() {
   const [activeCam, setActiveCam] = useState(1);
+  const activeCamera = CAMERAS.find((c) => c.id === activeCam) ?? CAMERAS[0];
   const { projectId, can } = useProjectAccess();
 
   // GET /api/v1/projects/:projectId/live-monitor via the BFF proxy, which
@@ -126,91 +109,89 @@ export default function LiveMonitorPage() {
 
   return (
     <PermissionGate permission={PERMISSIONS.projectView} title="Live Monitor">
-      <div className="flex-1 flex flex-col overflow-hidden bg-[#FFFCF6] p-4 md:p-8 space-y-8 font-sans text-[#0D0B0E] animate-fadeIn select-none rounded-[24px] border border-black/[0.04] shadow-sm">
+      {/* space-y is generous because the panels' outer glow bleeds past their
+          borders — at 32px the gap read as touching. */}
+      <div className="-mx-4 -mt-6 -mb-12 min-h-screen sm:-mx-8 bg-black p-3 sm:p-5 md:p-8 space-y-8 sm:space-y-12 lg:space-y-16 font-sans text-white selection:bg-[#C9A24D] selection:text-black animate-fadeIn select-none relative z-0">
+
+        {/* One constrained column so the hero and content share an edge. */}
+        <div className="max-w-[1400px] mx-auto w-full space-y-8 sm:space-y-12 lg:space-y-16">
 
         {/* ── 1. HERO SECTION ────────────────────────── */}
-        <PageHeader
-          title="Live Monitor"
-          metadata={
-            <>
-              <PageHeaderMeta label="Project Name" value="Villa Patna Phase 1" />
-              <PageHeaderMeta
-                label="Cameras"
-                value={
-                  !root
-                    ? "—"
-                    : cameras.length === 0
-                      ? "No Active Streams"
-                      : `${cameras.length} Active Stream${cameras.length === 1 ? "" : "s"}`
-                }
-                icon={Camera}
-              />
-              <PageHeaderMeta label="AI Status" value={<><Sparkles className="size-3.5 inline mr-1 text-[#D4A34A]" /> AI Monitoring Enabled</>} />
-            </>
-          }
-          chips={
-            <>
-              <Chip variant="success" icon={CheckCircle2}>Operational</Chip>
-              <Chip variant="default" icon={Clock}>Last Sync 12 sec ago</Chip>
-            </>
-          }
-          kpis={
-            <>
-              <KPICard
-                label="Cameras Online"
-                value={root ? `${camerasOnline}/${cameras.length}` : "—"}
-                icon={Video}
-                trend={cameras.length ? `${Math.round((camerasOnline / cameras.length) * 100)}%` : "No cameras"}
-                trendUp={cameras.length > 0 && camerasOnline === cameras.length}
-              />
-              <KPICard
-                label="Days On Site"
-                value={daysOnSite === null ? "—" : String(daysOnSite)}
-                icon={Calendar}
-                trend={daysOnSite === null ? undefined : daysOnSite === 1 ? "Day" : "Days elapsed"}
-              />
-              <KPICard
-                label="AI Detection"
-                value={!root ? "—" : aiLogCount > 0 ? "Active" : "Idle"}
-                icon={Eye}
-                trend={
-                  !root
-                    ? undefined
-                    : aiLogCount > 0
-                      ? `${aiLogCount} detection${aiLogCount === 1 ? "" : "s"}`
-                      : "No detections"
-                }
-                trendUp={aiLogCount > 0}
-              />
-              <KPICard
-                label="Stream Health"
-                value={
-                  !root
-                    ? "—"
-                    : cameras.length === 0
-                      ? "No feeds"
-                      : `${Math.round((camerasOnline / cameras.length) * 100)}%`
-                }
-                icon={Wifi}
-                trend={
-                  !root
-                    ? undefined
-                    : cameras.length === 0
-                      ? "Awaiting setup"
-                      : `${activeViewers} viewer${activeViewers === 1 ? "" : "s"}`
-                }
-                trendUp={cameras.length > 0 && camerasOnline === cameras.length}
-              />
-            </>
-          }
-        />
+        {/* Gold-bordered panel wrapping the title + KPI row, matching the
+            material hub / payments hero. */}
+        <div className="relative rounded-3xl border border-[#C9923B]/80 bg-[#121214] p-4 pt-4 sm:p-6 sm:pt-5 md:p-8 md:pt-6 shadow-[0_0_38px_-1px_rgba(201,146,59,0.30),inset_0_0_60px_-14px_rgba(201,146,59,0.38)]">
+          <PageHeader
+            dark
+            className="pb-0 mb-0 border-b-0"
+            title="Live Monitor"
+            // Last Sync rides in the metadata row rather than the `chips` slot,
+            // which would stack below and push the KPI grid down. ml-auto floats
+            // it to the hero's right edge, level with the meta.
+            metadata={
+              <>
+                <PageHeaderMeta dark label="Project Name" value="Villa Patna Phase 1" />
+                <PageHeaderMeta
+                  dark
+                  label="Camera"
+                  value={
+                    !root
+                      ? "—"
+                      : cameras.length === 0
+                        ? "No active camera"
+                        : `${cameras.length} Active Stream${cameras.length === 1 ? "" : "s"}`
+                  }
+                  icon={Camera}
+                />
+                <PageHeaderMeta
+                  dark
+                  label="AI Status"
+                  value={<><Sparkles className="size-3.5 inline mr-1 text-[#D4A34A]" /> AI Monitoring available</>}
+                />
+                <div className="ml-auto self-start">
+                  <PageHeaderMeta dark label="Last Sync" value="20 min ago" icon={Clock} />
+                </div>
+              </>
+            }
+            kpis={
+              <>
+                <HeroStat
+                  label="Camera Online"
+                  value={root ? `${camerasOnline}/${cameras.length}` : "—"}
+                  image="/customer/camera-lens.webp"
+                />
+                <HeroStat
+                  label="Days On Site"
+                  value={daysOnSite === null ? "—" : String(daysOnSite)}
+                  image="/customer/site-plan.webp"
+                />
+                <HeroStat
+                  label="AI Detection"
+                  value={!root ? "—" : aiLogCount > 0 ? `${aiLogCount}` : "Idle"}
+                  image="/customer/ai-detection-mesh.webp"
+                />
+                <HeroStat
+                  label="Stream Health"
+                  value={
+                    !root
+                      ? "—"
+                      : cameras.length === 0
+                        ? "No feeds"
+                        : `${camerasOnline}/${cameras.length}`
+                  }
+                  unit={activeViewers > 0 ? `${activeViewers} watching` : undefined}
+                  image="/customer/stream-heartbeat.webp"
+                />
+              </>
+            }
+          />
+        </div>
 
         {/* ── 2. PREMIUM SURVEILLANCE DASHBOARD ────────────────────────────────── */}
-        <div className="grid lg:grid-cols-[1fr_360px] gap-6 relative z-10">
+        <div className="grid lg:grid-cols-[1fr_360px] gap-6 lg:gap-8 relative z-10">
 
           {/* Main Feed */}
           <div className="bg-[#0D0B0E] rounded-[32px] overflow-hidden shadow-2xl border border-zinc-800 relative group aspect-video lg:aspect-auto h-full min-h-[500px]">
-            <img src="dashboard-img.webp" alt="Live Feed" className="absolute inset-0 w-full h-full object-cover opacity-80" />
+            <img src={activeCamera.image} alt={`Live feed — ${activeCamera.name}`} className="absolute inset-0 w-full h-full object-cover opacity-80" />
 
             {/* AI Detection Overlays (Simulated) */}
             <div className="absolute top-[30%] left-[40%] w-[120px] h-[180px] border-2 border-purple-400 rounded-lg shadow-[0_0_15px_rgba(192,132,252,0.3)] bg-purple-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-700">
@@ -235,7 +216,7 @@ export default function LiveMonitorPage() {
 
             <div className="absolute top-4 right-4 flex gap-2">
               <div className="bg-black/40 backdrop-blur-md border border-white/10 px-3 py-1.5 rounded-full flex items-center gap-2">
-                <span className="text-[10px] font-mono font-bold text-zinc-300">ID: CAM-1 // Camera 1</span>
+                <span className="text-[10px] font-mono font-bold text-zinc-300">ID: CAM-{activeCamera.id} // Camera {activeCamera.id}</span>
               </div>
               <div className="bg-purple-500/20 backdrop-blur-md border border-purple-500/30 px-3 py-1.5 rounded-full flex items-center gap-1.5">
                 <Wifi className="size-3 text-purple-400" />
@@ -349,24 +330,19 @@ export default function LiveMonitorPage() {
 
             {/* Bottom Left Info */}
             <div className="absolute bottom-6 left-6">
-              <h3 className="font-serif text-[24px] text-white leading-none mb-1">FRONT ELEVATION</h3>
+              <h3 className="font-serif text-[24px] text-white leading-none mb-1 uppercase">{activeCamera.name}</h3>
               <p className="text-[10px] font-mono text-zinc-400 font-bold tracking-widest">4K STREAM • 60FPS • LATENCY 140MS</p>
             </div>
           </div>
 
           {/* Secondary Cameras Grid */}
           <div className="flex flex-col gap-4">
-            {[
-              { id: 1, name: "Front elevation" },
-              { id: 2, name: "GF column zone" },
-              { id: 3, name: "Site overview" },
-              { id: 4, name: "Material yard" }
-            ].map(cam => (
+            {CAMERAS.map(cam => (
               <div key={cam.id} className={cn(
                 "relative bg-zinc-900 rounded-[20px] overflow-hidden flex-1 group cursor-pointer border-2 transition-all duration-300",
                 activeCam === cam.id ? "border-[#D4A34A] shadow-[0_0_20px_rgba(212,163,74,0.15)]" : "border-transparent opacity-60 hover:opacity-100"
               )} onClick={() => setActiveCam(cam.id)}>
-                <img src="dashboard-img.webp" alt={cam.name} className="absolute inset-0 w-full h-full object-cover opacity-60 group-hover:scale-105 transition-transform duration-700" />
+                <img src={cam.image} alt={cam.name} className="absolute inset-0 w-full h-full object-cover opacity-60 group-hover:scale-105 transition-transform duration-700" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
 
                 <div className="absolute top-2 left-2 bg-yellow-500/20 border border-yellow-500/30 px-1.5 py-0.5 rounded-sm flex items-center gap-1">
@@ -392,101 +368,88 @@ export default function LiveMonitorPage() {
         <div className="grid lg:grid-cols-3 gap-8 relative z-10">
 
           {/* Activity Timeline (Operations Log) */}
-          <div className="bg-white border border-[#ECE6DD] rounded-[32px] p-8 shadow-sm flex flex-col">
-            <div className="mb-8">
-              <h3 className="font-serif text-[24px] text-[#0D0B0E] leading-none mb-1">Activity Timeline</h3>
-              <p className="text-[11px] font-medium text-[#8F8A94]">Chronological site monitor logs.</p>
+          <div className="bg-[#121214] border border-[#C9923B]/80 rounded-[32px] p-8 shadow-[0_0_38px_-1px_rgba(201,146,59,0.30),inset_0_0_60px_-14px_rgba(201,146,59,0.38)] flex flex-col">
+            <div className="mb-6">
+              <h3 className="font-serif text-[24px] tracking-tight leading-none mb-1.5" style={{ color: "#E9E7E4" }}>Activity Timeline</h3>
+              <p className="text-[11px] font-medium text-white/50">Chronological site monitor logs.</p>
             </div>
 
-            <div className="relative border-l-2 border-zinc-100 ml-4 space-y-8 pb-4">
+            <div className="relative border-l-2 border-[#C9923B]/25 ml-4 space-y-8 pb-4">
               {[
-                { time: "10:32", title: "Concrete Pour Started", type: "engineer", icon: CheckCircle2, color: "text-purple-500", bg: "bg-purple-50 border-purple-200" },
-                { time: "09:48", title: "Crane Enteyellow Zone", type: "ai", icon: Crosshair, color: "text-[#D4A34A]", bg: "bg-yellow-50 border-yellow-200" },
-                { time: "08:21", title: "Material Delivery Completed", type: "ai", icon: Truck, color: "text-[#2B0A45]", bg: "bg-purple-50 border-purple-200" }
+                { time: "10:32", title: "Concrete Pour Started", type: "engineer", icon: CheckCircle2 },
+                { time: "09:48", title: "Crane Entered Zone", type: "ai", icon: Crosshair },
+                { time: "08:21", title: "Material Delivery Completed", type: "ai", icon: Truck }
               ].map((log, i) => (
                 <div key={i} className="relative pl-6 group">
-                  <div className={cn("absolute -left-[13px] top-1 size-6 rounded-full border-2 bg-white grid place-items-center z-10 transition-transform group-hover:scale-110", log.color, log.bg)}>
-                    <log.icon className="size-3" />
+                  <div className="absolute -left-[13px] top-0.5 size-7 rounded-lg border border-[#C9923B]/40 bg-[#0E0E0F] text-[#C9A24D] grid place-items-center z-10 transition-transform group-hover:scale-110">
+                    <log.icon className="size-3.5" />
                   </div>
-                  <div className="flex justify-between items-start mb-1">
-                    <p className="text-[13px] font-bold text-[#0D0B0E]">{log.title}</p>
-                    <p className="text-[10px] font-mono text-[#8F8A94] font-bold">{log.time}</p>
+                  <div className="flex justify-between items-start mb-2 gap-3">
+                    <p className="text-[13px] font-bold text-white">{log.title}</p>
+                    <p className="text-[11px] text-white/45 shrink-0">{log.time}</p>
                   </div>
-                  <span className={cn("text-[9px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded-sm bg-zinc-100 text-zinc-500", log.type === "ai" && "text-[#D4A34A] bg-yellow-50")}>
+                  <span className={cn("inline-flex px-2.5 py-1.5 rounded-lg text-[10px] font-medium bg-white/[0.05] text-white/60", log.type === "ai" && "text-[#C9A24D] bg-[#241E12]")}>
                     {log.type === "ai" ? "AI Detection" : "Engineer Verified"}
                   </span>
                 </div>
               ))}
             </div>
-
-            <button className="w-full h-11 rounded-full bg-[#FCFAF6] border border-[#ECE6DD] hover:bg-white text-[#0D0B0E] text-[12px] font-bold transition-all flex items-center justify-center gap-2 mt-auto shadow-sm">
-              <FileText className="size-4" /> View Full Activity Log
-            </button>
           </div>
 
           {/* Site Statistics (Enterprise Analytics) */}
-          <div className="bg-white border border-[#ECE6DD] rounded-[32px] p-8 shadow-sm flex flex-col">
-            <div className="mb-8">
-              <h3 className="font-serif text-[24px] text-[#0D0B0E] leading-none mb-1">Site Statistics</h3>
-              <p className="text-[11px] font-medium text-[#8F8A94]">Key operational metrics verified today.</p>
+          <div className="bg-[#121214] border border-[#C9923B]/80 rounded-[32px] p-8 shadow-[0_0_38px_-1px_rgba(201,146,59,0.30),inset_0_0_60px_-14px_rgba(201,146,59,0.38)] flex flex-col">
+            <div className="mb-6">
+              <h3 className="font-serif text-[24px] tracking-tight leading-none mb-1.5" style={{ color: "#E9E7E4" }}>Site Statistics</h3>
+              <p className="text-[11px] font-medium text-white/50">Key operational metrics verified today.</p>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 mb-6">
-              <div className="p-5 border border-[#ECE6DD] rounded-[20px] bg-[#FCFAF6] hover:bg-white transition-colors hover:shadow-md">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-[#8F8A94] mb-2">Workers on Site</p>
-                <p className="font-serif text-[32px] leading-none text-[#0D0B0E] mb-1">--</p>
-                <p className="text-[11px] font-medium text-[#65606B]">Active Crew</p>
-              </div>
-              <div className="p-5 border border-[#ECE6DD] rounded-[20px] bg-[#FCFAF6] hover:bg-white transition-colors hover:shadow-md">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-[#8F8A94] mb-2">Equipment Active</p>
-                <p className="font-serif text-[32px] leading-none text-[#0D0B0E] mb-1">--</p>
-                <p className="text-[11px] font-medium text-[#65606B]">Heavy Machinery</p>
-              </div>
-              <div className="p-5 border border-[#ECE6DD] rounded-[20px] bg-[#FCFAF6] hover:bg-white transition-colors hover:shadow-md">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-[#8F8A94] mb-2">Safety Compliance</p>
-                <p className="font-serif text-[32px] leading-none text-[#0D0B0E] mb-1">--</p>
-                <p className="text-[11px] font-medium text-[#65606B]">AI Safety Rating</p>
-              </div>
-              <div className="p-5 border border-[#ECE6DD] rounded-[20px] bg-[#FCFAF6] hover:bg-white transition-colors hover:shadow-md">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-[#8F8A94] mb-2">Today's Progress</p>
-                <p className="font-serif text-[32px] leading-none text-[#0D0B0E] mb-1">--</p>
-                <p className="text-[11px] font-medium text-[#65606B]">Daily schedule delta</p>
-              </div>
-            </div>
-
-            <button className="w-full h-11 rounded-full bg-[#FCFAF6] border border-[#ECE6DD] hover:bg-white text-[#0D0B0E] text-[12px] font-bold transition-all flex items-center justify-center gap-2 mt-auto shadow-sm">
-              <BarChart3 className="size-4" /> View Analytics Matrix
-            </button>
-          </div>
-
-          {/* AI Insights (Intelligent Recommendations) */}
-          <div className="bg-white border border-[#ECE6DD] rounded-[32px] p-8 shadow-sm">
-            <div className="mb-6 flex items-center gap-3">
-              <div>
-                <h3 className="font-serif text-[24px] text-[#0D0B0E] leading-none mb-1">AI Insights</h3>
-                <p className="text-[9px] font-bold uppercase tracking-widest text-[#8F8A94]">Surveillance Agent</p>
-              </div>
-            </div>
-            <p className="text-[11px] font-medium text-[#8F8A94] mb-6">Real-time computer vision highlights.</p>
-
-            <div className="space-y-3 mb-6">
+            <div className="grid grid-cols-2 gap-4">
               {[
-                { text: "No safety violations detected on site.", icon: ShieldCheck, type: "good" },
-                { text: "Tower crane idle for past 12 minutes.", icon: AlertTriangle, type: "warn" },
-                { text: "Material stock verification deliveyellow successfully.", icon: CheckCircle2, type: "good" },
-                { text: "Weather optimal for outdoor activity.", icon: CloudRain, type: "good" },
-                { text: "Current progress matches target schedules.", icon: Activity, type: "good" }
-              ].map((insight, i) => (
-                <div key={i} className="flex items-center gap-3 p-3 rounded-[16px] border border-[#ECE6DD] bg-[#FCFAF6] hover:bg-white hover:-translate-y-0.5 transition-all shadow-sm">
-                  <insight.icon className={cn("size-4 shrink-0", insight.type === "warn" ? "text-yellow-500" : "text-[#2B0A45]")} />
-                  <p className="text-[12px] font-medium text-[#0D0B0E]">{insight.text}</p>
+                { label: "Worker on site", value: "12", caption: "Active Crew" },
+                { label: "Equipment Active", value: "12", caption: "Heavy Machinery" },
+                { label: "Safety Compliance", value: "40/100", caption: "AI Safety Rating" },
+                { label: "Today's Progress", value: "45%", caption: "Daily schedule delta" },
+              ].map((stat) => (
+                <div
+                  key={stat.label}
+                  className="p-5 border border-[#C9923B]/45 rounded-[18px] bg-[#0E0E0F] hover:border-[#C9923B]/80 transition-colors"
+                >
+                  <p className="text-[11px] font-medium text-white/70 mb-2">{stat.label}</p>
+                  <p className="font-serif text-[26px] leading-none text-[#C9A24D] mb-1.5">{stat.value}</p>
+                  <p className="text-[11px] font-medium text-white/45">{stat.caption}</p>
                 </div>
               ))}
             </div>
+          </div>
 
-            <button className="w-full h-11 rounded-full bg-[#FCFAF6] border border-[#ECE6DD] hover:bg-white text-[#0D0B0E] text-[12px] font-bold transition-all flex items-center justify-center gap-2 mt-auto shadow-sm">
-              <Sparkles className="size-4" /> Configure Vision Rules
-            </button>
+          {/* AI Insights (Intelligent Recommendations) */}
+          <div className="bg-[#121214] border border-[#C9923B]/80 rounded-[32px] p-8 shadow-[0_0_38px_-1px_rgba(201,146,59,0.30),inset_0_0_60px_-14px_rgba(201,146,59,0.38)] flex flex-col">
+            <div className="mb-6 flex items-center gap-3">
+              <div>
+                <h3 className="font-serif text-[24px] tracking-tight leading-none mb-1" style={{ color: "#E9E7E4" }}>AI Insights</h3>
+                <p className="text-[9px] font-bold uppercase tracking-widest text-[#C9A24D]">Surveillance Agent</p>
+              </div>
+            </div>
+            <p className="text-[11px] font-medium text-white/50 mb-6">Real-time computer vision highlights.</p>
+
+            <div className="space-y-3">
+              {[
+                { text: "No Safety Violations Detected On Site.", icon: ShieldCheck, type: "good" },
+                { text: "Tower Crane Idle For Past 12 Minutes.", icon: AlertTriangle, type: "warn" },
+                { text: "Material Stock Verification Delivered Successfully.", icon: CheckCircle2, type: "good" },
+                { text: "Weather Optimal For Outdoor Activity.", icon: CloudRain, type: "good" },
+                { text: "Current Progress Matches Target Schedules.", icon: Activity, type: "good" }
+              ].map((insight, i) => (
+                <div key={i} className="flex items-center gap-3 p-3 rounded-[16px] border border-[#C9923B]/45 bg-[#0E0E0F] hover:border-[#C9923B]/80 hover:-translate-y-0.5 transition-all">
+                  {/* Neutral tile rather than a tinted glyph: the row reads as one
+                      list, with severity carried by the copy. */}
+                  <span className="size-6 shrink-0 rounded-md bg-white/[0.06] border border-white/[0.06] grid place-items-center">
+                    <insight.icon className={cn("size-3.5", insight.type === "warn" ? "text-[#C9A24D]" : "text-white/45")} />
+                  </span>
+                  <p className="text-[12px] font-medium text-white/85">{insight.text}</p>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -494,84 +457,61 @@ export default function LiveMonitorPage() {
         <div className="grid lg:grid-cols-2 gap-8 relative z-10">
 
           {/* Site Heatmap & Environment */}
-          <div className="bg-white border border-[#ECE6DD] rounded-[32px] p-8 shadow-sm flex flex-col">
-            <div className="flex justify-between items-center mb-6">
+          <div className="bg-[#121214] border border-[#C9923B]/80 rounded-[32px] p-8 shadow-[0_0_38px_-1px_rgba(201,146,59,0.30),inset_0_0_60px_-14px_rgba(201,146,59,0.38)] flex flex-col">
+            <div className="flex justify-between items-center gap-3 mb-6">
               <div>
-                <h3 className="font-serif text-[24px] text-[#0D0B0E] leading-none mb-1">Site Heatmap</h3>
-                <p className="text-[11px] font-medium text-[#8F8A94]">Worker density & restricted zones.</p>
+                <h3 className="font-serif text-[24px] tracking-tight leading-none mb-1.5" style={{ color: "#E9E7E4" }}>Site map</h3>
+                <p className="text-[11px] font-medium text-white/50">Workers density &amp; restricted zones</p>
               </div>
-              <button className="size-9 rounded-full bg-[#FCFAF6] border border-[#ECE6DD] grid place-items-center hover:bg-white transition-colors"><Map className="size-4 text-[#2B0A45]" /></button>
             </div>
 
-            <div className="relative flex-1 bg-zinc-100 rounded-[20px] min-h-[200px] border border-[#ECE6DD] overflow-hidden isolate">
-              {/* Simulated Map Background */}
-              <div className="absolute inset-0 opacity-20" style={{ backgroundImage: "radial-gradient(#0D0B0E 1px, transparent 1px)", backgroundSize: "20px 20px" }} />
-
-              {/* Heatmap Blobs */}
-              <div className="absolute top-1/4 left-1/4 size-32 bg-yellow-500/40 blur-2xl rounded-full animate-pulse" />
-              <div className="absolute top-1/2 right-1/4 size-40 bg-purple-500/30 blur-2xl rounded-full" />
-
-              {/* Pins */}
-              <div className="absolute top-1/4 left-1/4 flex flex-col items-center -translate-x-1/2 -translate-y-1/2">
-                <span className="bg-white p-1 rounded-full shadow-lg border border-[#ECE6DD]"><AlertTriangle className="size-3 text-yellow-500" /></span>
-                <span className="bg-white/80 backdrop-blur-md px-2 py-0.5 rounded-full text-[8px] font-bold mt-1 shadow-sm">High Density</span>
-              </div>
-
-              <div className="absolute top-1/2 right-1/4 flex flex-col items-center -translate-x-1/2 -translate-y-1/2">
-                <span className="bg-white p-1 rounded-full shadow-lg border border-[#ECE6DD]"><MapPin className="size-3 text-purple-500" /></span>
-                <span className="bg-white/80 backdrop-blur-md px-2 py-0.5 rounded-full text-[8px] font-bold mt-1 shadow-sm">Safe Zone</span>
-              </div>
+            {/* The density blobs and the zone labels are baked into img5, so no
+                CSS overlay here — a second set would double up on the artwork. */}
+            <div className="relative flex-1 bg-[#0B0B0C] rounded-[18px] min-h-[200px] overflow-hidden isolate">
+              <img
+                src="/customer/site-heatmap.webp"
+                alt="Site map showing worker density and restricted zones"
+                className="absolute inset-0 w-full h-full object-cover"
+              />
             </div>
           </div>
 
           {/* Equipment Monitoring */}
-          <div className="bg-white border border-[#ECE6DD] rounded-[32px] p-8 shadow-sm">
+          <div className="bg-[#121214] border border-[#C9923B]/80 rounded-[32px] p-8 shadow-[0_0_38px_-1px_rgba(201,146,59,0.30),inset_0_0_60px_-14px_rgba(201,146,59,0.38)]">
             <div className="flex justify-between items-center mb-6">
               <div>
-                <h3 className="font-serif text-[24px] text-[#0D0B0E] leading-none mb-1">Equipment Telemetry</h3>
-                <p className="text-[11px] font-medium text-[#8F8A94]">Live data from heavy machinery.</p>
+                <h3 className="font-serif text-[24px] tracking-tight leading-none mb-1.5" style={{ color: "#E9E7E4" }}>Equipment telemetry</h3>
+                <p className="text-[11px] font-medium text-white/50">Live data from heavy machinery</p>
               </div>
             </div>
 
             <div className="space-y-4">
               {[
-                { name: "Tower Crane Alpha", status: "Active", fuel: "--", runtime: "--", icon: Wrench },
-                { name: "Excavator Unit 03", status: "Idle", fuel: "--", runtime: "--", icon: Zap },
-                { name: "Concrete Mixer B", status: "Active", fuel: "--", runtime: "--", icon: Battery }
+                { name: "Tower crane alpha", status: "Active" },
+                { name: "Excavator Unit 05", status: "Idle" },
+                { name: "Concrete mixer B", status: "Idle" }
               ].map((eq, idx) => (
-                <div key={idx} className="p-4 rounded-[20px] border border-[#ECE6DD] bg-[#FCFAF6] flex items-center justify-between hover:bg-white transition-colors group">
-                  <div className="flex items-center gap-4">
-                    <div className="size-10 rounded-full bg-white border border-[#ECE6DD] grid place-items-center group-hover:bg-[#2B0A45] group-hover:text-[#D4A34A] transition-colors">
-                      <eq.icon className="size-4" />
-                    </div>
-                    <div>
-                      <p className="text-[13px] font-bold text-[#0D0B0E] mb-0.5">{eq.name}</p>
-                      <div className="flex items-center gap-2">
-                        <span className={cn("size-1.5 rounded-full", eq.status === "Active" ? "bg-purple-500" : "bg-yellow-500")} />
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-[#8F8A94]">{eq.status}</span>
-                      </div>
+                <div key={idx} className="p-5 rounded-[18px] border border-[#C9923B]/45 bg-[#0E0E0F] flex flex-wrap items-center justify-between gap-4 hover:border-[#C9923B]/80 transition-colors">
+                  <div className="min-w-0">
+                    <p className="text-[13px] font-medium text-white mb-1 truncate">{eq.name}</p>
+                    <div className="flex items-center gap-1.5">
+                      <span className={cn("text-[11px]", eq.status === "Active" ? "text-[#4ADE80]" : "text-[#F87171]")}>•</span>
+                      <span className={cn("text-[11px] font-medium", eq.status === "Active" ? "text-[#4ADE80]" : "text-[#F87171]")}>{eq.status}</span>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-6 text-right">
-                    <div>
-                      <p className="text-[10px] font-bold uppercase tracking-widest text-[#8F8A94] mb-1">Fuel</p>
-                      <div className="flex items-center gap-2 w-20">
-                        <div className="h-1.5 w-full bg-zinc-200 rounded-full overflow-hidden">
-                          <div className="h-full bg-[#2B0A45] rounded-full" style={{ width: `0%` }} />
-                        </div>
-                        <span className="text-[10px] font-bold">{eq.fuel}</span>
-                      </div>
-                    </div>
-                    <div>
-                      <p className="text-[10px] font-bold uppercase tracking-widest text-[#8F8A94] mb-1">Runtime</p>
-                      <p className="text-[12px] font-bold">{eq.runtime}</p>
-                    </div>
+                  {/* Column headers, not values — the telemetry figures aren't
+                      wired yet, so the labels stand alone. */}
+                  <div className="flex items-center gap-8 shrink-0">
+                    <p className="text-[11px] font-bold text-white/70">Fuel</p>
+                    <p className="text-[11px] font-bold text-white/70">Runtime</p>
                   </div>
                 </div>
               ))}
             </div>
           </div>
+
+        </div>
 
         </div>
       </div>

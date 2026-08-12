@@ -17,7 +17,10 @@ type SelectProps = {
   placeholder?: string;
   className?: string;
   buttonClassName?: string;
+  listClassName?: string;
   optionClassName?: string;
+  /** Dark/gold skin, matching the portal's dark pages. */
+  dark?: boolean;
   "aria-label"?: string;
 };
 
@@ -28,7 +31,9 @@ export function Select({
   placeholder = "Select an option",
   className,
   buttonClassName,
+  listClassName,
   optionClassName,
+  dark,
   "aria-label": ariaLabel,
 }: SelectProps) {
   const [open, setOpen] = React.useState(false);
@@ -116,16 +121,20 @@ export function Select({
         onClick={() => setOpen((o) => !o)}
         onKeyDown={handleKeyDown}
         className={cn(
-          "flex h-11 w-full items-center justify-between gap-2 rounded-lg border border-[#e2e8f0] bg-white pl-3 pr-3 text-left text-sm text-gray-900 outline-none transition-colors focus:border-[#1d9e75] focus:ring-4 focus:ring-[#1d9e75]/10",
+          "flex h-11 w-full items-center justify-between gap-2 rounded-lg border pl-3 pr-3 text-left text-sm outline-none transition-colors",
+          dark
+            ? "border-white/[0.09] bg-[#161514] text-white hover:border-white/20 focus:border-[#C9A24D]/60 focus:ring-4 focus:ring-[#C9A24D]/15"
+            : "border-[#e2e8f0] bg-white text-gray-900 focus:border-[#1d9e75] focus:ring-4 focus:ring-[#1d9e75]/10",
           buttonClassName,
         )}
       >
-        <span className={cn("truncate", !selected && "text-gray-400")}>
+        <span className={cn("truncate", !selected && (dark ? "text-white/30" : "text-gray-400"))}>
           {selected ? selected.label : placeholder}
         </span>
         <ChevronDown
           className={cn(
-            "size-4 shrink-0 text-gray-500 transition-transform duration-200",
+            "size-4 shrink-0 transition-transform duration-200",
+            dark ? "text-[#C9A24D]" : "text-gray-500",
             open && "rotate-180",
           )}
         />
@@ -136,7 +145,18 @@ export function Select({
           ref={listRef}
           role="listbox"
           aria-label={ariaLabel}
-          className="absolute z-50 mt-2 max-h-60 w-full overflow-auto rounded-2xl border border-[#e2e8f0] bg-white py-1.5 shadow-lg shadow-black/5 focus:outline-none"
+          className={cn(
+            // top-full anchors the panel to the trigger's bottom edge. Without
+            // it the panel is placed after the last static sibling, which put it
+            // over the button instead of below it. Horizontal anchoring is left
+            // to the caller (some pass right-0), so no left-0 here — twMerge
+            // does not treat left/right as conflicting and would keep both.
+            "absolute top-full z-50 mt-2 max-h-60 w-full overflow-auto rounded-2xl border py-1.5 focus:outline-none",
+            dark
+              ? "border-[#C9923B]/40 bg-[#17161A] shadow-[0_18px_40px_-12px_rgba(0,0,0,0.85)]"
+              : "border-[#e2e8f0] bg-white shadow-lg shadow-black/5",
+            listClassName,
+          )}
         >
           {options.map((opt, index) => {
             const isSelected = opt.value === value;
@@ -150,12 +170,18 @@ export function Select({
                 onClick={() => commit(index)}
                 className={cn(
                   "flex cursor-pointer items-center justify-between gap-2 px-3 py-2.5 text-sm transition-colors",
-                  isActive ? "bg-[#e1f5ee] text-[#0f6e56]" : "text-gray-900",
+                  dark
+                    ? isActive
+                      ? "bg-[#241E12] text-[#C9A24D]"
+                      : "text-white/80"
+                    : isActive
+                      ? "bg-[#e1f5ee] text-[#0f6e56]"
+                      : "text-gray-900",
                   optionClassName,
                 )}
               >
                 <span className="truncate">{opt.label}</span>
-                {isSelected && <Check className="size-4 shrink-0 text-[#1d9e75]" />}
+                {isSelected && <Check className={cn("size-4 shrink-0", dark ? "text-[#C9A24D]" : "text-[#1d9e75]")} />}
               </li>
             );
           })}

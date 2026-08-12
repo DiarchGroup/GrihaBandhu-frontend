@@ -25,8 +25,8 @@ export function Composer({
   }
 
   return (
-    <div className="shrink-0 p-4 pt-0">
-      <div className="ai-glass p-1.5 rounded-[22px] shadow-[0_16px_32px_-12px_rgba(0,0,0,0.12)] flex items-center gap-2 focus-within:ring-2 focus-within:ring-[#2B0A45]/20 transition-all">
+    <div className="shrink-0 px-6 pb-5 pt-2">
+      <div className="bg-[#121214] border border-[#C9923B]/60 p-1.5 rounded-[22px] flex items-center gap-2 focus-within:border-[#C9923B] transition-all">
         <input
           type="text"
           value={value}
@@ -36,7 +36,7 @@ export function Composer({
             if (event.key === "Enter") submit();
           }}
           placeholder={placeholder}
-          className="flex-1 bg-transparent border-none focus:outline-none text-[14px] font-medium text-[#111827] placeholder:text-zinc-400 px-3 disabled:cursor-not-allowed"
+          className="flex-1 bg-transparent border-none focus:outline-none text-[14px] font-medium text-white placeholder:text-white/35 px-3 disabled:cursor-not-allowed"
         />
         <button
           type="button"
@@ -46,8 +46,8 @@ export function Composer({
           className={cn(
             "size-9 rounded-full flex items-center justify-center transition-all shrink-0 shadow-sm",
             value.trim() && !disabled
-              ? "bg-[#2B0A45] text-white hover:scale-105"
-              : "bg-zinc-100 text-zinc-400 cursor-not-allowed"
+              ? "bg-gradient-to-b from-[#E3C077] to-[#C9923B] text-black hover:scale-105 cursor-pointer"
+              : "bg-[#18181A] text-white/25 cursor-not-allowed"
           )}
         >
           <ArrowRight className="size-4" />

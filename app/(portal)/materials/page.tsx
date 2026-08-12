@@ -10,7 +10,9 @@ import PermissionGate from "@/components/dashboard/PermissionGate";
 export default function MaterialsPage() {
   return (
     <PermissionGate permission={PERMISSIONS.projectView} title="Material Hub">
-      <Suspense fallback={<div className="rounded-2xl border border-border bg-surface p-5 text-sm text-muted-foreground">Loading material filters...</div>}>
+      {/* Fallback carries the dark surface and the layout's gutter cancel, so
+          the first paint doesn't flash a light box at a different width. */}
+      <Suspense fallback={<div className="-mx-4 -mt-6 -mb-12 flex-1 sm:-mx-8 bg-black p-4 md:p-8 text-sm text-white/60">Loading material filters...</div>}>
         <MaterialHub />
       </Suspense>
     </PermissionGate>

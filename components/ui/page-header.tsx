@@ -24,7 +24,7 @@ export function PageHeader({ badge, title, metadata, chips, kpis, className, dar
       )}
     >
       {/* Left Column: Title & Info */}
-      <div className={cn("flex flex-col min-w-0", dark ? "gap-4" : "gap-6 max-w-3xl")}>
+      <div className={cn("flex flex-col min-w-0", dark ? "gap-2.5" : "gap-6 max-w-3xl")}>
         {badge && (
           <div className="flex items-center gap-2">
             {badge}
@@ -34,11 +34,16 @@ export function PageHeader({ badge, title, metadata, chips, kpis, className, dar
             instead of forcing the header wider than its column. */}
         <h1
           className={cn(
-            "font-bold leading-[1.1] tracking-[-0.03em] break-words min-w-0",
+            "font-bold tracking-[-0.03em] break-words min-w-0",
             dark
-              ? "font-[Canela,serif] text-[24px] sm:text-[34px] lg:text-[42px] text-[#E5C158]"
-              : "text-[32px] sm:text-[48px] lg:text-[56px] text-[#0D0B0E]"
+              // -mt-1 trims the serif face's built-in ascent gap so the name sits
+              // closer to the hero's top edge.
+              ? "font-[Canela,serif] leading-[1.05] -mt-1 text-[24px] sm:text-[34px] lg:text-[42px]"
+              : "leading-[1.1] text-[32px] sm:text-[48px] lg:text-[56px] text-[#0D0B0E]"
           )}
+          // Inline, not a utility class: `.dashboard-portal h1` sets a dark ink
+          // colour and outranks a single Tailwind class.
+          style={dark ? { color: "#E5C158" } : undefined}
         >
           {title}
         </h1>

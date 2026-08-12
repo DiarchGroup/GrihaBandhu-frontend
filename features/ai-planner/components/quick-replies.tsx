@@ -41,16 +41,18 @@ export function QuickReplies({
   // No step is budget-constrained any more: the planner renders one floor plan
   // per floor, and `floors` is capped by the step's own options.
   return (
-    <div className="shrink-0 border-t border-[#ECE6DD] bg-white/70 backdrop-blur-sm p-4 space-y-3">
+    // Sits inline in the chat column rather than pinned below it, so answering
+    // scrolls with the transcript instead of anchoring to the rail's floor.
+    <div className="px-6 pb-2 space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[10px] font-extrabold uppercase tracking-widest text-zinc-400 font-mono">
+        <p className="text-[10px] font-extrabold uppercase tracking-widest text-white/40 font-mono">
           {isEditing ? "Changing your answer" : "Pick one"}
         </p>
         {isEditing && (
           <button
             type="button"
             onClick={onCancelEdit}
-            className="flex items-center gap-1 text-[11px] font-semibold text-zinc-400 hover:text-zinc-700"
+            className="flex items-center gap-1 text-[11px] font-semibold text-white/40 hover:text-white cursor-pointer"
           >
             <X className="size-3" />
             Cancel
@@ -72,12 +74,12 @@ export function QuickReplies({
             onChange={(event) => setText(event.target.value)}
             placeholder={step.placeholder}
             disabled={disabled}
-            className="flex-1 h-10 rounded-full border border-[#ECE6DD] bg-white px-4 text-[13px] text-[#111827] placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#2B0A45]/20 disabled:opacity-50"
+            className="flex-1 h-10 rounded-full border border-zinc-800 bg-[#18181A] px-4 text-[13px] text-white placeholder:text-white/35 focus:outline-none focus:border-[#C9923B]/60 disabled:opacity-50"
           />
           <button
             type="submit"
             disabled={disabled || !text.trim()}
-            className="h-10 px-4 rounded-full bg-[#2B0A45] text-white text-[12px] font-semibold disabled:bg-zinc-200 disabled:text-zinc-400"
+            className="h-10 px-4 rounded-full bg-gradient-to-b from-[#E3C077] to-[#C9923B] text-black text-[12px] font-semibold cursor-pointer disabled:bg-[#18181A] disabled:from-[#18181A] disabled:to-[#18181A] disabled:text-white/25 disabled:cursor-not-allowed"
           >
             Save
           </button>
@@ -107,14 +109,14 @@ export function QuickReplies({
                 className={cn(
                   "px-3.5 py-2 rounded-full border text-[12.5px] font-semibold transition-all",
                   isSelected
-                    ? "border-[#2B0A45] bg-[#2B0A45] text-white shadow-sm"
-                    : "border-[#ECE6DD] bg-white text-[#374151] hover:border-zinc-300",
+                    ? "border-[#C9923B] bg-[#241E12] text-[#C9A24D]"
+                    : "border-zinc-800 bg-[#18181A] text-white/80 hover:border-[#C9923B]/50",
                   disabled && "opacity-40 cursor-not-allowed"
                 )}
               >
                 {option.label}
                 {option.hint && !isSelected && (
-                  <span className="ml-1.5 text-[11px] font-normal text-zinc-400">
+                  <span className="ml-1.5 text-[11px] font-normal text-white/40">
                     {option.hint}
                   </span>
                 )}
@@ -140,7 +142,7 @@ export function QuickReplies({
                   .join(", ")
               )
             }
-            className="h-9 px-4 rounded-full bg-[#2B0A45] text-white text-[12px] font-semibold flex items-center gap-1.5 disabled:bg-zinc-200 disabled:text-zinc-400"
+            className="h-9 px-4 rounded-full bg-gradient-to-b from-[#E3C077] to-[#C9923B] text-black text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer disabled:from-[#18181A] disabled:to-[#18181A] disabled:text-white/25 disabled:cursor-not-allowed"
           >
             <Check className="size-3.5" />
             Confirm {selected.length > 0 && `(${selected.length})`}
@@ -152,7 +154,7 @@ export function QuickReplies({
               type="button"
               disabled={disabled}
               onClick={() => onAnswer([], step.noneLabel!)}
-              className="h-9 px-4 rounded-full border border-[#ECE6DD] bg-white text-[12px] font-semibold text-zinc-500 hover:text-zinc-800 disabled:opacity-50"
+              className="h-9 px-4 rounded-full border border-zinc-800 bg-[#18181A] text-[12px] font-semibold text-white/60 hover:text-white hover:border-[#C9923B]/50 cursor-pointer disabled:opacity-50"
             >
               {step.noneLabel}
             </button>
@@ -165,7 +167,7 @@ export function QuickReplies({
           type="button"
           disabled={disabled}
           onClick={onSkip}
-          className="text-[11px] font-semibold text-zinc-400 hover:text-zinc-700 disabled:opacity-50"
+          className="text-[11px] font-semibold text-white/40 hover:text-white cursor-pointer disabled:opacity-50"
         >
           Skip this
         </button>

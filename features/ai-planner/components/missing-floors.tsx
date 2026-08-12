@@ -61,9 +61,9 @@ export default function MissingFloors({
   if (drawingFloor) {
     const done = plan.floors.length - missing.length;
     return (
-      <div className="rounded-2xl border border-[#ECE6DD] bg-white p-4 flex items-center gap-2.5">
-        <Loader2 className="size-4 shrink-0 animate-spin text-[#2B0A45]" />
-        <p className="text-[13px] text-[#374151]">
+      <div className="rounded-2xl border border-[#C9923B]/45 bg-[#121214] p-4 flex items-center gap-2.5">
+        <Loader2 className="size-4 shrink-0 animate-spin text-[#C9A24D]" />
+        <p className="text-[13px] text-white/70">
           Drawing {drawingFloor.toLowerCase()} — {done} of {plan.floors.length}{" "}
           done. Each floor is drawn separately, so this takes about a minute
           apiece.
@@ -75,7 +75,7 @@ export default function MissingFloors({
   if (missing.length === 0) return null;
 
   return (
-    <div className="rounded-2xl border border-[#F0D9A8] bg-[#FDF8EE] p-4">
+    <div className="rounded-2xl border border-[#C9923B]/45 bg-[#241E12] p-4">
       <div className="flex items-start gap-2.5">
         <AlertTriangle className="size-4 mt-0.5 shrink-0 text-[#B45309]" />
         <div className="min-w-0 flex-1">
@@ -101,7 +101,7 @@ export default function MissingFloors({
                   disabled={pending !== null}
                   onClick={() => generate.mutate(floor)}
                   className={cn(
-                    "h-8 px-3 rounded-full border border-[#E8D3A6] bg-white text-[11.5px] font-semibold text-[#7A4A08] transition-colors hover:border-[#D4A34A] flex items-center gap-1.5",
+                    "h-8 px-3 rounded-full border border-[#C9923B]/50 bg-[#18181A] text-[11.5px] font-semibold text-[#C9A24D] transition-colors hover:border-[#C9923B] cursor-pointer flex items-center gap-1.5",
                     pending !== null && !busy && "opacity-40 cursor-not-allowed"
                   )}
                 >

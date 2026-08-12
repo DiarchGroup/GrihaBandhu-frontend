@@ -27,29 +27,29 @@ export function GenerateProgress({ onStopWaiting }: { onStopWaiting: () => void 
   const stage = [...STAGES].reverse().find((s) => seconds >= s.after) ?? STAGES[0];
 
   return (
-    <div className="bg-white rounded-[28px] border border-[#ECE6DD] shadow-sm p-10 flex flex-col items-center gap-4 animate-fadeIn">
-      <Loader2 className="size-6 animate-spin text-[#2B123C]" />
+    <div className="bg-[#121214] rounded-[28px] border border-[#C9923B]/45 p-10 flex flex-col items-center gap-4 animate-fadeIn">
+      <Loader2 className="size-6 animate-spin text-[#C9A24D]" />
 
       <div className="text-center">
-        <p className="text-[10px] font-extrabold uppercase tracking-widest text-zinc-400 font-mono">
+        <p className="text-[10px] font-extrabold uppercase tracking-widest text-white/45 font-mono">
           {stage.label}
         </p>
-        <p className="mt-2 text-[22px] font-mono tabular-nums text-[#111827]">
+        <p className="mt-2 text-[22px] font-mono tabular-nums text-[#C9A24D]">
           {formatElapsed(seconds)}
         </p>
-        <p className="mt-1 text-[12.5px] text-zinc-500">
+        <p className="mt-1 text-[12.5px] text-white/50">
           Then each floor is drawn separately, about a minute apiece.
         </p>
       </div>
 
-      <div className="h-1 w-full max-w-xs overflow-hidden rounded-full bg-zinc-100">
-        <div className="h-full w-1/3 rounded-full bg-gradient-to-r from-[#2B0A45] to-[#4C1D95] animate-pulse" />
+      <div className="h-1 w-full max-w-xs overflow-hidden rounded-full bg-white/[0.07]">
+        <div className="h-full w-1/3 rounded-full bg-gradient-to-r from-[#C9923B] to-[#E3C077] animate-pulse" />
       </div>
 
       <button
         type="button"
         onClick={onStopWaiting}
-        className="text-[12px] font-semibold text-zinc-400 hover:text-zinc-700 transition-colors"
+        className="text-[12px] font-semibold text-white/40 hover:text-white transition-colors cursor-pointer"
       >
         Stop waiting
       </button>

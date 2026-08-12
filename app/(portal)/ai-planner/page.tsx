@@ -10,12 +10,19 @@ import PermissionGate from "@/components/dashboard/PermissionGate";
 export default function AiPlannerPage() {
   return (
     <PermissionGate permission={PERMISSIONS.projectView} title="AI Planner">
-      <div className="flex-1 flex flex-col bg-[#FFFCF6] bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-white/40 via-[#FFFCF6] to-[#FFFCF6] p-8 space-y-8 font-sans text-[#0D0B0E] animate-fadeIn select-none rounded-[24px] border border-black/[0.04] shadow-sm">
+      {/* Negative margins cancel the portal layout's gutter so the planner runs
+          full-bleed under the navbar. No horizontal padding here — the shell
+          owns its own gutters so the header rule spans the full width. */}
+      <div className="-mx-4 -mt-6 -mb-12 sm:-mx-8 bg-black font-sans text-white selection:bg-[#C9A24D] selection:text-black animate-fadeIn select-none relative z-0">
+
+        {/* Full width. min-h gives the shell's h-full a concrete height to
+            resolve against, so the workspace fills the viewport. */}
+        <div className="w-full flex flex-col min-h-[calc(100vh-5rem)]">
 
         <Suspense fallback={
           <div className="flex h-[40vh] items-center justify-center bg-transparent">
             <div className="flex flex-col items-center gap-3">
-              <Loader2 className="size-6 animate-spin text-[#2B123C]" />
+              <Loader2 className="size-6 animate-spin text-[#C9A24D]" />
               <span className="text-[10px] text-zinc-400 font-extrabold uppercase tracking-widest font-mono">Syncing AI workspace...</span>
             </div>
           </div>
@@ -23,6 +30,7 @@ export default function AiPlannerPage() {
           <PlannerShell />
         </Suspense>
 
+        </div>
       </div>
     </PermissionGate>
   );

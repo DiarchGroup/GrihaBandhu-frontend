@@ -105,7 +105,7 @@ export default function ProjectDetailView({
 
       {tab === "overview" ? <OverviewTab m={m} projectId={project.id} projectName={project.name} />
         : tab === "milestones" ? <MilestonesTab milestones={m.milestones} />
-        : tab === "payments" ? <PaymentsTab payments={m.payments} />
+        : tab === "payments" ? <PaymentsTab projectId={project.id} />
         : tab === "ai-planner" ? <AiPlannerTab suggestions={PLANNER_SUGGESTIONS} progress={m.progress} />
         : tab === "materials" ? <MaterialsTab materials={MATERIALS} />
         : tab === "floor-plans" ? <FloorPlansTab plans={FLOOR_PLANS} />

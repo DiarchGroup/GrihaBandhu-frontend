@@ -1,21 +1,29 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import {
-  Search, SlidersHorizontal, Download, Headphones, ShieldCheck, Tag, Truck, BadgeCheck,
+  Search, SlidersHorizontal, Download, Headphones, Tag, Truck,
   ChevronDown, ChevronRight, Boxes, Grid3x3, ShowerHead, PaintRoller, Sparkles,
-  CheckCircle2, TrendingUp, Loader2, Mic, Command, Heart, Scale, MessageSquare,
-  AlertCircle, ArrowUpRight, BarChart3, PieChart, Bell, FileText, CheckCircle, CircleDashed,
-  TrendingDown, Box, History, Activity, Zap, ShieldAlert
+  Loader2, Mic, Command, Heart, Scale, MessageSquare,
+  AlertCircle, BarChart3, Bell, FileText, CheckCircle, CircleDashed,
+  TrendingDown, History, Zap, ShieldAlert
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { PageHeader, PageHeaderMeta } from "@/components/ui/page-header";
-import { KPICard } from "@/components/ui/kpi-card";
+import { HeroStat } from "@/app/(portal)/dashboard/_components/detail/shared";
+import { Chip } from "@/components/ui/chip";
 import { Tabs } from "@/components/ui/tabs";
-import { ToolbarContainer, ToolbarActions, ToolbarSearch, DropdownButton, PrimaryCTAButton } from "@/components/ui/toolbar";
+import { ToolbarContainer, ToolbarActions, ToolbarSearch, DropdownButton, IconButton } from "@/components/ui/toolbar";
 import { fetchMaterials, categoryLabel } from "@/lib/client/materials";
+import { Select } from "@/components/ui/select";
+
+const SPEND_RANGES = [
+  { value: "6m", label: "Last 6 months" },
+  { value: "12m", label: "Last 12 months" },
+  { value: "ytd", label: "Year to date" },
+];
 
 // ─── SVG Sparkline Component ───────────────────────────────────────────────
 function Sparkline({ data, color = "#2B0A45", trend = "up" }: { data: number[]; color?: string; trend?: "up" | "down" | "neutral" }) {
@@ -29,16 +37,29 @@ function Sparkline({ data, color = "#2B0A45", trend = "up" }: { data: number[]; 
       return `${x},${y}`;
     }).join(" ");
 
+  // Per-instance id: keying the gradient off `trend` alone collided whenever two
+  // sparklines shared a direction, and the fill resolved to the first one's stops.
+  const gradientId = `sparkline-${useId()}-${trend}`;
+
   return (
-    <svg width="100%" height="30" className="overflow-visible opacity-80" preserveAspectRatio="none">
+    // viewBox maps the 100x30 point space onto whatever box the parent gives us —
+    // without it the raw coordinates ignore the container and spill past its edge.
+    // Inset 1px vertically so the 1.5px stroke isn't clipped at the extremes.
+    <svg
+      viewBox="-1 -1 102 32"
+      width="100%"
+      height="100%"
+      className="block opacity-80"
+      preserveAspectRatio="none"
+    >
       <defs>
-        <linearGradient id={`gradient-${trend}`} x1="0" x2="0" y1="0" y2="1">
+        <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
           <stop offset="0%" stopColor={color} stopOpacity="0.2" />
           <stop offset="100%" stopColor={color} stopOpacity="0" />
         </linearGradient>
       </defs>
       <polyline fill="none" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" points={points} />
-      <polygon fill={`url(#gradient-${trend})`} points={`0,30 ${points} 100,30`} />
+      <polygon fill={`url(#${gradientId})`} points={`0,30 ${points} 100,30`} />
     </svg>
   );
 }
@@ -80,11 +101,32 @@ function categoryImage(category: string, name = ""): string {
   return CATEGORY_IMAGES.find(([pattern]) => pattern.test(hay))?.[1] ?? FALLBACK_IMAGE;
 }
 
+// Dark-tinted pills. The shared Chip ships light-only (bg-green-50) and is used
+// by other pages, so the dark skin is passed in rather than forked.
+const darkChip = "border px-3 py-1.5 text-[11px] font-bold normal-case tracking-normal";
+
+// Same treatment for the toolbar primitives, which are also light-only and
+// shared. Borderless rounded pills sitting straight on the page ground.
+const darkField =
+  "h-14 pl-14 pr-4 rounded-2xl bg-[#0F0F10] border-transparent text-[15px] font-normal text-white " +
+  "placeholder:text-white/40 shadow-none hover:shadow-none hover:border-transparent " +
+  "focus:border-transparent focus:ring-1 focus:ring-[#C9A24D]/40";
+
+// Gold-bordered card, a quieter echo of the hero panel — same border and glow
+// at lower intensity, so the sidebar supports the hero instead of competing.
+const darkPanel =
+  "rounded-3xl border border-[#C9923B]/45 bg-[#121214] p-6 " +
+  "shadow-[0_0_28px_-6px_rgba(201,146,59,0.22),inset_0_0_50px_-18px_rgba(201,146,59,0.28)]";
+
+const darkButton =
+  "h-14 px-6 rounded-2xl bg-[#141414] border-transparent text-[15px] font-medium text-white " +
+  "shadow-none hover:shadow-none hover:bg-[#1C1B19] hover:border-transparent hover:text-white " +
+  "hover:translate-y-0 active:bg-[#241E12] active:text-white active:border-transparent " +
+  "active:shadow-none [&_svg]:text-white/70 group-active:[&_svg]:text-white";
+
 const statusChips = [
-  { label: "Verified Suppliers", color: "bg-[#2B0A45]", text: "text-[#2B0A45]" },
-  { label: "Live Pricing", color: "bg-[#2B0A45]", text: "text-[#2B0A45]" },
-  { label: "Budget Tracking", color: "bg-[#D4A34A]", text: "text-[#D4A34A]" },
-  { label: "AI Optimized", color: "bg-[#D4A34A]", text: "text-[#D4A34A]" },
+  { label: "Live tracking", className: `${darkChip} bg-[#3B1416] text-[#F87171] border-[#7F1D1D]/70`, dot: "bg-[#F87171]" },
+  { label: "Verified supplier", className: `${darkChip} bg-[#0F2A18] text-[#4ADE80] border-[#166534]/70`, dot: "bg-[#4ADE80]" },
 ];
 
 export function MaterialHub() {
@@ -95,7 +137,8 @@ export function MaterialHub() {
   const categoryParam = searchParams.get("category");
 
   const [searchQuery, setSearchQuery] = useState("");
-  const [expandedDepts, setExpandedDepts] = useState<Record<string, boolean>>({ "Structural materials": true });
+  const [expandedDepts, setExpandedDepts] = useState<Record<string, boolean>>({ "Structural Material": true });
+  const [spendRange, setSpendRange] = useState("6m");
 
   // The whole catalogue is fetched once and filtered client-side: the category
   // tabs are derived from it, so a server-side narrow would hide the very
@@ -158,17 +201,29 @@ export function MaterialHub() {
       : 0;
     const filtered = visibleMaterials.length !== materials.length;
     return [
+      // m1/m2 read heavier than m3/m4 at the shared height, so they run smaller.
       {
         label: filtered ? "Items Shown" : "Catalogue Items",
         value: String(visibleMaterials.length),
-        icon: Box,
+        image: "/customer/catalogue-items.webp",
+        imageClassName: "bottom-2 right-3 h-16 max-w-[95px]",
       },
-      { label: "Categories", value: String(Math.max(0, categories.length - 1)), icon: Boxes },
-      { label: "Average Rate", value: rated.length ? inr(avgRate) : "--", icon: PieChart },
+      {
+        label: "Categories",
+        value: String(Math.max(0, categories.length - 1)),
+        image: "/customer/categories-grid.webp",
+        imageClassName: "bottom-2 right-3 h-16 max-w-[95px]",
+      },
+      {
+        label: "Average Rate",
+        value: rated.length ? inr(avgRate) : "--",
+        image: "/customer/rupee-coins.webp",
+        compact: true,
+      },
       {
         label: "Priced Items",
         value: `${rated.length}/${visibleMaterials.length}`,
-        icon: Activity,
+        image: "/customer/cash-wallet.webp",
       },
     ];
   }, [visibleMaterials, materials, categories]);
@@ -184,52 +239,78 @@ export function MaterialHub() {
   const toggleDept = (title: string) => setExpandedDepts(prev => ({ ...prev, [title]: !prev[title] }));
 
   return (
-    <div className="min-h-screen bg-[#FCFAF6] p-4 md:p-8 space-y-8 font-sans text-[#0D0B0E] selection:bg-[#2B0A45] selection:text-[#D4A34A] rounded-[24px] border border-[#ECE6DD] relative overflow-hidden z-0 shadow-sm">
+    // Negative margins cancel the portal layout's gutter (px-4 sm:px-8 pt-6
+    // pb-12) so the dark surface runs edge to edge under the navbar, matching
+    // the designs page. flex-1 makes it fill the viewport when content is short.
+    <div className="-mx-4 -mt-6 -mb-12 flex-1 sm:-mx-8 bg-black p-3 sm:p-5 space-y-5 sm:space-y-8 font-sans text-white selection:bg-[#C9A24D] selection:text-black relative z-0">
+
+      {/* One constrained column so the hero, toolbar and grid share an edge,
+          matching the designs page. */}
+      <div className="max-w-[1400px] mx-auto w-full space-y-5 sm:space-y-8">
 
       {/* ── 1. HERO SECTION: Command Center ───────────────────────────────────── */}
-      <PageHeader
-        title="Material Hub"
-        metadata={
-          <>
-            <PageHeaderMeta label="Catalogue" value="Shared across all projects" />
-            <PageHeaderMeta label="Items" value={loading ? "Loading…" : `${materials.length}`} />
-          </>
-        }
-        kpis={kpiData.map((kpi, idx) => (
-          <KPICard key={idx} label={kpi.label} value={kpi.value} icon={kpi.icon} />
-        ))}
-      />
-
-      {/* Status Chips */}
-      <div className="flex flex-wrap items-center gap-2.5 pb-6 border-b border-[#ECE6DD]">
-        {statusChips.map((chip, idx) => (
-          <div key={idx} className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-[#ECE6DD] rounded-full shadow-sm hover:shadow-md transition-shadow group cursor-default">
-            <span className={cn("relative flex size-2")}><span className={cn("absolute inline-flex h-full w-full rounded-full opacity-75 animate-ping", chip.color)}></span><span className={cn("relative inline-flex rounded-full size-2", chip.color)}></span></span>
-            <span className={cn("text-[11px] font-bold font-sans tracking-wide", chip.text)}>{chip.label}</span>
-          </div>
-        ))}
+      {/* Gold-bordered panel wrapping the title + KPI row, matching the design
+          library hero. */}
+      <div className="relative rounded-3xl border border-[#C9923B]/80 bg-[#121214] p-4 pt-4 sm:p-6 sm:pt-5 md:p-8 md:pt-6 shadow-[0_0_38px_-1px_rgba(201,146,59,0.30),inset_0_0_60px_-14px_rgba(201,146,59,0.38)]">
+        <PageHeader
+          dark
+          className="pb-0 mb-0 border-b-0"
+          title="Material Hub"
+          // Chips ride in the metadata row rather than PageHeader's `chips`
+          // slot: that slot stacks them below, which pushed the KPI grid down.
+          // ml-auto floats them to the hero's right edge, level with the meta.
+          metadata={
+            <>
+              <PageHeaderMeta dark label="Catalogue" value="Shared across all projects" />
+              <PageHeaderMeta dark label="Items" value={loading ? "Loading…" : `${materials.length}`} />
+              <div className="flex flex-wrap items-center gap-3 ml-auto self-end">
+                {statusChips.map((chip) => (
+                  <Chip key={chip.label} className={chip.className}>
+                    <span className={cn("size-1.5 rounded-full", chip.dot)} />
+                    {chip.label}
+                  </Chip>
+                ))}
+              </div>
+            </>
+          }
+          kpis={kpiData.map((kpi, idx) => (
+            <HeroStat
+              key={idx}
+              label={kpi.label}
+              value={kpi.value}
+              image={kpi.image}
+              imageClassName={kpi.imageClassName}
+              compact={kpi.compact}
+            />
+          ))}
+        />
       </div>
 
       {/* ── 2. PREMIUM COMMAND BAR ────────────────────────────────────────────── */}
-      <ToolbarContainer className="sticky top-4 z-20 pb-4">
-        {/* Search */}
+      <ToolbarContainer className="gap-3">
+        {/* Search. The magnifier's colour/size are baked into the shared
+            component, so they're overridden from the container. */}
         <ToolbarSearch
-          placeholder="Search materials, suppliers, or categories..."
+          placeholder="Search material, supplier, or categories..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          containerClassName="max-w-xl"
+          containerClassName="max-w-xl [&>svg]:size-4.5 [&>svg]:text-white/40 [&>svg]:left-5"
+          className={darkField}
         />
 
         {/* Filters */}
-        <ToolbarActions>
-          {["Department", "Supplier", "Availability", "Price Range"].map(label => (
-            <DropdownButton key={label}>
+        <ToolbarActions className="lg:w-auto gap-3">
+          {["Department", "Supplier", "Availability", "Price range"].map(label => (
+            <DropdownButton key={label} className={darkButton}>
               {label}
             </DropdownButton>
           ))}
-          <PrimaryCTAButton icon={SlidersHorizontal}>
-            Filter
-          </PrimaryCTAButton>
+          {/* Icon-only: the label is redundant next to four named filters. */}
+          <IconButton
+            icon={SlidersHorizontal}
+            aria-label="Filter"
+            className={cn(darkButton, "size-14 px-0")}
+          />
         </ToolbarActions>
       </ToolbarContainer>
 
@@ -238,89 +319,90 @@ export function MaterialHub() {
 
         {/* LEFT: Catalog */}
         <div className="space-y-6">
-          {/* Segmented Control Categories */}
-          <Tabs
-            tabs={categories.map(cat => ({ id: cat.key, label: cat.label }))}
-            trailing={
-              <span className="text-[15px] font-medium text-[#8F8A94] whitespace-nowrap">
-                <span className="text-[17px] font-bold tabular-nums text-[#0D0B0E]">{visibleMaterials.length}</span>
-                {visibleMaterials.length === 1 ? " item" : " items"}
-              </span>
-            }
-            activeTab={activeCategory}
-            onChange={handleCategoryChange}
-            className="mb-8"
-          />
+          {/* Segmented Control Categories. The count sits in its own pill beside
+              the capsule rather than in Tabs' `trailing` slot, which would place
+              it inside the gold border. min-w-0 lets the capsule scroll its
+              overflow instead of squeezing the count off the row. */}
+          <div className="flex items-center gap-4">
+            <Tabs
+              dark
+              tabs={categories.map(cat => ({ id: cat.key, label: cat.label }))}
+              activeTab={activeCategory}
+              onChange={handleCategoryChange}
+              className="min-w-0"
+            />
+            <span className="ml-auto shrink-0 rounded-full bg-[#0F0E0D] px-6 py-3.5 text-[13px] font-semibold text-white/85 whitespace-nowrap">
+              <span className="tabular-nums">{visibleMaterials.length}</span>
+              {visibleMaterials.length === 1 ? " Item" : " Items"}
+            </span>
+          </div>
 
           {/* Product Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-2 2xl:grid-cols-3 gap-6">
             {loading ? (
               <div className="col-span-full py-20 flex flex-col items-center justify-center">
-                <Loader2 className="size-8 text-[#2B0A45] animate-spin mb-4" />
-                <p className="text-[#8F8A94] text-xs font-mono uppercase tracking-widest">Loading Catalog...</p>
+                <Loader2 className="size-8 text-[#C9A24D] animate-spin mb-4" />
+                <p className="text-white/50 text-xs font-mono uppercase tracking-widest">Loading Catalog...</p>
               </div>
             ) : visibleMaterials.length === 0 ? (
-              <div className="col-span-full py-20 text-center text-[#8F8A94] text-sm font-medium border border-dashed border-[#D0C9D6] rounded-[32px]">
+              <div className="col-span-full py-20 text-center text-white/50 text-sm font-medium border border-dashed border-zinc-800 rounded-[32px]">
                 No materials match your criteria.
               </div>
             ) : (
               visibleMaterials.map(m => {
                 return (
-                  <div key={m.id} className="group bg-white rounded-[28px] border border-[#ECE6DD] p-3 shadow-[0_4px_20px_rgba(0,0,0,0.02)] hover:shadow-[0_20px_60px_rgba(43,10,69,0.08)] hover:border-[#D0C9D6] transition-all duration-500 ease-out flex flex-col hover:-translate-y-1.5 relative overflow-hidden">
+                  <div key={m.id} className="group bg-[#121214] rounded-[28px] border border-zinc-800/80 p-3 hover:border-[#C9923B]/50 hover:shadow-[0_0_30px_-6px_rgba(201,146,59,0.28)] transition-all duration-500 ease-out flex flex-col hover:-translate-y-1.5 relative overflow-hidden">
 
-                    {/* Top Thumbnail */}
-                    <div className="relative w-full aspect-[16/9] rounded-[20px] bg-zinc-100 overflow-hidden mb-4 isolate">
+                    {/* Top Thumbnail. Taller than 16/9 so the product sits in its
+                        own space rather than being cropped to a letterbox. */}
+                    <div className="relative w-full aspect-[4/3] rounded-[20px] bg-[#18181A] overflow-hidden mb-4 isolate">
                       <img
                         src={categoryImage(m.category, m.name)}
                         alt={m.name}
                         loading="lazy"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-[1200ms] ease-out"
                       />
-                      <div className="absolute inset-0 bg-black/5 group-hover:bg-black/20 transition-colors duration-500" />
+                      <div className="absolute inset-0 bg-black/20 group-hover:bg-black/10 transition-colors duration-500" />
 
                       {/* Floating Badge */}
                       <div className="absolute top-3 left-3 z-10">
-                        <span className="px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-widest rounded-full backdrop-blur-md shadow-sm border bg-[#2B0A45] text-white border-[#2B0A45]">
+                        <span className="px-3 py-1.5 text-[10px] font-semibold rounded-full backdrop-blur-md bg-[#121214]/85 text-white border border-white/10">
                           {categoryLabel(m.category)}
                         </span>
                       </div>
 
                       {/* Hover Actions (Compare / Quick View) */}
                       <div className="absolute inset-0 flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-20">
-                        <button className="size-10 rounded-full bg-white/90 backdrop-blur-md text-[#2B0A45] hover:scale-110 transition-transform grid place-items-center shadow-lg"><Search className="size-4" /></button>
-                        <button className="size-10 rounded-full bg-white/90 backdrop-blur-md text-[#2B0A45] hover:scale-110 transition-transform grid place-items-center shadow-lg"><Scale className="size-4" /></button>
-                        <button className="size-10 rounded-full bg-white/90 backdrop-blur-md text-[#2B0A45] hover:scale-110 transition-transform grid place-items-center shadow-lg"><Heart className="size-4" /></button>
+                        <button aria-label="Quick view" className="size-10 rounded-full bg-[#121214]/90 backdrop-blur-md text-[#E5C158] ring-1 ring-inset ring-[#C9A24D]/40 hover:scale-110 transition-transform grid place-items-center shadow-lg"><Search className="size-4" /></button>
+                        <button aria-label="Compare" className="size-10 rounded-full bg-[#121214]/90 backdrop-blur-md text-[#E5C158] ring-1 ring-inset ring-[#C9A24D]/40 hover:scale-110 transition-transform grid place-items-center shadow-lg"><Scale className="size-4" /></button>
+                        <button aria-label="Save" className="size-10 rounded-full bg-[#121214]/90 backdrop-blur-md text-[#E5C158] ring-1 ring-inset ring-[#C9A24D]/40 hover:scale-110 transition-transform grid place-items-center shadow-lg"><Heart className="size-4" /></button>
                       </div>
                     </div>
 
                     {/* Middle Info */}
                     <div className="px-2 flex-1 flex flex-col">
-                      <h3 className="font-serif text-[20px] leading-tight tracking-[-0.02em] text-[#0D0B0E] mb-1 line-clamp-1">{m.name}</h3>
-                      <p className="text-[12px] text-[#8F8A94] font-medium mb-3 uppercase tracking-wider">{categoryLabel(m.category)}</p>
+                      <h3 className="font-[Canela,serif] font-bold text-[17px] leading-tight tracking-[-0.02em] mb-1.5 line-clamp-1"><span className="text-white">{m.name}</span></h3>
 
                       {m.description && (
-                        <p className="text-[12.5px] text-[#65606B] leading-relaxed mb-4 line-clamp-2">{m.description}</p>
+                        <p className="text-[12.5px] text-white/50 leading-relaxed mb-4 line-clamp-2">{m.description}</p>
                       )}
 
                       {/* Bottom Pricing */}
-                      <div className="mt-auto pt-4 border-t border-[#ECE6DD]">
-                        <div className="flex items-end justify-between mb-3">
-                          <div>
-                            <p className="text-[10px] font-bold uppercase tracking-widest text-[#8F8A94] mb-0.5">Rate</p>
-                            <div className="flex items-baseline gap-1">
-                              {m.rateInr > 0 ? (
-                                <>
-                                  <span className="font-serif text-[26px] tracking-tight text-[#0D0B0E] leading-none group-hover:text-[#2B0A45] transition-colors">{inr(m.rateInr)}</span>
-                                  <span className="text-[12px] text-[#8F8A94]">/{m.unit}</span>
-                                </>
-                              ) : (
-                                <span className="font-serif text-[20px] tracking-tight text-[#A8A3AD] leading-none">Rate on request</span>
-                              )}
-                            </div>
+                      <div className="mt-auto pt-4 border-t border-zinc-800">
+                        <div className="flex items-end justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="text-[10px] font-bold uppercase tracking-widest text-white/40 mb-1">Rate</p>
+                            <p className="text-[13px] font-medium text-white/85 truncate">{m.unit}</p>
                           </div>
-                          <div className="text-right">
-                            <p className="text-[9px] font-bold uppercase tracking-widest text-[#A8A3AD] mb-0.5">Unit</p>
-                            <p className="text-[13px] font-medium text-[#0D0B0E]">{m.unit}</p>
+                          <div className="text-right min-w-0">
+                            <p className="text-[10px] font-bold uppercase tracking-widest text-white/40 mb-1">Rate</p>
+                            {m.rateInr > 0 ? (
+                              <p className="text-[15px] font-semibold text-[#E5C158] leading-none tabular-nums whitespace-nowrap">
+                                {inr(m.rateInr)}<span className="text-white/45 font-normal">/{m.unit}</span>
+                              </p>
+                            ) : (
+                              <p className="text-[13px] font-medium text-white/40 leading-none whitespace-nowrap">On request</p>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -336,80 +418,84 @@ export function MaterialHub() {
         <div className="space-y-6">
 
           {/* Executive Finance Dashboard (BOQ Panel) */}
-          <div className="bg-white rounded-[32px] border border-[#ECE6DD] p-7 shadow-sm">
+          <div className={darkPanel}>
             <div className="flex items-center justify-between mb-6">
               <div>
-                <h3 className="font-serif text-[22px] tracking-[-0.02em] text-[#0D0B0E] leading-none">Executive BOQ</h3>
-                <p className="text-[11px] font-medium text-[#8F8A94] mt-1">Real-time budget tracking</p>
+                {/* Colour on the inner span: `.dashboard-portal h3` sets
+                    var(--portal-ink) and outranks a utility class on the h3. */}
+                <h3 className="font-[Canela,serif] font-bold text-[22px] tracking-[-0.02em] leading-none"><span className="text-white">Executive BOQ</span></h3>
+                <p className="text-[11px] font-medium text-white/60 mt-1.5">Real-time budget tracking</p>
               </div>
-              <button className="size-9 rounded-full bg-[#FCFAF6] border border-[#ECE6DD] hover:bg-white grid place-items-center text-[#2B0A45] transition-colors"><Download className="size-4" /></button>
+              <button className="size-9 rounded-full bg-[#18181A] border border-zinc-800 hover:bg-[#1C1B19] grid place-items-center text-[#C9A24D] transition-colors" aria-label="Download BOQ"><Download className="size-4" /></button>
             </div>
 
-            <div className="flex items-center justify-between mb-8">
+            {/* Inset well, so the headline figure reads as its own surface. */}
+            <div className="flex items-center justify-between mb-7 rounded-2xl border border-zinc-800/80 bg-[#18181A] p-4">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-widest text-[#8F8A94] mb-1">Used Budget</p>
-                <p className="font-serif text-[36px] tracking-tight text-[#0D0B0E] leading-none">--</p>
-                <p className="text-[12px] text-[#2B0A45] font-medium mt-1">-- Total Savings</p>
+                <p className="text-[10px] font-bold uppercase tracking-widest text-white/50 mb-1.5">Used Budget</p>
+                <p className="font-[Canela,serif] font-bold text-[30px] tracking-tight text-[#E5C158] leading-none tabular-nums">--</p>
+                <p className="text-[11px] text-white/45 font-medium mt-1.5">-- Total Savings</p>
               </div>
-              <div className="relative size-20">
-                {/* Simulated SVG Ring */}
+              <div className="relative size-20 shrink-0">
                 <svg className="size-full transform -rotate-90" viewBox="0 0 36 36">
-                  <path className="text-zinc-100" strokeWidth="4" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                  <path className="text-[#2B0A45] animate-[dash_2s_ease-out_forwards]" strokeDasharray="72, 100" strokeWidth="4" stroke="currentColor" fill="none" strokeLinecap="round" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                  <path className="text-zinc-800" strokeWidth="4" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                  <path className="text-[#C9A24D] animate-[dash_2s_ease-out_forwards]" strokeDasharray="72, 100" strokeWidth="4" stroke="currentColor" fill="none" strokeLinecap="round" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
                 </svg>
                 <div className="absolute inset-0 grid place-items-center">
-                  <span className="text-[13px] font-bold text-[#2B0A45]">--</span>
+                  <span className="text-[13px] font-bold text-white tabular-nums">--</span>
                 </div>
               </div>
             </div>
 
+            {/* Gold ramp rather than per-department hues: the bars rank spend,
+                so a shared scale reads as one series. */}
             <div className="space-y-4 mb-6">
               {[
-                { name: "Structural", amount: "--", pct: 80, color: "bg-[#2B0A45]" },
-                { name: "Finishing", amount: "--", pct: 45, color: "bg-[#D4A34A]" },
-                { name: "MEP", amount: "--", pct: 60, color: "bg-[#A8A3AD]" }
+                { name: "Structural", amount: "--", pct: 80, color: "bg-[#E5C158]" },
+                { name: "Finishing", amount: "--", pct: 45, color: "bg-[#C9A24D]" },
+                { name: "MEP", amount: "--", pct: 60, color: "bg-[#8A6E2F]" }
               ].map(dept => (
                 <div key={dept.name}>
-                  <div className="flex justify-between text-[12px] font-medium mb-1.5">
-                    <span className="text-[#65606B]">{dept.name}</span>
-                    <span className="text-[#0D0B0E]">{dept.amount}</span>
+                  <div className="flex justify-between text-[12px] font-medium mb-2">
+                    <span className="text-white/70">{dept.name}</span>
+                    <span className="text-white tabular-nums">{dept.amount}</span>
                   </div>
-                  <div className="h-1.5 w-full bg-zinc-100 rounded-full overflow-hidden">
+                  <div className="h-1.5 w-full bg-zinc-800 rounded-full overflow-hidden">
                     <div className={cn("h-full rounded-full", dept.color)} style={{ width: `${dept.pct}%` }} />
                   </div>
                 </div>
               ))}
             </div>
 
-            <div className="p-4 bg-[#FCFAF6] border border-[#ECE6DD] rounded-[20px] flex items-start gap-3">
-              <span className="grid size-8 place-items-center rounded-full bg-[#2B0A45]/10 text-[#D4A34A] shrink-0"><Zap className="size-4" /></span>
+            <div className="p-4 bg-[#18181A] border border-[#C9923B]/25 rounded-2xl flex items-start gap-3">
+              <span className="grid size-8 place-items-center rounded-full bg-[#C9A24D]/15 text-[#E5C158] shrink-0"><Zap className="size-4" /></span>
               <div>
-                <p className="text-[13px] font-bold text-[#2B0A45]">Procurement Score: --/100</p>
-                <p className="text-[11px] text-[#0D0B0E] mt-1 leading-relaxed">Risk level is low. Bulk ordering steel next week will increase savings by 2%.</p>
+                <p className="text-[13px] font-bold text-[#E5C158]">Procurement Score: --/100</p>
+                <p className="text-[11px] text-white/60 mt-1 leading-relaxed">Risk level is low. Bulk ordering steel next week will increase savings by 2%.</p>
               </div>
             </div>
           </div>
 
 
           {/* Notifications Panel */}
-          <div className="bg-white rounded-[32px] border border-[#ECE6DD] p-7 shadow-sm">
+          <div className={darkPanel}>
             <div className="flex items-center justify-between mb-5">
-              <h3 className="font-serif text-[20px] text-[#0D0B0E]">Live Updates</h3>
-              <span className="size-8 rounded-full bg-yellow-50 text-yellow-600 grid place-items-center relative"><Bell className="size-4" /><span className="absolute top-2 right-2 size-1.5 bg-yellow-600 rounded-full" /></span>
+              <h3 className="font-[Canela,serif] font-bold text-[20px]"><span className="text-white">Live Updates</span></h3>
+              <span className="size-8 rounded-full bg-[#C9A24D]/15 text-[#E5C158] grid place-items-center relative"><Bell className="size-4" /><span className="absolute top-2 right-2 size-1.5 bg-[#E5C158] rounded-full" /></span>
             </div>
-            <div className="space-y-4">
+            <div className="space-y-1">
               {[
-                { icon: TrendingDown, color: "text-[#2B0A45]", bg: "bg-[#2B0A45]/10", text: "Steel prices dropped by 1.2% today.", time: "10m ago" },
-                { icon: ShieldAlert, color: "text-[#D4A34A]", bg: "bg-[#D4A34A]/10", text: "Cement delay reported from supplier.", time: "1h ago" },
-                { icon: CheckCircle, color: "text-[#2B0A45]", bg: "bg-[#2B0A45]/10", text: "PO-2094 approved by Head Architect.", time: "3h ago" }
+                { icon: TrendingDown, color: "text-[#4ADE80]", bg: "bg-[#0F2A18]", text: "Steel prices dropped by 1.2% today.", time: "10m ago" },
+                { icon: ShieldAlert, color: "text-[#F87171]", bg: "bg-[#3B1416]", text: "Cement delay reported from supplier.", time: "1h ago" },
+                { icon: CheckCircle, color: "text-[#4ADE80]", bg: "bg-[#0F2A18]", text: "PO-2094 approved by Head Architect.", time: "3h ago" }
               ].map((notif, i) => (
-                <div key={i} className="flex gap-3 items-start">
+                <div key={i} className="flex gap-3 items-start rounded-xl -mx-2 px-2 py-2.5 transition-colors hover:bg-white/[0.03]">
                   <span className={cn("size-8 rounded-full grid place-items-center shrink-0 mt-0.5", notif.bg, notif.color)}>
                     <notif.icon className="size-4" />
                   </span>
                   <div>
-                    <p className="text-[13px] font-medium text-[#0D0B0E] leading-tight">{notif.text}</p>
-                    <p className="text-[10px] text-[#8F8A94] mt-1">{notif.time}</p>
+                    <p className="text-[13px] font-medium text-white leading-tight">{notif.text}</p>
+                    <p className="text-[10px] text-white/45 mt-1">{notif.time}</p>
                   </div>
                 </div>
               ))}
@@ -421,52 +507,54 @@ export function MaterialHub() {
 
       {/* ── 4. EXPANDABLE DEPARTMENT CARDS ───────────────────────────────────── */}
       <div className="pt-6">
-        <h2 className="font-serif text-[32px] tracking-[-0.03em] text-[#0D0B0E] mb-6">Departments</h2>
-        <div className="grid lg:grid-cols-2 gap-6">
+        <h2 className="font-[Canela,serif] font-bold text-[28px] tracking-[-0.03em] mb-6"><span className="text-white">Departments</span></h2>
+        {/* items-start so an expanded card grows on its own instead of
+            stretching its row-mates to match. */}
+        <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-5 items-start">
           {[
-            { icon: Boxes, title: "Structural materials", count: "128 Products", budget: "₹28L Budget", available: "92% Available" },
+            { icon: Boxes, title: "Structural Material", count: "128 Products", budget: "₹28L Budget", available: "92% Available" },
             { icon: Grid3x3, title: "Flooring", count: "48 Products", budget: "₹8.2L Budget", available: "95% Available" },
-            { icon: ShowerHead, title: "Sanitary and bath", count: "36 Products", budget: "₹6.8L Budget", available: "100% Available" },
-            { icon: PaintRoller, title: "Paint and finishes", count: "28 Products", budget: "₹4.2L Budget", available: "97% Available" }
+            { icon: ShowerHead, title: "Sanitary & Bath", count: "36 Products", budget: "₹6.8L Budget", available: "100% Available" },
+            { icon: PaintRoller, title: "Paints & Finish", count: "28 Products", budget: "₹4.2L Budget", available: "97% Available" }
           ].map((dept) => {
             const isExpanded = expandedDepts[dept.title] || false;
             return (
-              <div key={dept.title} className="bg-white border border-[#ECE6DD] rounded-[32px] overflow-hidden shadow-sm hover:shadow-md transition-shadow">
-                <button onClick={() => toggleDept(dept.title)} className="w-full flex items-center justify-between p-6 cursor-pointer text-left focus:outline-none">
-                  <div className="flex items-center gap-4">
-                    <span className="grid size-14 place-items-center rounded-[20px] bg-[#FCFAF6] text-[#2B0A45] border border-[#ECE6DD]">
-                      <dept.icon className="size-6" />
+              <div key={dept.title} className="bg-[#121214] border border-zinc-800/80 rounded-3xl overflow-hidden transition-colors hover:border-[#C9923B]/40">
+                <button
+                  onClick={() => toggleDept(dept.title)}
+                  aria-expanded={isExpanded}
+                  className="w-full flex items-start justify-between gap-3 p-5 cursor-pointer text-left focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[#C9A24D]/50"
+                >
+                  <div className="flex items-start gap-3 min-w-0">
+                    <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#18181A] text-[#C9A24D] border border-zinc-800">
+                      <dept.icon className="size-4.5" />
                     </span>
-                    <div>
-                      <p className="font-serif text-[20px] tracking-[-0.02em] text-[#0D0B0E]">{dept.title}</p>
-                      <p className="text-[12px] font-medium text-[#8F8A94] mt-0.5">{dept.count} • {dept.budget}</p>
+                    <div className="min-w-0">
+                      <p className="text-[15px] font-semibold text-white truncate">{dept.title}</p>
+                      <p className="text-[11px] font-medium text-white/45 mt-1">{dept.count} • {dept.budget}</p>
+                      <span className="inline-flex mt-2.5 px-2.5 py-1 text-[10px] font-semibold bg-[#18181A] text-white/70 rounded-full border border-zinc-800">{dept.available}</span>
                     </div>
                   </div>
-                  <div className="flex items-center gap-4">
-                    <span className="hidden sm:inline-flex px-3 py-1 text-[11px] font-bold bg-[#2B0A45]/5 text-[#2B0A45] rounded-full border border-[#2B0A45]/10">{dept.available}</span>
-                    <div className={cn("grid size-8 place-items-center rounded-full bg-zinc-50 transition-transform duration-300", isExpanded && "rotate-180")}>
-                      <ChevronDown className="size-4 text-[#0D0B0E]" />
-                    </div>
-                  </div>
+                  <ChevronDown className={cn("size-4 shrink-0 mt-1 text-white/50 transition-transform duration-300", isExpanded && "rotate-180")} />
                 </button>
                 {isExpanded && (
-                  <div className="px-6 pb-6 pt-2 border-t border-[#ECE6DD] bg-zinc-50/50 animate-fadeIn">
-                    <div className="grid grid-cols-3 gap-4 mb-4">
-                      <div className="bg-white p-4 rounded-[20px] border border-[#ECE6DD] shadow-sm">
-                        <p className="text-[10px] uppercase font-bold text-[#8F8A94] mb-1">Top Supplier</p>
-                        <p className="font-medium text-[13px] text-[#0D0B0E]">UltraTech Cement</p>
+                  <div className="border-t border-zinc-800 animate-fadeIn">
+                    {/* Stacked rows, not a 3-up grid: at quarter width the
+                        columns were too narrow for a supplier name. */}
+                    {[
+                      { label: "Top Supplier", value: "UltraTech Cement", tone: "text-white" },
+                      { label: "Shortages", value: "M20 Concrete", tone: "text-[#F87171]" },
+                      { label: "Variance", value: "-3.4% (Saved)", tone: "text-[#4ADE80]" },
+                    ].map(row => (
+                      <div key={row.label} className="px-5 py-3.5 border-b border-zinc-800/60">
+                        <p className="text-[10px] uppercase font-bold tracking-widest text-white/40 mb-1.5">{row.label}</p>
+                        <p className={cn("font-medium text-[13px] truncate", row.tone)}>{row.value}</p>
                       </div>
-                      <div className="bg-white p-4 rounded-[20px] border border-[#ECE6DD] shadow-sm">
-                        <p className="text-[10px] uppercase font-bold text-[#8F8A94] mb-1">Shortages</p>
-                        <p className="font-medium text-[13px] text-[#D4A34A]">M20 Concrete</p>
+                    ))}
+                    <div className="px-5 py-4">
+                      <div className="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                        <div className="h-full bg-[#C9A24D] rounded-full w-[92%]" />
                       </div>
-                      <div className="bg-white p-4 rounded-[20px] border border-[#ECE6DD] shadow-sm">
-                        <p className="text-[10px] uppercase font-bold text-[#8F8A94] mb-1">Variance</p>
-                        <p className="font-medium text-[13px] text-[#2B0A45]">-3.4% (Saved)</p>
-                      </div>
-                    </div>
-                    <div className="w-full h-1.5 bg-zinc-200 rounded-full overflow-hidden">
-                      <div className="h-full bg-[#2B0A45] rounded-full w-[92%]" />
                     </div>
                   </div>
                 )}
@@ -476,74 +564,82 @@ export function MaterialHub() {
         </div>
       </div>
 
-      {/* ── 5. NEW SECTIONS: Market Intelligence & Analytics ──────────────────── */}
-      <div className="pt-6 grid grid-cols-1 xl:grid-cols-2 gap-8">
-        {/* Market Intelligence */}
-        <div>
-          <h2 className="font-serif text-[32px] tracking-[-0.03em] text-[#0D0B0E] mb-6">Market Intelligence</h2>
-          <div className="grid grid-cols-2 gap-4">
-            {[
-              { label: "Cement Index", value: "--", trend: "--", graph: [1, 2, 3, 2, 4, 5] },
-              { label: "Steel Index", value: "--", trend: "--", graph: [5, 4, 3, 4, 2, 1] },
-              { label: "Fuel Impact", value: "--", trend: "--", graph: [1, 1, 2, 3, 4, 5] },
-              { label: "Import Duty", value: "--", trend: "--", graph: [2, 2, 2, 2, 2, 2] }
-            ].map(idx => (
-              <div key={idx.label} className="bg-white border border-[#ECE6DD] rounded-[24px] p-5 shadow-sm hover:-translate-y-1 transition-transform">
-                <p className="text-[11px] font-bold uppercase text-[#8F8A94] mb-2">{idx.label}</p>
-                <div className="flex justify-between items-end">
-                  <p className="font-serif text-[28px] text-[#0D0B0E] leading-none">{idx.value}</p>
-                  <span className={cn("text-[12px] font-bold", idx.trend.startsWith("+") ? "text-[#2B0A45]" : idx.trend.startsWith("-") ? "text-[#D4A34A]" : "text-[#A8A3AD]")}>{idx.trend}</span>
-                </div>
-                <div className="mt-4"><Sparkline data={idx.graph} color={idx.trend.startsWith("+") ? "#2B0A45" : idx.trend.startsWith("-") ? "#D4A34A" : "#A8A3AD"} trend={idx.trend.startsWith("+") ? "up" : idx.trend.startsWith("-") ? "down" : "neutral"} /></div>
+      {/* ── 5. ANALYTICS OVERVIEW & MARKET INTELLIGENCE ───────────────────────── */}
+      <div className="pt-6 pb-8 grid grid-cols-1 xl:grid-cols-2 gap-8">
+        {/* Analytics Overview — spend bars */}
+        <div className="bg-[#121214] border border-[#C9923B]/45 rounded-[32px] p-8 shadow-[0_0_28px_-6px_rgba(201,146,59,0.20)]">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-8">
+            <h2 className="font-[Canela,serif] font-bold text-[24px] tracking-[-0.02em] text-white!">Analytics Overview</h2>
+            <div className="flex items-center gap-3">
+              <span className="text-[12px] text-white/55">Monthly spend</span>
+              <Select
+                dark
+                options={SPEND_RANGES}
+                value={spendRange}
+                onChange={setSpendRange}
+                aria-label="Spend date range"
+                className="w-auto shrink-0"
+                buttonClassName="h-auto w-auto rounded-full px-3 py-1.5 text-[12px] font-bold text-white/70 bg-[#17161A]"
+                listClassName="right-0 w-max min-w-full max-w-[70vw]"
+                optionClassName="px-3 py-2 text-[12px] font-bold whitespace-nowrap"
+              />
+            </div>
+          </div>
+          <div className="relative flex items-end justify-between gap-3 h-52">
+            {/* Guide lines behind the bars. */}
+            <div className="absolute inset-0 flex flex-col justify-between pointer-events-none opacity-[0.07]">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <div key={i} className="w-full border-t border-dashed border-white/60" />
+              ))}
+            </div>
+            {[40, 65, 45, 80, 55, 90].map((h, i) => (
+              <div key={i} className="flex-1 h-full flex items-end group">
+                <div
+                  className="w-full rounded-t-xl bg-gradient-to-b from-[#E3C077] to-[#8A5F1E] transition-all duration-500 group-hover:from-[#F0D293] group-hover:to-[#A2731F]"
+                  style={{ height: `${h}%` }}
+                />
               </div>
             ))}
           </div>
         </div>
 
-        {/* Procurement Analytics */}
-        <div>
-          <h2 className="font-serif text-[32px] tracking-[-0.03em] text-[#0D0B0E] mb-6">Analytics Overview</h2>
-          <div className="bg-white border border-[#ECE6DD] rounded-[32px] p-8 shadow-sm h-[calc(100%-3.5rem)] flex flex-col justify-between">
-            <div className="flex justify-between items-center mb-6">
-              <p className="font-medium text-[16px]">Monthly Spend</p>
-              <select className="bg-[#FCFAF6] border border-[#ECE6DD] rounded-full px-3 py-1.5 text-[12px] font-bold text-[#0D0B0E] outline-none"><option>Last 6 Months</option></select>
-            </div>
-            <div className="flex-1 flex items-end justify-between gap-2 h-40">
-              {[40, 65, 45, 80, 55, 90].map((h, i) => (
-                <div key={i} className="w-full bg-[#FCFAF6] rounded-t-xl relative group h-full flex items-end">
-                  <div className="w-full bg-[#2B0A45] rounded-t-xl transition-all duration-500 group-hover:bg-[#D4A34A]" style={{ height: `${h}%` }} />
-                  <div className="absolute -bottom-6 w-full text-center text-[10px] font-bold text-[#8F8A94]">M{i + 1}</div>
+        {/* Market Intelligence — commodity indices */}
+        <div className="bg-[#121214] border border-[#C9923B]/45 rounded-[32px] p-8 shadow-[0_0_28px_-6px_rgba(201,146,59,0.20)]">
+          <h2 className="font-[Canela,serif] font-bold text-[24px] tracking-[-0.02em] text-white!">Market Intelligence</h2>
+          <p className="text-[13px] text-white/50 mt-2 mb-6 leading-relaxed">
+            Monitor commodity prices, trends, and market movements.
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {[
+              { label: "Cement Index", value: "--", dir: "up" as const, graph: [1, 2, 3, 2, 4, 5] },
+              { label: "Steel Index", value: "--", dir: "down" as const, graph: [5, 4, 3, 4, 2, 1] },
+              { label: "Fuel Index", value: "--", dir: "up" as const, graph: [1, 1, 2, 3, 4, 5] },
+              { label: "Import Duty", value: "--", dir: "up" as const, graph: [2, 3, 2, 4, 3, 5] },
+            ].map((idx) => (
+              <div
+                key={idx.label}
+                className="bg-[#18181A] border border-zinc-800/80 rounded-[20px] p-4 transition-colors hover:border-[#C9923B]/40"
+              >
+                <p className="text-[12px] font-medium text-white/70 mb-3 truncate">{idx.label}</p>
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-[15px] font-bold text-[#C9A24D] leading-none shrink-0">{idx.value}</p>
+                  {/* Fixed height so the svg's height="100%" resolves; min-w-0 lets
+                      the graph give way before the value truncates. */}
+                  <div className="h-8 w-[72px] min-w-0 shrink mr-2">
+                    <Sparkline
+                      data={idx.graph}
+                      color={idx.dir === "up" ? "#4ADE80" : "#F87171"}
+                      trend={idx.dir}
+                    />
+                  </div>
                 </div>
-              ))}
-            </div>
+              </div>
+            ))}
           </div>
         </div>
       </div>
 
-      {/* ── 6. ENTERPRISE PROTECTIONS ─────────────────────────────────────────── */}
-      <div className="pt-10 pb-8">
-        <h2 className="font-serif text-[32px] tracking-[-0.03em] text-[#0D0B0E] mb-6">Enterprise Protections</h2>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
-          {[
-            { icon: ShieldCheck, title: "Verified Quality", desc: "Third-party tested & certified" },
-            { icon: BadgeCheck, title: "Supplier Warranty", desc: "Manufacturer-backed cover" },
-            { icon: TrendingUp, title: "AI Price Prediction", desc: "Locks best market buy rates" },
-            { icon: CheckCircle2, title: "Secure Procurement", desc: "Escrow payment assurance" }
-          ].map(b => (
-            <div key={b.title} className="bg-white border border-[#ECE6DD] rounded-[32px] p-7 shadow-sm hover:shadow-lg hover:-translate-y-1.5 transition-all duration-400 group">
-              <div className="size-14 rounded-full bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-zinc-100 to-[#FCFAF6] border border-[#ECE6DD] grid place-items-center mb-5 group-hover:scale-110 group-hover:bg-[#2B0A45] group-hover:text-[#D4A34A] transition-all duration-500 text-[#0D0B0E]">
-                <b.icon className="size-6" />
-              </div>
-              <h3 className="font-serif text-[20px] text-[#0D0B0E] mb-2">{b.title}</h3>
-              <p className="text-[13px] text-[#8F8A94] leading-relaxed">{b.desc}</p>
-              <div className="mt-5 flex items-center text-[12px] font-bold text-[#2B0A45] gap-1 opacity-0 group-hover:opacity-100 -translate-x-2 group-hover:translate-x-0 transition-all duration-300">
-                Learn more <ArrowUpRight className="size-3.5" />
-              </div>
-            </div>
-          ))}
-        </div>
       </div>
-
     </div>
   );
 }

@@ -24,22 +24,24 @@ export function ChatPanel({
   }, [messages, isReplying]);
 
   return (
-    <div className="flex-1 overflow-y-auto p-6 space-y-5">
+    // No overflow of its own — the parent rail is the scroll container, so the
+    // transcript, the step's replies and the actions scroll as one column.
+    <div className="p-6 space-y-5">
       {messages.map((message) => {
         const isUser = message.sender === "user";
         return (
           <div
             key={message.id}
             className={cn(
-              "flex gap-3 max-w-[92%] animate-fadeIn",
+              // items-end so the avatar sits level with the bubble's last line
+              // rather than its top edge.
+              "flex items-end gap-3 max-w-[92%] animate-fadeIn",
               isUser && "ml-auto flex-row-reverse"
             )}
           >
-            {!isUser && (
-              <div className="size-8 shrink-0 rounded-full bg-[#2B0A45] flex items-center justify-center shadow-md">
-                <Sparkles className="size-4 text-white" />
-              </div>
-            )}
+            <div className="size-8 shrink-0 rounded-full bg-[#1E1A12] border border-[#C9923B]/50 flex items-center justify-center">
+              <Sparkles className="size-4 text-[#C9A24D]" />
+            </div>
 
             <div className="flex flex-col gap-1 min-w-0">
               <div
@@ -49,10 +51,10 @@ export function ChatPanel({
                   // honest render. Never dangerouslySetInnerHTML.
                   "p-3.5 rounded-[18px] text-[13.5px] leading-relaxed shadow-sm whitespace-pre-line break-words",
                   isUser
-                    ? "bg-[#111827] text-white rounded-tr-none"
+                    ? "bg-[#1E1A12] border border-[#C9923B]/45 text-white rounded-tr-none"
                     : message.kind === "system"
-                      ? "bg-[#F4F1EA] border border-[#ECE6DD] text-[#6B7280] rounded-tl-none italic"
-                      : "bg-white border border-[#ECE6DD] text-[#374151] rounded-tl-none"
+                      ? "bg-[#141414] border border-zinc-800 text-white/40 rounded-tl-none italic"
+                      : "bg-[#18181A] border border-zinc-800/80 text-white/85 rounded-tl-none"
                 )}
               >
                 {message.text}
@@ -62,7 +64,7 @@ export function ChatPanel({
                 <button
                   type="button"
                   onClick={() => onEdit(message.stepId!)}
-                  className="self-end flex items-center gap-1 text-[11px] font-semibold text-zinc-400 hover:text-[#2B0A45] transition-colors"
+                  className="self-end flex items-center gap-1 text-[11px] font-semibold text-white/40 hover:text-[#C9A24D] transition-colors cursor-pointer"
                 >
                   <Pencil className="size-3" />
                   Change
@@ -74,15 +76,15 @@ export function ChatPanel({
       })}
 
       {isReplying && (
-        <div className="flex gap-3 animate-fadeIn">
-          <div className="size-8 shrink-0 rounded-full bg-[#2B0A45] flex items-center justify-center shadow-md">
-            <Sparkles className="size-4 text-white" />
+        <div className="flex items-end gap-3 animate-fadeIn">
+          <div className="size-8 shrink-0 rounded-full bg-[#1E1A12] border border-[#C9923B]/50 flex items-center justify-center">
+            <Sparkles className="size-4 text-[#C9A24D]" />
           </div>
-          <div className="p-3.5 rounded-[18px] rounded-tl-none bg-white border border-[#ECE6DD] flex items-center gap-1.5">
+          <div className="p-3.5 rounded-[18px] rounded-tl-none bg-[#18181A] border border-zinc-800/80 flex items-center gap-1.5">
             {[0, 150, 300].map((delay) => (
               <span
                 key={delay}
-                className="size-1.5 rounded-full bg-zinc-300 animate-pulse"
+                className="size-1.5 rounded-full bg-white/40 animate-pulse"
                 style={{ animationDelay: `${delay}ms` }}
               />
             ))}

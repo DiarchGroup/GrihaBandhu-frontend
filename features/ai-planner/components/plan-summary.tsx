@@ -24,14 +24,14 @@ export function PlanSummary({ plan }: { plan: PlannerPlan }) {
         )}
         {plan.vastuScore && (
           <KpiCard
-            icon={<Shield className="text-[#2B0A45]" />}
+            icon={<Shield className="text-[#C9A24D]" />}
             label="Vastu"
             value={plan.vastuScore}
           />
         )}
         {plan.rooms.length > 0 && (
           <KpiCard
-            icon={<Layout className="text-[#2B0A45]" />}
+            icon={<Layout className="text-[#C9A24D]" />}
             label="Rooms"
             value={String(plan.rooms.length)}
           />
@@ -39,33 +39,38 @@ export function PlanSummary({ plan }: { plan: PlannerPlan }) {
       </div>
 
       {plan.summary && (
-        <p className="text-[14px] leading-relaxed text-[#374151] whitespace-pre-line">
+        <p className="text-[14px] leading-relaxed text-white/70 whitespace-pre-line">
           {plan.summary}
         </p>
       )}
 
       {byFloor.length > 0 && (
-        <div className="bg-white rounded-[24px] border border-[#ECE6DD] shadow-sm overflow-hidden">
-          <h3 className="px-5 py-3.5 text-[11px] font-extrabold uppercase tracking-widest text-zinc-400 font-mono border-b border-[#ECE6DD]">
+        <div className="bg-[#121214] rounded-[24px] border border-[#C9923B]/45 overflow-hidden">
+          {/* Inline, not a utility class: `.dashboard-portal h1,h2,h3,h4` sets a
+              dark ink colour and outranks a single Tailwind class. */}
+          <h3
+            className="px-5 py-3.5 text-[11px] font-extrabold uppercase tracking-widest font-mono border-b border-white/[0.07]"
+            style={{ color: "rgba(255,255,255,0.45)" }}
+          >
             Rooms
           </h3>
           <div className="divide-y divide-[#F2EEE7]">
             {byFloor.map(([floor, rooms]) => (
               <div key={floor} className="px-5 py-4">
                 {floor && (
-                  <p className="text-[12px] font-bold text-[#2B0A45] mb-2">{floor}</p>
+                  <p className="text-[12px] font-bold text-[#C9A24D] mb-2">{floor}</p>
                 )}
                 <div className="flex flex-wrap gap-2">
                   {rooms.map((room, index) => (
                     <span
                       key={`${room.name}-${index}`}
-                      className="inline-flex items-baseline gap-1.5 rounded-full bg-[#FAF8F4] border border-[#ECE6DD] px-3 py-1.5"
+                      className="inline-flex items-baseline gap-1.5 rounded-full bg-[#241E12] border border-[#C9923B]/40 px-3 py-1.5"
                     >
-                      <span className="text-[12.5px] font-semibold text-[#111827]">
+                      <span className="text-[12.5px] font-semibold text-[#C9A24D]">
                         {room.name || "Room"}
                       </span>
                       {room.size && (
-                        <span className="text-[11.5px] text-zinc-500">{room.size}</span>
+                        <span className="text-[11.5px] text-white/50">{room.size}</span>
                       )}
                     </span>
                   ))}
@@ -77,11 +82,15 @@ export function PlanSummary({ plan }: { plan: PlannerPlan }) {
       )}
 
       {plan.extraInfo && (
-        <div className="bg-white rounded-[24px] border border-[#ECE6DD] shadow-sm p-5">
-          <h3 className="text-[11px] font-extrabold uppercase tracking-widest text-zinc-400 font-mono mb-2.5">
+        <div className="bg-[#121214] rounded-[24px] border border-[#C9923B]/45 p-5">
+          {/* Inline for the same specificity reason as the Rooms heading above. */}
+          <h3
+            className="text-[11px] font-extrabold uppercase tracking-widest font-mono mb-2.5"
+            style={{ color: "rgba(255,255,255,0.45)" }}
+          >
             Notes
           </h3>
-          <p className="text-[13.5px] leading-relaxed text-[#374151] whitespace-pre-line">
+          <p className="text-[13.5px] leading-relaxed text-white/70 whitespace-pre-line">
             {plan.extraInfo}
           </p>
         </div>
@@ -89,7 +98,7 @@ export function PlanSummary({ plan }: { plan: PlannerPlan }) {
 
       {plan.nextStep && (
         // Advisory free text from the model, labelled as such — not a status.
-        <div className="rounded-[20px] border border-[#D4A34A]/40 bg-[#FFFBF2] p-4">
+        <div className="rounded-[20px] border border-[#C9923B]/45 bg-[#241E12] p-4">
           <p className="text-[10.5px] font-extrabold uppercase tracking-widest text-[#9A7420] font-mono mb-1.5">
             Suggested next step
           </p>
@@ -113,17 +122,17 @@ function KpiCard({
   value: string;
 }) {
   return (
-    <div className="bg-white rounded-[16px] p-3.5 border border-[#ECE6DD] shadow-sm flex items-center gap-3 ai-card">
+    <div className="bg-[#121214] rounded-[16px] p-3.5 border border-[#C9923B]/45 flex items-center gap-3">
       <div className="size-9 rounded-full bg-zinc-50 flex items-center justify-center shrink-0">
         {React.cloneElement(icon, {
           className: cn(icon.props.className, "size-4"),
         })}
       </div>
       <div className="min-w-0">
-        <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-0.5">
+        <p className="text-[10px] font-bold uppercase tracking-widest text-white/45 mb-0.5">
           {label}
         </p>
-        <p className="text-[15px] font-semibold text-[#111827] truncate">{value}</p>
+        <p className="text-[15px] font-semibold text-[#C9A24D] truncate">{value}</p>
       </div>
     </div>
   );

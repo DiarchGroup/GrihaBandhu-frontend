@@ -101,33 +101,41 @@ export function StatusBadge({ status }: { status: string | null }) {
 
 // Stat tile: label pinned top-left, figure at the base, 3D illustration bleeding
 // off the bottom-right corner. Mirrors the admin dashboard's metric cards.
+// pt > pb so the added height reads as headroom above the label, keeping the
+// figure at the same distance from the bottom edge.
 const heroShell =
-  "relative flex h-[104px] min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-zinc-800/80 bg-[#18181A] p-4.5 group";
+  "relative flex h-[110px] min-w-0 flex-col justify-between overflow-hidden rounded-xl border border-zinc-800/80 bg-[#18181A] px-3.5 pt-4.5 pb-3 group";
 
-const heroArt =
-  "absolute bottom-0 right-3 h-18 w-auto max-w-[130px] shrink-0 object-contain opacity-95 transition-transform group-hover:scale-105";
+// Split so a tile can swap the size/offset half without the two sets of
+// conflicting utilities fighting for precedence.
+const heroArtBase =
+  "absolute w-auto shrink-0 object-contain opacity-95 transition-transform group-hover:scale-105";
+
+const heroArtSize = "bottom-0 right-2 h-21 max-w-[130px]";
+
+const heroArt = `${heroArtBase} ${heroArtSize}`;
 
 export function HeroStat({
   label,
   value,
   unit,
-  accent,
   danger,
   compact,
   image,
+  imageClassName,
   art,
 }: {
   label: string;
   value: string | null;
   unit?: string;
-  /** Gold figure, for the headline stat. */
-  accent?: boolean;
-  /** Red figure, matching the budget tile. */
+  /** Red figure, for figures that need a warning read. Default is gold. */
   danger?: boolean;
   /** Smaller type for long INR strings so they stay inside the card. */
   compact?: boolean;
   /** Illustration bled off the bottom-right corner. */
   image?: string;
+  /** Per-tile size/offset override, for art whose aspect differs from the set. */
+  imageClassName?: string;
   /** Inline artwork, for tiles with no matching image asset. */
   art?: React.ReactNode;
 }) {
@@ -135,36 +143,44 @@ export function HeroStat({
 
   return (
     <div className={heroShell}>
-      <span className="text-xs font-medium text-zinc-400 truncate">{label}</span>
+      <span className="text-[12px] font-medium text-zinc-400 truncate">{label}</span>
       <div className="relative z-10 flex items-end justify-between gap-2">
         <span className="flex min-w-0 items-baseline gap-1">
           <span
-            title={value}
-            className={`min-w-0 font-extrabold leading-none tabular-nums ${
-              compact ? "text-2xl break-all" : "text-3xl truncate"
-            } ${accent ? "text-[#E5C158]" : danger ? "text-[#EF4444]" : "text-white"}`}
+            className={`min-w-0 truncate font-extrabold leading-none tabular-nums ${
+              compact ? "text-2xl" : "text-[26px]"
+            } ${danger ? "text-[#EF4444]" : "text-[#E5C158]"}`}
           >
             {value}
           </span>
-          {unit && <span className="shrink-0 text-[11px] font-medium text-zinc-500">{unit}</span>}
+          {unit && <span className="shrink-0 text-[10px] font-medium text-zinc-500">{unit}</span>}
         </span>
       </div>
-      {image ? <img src={image} alt="" aria-hidden className={heroArt} /> : art}
+      {image ? (
+        <img
+          src={image}
+          alt=""
+          aria-hidden
+          className={`${heroArtBase} ${imageClassName ?? heroArtSize}`}
+        />
+      ) : (
+        art
+      )}
     </div>
   );
 }
 
-/** Progress is shown exactly as the backend reports it — no % sign, no clamping. */
+/** Progress is shown exactly as the backend reports it — no clamping. */
 export function HeroProgressCard({ percent }: { percent: number | null }) {
   if (percent === null) return null;
 
   return (
     <div className={heroShell}>
-      <span className="text-xs font-medium text-zinc-400">Progress in %</span>
+      <span className="text-[12px] font-medium text-zinc-400">Progress</span>
       <div className="relative z-10 flex items-end justify-between">
-        <span className="text-3xl font-extrabold leading-none text-white tabular-nums">{percent}</span>
+        <span className="text-[26px] font-extrabold leading-none text-[#E5C158] tabular-nums">{percent}%</span>
       </div>
-      <img src="/admin/dash-in-progress.webp" alt="" aria-hidden className={heroArt} />
+      <img src="/customer/dash-in-progress.webp" alt="" aria-hidden className={heroArt} />
     </div>
   );
 }

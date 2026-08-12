@@ -52,32 +52,6 @@ function milestonesFromProgress(progress: number): Milestone[] {
   });
 }
 
-const PAYMENT_INSTALLMENTS = [
-  { title: "Booking Advance", date: "12 Mar 2026", amount: 2500000 },
-  { title: "Foundation Complete", date: "10 Jun 2026", amount: 3500000 },
-  { title: "Structure Complete", date: "2 Aug 2026", amount: 2500000 },
-  { title: "Brickwork Complete", date: "30 Aug 2026", amount: 4500000 },
-  { title: "Finishing Stage", date: "30 Nov 2026", amount: 5000000 },
-  { title: "Handover", date: "31 Dec 2026", amount: 3000000 },
-];
-
-type PaymentStatus = "paid" | "due" | "upcoming";
-export type Payment = { title: string; date: string; amount: number; status: PaymentStatus };
-
-// Paid while running total ≤ amountPaid; first uncovered = due; rest upcoming.
-function paymentsFromAmountPaid(amountPaid: number): Payment[] {
-  let running = 0;
-  let dueAssigned = false;
-  return PAYMENT_INSTALLMENTS.map((p) => {
-    running += p.amount;
-    let status: PaymentStatus;
-    if (running <= amountPaid) status = "paid";
-    else if (!dueAssigned) { status = "due"; dueAssigned = true; }
-    else status = "upcoming";
-    return { ...p, status };
-  });
-}
-
 export type DocTint = "red" | "blue" | "green" | "amber";
 export type Doc = { name: string; size: string; date: string; tint: DocTint };
 export const DOCUMENTS: Doc[] = [
@@ -233,9 +207,9 @@ export const TABS = [
 export type ProjectModel = ReturnType<typeof buildModel>;
 
 // Fields the API doesn't return yet (start/end dates, description, team,
-// milestones, payments) still fall back to seeded placeholders; everything the
-// backend does send is used verbatim. "—" marks a genuinely absent value
-// rather than inventing one.
+// milestones) still fall back to seeded placeholders; everything the backend
+// does send is used verbatim. "—" marks a genuinely absent value rather than
+// inventing one. Payments are fetched by PaymentsTab itself, not seeded here.
 function buildModel(p: Project) {
   const seed = seedFrom(p.id || p.name || "seed");
 
@@ -266,7 +240,6 @@ function buildModel(p: Project) {
     pending,
     team: TEAM_POOL,
     milestones: milestonesFromProgress(progress),
-    payments: paymentsFromAmountPaid(amountPaid),
   };
 }
 

@@ -84,7 +84,7 @@ export default function OwnerDashboard({
       {/* Hero container: gold border with a soft glow spread evenly on all four
           sides. Wraps the title + KPI row only — the tabs and tab content sit on
           the plain black page below it. */}
-      <div className="relative rounded-3xl border border-[#C9923B]/80 bg-[#121214] p-4 sm:p-6 md:p-8 shadow-[0_0_38px_-1px_rgba(201,146,59,0.30),inset_0_0_60px_-14px_rgba(201,146,59,0.38)]">
+      <div className="relative rounded-3xl border border-[#C9923B]/80 bg-[#121214] p-4 pt-4 sm:p-6 sm:pt-5 md:p-8 md:pt-6 shadow-[0_0_38px_-1px_rgba(201,146,59,0.30),inset_0_0_60px_-14px_rgba(201,146,59,0.38)]">
       <div className="relative z-10">
       <PageHeader
         dark
@@ -108,24 +108,21 @@ export default function OwnerDashboard({
             <HeroStat
               label="Days Left"
               value={m.daysLeft === null ? null : String(m.daysLeft)}
-              accent
-              image="/d2.png"
+              image="/customer/project-timeline.webp"
             />
             {canViewPayments ? (
               <>
                 <HeroStat
                   label="Amount Paid"
                   value={m.amountPaid === null ? null : inr(m.amountPaid)}
-                  accent
                   compact
-                  image="/admin/material-rate.webp"
+                  image="/customer/material-rate.webp"
                 />
                 <HeroStat
                   label="Total Budget"
                   value={m.totalBudget === null ? null : inr(m.totalBudget)}
-                  danger
                   compact
-                  image="/admin/payment-wallet-alert.webp"
+                  image="/customer/payment-wallet-alert.webp"
                 />
               </>
             ) : (
@@ -133,7 +130,7 @@ export default function OwnerDashboard({
                 <HeroStat
                   label="Days on Site"
                   value={m.daysOnSite === null ? null : String(m.daysOnSite)}
-                  image="/admin/dash-projects-created.webp"
+                  image="/customer/dash-projects-created.webp"
                 />
               </>
             )}

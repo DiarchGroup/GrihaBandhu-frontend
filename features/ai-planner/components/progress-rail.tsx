@@ -8,6 +8,14 @@ import {
 } from "../lib/planner-steps";
 import type { PlannerAnswers } from "../lib/planner-machine";
 
+// Terser than FIELD_LABELS, which also feeds sentence text ("Still need: …")
+// where the plural reads better. Only the chips differ — the rest fall back.
+const CHIP_LABELS: Partial<Record<PlannerFieldId, string>> = {
+  bhk: "Bedroom",
+  floors: "Floor",
+  specials: "Rooms",
+};
+
 // Driven by PLANNER_STEPS rather than a hardcoded list, so adding a step here is
 // one entry in that array. A completed pill is a shortcut to editing it.
 export function ProgressRail({
@@ -20,7 +28,9 @@ export function ProgressRail({
   onEdit: (field: PlannerFieldId) => void;
 }) {
   return (
-    <div className="hidden lg:flex items-center gap-1.5">
+    // Wraps to a second line rather than scrolling: the canvas is wide but the
+    // eight chips don't fit its narrower widths on one row.
+    <div className="flex flex-wrap items-center gap-2">
       {PLANNER_STEPS.map((step) => {
         const done = answers[step.id] !== undefined;
         const active = step.id === activeStepId;
@@ -33,15 +43,19 @@ export function ProgressRail({
             onClick={() => onEdit(step.id)}
             title={done ? `Change: ${step.question}` : step.question}
             className={cn(
-              "px-3 py-1.5 rounded-full text-[11px] font-semibold tracking-wide transition-all select-none",
+              // transition-[color,border-color,box-shadow] rather than
+              // transition-colors, which doesn't cover the glow.
+              "px-4 py-2 rounded-xl text-[12px] font-semibold tracking-wide border transition-[color,border-color,box-shadow] duration-200 select-none",
+              // Answered chips carry the gold border + glow too, so progress is
+              // legible at a glance; the active step just glows harder.
               active
-                ? "bg-[#613689] text-white shadow-inner border border-white/25"
+                ? "border-[#C9923B] bg-[#241E12] text-[#C9A24D] shadow-[0_0_18px_-2px_rgba(201,146,59,0.55)]"
                 : done
-                  ? "text-[#2B0A45] bg-[#2B0A45]/8 hover:bg-[#2B0A45]/15 cursor-pointer"
-                  : "text-zinc-400 cursor-default"
+                  ? "border-[#C9923B]/55 bg-[#1C1710] text-[#C9A24D]/90 shadow-[0_0_12px_-4px_rgba(201,146,59,0.40)] hover:border-[#C9923B] hover:text-[#C9A24D] hover:shadow-[0_0_18px_-2px_rgba(201,146,59,0.55)] cursor-pointer"
+                  : "border-white/[0.06] bg-[#111112] text-white/30 cursor-default"
             )}
           >
-            {FIELD_LABELS[step.id]}
+            {CHIP_LABELS[step.id] ?? FIELD_LABELS[step.id]}
           </button>
         );
       })}

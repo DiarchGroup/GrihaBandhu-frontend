@@ -18,13 +18,7 @@ import AddProjectModal from "../../admin-projects/_components/AddProjectModal";
 const PAGE_SIZE = 5;
 
 
-const RECENT_ACTIVITY: { text: React.ReactNode; time: string }[] = [
-  { text: <>Vikram Iyer recorded a payment of <strong className="font-semibold text-[#111111]">₹45,00,000</strong> on Whitefield Villa Construction.</>, time: "Today, 9:40 AM" },
-  { text: <>Meera Nair approved the revised BOQ for Sarjapur Duplex Renovation.</>, time: "Yesterday, 2:05 PM" },
-  { text: <>Arun Kumar posted a new site update on Whitefield Villa Construction.</>, time: "12 Aug 2026" },
-  { text: <>Hebbal Lakeview Apartments marked <strong className="font-semibold text-[#111111]">On Hold</strong> pending approvals.</>, time: "4 Aug 2026" },
-  { text: <>Indiranagar Office Fit-out marked <strong className="font-semibold text-[#111111]">Completed</strong>.</>, time: "20 Jan 2026" },
-];
+
 
 function getGreeting() {
   const hour = new Date().getHours();
@@ -586,7 +580,7 @@ function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string
       <span className="grid size-9 place-items-center rounded-lg bg-zinc-800 shrink-0">{icon}</span>
       <div className="min-w-0">
         <p className="text-[10px] font-semibold uppercase tracking-wide text-zinc-400 leading-tight">{label}</p>
-        <p className="text-xl font-extrabold text-white leading-tight truncate" title={value}>{value}</p>
+        <p className="text-xl font-extrabold text-white leading-tight truncate">{value}</p>
       </div>
     </div>
   );

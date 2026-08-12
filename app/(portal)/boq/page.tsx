@@ -7,12 +7,12 @@ import PermissionGate from "@/components/dashboard/PermissionGate";
 export default function BoqPage() {
   return (
     <PermissionGate permission={PERMISSIONS.boqView} title="BOQ Estimator">
-      <div className="flex-1 flex flex-col overflow-hidden bg-[#FFFCF6] bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-white/40 via-[#FFFCF6] to-[#FFFCF6] p-8 space-y-8 font-sans text-[#0D0B0E] animate-fadeIn select-none rounded-[24px] border border-black/[0.04] shadow-sm">
+      <div className="-mx-4 -mt-6 -mb-12 min-h-screen sm:-mx-8 bg-black p-3 sm:p-5 md:p-8 space-y-8 sm:space-y-12 font-sans text-white selection:bg-[#C9A24D] selection:text-black animate-fadeIn select-none relative z-0">
 
         <Suspense fallback={
           <div className="flex h-[40vh] items-center justify-center bg-transparent">
             <div className="flex flex-col items-center gap-3">
-              <Loader2 className="size-6 animate-spin text-[#2B123C]" />
+              <Loader2 className="size-6 animate-spin text-[#C9A24D]" />
               <span className="text-[10px] text-zinc-400 font-extrabold uppercase tracking-widest font-mono">Syncing BOQ estimator...</span>
             </div>
           </div>

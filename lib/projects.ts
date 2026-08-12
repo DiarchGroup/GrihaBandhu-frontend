@@ -473,6 +473,196 @@ export async function fetchProjectMembers(projectId: string): Promise<ProjectMem
   return toProjectMembers(body);
 }
 
+// One row of the payment schedule. `status` is normalised to the three states
+// the UI renders; the backend's "Locked" is an upcoming installment.
+export type PaymentInstallment = {
+  id?: string;
+  title: string;
+  date: string;
+  amount: number;
+  status: "paid" | "due" | "upcoming";
+};
+
+function toPaymentStatus(raw: unknown): PaymentInstallment["status"] {
+  const key = typeof raw === "string" ? raw.toLowerCase() : "";
+  if (key === "paid") return "paid";
+  if (key === "due") return "due";
+  return "upcoming";
+}
+
+// The schedule arrives under `milestones`, and every field has both a camelCase
+// (local repository) and snake_case (backend) spelling. Read either.
+function toPaymentInstallments(raw: any): PaymentInstallment[] {
+  const root = raw?.data ?? raw;
+  const list = Array.isArray(root) ? root : root?.milestones ?? root?.installments ?? [];
+  if (!Array.isArray(list)) return [];
+
+  return list
+    .map((row: any): PaymentInstallment | null => {
+      if (!row || typeof row !== "object") return null;
+      const amount = Number(row.amountInr ?? row.amount_inr ?? row.amount);
+      const date = row.date ?? row.dateLabel ?? row.date_label;
+      return {
+        id: typeof row.id === "string" ? row.id : undefined,
+        title: String(row.label ?? row.title ?? "Installment"),
+        date: typeof date === "string" && date.trim() !== "" ? date : "—",
+        amount: Number.isFinite(amount) ? amount : 0,
+        status: toPaymentStatus(row.status),
+      };
+    })
+    .filter((p): p is PaymentInstallment => p !== null);
+}
+
+// GET /projects/:projectId/payments — the project's installment schedule.
+// Returns [] rather than throwing on a 403: payments are permission-gated, and
+// the tab renders its empty state instead of an error.
+export async function fetchProjectPayments(projectId: string): Promise<PaymentInstallment[]> {
+  if (!projectId) return [];
+  const res = await fetchWithSessionRetry(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/payments`,
+    {
+      method: "GET",
+      credentials: "include",
+      headers: { accept: "application/json" },
+      cache: "no-store",
+    }
+  );
+  if (res.status === 403) return [];
+  if (!res.ok) throw await mutationError(res, "Couldn't load payments");
+  const body = await res.json().catch(() => null);
+  return toPaymentInstallments(body);
+}
+
+// Exactly CreatePaymentMilestoneDto. `status` has no "Paid" — the enum is
+// Due | Locked, since a milestone is only settled by confirming a payment
+// against it, never at creation.
+export type NewPaymentMilestonePayload = {
+  label: string;
+  dateLabel: string;
+  amountInr: number;
+  status?: "Due" | "Locked";
+  certificationNote?: string;
+  sortOrder?: number;
+};
+
+// POST /projects/:projectId/payments/milestones — adds one installment.
+// Optional fields are omitted rather than sent blank: the DTO defaults status to
+// Locked and sortOrder to the next free position, and "" fails validation.
+export async function createPaymentMilestone(
+  projectId: string,
+  payload: NewPaymentMilestonePayload
+): Promise<void> {
+  const res = await fetchWithSessionRetry(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/payments/milestones`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: { accept: "application/json", "content-type": "application/json" },
+      body: JSON.stringify(payload),
+    }
+  );
+  if (!res.ok) throw await mutationError(res, "Couldn't create milestone");
+}
+
+// Exactly UpdatePaymentMilestoneDto — every field optional, since PATCH is
+// partial. Same Due | Locked enum as create: "Paid" is reached by confirming a
+// payment, not by editing.
+export type UpdatePaymentMilestonePayload = Partial<NewPaymentMilestonePayload>;
+
+// PATCH /projects/:projectId/payments/milestones/:milestoneId — edits one
+// installment. Only the keys passed are sent, so untouched fields keep their
+// stored values.
+export async function updatePaymentMilestone(
+  projectId: string,
+  milestoneId: string,
+  payload: UpdatePaymentMilestonePayload
+): Promise<void> {
+  if (Object.keys(payload).length === 0) throw new Error("Nothing to update.");
+  const res = await fetchWithSessionRetry(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/payments/milestones/${encodeURIComponent(milestoneId)}`,
+    {
+      method: "PATCH",
+      credentials: "include",
+      headers: { accept: "application/json", "content-type": "application/json" },
+      body: JSON.stringify(payload),
+    }
+  );
+  if (!res.ok) throw await mutationError(res, "Couldn't update milestone");
+}
+
+// Exactly CreatePaymentIntentDto. `milestoneId` is optional — omitting it lets
+// the backend target whichever milestone is currently due.
+export type PaymentMethod = "upi" | "neft" | "emi" | "cash";
+
+export type NewPaymentIntentPayload = {
+  method: PaymentMethod;
+  milestoneId?: string;
+};
+
+// The raised request, as read back from the create response. `id` is what the
+// confirm endpoint is keyed on, so a response without one can't be settled.
+export type PaymentIntent = {
+  id?: string;
+  milestoneId?: string;
+  amountInr?: number;
+  method?: string;
+  status?: string;
+  createdAt?: string;
+};
+
+// Both spellings again: camelCase locally, snake_case from the backend.
+function toPaymentIntent(raw: any): PaymentIntent {
+  const row = raw?.data ?? raw?.intent ?? raw ?? {};
+  const amount = Number(row.amountInr ?? row.amount_inr ?? row.amount);
+  const str = (v: unknown) =>
+    typeof v === "string" && v.trim() !== "" ? v.trim() : undefined;
+  return {
+    id: str(row.id ?? row.intentId ?? row.intent_id ?? row.paymentIntentId ?? row.payment_intent_id),
+    milestoneId: str(row.milestoneId ?? row.milestone_id ?? row.paymentMilestoneId ?? row.payment_milestone_id),
+    amountInr: Number.isFinite(amount) ? amount : undefined,
+    method: str(row.method),
+    status: str(row.status),
+    createdAt: str(row.createdAt ?? row.created_at),
+  };
+}
+
+// POST /projects/:projectId/payments/intents — raises a payment request and
+// returns the created intent, whose id the confirm endpoint needs.
+export async function createPaymentIntent(
+  projectId: string,
+  payload: NewPaymentIntentPayload
+): Promise<PaymentIntent> {
+  const res = await fetchWithSessionRetry(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/payments/intents`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: { accept: "application/json", "content-type": "application/json" },
+      body: JSON.stringify(payload),
+    }
+  );
+  if (!res.ok) throw await mutationError(res, "Couldn't create payment request");
+  const body = await res.json().catch(() => null);
+  return toPaymentIntent(body);
+}
+
+// POST /projects/:projectId/payments/intents/:intentId/confirm — settles a
+// raised request. No body; the intent already carries the milestone and amount.
+export async function confirmPaymentIntent(
+  projectId: string,
+  intentId: string
+): Promise<void> {
+  const res = await fetchWithSessionRetry(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/payments/intents/${encodeURIComponent(intentId)}/confirm`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: { accept: "application/json" },
+    }
+  );
+  if (!res.ok) throw await mutationError(res, "Couldn't confirm payment");
+}
+
 function toDirectoryUsers(raw: any): DirectoryUser[] {
   const list = Array.isArray(raw)
     ? raw

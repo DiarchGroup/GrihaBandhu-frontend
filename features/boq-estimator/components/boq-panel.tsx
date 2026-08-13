@@ -3,8 +3,8 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
-  Check, Boxes, Grid3x3, Droplets, Zap, PaintRoller,
-  Package, Search, ArrowDownRight, TrendingUp, Clock
+  Boxes, Grid3x3, Droplets, Zap, PaintRoller,
+  Package, Search, ArrowDownRight, Clock
 } from "lucide-react";
 import { PageHeader, PageHeaderMeta } from "@/components/ui/page-header";
 import { HeroStat } from "@/app/(portal)/dashboard/_components/detail/shared";
@@ -19,8 +19,21 @@ type BoqLine = {
   label: string;
   category: string;
   quantity: number;
+  // Quantity after wastage, from the line's rate snapshot.
+  effectiveQuantity: number;
   unitRate: number;
   unit: string;
+  // The build-up behind `taxable`: base → +margin → −discount.
+  base: number;
+  wastagePercent: number;
+  marginPercent: number;
+  discountPercent: number;
+  // Pre-tax value of the line, as reported.
+  taxable: number;
+  // The line's share of the document GST — the backend splits tax only at the
+  // document level, so this is apportioned, not reported. Filled in after the
+  // subtotal is known.
+  gst: number;
   total: number;
 };
 
@@ -65,16 +78,28 @@ function normalize(raw: unknown): BoqResponse {
 
   const lines: BoqLine[] = rawLines.map((entry, i) => {
     const l = (entry ?? {}) as Record<string, unknown>;
+    const snap = (l.rate_snapshot_json ?? l.rateSnapshotJson ?? {}) as Record<string, unknown>;
     const quantity = num(l.quantity ?? l.qty);
     const unitRate = num(l.unitRate ?? l.unit_rate_inr ?? l.unitRateInr ?? l.rate);
+    // The line's own value is its taxable amount — tax is only split at the
+    // document level, so there's no per-line GST to add on top.
+    const taxable = num(l.taxable_amount_inr ?? l.taxableAmountInr ?? snap.taxableAmountInr);
     return {
       id: str(l.id ?? l.lineId ?? l.line_id) || `boq-${i}`,
       label: str(l.label ?? l.name ?? l.description) || "Untitled item",
       category: str(l.category ?? l.categoryName ?? l.category_name),
       quantity,
+      effectiveQuantity: num(snap.effectiveQuantity) || quantity,
       unitRate,
       unit: str(l.unit ?? l.uom),
-      total: num(l.total ?? l.amount) || quantity * unitRate,
+      base: num(snap.baseAmount) || quantity * unitRate,
+      wastagePercent: num(l.wastage_percent ?? l.wastagePercent ?? snap.wastagePercent),
+      marginPercent: num(l.margin_percent ?? l.marginPercent ?? snap.marginPercent),
+      discountPercent: num(l.discount_percent ?? l.discountPercent ?? snap.discountPercent),
+      taxable: taxable || quantity * unitRate,
+      // Apportioned below, once the document subtotal is known.
+      gst: 0,
+      total: num(l.total ?? l.amount) || taxable || quantity * unitRate,
     };
   });
 
@@ -93,6 +118,16 @@ function normalize(raw: unknown): BoqResponse {
   // Derived from the figures actually returned rather than assumed at 18% — a
   // zero subtotal leaves the rate unknown, not "18%".
   const gstRate = num(t.gstRate ?? t.gst_rate) || (subtotal > 0 ? gst / subtotal : 0);
+
+  // Per-line GST isn't reported — tax is split only across the document — so
+  // each line takes its share of the total in proportion to its taxable value.
+  // The line totals therefore still sum to the reported grand total.
+  if (subtotal > 0 && gst > 0) {
+    for (const line of lines) {
+      line.gst = (line.taxable / subtotal) * gst;
+      line.total = line.taxable + line.gst;
+    }
+  }
 
   return {
     lines,
@@ -203,6 +238,8 @@ export function BoqPanel() {
   }, [lines, activeTab, searchQuery]);
 
   const inr = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
+  // Trims the float tail on snapshot quantities (24.380000000000003 → 24.38).
+  const qty = (n: number) => Number(n.toFixed(2)).toLocaleString("en-IN");
 
   return (
     <div className="font-sans text-white min-h-[90vh] pb-16">
@@ -300,73 +337,64 @@ export function BoqPanel() {
             onChange={(id) => setActiveTab(id)}
           />
 
-          {/* Intelligent Procurement Cards */}
-          <div className="space-y-4">
-            {visibleLines.map((line) => {
-              const { icon: Icon } = classify(line);
-
-              return (
-                <div key={line.id} className="bg-[#121214] rounded-[24px] p-5 border border-[#C9923B]/45 hover:border-[#C9923B]/80 transition-colors group relative">
-                  <div className="flex flex-col sm:flex-row gap-6 sm:items-center">
-
-                    {/* Visual & Identity */}
-                    <div className="flex items-center gap-4 flex-1">
-                      <div className="size-16 rounded-[16px] bg-[#0E0E0F] border border-[#C9923B]/40 flex items-center justify-center shrink-0 text-[#C9A24D] transition-colors">
-                        <Icon className="size-7 text-[#C9A24D] transition-colors" />
-                      </div>
-                      <div className="min-w-0">
-                        <h3 className="font-bold text-[16px] text-white mb-1 truncate">{line.label}</h3>
-                        <div className="flex flex-wrap items-center gap-2 text-[12px] font-medium">
-                          <span className="text-white/45">{line.category}</span>
-                          <span className="size-1 bg-zinc-300 rounded-full" />
-                          <span className="flex items-center gap-1 text-[#C9A24D] bg-[#241E12] px-1.5 py-0.5 rounded-md">
-                            <Check className="size-3" /> UltraTech Verified
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* AI Insights & Pricing */}
-                    <div className="flex items-center justify-between sm:justify-end gap-8 flex-1 sm:flex-none">
-
-                      {/* Price & Volatility */}
-                      <div className="text-right">
-                        <p className="text-[14px] font-bold text-white">₹{line.unitRate}<span className="text-[11px] font-normal text-white/45">/{line.unit}</span></p>
-                        <p className="text-[11px] text-[#C9A24D] font-semibold flex items-center justify-end gap-0.5 mt-0.5">
-                          <TrendingUp className="size-3" /> Below market
-                        </p>
-                      </div>
-
-                      {/* Quantity — read-only: the backend exposes GET only, so
-                          there's nothing to persist an edit to yet. */}
-                      <div className="text-right">
-                        <p className="text-[11px] font-bold tracking-widest uppercase text-white/40 mb-1">Quantity</p>
-                        <p className="font-mono font-bold text-[15px] text-white">
-                          {line.quantity.toLocaleString("en-IN")}
-                          <span className="text-[11px] font-normal text-white/45"> {line.unit}</span>
-                        </p>
-                      </div>
-
-                      {/* Total Cost */}
-                      <div className="text-right w-28">
-                        <p className="text-[11px] font-bold tracking-widest uppercase text-white/40 mb-1">Line Total</p>
-                        <p className="font-mono font-bold text-[18px] text-[#C9A24D] tracking-tight">{inr(line.quantity * line.unitRate)}</p>
-                      </div>
-
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-
-            {visibleLines.length === 0 && (
-              <div className="h-64 flex flex-col items-center justify-center bg-[#121214] rounded-[24px] border border-dashed border-[#C9923B]/40">
-                <Search className="size-8 text-white/25 mb-3" />
-                <p className="text-[15px] font-bold text-white/50">No materials found.</p>
-                <p className="text-[13px] text-white/45">Ask the AI Copilot to suggest alternatives.</p>
+          {/* Line items. A table rather than cards: every line carries the same
+              eight figures, and columns let them be compared down the page. */}
+          {visibleLines.length === 0 ? (
+            <div className="h-64 flex flex-col items-center justify-center bg-[#121214] rounded-[24px] border border-dashed border-[#C9923B]/40">
+              <Search className="size-8 text-white/25 mb-3" />
+              <p className="text-[15px] font-bold text-white/50">No materials found.</p>
+              <p className="text-[13px] text-white/45">Ask the AI Copilot to suggest alternatives.</p>
+            </div>
+          ) : (
+            <div className="bg-[#121214] rounded-[24px] border border-[#C9923B]/45 overflow-hidden">
+              <h2 className="px-6 pt-6 pb-4 font-[Canela,serif] text-[19px] font-bold text-white!">
+                Bill of quantities
+              </h2>
+              <div className="overflow-x-auto px-3 pb-3">
+                <table className="w-full min-w-[880px] border-separate border-spacing-0">
+                  <thead>
+                    {/* Inset band with rounded ends, sitting inside the card
+                        rather than spanning edge to edge. */}
+                    <tr className="bg-[#1A1917] [&>th:first-child]:rounded-l-2xl [&>th:last-child]:rounded-r-2xl">
+                      <Th className="pl-6">Material</Th>
+                      <Th>Category</Th>
+                      <Th align="right">QTY</Th>
+                      <Th>Unit</Th>
+                      <Th align="right">Rate</Th>
+                      <Th align="right">Taxable</Th>
+                      <Th align="right">GST</Th>
+                      <Th align="right" className="pr-6">Total</Th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visibleLines.map((line) => (
+                      <tr
+                        key={line.id}
+                        // Separator sits on the cells: with border-separate a
+                        // border on <tr> itself wouldn't paint.
+                        className="transition-colors hover:bg-white/[0.03] [&>td]:border-b [&>td]:border-white/[0.06] last:[&>td]:border-0"
+                      >
+                        <td className="py-5 pl-6 pr-4 text-[13.5px] font-medium text-white">
+                          <span className="block truncate">{line.label}</span>
+                        </td>
+                        <td className="py-5 px-4 text-[13.5px] capitalize text-[#C9A24D]">
+                          {line.category || "—"}
+                        </td>
+                        {/* Read-only: the backend exposes GET only here, so
+                            there's nothing to persist an edit to yet. */}
+                        <Td className="text-[#4ADE80]">{qty(line.quantity)}</Td>
+                        <td className="py-5 px-4 text-[13.5px] text-white/75">{line.unit || "—"}</td>
+                        <Td className="text-white/85">{inr(line.unitRate)}</Td>
+                        <Td className="text-white/85">{inr(line.taxable)}</Td>
+                        <Td className="text-white/85">{inr(line.gst)}</Td>
+                        <Td className="pr-6 font-semibold text-white">{inr(line.total)}</Td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
 
         {/* ── 3. EXECUTIVE FINANCIAL SIDEBAR (RIGHT) ──────────────────────── */}
@@ -446,6 +474,29 @@ export function BoqPanel() {
 }
 
 // --- SUB COMPONENTS ---
+
+function Th({ children, align, className = "" }: {
+  children: React.ReactNode; align?: "right"; className?: string;
+}) {
+  return (
+    <th
+      className={`py-3.5 px-4 text-[11px] font-bold uppercase tracking-widest text-[#C9A24D] ${
+        align === "right" ? "text-right" : "text-left"
+      } ${className}`}
+    >
+      {children}
+    </th>
+  );
+}
+
+// Figures are right-aligned so decimal places line up down the column.
+function Td({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return (
+    <td className={`py-4 px-4 text-right text-[13.5px] font-mono tabular-nums whitespace-nowrap ${className}`}>
+      {children}
+    </td>
+  );
+}
 
 function BreakdownRow({ label, value }: { label: string, value: string }) {
   return (

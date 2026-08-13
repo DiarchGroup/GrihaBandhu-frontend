@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { setFiles } from "@/lib/document-files-store";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
+import DateField from "@/components/ui/date-field";
 import {
   StatusBadge as ProjectStatusBadge, HeroStat, HeroProgressCard, GoldButton,
 } from "../../admin-projects/_components/detail/shared";
@@ -326,11 +327,11 @@ function DocumentModal({
 
           <div className="grid grid-cols-2 gap-3">
             <ModalField label="Upload date">
-              <input
-                type="date"
+              <DateField
                 value={uploadedAt}
-                onChange={(e) => setUploadedAt(e.target.value)}
-                className="h-11 w-full rounded-lg border border-white/[0.09] bg-[#1A1918] px-3 text-[13px] text-white outline-none focus:border-[#C9A24D]/60 focus:ring-4 focus:ring-[#C9A24D]/10"
+                onChange={setUploadedAt}
+                size="lg"
+                ariaLabel="Upload date"
               />
             </ModalField>
             <ModalField label="Status">

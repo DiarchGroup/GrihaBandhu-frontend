@@ -2,8 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Search, RotateCcw, Loader2, X, ChevronLeft, ChevronRight, Eye,
-  Pencil, Trash2, Plus,
+  Search, RotateCcw, Loader2, X, Eye, Pencil, Trash2, Plus,
 } from "lucide-react";
 import SelectField from "@/components/ui/select-field";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
@@ -12,13 +11,14 @@ import {
   diffMaterial, rollup, categoryLabel, unitByCategory,
   type MaterialPayload, type MaterialRow,
 } from "./materials-data";
+import { fetchSuppliers, type SupplierRow } from "./suppliers-data";
 import MaterialDetailModal from "./MaterialDetailModal";
 import MaterialFormModal from "./MaterialFormModal";
+import { PAGE_SIZE, Pager, StatCard, Td, Th, cellClass, inr } from "./table-parts";
 
-const PAGE_SIZE = 10;
-
-export default function MaterialsView() {
+export default function MaterialsView({ tabBar }: { tabBar?: React.ReactNode }) {
   const [rows, setRows] = useState<MaterialRow[]>([]);
+  const [suppliers, setSuppliers] = useState<SupplierRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -57,6 +57,27 @@ export default function MaterialsView() {
     return () => { active = false; };
   }, [reloadKey]);
 
+  // Materials carry only supplier_id, so the names come from the suppliers
+  // endpoint. Failure is swallowed: the id still renders, and blocking the
+  // catalogue on a secondary lookup would be worse than an unresolved name.
+  useEffect(() => {
+    let active = true;
+    fetchSuppliers()
+      .then((list) => { if (active) setSuppliers(list); })
+      .catch(() => { if (active) setSuppliers([]); });
+    return () => { active = false; };
+  }, [reloadKey]);
+
+  const supplierNames = useMemo(
+    () => new Map(suppliers.map((s) => [s.id, s.name])),
+    [suppliers],
+  );
+
+  // Falls back to the raw id when the supplier isn't in the org's list — a
+  // dangling reference should still be visible, not blank.
+  const supplierLabel = (row: MaterialRow) =>
+    row.supplierId ? supplierNames.get(row.supplierId) ?? row.supplierId : null;
+
   // Every category the API actually returned, sorted by the label the user
   // reads rather than the raw slug. Uncategorised rows get an explicit option so
   // they stay reachable instead of being filtered into nothing.
@@ -88,10 +109,13 @@ export default function MaterialsView() {
           r.unit,
           r.description ?? "",
           String(r.rateInr),
+          r.hsnSacCode ?? "",
+          // The name as shown, so a search matches what's on screen.
+          supplierLabel(r) ?? "",
         ].some((v) => v.toLowerCase().includes(q));
       return matchesQuery && (!category || r.category === category);
     });
-  }, [rows, query, category]);
+  }, [rows, query, category, supplierNames]);
 
   const totals = useMemo(() => rollup(filtered), [filtered]);
 
@@ -169,25 +193,24 @@ export default function MaterialsView() {
   };
 
   return (
-    <div className="flex flex-1 flex-col gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 py-2">
-        <h1 className="font-[Canela,serif] text-[26px] font-bold leading-none tracking-tight text-white! lg:text-[30px]">
-          Materials
-        </h1>
-        <button
-          type="button"
-          onClick={openCreate}
-          className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-[#F5C77E]/40 bg-gradient-to-r from-[#C8953C] via-[#D4A345] to-[#B8852C] px-5 text-[13px] font-bold text-white shadow-[0_4px_16px_rgba(200,149,60,0.30)] transition-all hover:brightness-110 cursor-pointer"
-        >
-          <Plus className="size-4" strokeWidth={2.5} /> Add material
-        </button>
-      </div>
-
+    <div className="flex min-w-0 flex-1 flex-col gap-5">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Total materials" value={String(totals.total)} sub="In the catalogue" image="/admin/material-building.webp" />
         <StatCard label="Categories" value={String(totals.categories)} sub="Distinct categories" image="/admin/material-categories.webp" art="max-h-[54px]" />
         <StatCard label="Selected" value={String(totals.selected)} sub="Marked as selected" image="/admin/material-selected.webp" art="max-h-[54px]" />
         <StatCard label="Average rate" value={inr(totals.avgRateInr)} sub="Across listed rates" image="/admin/material-rate.webp" />
+      </div>
+
+      {/* Tabs and the create action share a row; they stack on narrow screens. */}
+      <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
+        {tabBar}
+        <button
+          type="button"
+          onClick={openCreate}
+          className="inline-flex h-10 shrink-0 items-center justify-center gap-2 self-end rounded-full border border-[#F5C77E]/40 bg-gradient-to-r from-[#C8953C] via-[#D4A345] to-[#B8852C] px-5 text-[13px] font-bold text-white shadow-[0_4px_16px_rgba(200,149,60,0.30)] transition-all hover:brightness-110 cursor-pointer sm:self-auto"
+        >
+          <Plus className="size-4" strokeWidth={2.5} /> Add material
+        </button>
       </div>
 
       {/* Filter bar — same gold capsule as the projects/teams pages. */}
@@ -232,19 +255,24 @@ export default function MaterialsView() {
         </button>
       </div>
 
-      <section className="relative z-10 flex flex-col rounded-2xl border border-[#C9A24D]/60 bg-[#0D0C0B] px-4 pb-4 pt-5 shadow-[0_0_22px_-2px_rgba(201,162,77,0.22),0_18px_40px_-12px_rgba(0,0,0,0.85)]">
+      <section className="relative z-10 flex min-w-0 flex-col rounded-2xl border border-[#C9A24D]/60 bg-[#0D0C0B] px-4 pb-4 pt-5 shadow-[0_0_22px_-2px_rgba(201,162,77,0.22),0_18px_40px_-12px_rgba(0,0,0,0.85)]">
         <header className="px-2 pb-4">
           <h2 className="font-[Canela,serif] text-[16px] font-bold text-white!">Material catalogue</h2>
         </header>
 
         {/* Height follows the data, capped so long lists scroll internally. */}
         {/* Sized so a full page of PAGE_SIZE rows shows without inner scroll. */}
-        <div className="no-scrollbar max-h-[640px] overflow-auto">
-          <table className="w-full min-w-[720px] border-separate border-spacing-0 text-left">
+        {/* min-w-0 lets this shrink below the table's width: without it the flex
+            parent adopts the table's min-width and scrolls the whole page,
+            carrying the tab bar and Add button off-screen. */}
+        <div className="no-scrollbar max-h-[640px] min-w-0 overflow-auto">
+          <table className="w-full min-w-[900px] border-separate border-spacing-0 text-left">
             <thead>
               <tr className="text-[12.5px] font-semibold tracking-wide text-[#C9A24D]">
                 <Th className="rounded-l-xl pl-5">Material</Th>
                 <Th>Category</Th>
+                <Th>HSN / SAC</Th>
+                <Th>Supplier</Th>
                 <Th>Unit</Th>
                 <Th className="text-right">Rate</Th>
                 <Th className="rounded-r-xl pr-5 text-center">Action</Th>
@@ -252,17 +280,17 @@ export default function MaterialsView() {
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={5} className="py-14 text-center text-sm text-white/45">
+                <tr><td colSpan={7} className="py-14 text-center text-sm text-white/45">
                   <span className="inline-flex items-center gap-2">
                     <Loader2 className="size-4 animate-spin" /> Loading materials…
                   </span>
                 </td></tr>
               ) : error ? (
-                <tr><td colSpan={5} className="py-14 text-center text-sm">
+                <tr><td colSpan={7} className="py-14 text-center text-sm">
                   <span className="text-[#F87171]">{error}</span>
                 </td></tr>
               ) : pageRows.length === 0 ? (
-                <tr><td colSpan={5} className="py-14 text-center text-sm text-white/45">
+                <tr><td colSpan={7} className="py-14 text-center text-sm text-white/45">
                   {query || category
                     ? "No materials match your filters."
                     : "No materials in the catalogue yet."}
@@ -272,6 +300,7 @@ export default function MaterialsView() {
                   <MaterialRowView
                     key={m.id}
                     m={m}
+                    supplier={supplierLabel(m)}
                     index={i}
                     onView={() => openDetail(m)}
                     onEdit={() => openEdit(m)}
@@ -286,6 +315,7 @@ export default function MaterialsView() {
 
       <MaterialDetailModal
         material={detail}
+        supplier={detail ? supplierLabel(detail) : null}
         loading={detailLoading}
         error={detailError}
         onClose={closeDetail}
@@ -295,6 +325,7 @@ export default function MaterialsView() {
         open={formOpen}
         material={editing}
         categories={rows.map((r) => r.category)}
+        suppliers={suppliers}
         unitHints={unitHints}
         onClose={() => setFormOpen(false)}
         onSubmit={submitForm}
@@ -318,48 +349,23 @@ export default function MaterialsView() {
         />
       )}
 
-      {pageCount > 1 && (
-        <div className="flex items-center justify-end gap-2.5 pt-2">
-          <PagerButton disabled={page <= 1} onClick={() => setPage((n) => n - 1)} aria-label="Previous page">
-            <ChevronLeft className="size-5" />
-          </PagerButton>
-          {pageNumbers(page, pageCount).map((n, i) =>
-            n === "…" ? (
-              <span key={`gap-${i}`} className="px-1 text-[14px] font-semibold text-white/45">…</span>
-            ) : (
-              <button
-                key={n}
-                type="button"
-                onClick={() => setPage(n as number)}
-                aria-current={n === page ? "page" : undefined}
-                className={`grid size-10 place-items-center rounded-full text-[14px] font-semibold transition-colors cursor-pointer ${
-                  n === page ? "bg-white/[0.09] text-white" : "text-white/70 hover:bg-white/[0.05] hover:text-white"
-                }`}
-              >
-                {n}
-              </button>
-            ),
-          )}
-          <PagerButton disabled={page >= pageCount} onClick={() => setPage((n) => n + 1)} aria-label="Next page">
-            <ChevronRight className="size-5" />
-          </PagerButton>
-        </div>
-      )}
+      <Pager page={page} pageCount={pageCount} onPage={setPage} />
     </div>
   );
 }
 
 function MaterialRowView({
-  m, index, onView, onEdit, onDelete,
+  m, supplier, index, onView, onEdit, onDelete,
 }: {
   m: MaterialRow;
+  /** Resolved supplier name, or null when the material has no supplier. */
+  supplier: string | null;
   index: number;
   onView: () => void;
   onEdit: () => void;
   onDelete: () => void;
 }) {
-  // Zebra stripe on cells: border-separate won't paint a <tr> background.
-  const cell = `transition-colors group-hover:bg-white/[0.05] ${index % 2 === 1 ? "bg-white/[0.022]" : ""}`;
+  const cell = cellClass(index);
   return (
     <tr className="group text-[12.5px]">
       <Td className={`${cell} pl-5`}>
@@ -367,6 +373,19 @@ function MaterialRowView({
         <span className="font-medium text-white!">{m.name}</span>
       </Td>
       <Td className={`${cell} whitespace-nowrap text-white/70`}>{categoryLabel(m.category)}</Td>
+      <Td className={`${cell} whitespace-nowrap ${m.hsnSacCode ? "font-mono text-white/70" : "text-white/30"}`}>
+        {m.hsnSacCode ?? "—"}
+      </Td>
+      <Td className={cell}>
+        {/* Supplier names run long; truncation goes on the span so the shared
+            Td keeps its plain signature. */}
+        <span
+          title={supplier ?? undefined}
+          className={`block max-w-[180px] truncate ${supplier ? "text-white/70" : "text-white/30"}`}
+        >
+          {supplier ?? "—"}
+        </span>
+      </Td>
       <Td className={`${cell} whitespace-nowrap text-white/70`}>{m.unit}</Td>
       <Td className={`${cell} whitespace-nowrap text-right font-semibold text-white`}>
         {m.rateInr > 0 ? `${inr(m.rateInr)} / ${m.unit}` : "—"}
@@ -407,68 +426,3 @@ function MaterialRowView({
   );
 }
 
-function StatCard({
-  label, value, sub, image, art = "max-h-[68px]",
-}: {
-  label: string; value: string; sub: string; image: string;
-  /** Per-card height cap: the flat geometric icons read larger than the
-      shaded ones at the same height, so they're dialled back individually. */
-  art?: string;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#C9A24D]/30 bg-[linear-gradient(150deg,#191510_0%,#121110_55%,#0F0E0D_100%)] px-4 py-4">
-      <div className="min-w-0">
-        <p className="text-[12.5px] text-white/70">{label}</p>
-        <p className="mt-1.5 font-[Canela,serif] text-[26px] font-bold leading-none text-white!">{value}</p>
-        <p className="mt-2 text-[11.5px] text-white/45">{sub}</p>
-      </div>
-      {/* Decorative art sits beside the text at its natural size, so nothing
-          is scaled up or cropped by the card edge. */}
-      <img
-        src={image}
-        alt=""
-        aria-hidden
-        className={`pointer-events-none w-auto max-w-[38%] shrink-0 select-none object-contain ${art}`}
-      />
-    </div>
-  );
-}
-
-// INR with Indian grouping, no decimals — rates are whole rupees.
-function inr(n: number): string {
-  return `₹${n.toLocaleString("en-IN")}`;
-}
-
-function Th({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <th className={`sticky top-0 z-10 bg-[#191817] px-3 py-3.5 font-semibold ${className}`}>{children}</th>;
-}
-function Td({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <td className={`px-3 py-4 align-middle ${className}`}>{children}</td>;
-}
-
-function PagerButton({ children, disabled, onClick, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  return (
-    <button
-      {...rest}
-      type="button"
-      disabled={disabled}
-      onClick={onClick}
-      className="grid size-10 place-items-center rounded-full border border-white/[0.09] text-white/70 transition-colors hover:bg-white/[0.06] hover:text-white disabled:cursor-not-allowed disabled:opacity-35 cursor-pointer"
-    >
-      {children}
-    </button>
-  );
-}
-
-// 1 … 4 5 6 … 20 — keeps the control narrow on long lists.
-function pageNumbers(page: number, count: number): (number | "…")[] {
-  if (count <= 7) return Array.from({ length: count }, (_, i) => i + 1);
-  const out: (number | "…")[] = [1];
-  const from = Math.max(2, page - 1);
-  const to = Math.min(count - 1, page + 1);
-  if (from > 2) out.push("…");
-  for (let i = from; i <= to; i++) out.push(i);
-  if (to < count - 1) out.push("…");
-  out.push(count);
-  return out;
-}

@@ -533,6 +533,245 @@ export async function fetchProjectPayments(projectId: string): Promise<PaymentIn
   return toPaymentInstallments(body);
 }
 
+// One BOQ line. `supplier` and `gstInr` have no field in the response — tax is
+// only split at the document level — so they stay optional and render "—".
+// The amount fields come from the line's rate snapshot, which shows how the
+// taxable value was reached: base → +margin → −discount, over a quantity the
+// wastage percent has already inflated (`effectiveQuantity`).
+export type BoqLine = {
+  id?: string;
+  projectId?: string;
+  materialId?: string;
+  // Set when the line came from a saved estimate rather than being added ad hoc.
+  estimateId?: string;
+  material: string;
+  category: string;
+  type: string;
+  status?: string;
+  hsnSac?: string;
+  supplier?: string;
+  unit: string;
+  quantity: number;
+  effectiveQuantity: number;
+  unitRateInr: number;
+  baseInr: number;
+  marginInr: number;
+  discountInr: number;
+  taxableInr?: number;
+  gstInr?: number;
+  totalInr: number;
+  // Editable rate adjustments, mirrored from UpdateBoqLineDto.
+  wastagePercent: number;
+  marginPercent: number;
+  discountPercent: number;
+  // Position in the BOQ, and which pricing revision produced the snapshot.
+  sortOrder?: number;
+  calculationVersion?: number;
+  createdAt?: string;
+  updatedAt?: string;
+};
+
+// `gst` is the total tax; cgst/sgst/igst are its split. Intra-state supply
+// fills cgst+sgst and leaves igst 0, inter-state the reverse — so a 0 here is a
+// real value, not a missing one.
+export type BoqTotals = {
+  subtotal: number;
+  cgst: number;
+  sgst: number;
+  igst: number;
+  gst: number;
+  grandTotal: number;
+  gstRate: number;
+};
+
+export type ProjectBoq = { lines: BoqLine[]; totals: BoqTotals | null };
+
+const EMPTY_BOQ: ProjectBoq = { lines: [], totals: null };
+
+// First finite candidate, or undefined — distinguishes "absent" from a real 0.
+function boqNum(...candidates: unknown[]): number | undefined {
+  for (const c of candidates) {
+    if (c === null || c === undefined || c === "") continue;
+    const n = Number(c);
+    if (Number.isFinite(n)) return n;
+  }
+  return undefined;
+}
+
+function boqStr(...candidates: unknown[]): string | undefined {
+  for (const c of candidates) {
+    if (typeof c === "string" && c.trim() !== "") return c.trim();
+  }
+  return undefined;
+}
+
+// Lines arrive under `lines`; the totals sit alongside them at the root, not
+// in a nested object. Field names are read in both camelCase (local repository)
+// and snake_case (backend) spellings.
+//
+// The backend sends no per-line tax or total: `taxable_amount_inr` is the line's
+// pre-tax value, and the tax split exists only at the document level. So the
+// line total is the taxable amount (falling back to qty × rate), and per-line
+// GST stays undefined — the table renders "—" rather than inventing a share.
+function toProjectBoq(raw: any): ProjectBoq {
+  const root = raw?.data ?? raw;
+  const list = Array.isArray(root) ? root : root?.lines ?? root?.items ?? [];
+  if (!Array.isArray(list)) return EMPTY_BOQ;
+
+  const lines = list
+    .map((row: any): BoqLine | null => {
+      if (!row || typeof row !== "object") return null;
+      const quantity = boqNum(row.quantity, row.qty) ?? 0;
+      const unitRateInr = boqNum(row.unitRate, row.unit_rate_inr, row.unitRateInr, row.rate) ?? 0;
+      const taxableInr = boqNum(row.taxableInr, row.taxable_amount_inr, row.taxable_inr, row.taxable);
+      const snap = row.rate_snapshot_json ?? row.rateSnapshotJson ?? {};
+      return {
+        id: boqStr(row.id),
+        materialId: boqStr(row.materialId, row.material_id),
+        material: boqStr(row.label, row.material, row.name, row.description) ?? "—",
+        category: boqStr(row.category) ?? "—",
+        type: boqStr(row.type, row.lineType, row.line_type) ?? "Material",
+        status: boqStr(row.status),
+        hsnSac: boqStr(row.hsnSac, row.hsn_sac_code, row.hsn_sac, row.hsn, row.sac),
+        supplier: boqStr(row.supplier, row.supplierName, row.supplier_name, row.vendor),
+        unit: boqStr(row.unit) ?? "—",
+        quantity,
+        // Quantity after wastage; falls back to the ordered quantity.
+        effectiveQuantity: boqNum(snap.effectiveQuantity, row.effective_quantity) ?? quantity,
+        unitRateInr,
+        baseInr: boqNum(snap.baseAmount, row.base_amount_inr) ?? quantity * unitRateInr,
+        marginInr: boqNum(snap.marginAmount, row.marginAmount, row.margin_inr) ?? 0,
+        discountInr: boqNum(snap.discountAmount, row.discountAmount, row.discount_inr) ?? 0,
+        taxableInr,
+        gstInr: boqNum(row.gstInr, row.gst_inr, row.gst),
+        totalInr: boqNum(row.total, row.totalInr, row.total_inr) ?? taxableInr ?? quantity * unitRateInr,
+        wastagePercent: boqNum(row.wastagePercent, row.wastage_percent) ?? 0,
+        marginPercent: boqNum(row.marginPercent, row.margin_percent) ?? 0,
+        discountPercent: boqNum(row.discountPercent, row.discount_percent) ?? 0,
+        projectId: boqStr(row.projectId, row.project_id),
+        estimateId: boqStr(row.estimateId, row.estimate_id),
+        sortOrder: boqNum(row.sortOrder, row.sort_order),
+        calculationVersion: boqNum(snap.calculationVersion, row.calculation_version),
+        createdAt: boqStr(row.createdAt, row.created_at),
+        updatedAt: boqStr(row.updatedAt, row.updated_at),
+      };
+    })
+    .filter((l): l is BoqLine => l !== null);
+
+  // Totals are root-level keys; `totals`/`summary` are tolerated in case the
+  // shape changes. A figure the payload omits is derived from the lines so the
+  // summary still adds up rather than disappearing.
+  const t = root?.totals ?? root?.summary ?? root;
+  const subtotal = boqNum(t?.subtotal, t?.sub_total, t?.subTotal)
+    ?? lines.reduce((sum, l) => sum + l.totalInr, 0);
+  const cgst = boqNum(t?.cgst) ?? 0;
+  const sgst = boqNum(t?.sgst) ?? 0;
+  const igst = boqNum(t?.igst) ?? 0;
+  const gst = boqNum(t?.gst, t?.totalGst, t?.total_gst) ?? cgst + sgst + igst;
+
+  const totals = lines.length === 0 && boqNum(t?.subtotal) === undefined
+    ? null
+    : {
+        subtotal,
+        cgst,
+        sgst,
+        igst,
+        gst,
+        grandTotal: boqNum(t?.grandTotal, t?.grand_total) ?? subtotal + gst,
+        gstRate: boqNum(t?.gstRate, t?.gst_rate) ?? 0,
+      };
+
+  return { lines, totals };
+}
+
+// GET /projects/:projectId/boq — the project's BOQ estimate.
+// Returns an empty BOQ rather than throwing on a 403: the tab is gated by
+// boq:view, and it renders its empty state instead of an error.
+export async function fetchProjectBoq(projectId: string): Promise<ProjectBoq> {
+  if (!projectId) return EMPTY_BOQ;
+  const res = await fetchWithSessionRetry(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/boq`,
+    {
+      method: "GET",
+      credentials: "include",
+      headers: { accept: "application/json" },
+      cache: "no-store",
+    }
+  );
+  if (res.status === 403) return EMPTY_BOQ;
+  if (!res.ok) throw await mutationError(res, "Couldn't load BOQ");
+  const body = await res.json().catch(() => null);
+  return toProjectBoq(body);
+}
+
+// Exactly CreateBoqLineDto. Rate and totals are resolved server-side from the
+// material, so they aren't sent. The three percents are optional and each
+// bounded 0–100; omitting one lets the backend apply its own default.
+export type NewBoqLinePayload = {
+  materialId: string;
+  quantity: number;
+  wastagePercent?: number;
+  marginPercent?: number;
+  discountPercent?: number;
+};
+
+// POST /projects/:projectId/boq — adds a material line.
+export async function addBoqLine(
+  projectId: string,
+  payload: NewBoqLinePayload
+): Promise<void> {
+  const res = await fetchWithSessionRetry(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/boq`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: { accept: "application/json", "content-type": "application/json" },
+      body: JSON.stringify(payload),
+    }
+  );
+  if (!res.ok) throw await mutationError(res, "Couldn't add BOQ line");
+}
+
+// Exactly UpdateBoqLineDto. Unlike the create DTO, `quantity` is required here
+// even when it hasn't changed — the percents stay optional and bounded 0–100.
+export type UpdateBoqLinePayload = {
+  quantity: number;
+  wastagePercent?: number;
+  marginPercent?: number;
+  discountPercent?: number;
+};
+
+// PATCH /projects/:projectId/boq/:lineId — edits one line.
+export async function updateBoqLine(
+  projectId: string,
+  lineId: string,
+  payload: UpdateBoqLinePayload
+): Promise<void> {
+  const res = await fetchWithSessionRetry(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/boq/${encodeURIComponent(lineId)}`,
+    {
+      method: "PATCH",
+      credentials: "include",
+      headers: { accept: "application/json", "content-type": "application/json" },
+      body: JSON.stringify(payload),
+    }
+  );
+  if (!res.ok) throw await mutationError(res, "Couldn't update BOQ line");
+}
+
+// DELETE /projects/:projectId/boq/:lineId — removes the line outright.
+export async function removeBoqLine(projectId: string, lineId: string): Promise<void> {
+  const res = await fetchWithSessionRetry(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/boq/${encodeURIComponent(lineId)}`,
+    {
+      method: "DELETE",
+      credentials: "include",
+      headers: { accept: "application/json" },
+    }
+  );
+  if (!res.ok) throw await mutationError(res, "Couldn't remove BOQ line");
+}
+
 // Exactly CreatePaymentMilestoneDto. `status` has no "Paid" — the enum is
 // Due | Locked, since a milestone is only settled by confirming a payment
 // against it, never at creation.

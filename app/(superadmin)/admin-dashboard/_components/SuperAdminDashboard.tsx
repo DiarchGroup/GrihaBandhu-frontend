@@ -381,13 +381,29 @@ function Row({ p, rowIndex = 0, onOpen, onEdit, onDeleted }: { p: Project; rowIn
   const progressColor = progressVal >= 80 ? "bg-[#16A34A]" : progressVal >= 50 ? "bg-[#EA580C]" : "bg-[#DC2626]";
   const progressTextColor = progressVal >= 80 ? "text-[#16A34A]" : progressVal >= 50 ? "text-[#EA580C]" : "text-[#DC2626]";
 
+  // Anywhere in the row opens the project, but the action buttons have to keep
+  // their own clicks — closest() lets their handlers run instead of navigating
+  // out from under them. The name stays a real <a> so middle-click and
+  // open-in-new-tab still work.
+  const openRow = (e: React.MouseEvent<HTMLTableRowElement>) => {
+    if (!onOpen) return;
+    const target = e.target as HTMLElement;
+    if (target.closest("a,button,input,select,[role='combobox'],[role='listbox']")) return;
+    // Text selection shouldn't count as a click.
+    if (window.getSelection()?.toString()) return;
+    onOpen();
+  };
+
   return (
-    <tr className="text-xs sm:text-sm odd:bg-[#121214] even:bg-[#171719] hover:bg-zinc-800/30 transition-colors border-b border-zinc-800/40">
+    <tr
+      className={`text-xs sm:text-sm odd:bg-[#121214] even:bg-[#171719] hover:bg-zinc-800/30 transition-colors border-b border-zinc-800/40 ${onOpen ? "cursor-pointer" : ""}`}
+      onClick={openRow}
+      title={onOpen ? `Open ${p.name}` : undefined}
+    >
       <Td className="pl-6 py-4">
         {/* A real link, not an onClick: middle-click and open-in-new-tab work. */}
         <Link
           href={`/admin-projects/${encodeURIComponent(p.id)}`}
-          title={`Open ${p.name}`}
           className="font-bold text-white! underline-offset-2 hover:underline"
         >
           {p.name}

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Building2, Loader2, Search, RotateCcw, X,
   Eye, ChevronLeft, ChevronRight,
@@ -327,20 +328,38 @@ export default function ProjectsView({ myOrgId, orgName, isSuperAdmin = false }:
 }
 
 function Row({ p, index, onEdit, onDeleted, onStatusChange }: { p: Project; index: number; onEdit: () => void; onDeleted: () => void; onStatusChange: (id: string, status: string) => void }) {
+  const router = useRouter();
   // No rules between rows — the zebra stripe alone separates them. The stripe
   // sits on the cells: border-separate won't paint a background set on <tr>.
   const cell = `transition-colors group-hover:bg-white/[0.05] ${index % 2 === 1 ? "bg-white/[0.022]" : ""
     }`;
+  const href = `/admin-projects/${encodeURIComponent(p.id)}`;
+
+  // Anywhere in the row opens the project, but the status select and the action
+  // buttons have to keep their own clicks — closest() lets their handlers run
+  // instead of navigating out from under them. The name stays a real <a> so
+  // middle-click and open-in-new-tab still work.
+  const openRow = (e: React.MouseEvent<HTMLTableRowElement>) => {
+    const target = e.target as HTMLElement;
+    if (target.closest("a,button,input,select,[role='combobox'],[role='listbox']")) return;
+    // Text selection shouldn't count as a click.
+    if (window.getSelection()?.toString()) return;
+    router.push(href);
+  };
+
   return (
-    <tr className="group text-[12.5px]">
+    <tr
+      className="group cursor-pointer text-[12.5px]"
+      onClick={openRow}
+      title={`Open ${p.name}`}
+    >
       <Td className={`${cell} pl-5`}>
         {/* A real link, not an onClick: middle-click and open-in-new-tab work.
             text-white! because a portal-scoped rule otherwise wins over plain
             text-white and renders the name dim — same reason the headings on
             this page use it. */}
         <Link
-          href={`/admin-projects/${encodeURIComponent(p.id)}`}
-          title={`Open ${p.name}`}
+          href={href}
           className="font-medium text-white! underline-offset-2 hover:underline"
         >
           {p.name}
@@ -438,11 +457,34 @@ function ProjectCard({ p, orgName, onStatusChange }: {
   p: Project; orgName: string;
   onStatusChange: (id: string, status: string) => void;
 }) {
+  const router = useRouter();
+  const href = `/admin-projects/${encodeURIComponent(p.id)}`;
+
+  // Anywhere on the card opens the project, but the status select keeps its own
+  // clicks — closest() lets its handler run instead of navigating out from
+  // under it. The name stays a real <a> so middle-click and open-in-new-tab
+  // still work.
+  const openCard = (e: React.MouseEvent<HTMLElement>) => {
+    const target = e.target as HTMLElement;
+    if (target.closest("a,button,input,select,[role='combobox'],[role='listbox']")) return;
+    // Text selection shouldn't count as a click.
+    if (window.getSelection()?.toString()) return;
+    router.push(href);
+  };
+
   return (
-    <article className="flex flex-col gap-3.5 rounded-2xl border border-white/[0.07] bg-[#141312] p-4 transition-colors hover:border-white/[0.12]">
+    <article
+      onClick={openCard}
+      title={`Open ${p.name}`}
+      className="flex cursor-pointer flex-col gap-3.5 rounded-2xl border border-white/[0.07] bg-[#141312] p-4 transition-colors hover:border-[#C9A24D]/60 hover:shadow-[0_0_18px_-4px_rgba(201,162,77,0.35)]"
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="truncate text-[13.5px] font-bold text-white!">{p.name}</h3>
+          <h3 className="truncate text-[13.5px] font-bold text-white!">
+            <Link href={href} className="text-white! underline-offset-2 hover:underline">
+              {p.name}
+            </Link>
+          </h3>
           <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-white/50">
             <span className="inline-flex items-center gap-1">
               <Building2 className="size-3 text-[#C9A24D]" strokeWidth={1.75} />

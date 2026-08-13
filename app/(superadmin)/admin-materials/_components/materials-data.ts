@@ -11,6 +11,10 @@ export type MaterialRow = {
   rateInr: number;
   selected: boolean;
   description: string | null;
+  /** GST HSN (goods) / SAC (services) code. Null until the backend sets one. */
+  hsnSacCode: string | null;
+  /** The supplier's id, not its name — resolve against the suppliers list. */
+  supplierId: string | null;
 };
 
 // The API sends `selected` as 0/1, not a boolean — and `Boolean("0")` is true,
@@ -25,11 +29,17 @@ function toBool(v: unknown): boolean {
   return false;
 }
 
+// Null, undefined and "" all mean "not set" downstream.
+function orNull(v: unknown): string | null {
+  if (v == null) return null;
+  const s = String(v).trim();
+  return s === "" ? null : s;
+}
+
 function toRow(m: any): MaterialRow | null {
   const id = m?.id ?? m?.materialId ?? m?.material_id;
   if (!id) return null;
   const rate = m?.rateInr ?? m?.rate_inr ?? m?.rate;
-  const description = m?.description;
   return {
     id: String(id),
     name: String(m?.name ?? id),
@@ -37,8 +47,9 @@ function toRow(m: any): MaterialRow | null {
     unit: String(m?.unit ?? "—"),
     rateInr: Number.isFinite(Number(rate)) ? Number(rate) : 0,
     selected: toBool(m?.selected),
-    // Empty strings read as "no description" downstream.
-    description: description == null || description === "" ? null : String(description),
+    description: orNull(m?.description),
+    hsnSacCode: orNull(m?.hsnSacCode ?? m?.hsn_sac_code),
+    supplierId: orNull(m?.supplierId ?? m?.supplier_id),
   };
 }
 
@@ -98,6 +109,8 @@ export async function fetchMaterial(materialId: string): Promise<MaterialRow> {
 //   rateInr             number, minimum 0 (decimals allowed, no maximum)
 //   selected            number, 0 or 1
 //   description         string, optional, no minimum
+// hsnSacCode/supplierId aren't in openapi.json, but the read endpoints return
+// them — sent as null to clear, since omitting a key can't distinguish "unchanged".
 export type MaterialPayload = {
   name: string;
   category: string;
@@ -105,6 +118,8 @@ export type MaterialPayload = {
   rateInr: number;
   selected: 0 | 1;
   description?: string;
+  hsnSacCode?: string | null;
+  supplierId?: string | null;
 };
 
 // Only the fields that actually changed, so PATCH stays a partial update rather
@@ -124,6 +139,14 @@ export function diffMaterial(
   // `undefined` (blank field) and null (no description) are the same absence.
   if ((next.description ?? "") !== (before.description ?? "")) {
     patch.description = next.description ?? "";
+  }
+  // Cleared to null rather than "" — these are a nullable code and a foreign key,
+  // so an empty string would be a bad value, not an absent one.
+  if ((next.hsnSacCode ?? null) !== before.hsnSacCode) {
+    patch.hsnSacCode = next.hsnSacCode ?? null;
+  }
+  if ((next.supplierId ?? null) !== before.supplierId) {
+    patch.supplierId = next.supplierId ?? null;
   }
   return patch;
 }

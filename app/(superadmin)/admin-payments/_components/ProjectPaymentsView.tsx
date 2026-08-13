@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { setInstallments } from "@/lib/payment-installments-store";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
+import DateField from "@/components/ui/date-field";
 import {
   StatusBadge as ProjectStatusBadge, HeroStat, HeroProgressCard, GoldButton,
 } from "../../admin-projects/_components/detail/shared";
@@ -304,11 +305,11 @@ function InstallmentModal({
 
           <div className="grid grid-cols-2 gap-3">
             <ModalField label="Due date">
-              <input
-                type="date"
+              <DateField
                 value={dueDate}
-                onChange={(e) => setDueDate(e.target.value)}
-                className="h-11 w-full rounded-lg border border-white/[0.09] bg-[#1A1918] px-3 text-[13px] text-white outline-none focus:border-[#C9A24D]/60 focus:ring-4 focus:ring-[#C9A24D]/10"
+                onChange={setDueDate}
+                size="lg"
+                ariaLabel="Due date"
               />
             </ModalField>
             <ModalField label="Amount (₹)">
@@ -337,11 +338,11 @@ function InstallmentModal({
             </ModalField>
             {status === "paid" && (
               <ModalField label="Paid date">
-                <input
-                  type="date"
+                <DateField
                   value={paidDate}
-                  onChange={(e) => setPaidDate(e.target.value)}
-                  className="h-11 w-full rounded-lg border border-white/[0.09] bg-[#1A1918] px-3 text-[13px] text-white outline-none focus:border-[#C9A24D]/60 focus:ring-4 focus:ring-[#C9A24D]/10"
+                  onChange={setPaidDate}
+                  size="lg"
+                  ariaLabel="Paid date"
                 />
               </ModalField>
             )}

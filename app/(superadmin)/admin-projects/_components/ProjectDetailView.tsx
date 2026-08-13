@@ -12,6 +12,7 @@ import MilestonesTab from "./detail/MilestonesTab";
 import PaymentsTab from "./detail/PaymentsTab";
 import AiPlannerTab from "./detail/AiPlannerTab";
 import MaterialsTab from "./detail/MaterialsTab";
+import BoqTab from "./detail/BoqTab";
 import FloorPlansTab from "./detail/FloorPlansTab";
 import DocumentsTab from "./detail/DocumentsTab";
 import PhotosTab from "./detail/PhotosTab";
@@ -36,9 +37,8 @@ export default function ProjectDetailView({
         <button
           type="button"
           onClick={() => router.push("/admin-projects")}
-          className="inline-flex items-center gap-1.5 font-medium text-white/55 transition-colors hover:text-white cursor-pointer"
+          className="inline-flex items-center font-medium text-white/55 transition-colors hover:text-white cursor-pointer"
         >
-          <span className="grid size-4 place-items-center rounded-[5px] bg-[#C9A24D] text-[9px] font-bold text-black">P</span>
           Project
         </button>
         <ChevronRight className="size-3.5 text-white/30" />
@@ -108,6 +108,7 @@ export default function ProjectDetailView({
         : tab === "payments" ? <PaymentsTab projectId={project.id} />
         : tab === "ai-planner" ? <AiPlannerTab suggestions={PLANNER_SUGGESTIONS} progress={m.progress} />
         : tab === "materials" ? <MaterialsTab materials={MATERIALS} />
+        : tab === "boq" ? <BoqTab projectId={project.id} />
         : tab === "floor-plans" ? <FloorPlansTab plans={FLOOR_PLANS} />
         : tab === "documents" ? <DocumentsTab documents={DOCUMENTS} />
         : tab === "photos" ? <PhotosTab photos={PHOTOS} />

@@ -6,11 +6,14 @@ import { Loader2, Package, X } from "lucide-react";
 import SelectField from "@/components/ui/select-field";
 import ProjectFormIllustration from "@/app/(superadmin)/admin-projects/_components/ProjectFormIllustration";
 import { categoryLabel, type MaterialPayload, type MaterialRow } from "./materials-data";
+import type { SupplierRow } from "./suppliers-data";
 
 // `selected` isn't editable here, but the API requires it — carried through the
-// form so editing preserves whatever the row already had.
+// form so editing preserves whatever the row already had. `itemType` is left to
+// the backend's default; this catalogue only holds materials.
 const EMPTY = {
   name: "", category: "", unit: "", rate: "", selected: "no", description: "",
+  hsnSac: "", supplierId: "",
 };
 
 type FormState = typeof EMPTY;
@@ -23,17 +26,21 @@ function toForm(m: MaterialRow): FormState {
     rate: m.rateInr > 0 ? String(m.rateInr) : "",
     selected: m.selected ? "yes" : "no",
     description: m.description ?? "",
+    hsnSac: m.hsnSacCode ?? "",
+    supplierId: m.supplierId ?? "",
   };
 }
 
 export default function MaterialFormModal({
-  open, material, categories, unitHints, onClose, onSubmit,
+  open, material, categories, suppliers, unitHints, onClose, onSubmit,
 }: {
   open: boolean;
   /** null creates, a row edits it. */
   material: MaterialRow | null;
   /** Existing category slugs, offered as the pickable set. */
   categories: string[];
+  /** The org's suppliers, for the supplier picker. */
+  suppliers: SupplierRow[];
   /** category (lowercased) -> the unit its materials use. Drives the unit field. */
   unitHints: Record<string, string>;
   onClose: () => void;
@@ -81,6 +88,22 @@ export default function MaterialFormModal({
     [categories, form.category],
   );
 
+  // "No supplier" is a real choice — it's how an assignment gets cleared. An id
+  // that isn't in the list (deleted supplier, or the fetch failed) is kept as an
+  // option so opening the form can't silently unassign it on save.
+  const supplierOptions = useMemo(() => {
+    const known = suppliers.some((s) => s.id === form.supplierId);
+    return [
+      { value: "", label: "No supplier" },
+      ...(form.supplierId && !known
+        ? [{ value: form.supplierId, label: form.supplierId }]
+        : []),
+      ...suppliers
+        .map((s) => ({ value: s.id, label: s.name }))
+        .sort((a, b) => a.label.localeCompare(b.label)),
+    ];
+  }, [suppliers, form.supplierId]);
+
   if (!open || !mounted) return null;
 
   const set = (k: keyof FormState) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
@@ -107,6 +130,13 @@ export default function MaterialFormModal({
       return setError("Rate has to be a positive number.");
     }
 
+    // GST codes are 4, 6 or 8 digits (SAC is always 6). Optional, but a wrong
+    // one flows into invoices, so a partial code is rejected rather than saved.
+    const hsn = form.hsnSac.trim();
+    if (hsn && !/^(\d{4}|\d{6}|\d{8})$/.test(hsn)) {
+      return setError("HSN / SAC has to be 4, 6 or 8 digits.");
+    }
+
     setError(null);
     setSubmitting(true);
     try {
@@ -119,6 +149,9 @@ export default function MaterialFormModal({
         selected: form.selected === "yes" ? 1 : 0,
         // Omitted rather than sent empty — the DTO treats it as optional.
         ...(form.description.trim() ? { description: form.description.trim() } : {}),
+        // Null rather than "" so clearing means "unset", not "an empty code".
+        hsnSacCode: hsn || null,
+        supplierId: form.supplierId || null,
       });
       setSubmitting(false);
       onClose();
@@ -229,6 +262,29 @@ export default function MaterialFormModal({
                     onChange={(v) => set("rate")(v.replace(/[^\d.]/g, ""))}
                     placeholder="58"
                     inputMode="decimal"
+                  />
+                </div>
+
+                <div className="flex min-w-0 flex-col gap-1.5">
+                  <Label text="HSN / SAC code" />
+                  <Input
+                    value={form.hsnSac}
+                    // Digits only, capped at 8 — the length check on submit
+                    // rejects anything that isn't 4, 6 or 8.
+                    onChange={(v) => set("hsnSac")(v.replace(/\D/g, "").slice(0, 8))}
+                    placeholder="2523"
+                    inputMode="numeric"
+                  />
+                </div>
+
+                <div className="flex min-w-0 flex-col gap-1.5">
+                  <Label text="Supplier" />
+                  <SelectField
+                    value={form.supplierId}
+                    onChange={set("supplierId")}
+                    options={supplierOptions}
+                    placeholder="No supplier"
+                    ariaLabel="Supplier"
                   />
                 </div>
 

@@ -11,20 +11,32 @@ export type Material = {
   unit: string;
   rateInr: number;
   description: string | null;
+  /** GST HSN (goods) / SAC (services) code. Null until the backend sets one. */
+  hsnSacCode: string | null;
+  /** The supplier's id, not its name — resolve against GET /api/v1/suppliers. */
+  supplierId: string | null;
 };
+
+// Null, undefined and "" all mean "not set" downstream.
+function orNull(v: unknown): string | null {
+  if (v == null) return null;
+  const s = String(v).trim();
+  return s === "" ? null : s;
+}
 
 function toMaterial(m: any): Material | null {
   const id = m?.id ?? m?.materialId ?? m?.material_id;
   if (!id) return null;
   const rate = m?.rateInr ?? m?.rate_inr ?? m?.rate;
-  const description = m?.description;
   return {
     id: String(id),
     name: String(m?.name ?? id),
     category: String(m?.category ?? "—"),
     unit: String(m?.unit ?? "—"),
     rateInr: Number.isFinite(Number(rate)) ? Number(rate) : 0,
-    description: description == null || description === "" ? null : String(description),
+    description: orNull(m?.description),
+    hsnSacCode: orNull(m?.hsnSacCode ?? m?.hsn_sac_code),
+    supplierId: orNull(m?.supplierId ?? m?.supplier_id),
   };
 }
 

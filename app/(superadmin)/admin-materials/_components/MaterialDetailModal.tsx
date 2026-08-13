@@ -2,13 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, Loader2, Package, Ruler, Tag, Wallet, XCircle } from "lucide-react";
+import { Check, Loader2, Package, Receipt, Ruler, Tag, Truck, Wallet, XCircle } from "lucide-react";
 import { categoryLabel, type MaterialRow } from "./materials-data";
 
 export default function MaterialDetailModal({
-  material, loading, error, onClose,
+  material, supplier, loading, error, onClose,
 }: {
   material: MaterialRow | null;
+  /** Resolved supplier name, or null when unset/unresolvable. */
+  supplier: string | null;
   loading: boolean;
   error: string | null;
   onClose: () => void;
@@ -114,6 +116,22 @@ export default function MaterialDetailModal({
             />
           </div>
 
+          {/* GST and sourcing — separate from the pricing tiles above. */}
+          <div className="grid gap-3.5 sm:grid-cols-2">
+            <MetaTile
+              icon={<Receipt className="size-[17px]" strokeWidth={1.75} />}
+              label="HSN / SAC code"
+              value={material.hsnSacCode ?? "Not set"}
+              muted={!material.hsnSacCode}
+            />
+            <MetaTile
+              icon={<Truck className="size-[17px]" strokeWidth={1.75} />}
+              label="Supplier"
+              value={supplier ?? "Not assigned"}
+              muted={!supplier}
+            />
+          </div>
+
           <div className="flex flex-col gap-1.5">
             <p className="text-[12.5px] font-medium text-white/70">Description</p>
             <div className="min-h-[76px] rounded-2xl border border-white/[0.07] bg-[#131211] px-4 py-3.5">
@@ -130,16 +148,27 @@ export default function MaterialDetailModal({
 }
 
 function MetaTile({
-  icon, label, value,
-}: { icon: React.ReactNode; label: string; value: string }) {
+  icon, label, value, muted,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+  /** Dims the value when it's a placeholder rather than real data. */
+  muted?: boolean;
+}) {
   return (
     <div className="flex items-center gap-3 rounded-2xl border border-white/[0.06] bg-[#131211] px-3.5 py-3">
-      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-white/[0.05] text-[#C9A24D] ring-1 ring-white/[0.08]">
+      <span className={`grid size-9 shrink-0 place-items-center rounded-lg bg-white/[0.05] ring-1 ring-white/[0.08] ${muted ? "text-[#6B655E]" : "text-[#C9A24D]"}`}>
         {icon}
       </span>
       <div className="min-w-0">
         <p className="text-[11.5px] text-white/50">{label}</p>
-        <p className="truncate text-[13px] font-semibold text-white!">{value}</p>
+        <p
+          className={`truncate text-[13px] font-semibold ${muted ? "text-white/35" : "text-white!"}`}
+          title={muted ? undefined : value}
+        >
+          {value}
+        </p>
       </div>
     </div>
   );

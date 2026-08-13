@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Home, Milestone, CreditCard, FileText, Image as ImageIcon, MessageSquare, ScrollText, Sparkles, Package, Ruler } from "lucide-react";
+import { Home, Milestone, CreditCard, FileText, Image as ImageIcon, MessageSquare, ScrollText, Sparkles, Package, Ruler, ClipboardList } from "lucide-react";
 import { orgLabel, type Project } from "@/lib/projects";
 
 // FNV-1a hash → non-negative int.
@@ -197,6 +197,7 @@ export const TABS = [
   { key: "payments", label: "Payments", icon: CreditCard },
   { key: "ai-planner", label: "AI Planner", icon: Sparkles },
   { key: "materials", label: "Materials", icon: Package },
+  { key: "boq", label: "BOQ", icon: ClipboardList },
   { key: "floor-plans", label: "Floor Plans", icon: Ruler },
   { key: "documents", label: "Documents", icon: FileText },
   { key: "photos", label: "Photos", icon: ImageIcon },

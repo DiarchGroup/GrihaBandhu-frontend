@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Building2, MapPin, ChevronRight, CalendarDays, Home, CircleDollarSign, Pencil } from "lucide-react";
+import { Hash, User, Phone, Copy, Check, ChevronRight, CalendarDays, Home, CircleDollarSign, Pencil } from "lucide-react";
 import type { Project } from "@/lib/projects";
 import { inr, useProjectModel, TABS, DOCUMENTS, PHOTOS, UPDATES, ACTIVITY, PLANNER_SUGGESTIONS, MATERIALS, FLOOR_PLANS } from "./detail/data";
-import { StatusBadge, HeroStat, HeroProgressCard, GoldButton } from "./detail/shared";
+import { HeroStat, HeroProgressCard, GoldButton } from "./detail/shared";
 import AddProjectModal from "./AddProjectModal";
 import OverviewTab from "./detail/OverviewTab";
 import MilestonesTab from "./detail/MilestonesTab";
@@ -53,20 +53,27 @@ export default function ProjectDetailView({
             <h1 className="font-[Canela,serif] text-[24px] font-bold leading-none tracking-tight text-white! lg:text-[28px]">
               {m.name}
             </h1>
-            <StatusBadge status={m.status} />
           </div>
           <GoldButton onClick={() => setEditOpen(true)}>
             <Pencil className="size-3.5" strokeWidth={2} /> Edit Project
           </GoldButton>
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[12.5px] text-white/60">
-          <span className="inline-flex items-center gap-1.5">
-            <Building2 className="size-3.5 text-[#C9A24D]" strokeWidth={1.75} /> {m.organization}
+        {/* Who the project is for, how to reach them, and the id it's keyed on
+            for support requests and API calls. */}
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-white">
+            <User className="size-3.5 shrink-0 text-[#C9A24D]" strokeWidth={2} />
+            {m.customer}
           </span>
-          <span className="inline-flex items-center gap-1.5">
-            <MapPin className="size-3.5 text-[#C9A24D]" strokeWidth={1.75} /> {m.location}
+          {/* Placeholder: the project payload carries no phone number yet. */}
+          <span className="inline-flex items-center gap-1.5 text-[12.5px] text-white/60">
+            <Phone className="size-3.5 shrink-0 text-[#C9A24D]" strokeWidth={1.75} />
+            XXXXXXXXXX
           </span>
+          <div className="text-[12.5px] text-white/60">
+            <CopyableId id={m.projectId} />
+          </div>
         </div>
 
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
@@ -122,5 +129,47 @@ export default function ProjectDetailView({
         onSaved={onSaved}
       />
     </div>
+  );
+}
+
+// The project id with a copy control. Monospace, since it's an identifier to be
+// read character by character rather than prose.
+function CopyableId({ id }: { id: string }) {
+  const [copied, setCopied] = useState(false);
+
+  // Nothing to copy when the model reports the id as absent.
+  if (id === "—") {
+    return (
+      <span className="inline-flex items-center gap-1.5">
+        <Hash className="size-3.5 text-[#C9A24D]" strokeWidth={1.75} /> —
+      </span>
+    );
+  }
+
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <Hash className="size-3.5 shrink-0 text-[#C9A24D]" strokeWidth={1.75} />
+      <span className="font-mono text-[12px] text-white/70">{id}</span>
+      <button
+        type="button"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(id);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1400);
+          } catch {
+            // Clipboard is unavailable over plain HTTP and when the permission
+            // is denied — the id stays selectable either way.
+          }
+        }}
+        aria-label={copied ? "Project id copied" : "Copy project id"}
+        title={copied ? "Copied" : "Copy project id"}
+        className="grid size-6 shrink-0 place-items-center rounded-md text-white/40 transition-colors hover:bg-white/[0.06] hover:text-white cursor-pointer"
+      >
+        {copied
+          ? <Check className="size-3.5 text-[#4ADE80]" strokeWidth={2.25} />
+          : <Copy className="size-3.5" strokeWidth={1.75} />}
+      </button>
+    </span>
   );
 }

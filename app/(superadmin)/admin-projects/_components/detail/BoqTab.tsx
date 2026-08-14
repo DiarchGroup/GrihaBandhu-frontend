@@ -7,6 +7,7 @@ import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
 import { money, num as qty } from "./boq-form";
 import { TabSection, GoldButton } from "./shared";
 import AddBoqLineModal from "./AddBoqLineModal";
+import EstimatorSection from "./EstimatorSection";
 import EditBoqLineModal from "./EditBoqLineModal";
 import ViewBoqLineModal from "./ViewBoqLineModal";
 
@@ -188,6 +189,10 @@ export default function BoqTab({ projectId }: { projectId: string }) {
 
       {/* Totals stand on their own below the card, spanning its full width. */}
       {totals && lines.length > 0 && <TotalsSummary totals={totals} />}
+
+      {/* Drafts live alongside the BOQ: approving one syncs its items into the
+          table above, so the estimator reloads it. */}
+      <EstimatorSection projectId={projectId} onItemsChanged={reload} />
     </div>
   );
 }

@@ -140,11 +140,11 @@ export default function PortfolioSlider() {
       <div className="royal-projects-cta flex justify-center items-center mt-12 mb-4">
         <Link
           href="/portfolio"
-          className="group relative inline-flex h-14 items-center justify-center gap-3 px-8 rounded-full bg-[#2B0A45] hover:bg-[#1E0632] text-white text-[13px] font-bold tracking-[0.1em] uppercase no-underline shadow-[0_8px_20px_rgba(43,10,69,0.2)] hover:shadow-[0_12px_24px_rgba(43,10,69,0.3)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300"
+          className="group relative inline-flex h-14 items-center justify-center gap-3 px-8 rounded-full bg-[#C9A45C] hover:bg-[#b89552] text-[#160e19] text-[13px] font-bold tracking-[0.1em] uppercase no-underline shadow-[0_8px_20px_rgba(201,164,92,0.15)] hover:shadow-[0_12px_24px_rgba(201,164,92,0.25)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300"
         >
-          <span className="relative z-10 text-white">VIEW ALL PROJECTS</span>
+          <span className="relative z-10 text-[#160e19]">VIEW ALL PROJECTS</span>
           <i className="relative z-10 flex items-center justify-center transition-transform duration-300 group-hover:translate-x-1">
-            <ArrowRight size={16} className="text-white" />
+            <ArrowRight size={16} className="text-[#160e19]" />
           </i>
         </Link>
       </div>

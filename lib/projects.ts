@@ -732,6 +732,495 @@ export async function addBoqLine(
   if (!res.ok) throw await mutationError(res, "Couldn't add BOQ line");
 }
 
+// One row of GET /projects/:projectId/estimates. The list endpoint returns the
+// envelope only — `items` is filled in by the detail endpoint.
+export type EstimateSummary = {
+  id: string;
+  projectId?: string;
+  // The payload carries no name, so versions identify an estimate: "Version 2".
+  version?: number;
+  status: string;
+  approvedBy?: string;
+  approvedAt?: string;
+  // Absent from the list endpoint; present once the detail items are counted.
+  subtotal?: number;
+  gst?: number;
+  grandTotal?: number;
+  itemCount?: number;
+  createdAt?: string;
+  updatedAt?: string;
+};
+
+// An estimate plus the draft items the detail endpoint returns. Items reuse
+// BoqLine: the two payloads carry the same per-line fields.
+export type EstimateDetail = EstimateSummary & {
+  items: BoqLine[];
+  totals: BoqTotals | null;
+};
+
+function toEstimateSummary(row: any): EstimateSummary | null {
+  if (!row || typeof row !== "object") return null;
+  const id = boqStr(row.id, row.estimateId, row.estimate_id);
+  if (!id) return null;
+  return {
+    id,
+    projectId: boqStr(row.projectId, row.project_id),
+    version: boqNum(row.version, row.versionNumber, row.version_number),
+    // Sent uppercase ("DRAFT"); kept verbatim and cased by the UI.
+    status: boqStr(row.status, row.state) ?? "DRAFT",
+    approvedBy: boqStr(row.approvedBy, row.approved_by),
+    approvedAt: boqStr(row.approvedAt, row.approved_at),
+    subtotal: boqNum(row.subtotal, row.sub_total),
+    gst: boqNum(row.gst, row.totalGst, row.total_gst),
+    grandTotal: boqNum(row.grandTotal, row.grand_total),
+    // Absent on the list endpoint; the detail endpoint's items are counted below.
+    itemCount: boqNum(row.itemCount, row.item_count, row.itemsCount, row.lineCount),
+    createdAt: boqStr(row.createdAt, row.created_at),
+    updatedAt: boqStr(row.updatedAt, row.updated_at),
+  };
+}
+
+// Newest first — the list arrives in that order, but nothing guarantees it.
+export function sortEstimates(list: EstimateSummary[]): EstimateSummary[] {
+  return [...list].sort((a, b) => (b.version ?? 0) - (a.version ?? 0));
+}
+
+// GET /projects/:projectId/estimates — the project's estimates.
+// Returns [] rather than throwing on a 403, matching fetchProjectBoq: the BOQ
+// tab is gated by boq:view and renders its empty state instead of an error.
+export async function fetchProjectEstimates(projectId: string): Promise<EstimateSummary[]> {
+  if (!projectId) return [];
+  const res = await fetchWithSessionRetry(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/estimates`,
+    {
+      method: "GET",
+      credentials: "include",
+      headers: { accept: "application/json" },
+      cache: "no-store",
+    }
+  );
+  if (res.status === 403 || res.status === 404) return [];
+  if (!res.ok) throw await mutationError(res, "Couldn't load estimates");
+  const body = await res.json().catch(() => null);
+  const root = body?.data ?? body;
+  const list = Array.isArray(root) ? root : root?.estimates ?? root?.items ?? [];
+  if (!Array.isArray(list)) return [];
+  return sortEstimates(
+    list.map(toEstimateSummary).filter((e): e is EstimateSummary => e !== null)
+  );
+}
+
+// GET /projects/:projectId/estimates/:estimateId — one estimate and its draft
+// items. The items carry the same per-line fields as the BOQ, so toProjectBoq
+// normalises them and derives the totals when the envelope omits them.
+export async function fetchEstimate(
+  projectId: string,
+  estimateId: string
+): Promise<EstimateDetail | null> {
+  if (!projectId || !estimateId) return null;
+  const res = await fetchWithSessionRetry(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/estimates/${encodeURIComponent(estimateId)}`,
+    {
+      method: "GET",
+      credentials: "include",
+      headers: { accept: "application/json" },
+      cache: "no-store",
+    }
+  );
+  if (res.status === 403 || res.status === 404) return null;
+  if (!res.ok) throw await mutationError(res, "Couldn't load estimate");
+  const body = await res.json().catch(() => null);
+  return normalizeEstimateDetail(body?.data ?? body, estimateId, projectId);
+}
+
+// The estimate carries its items nested under `items`, with the totals as
+// root-level siblings (subtotal, cgst, sgst, igst, gst, grandTotal) — exactly
+// the BOQ shape, so toProjectBoq normalises both halves. Shared by the GET and
+// by the mutations that return the estimate again.
+function normalizeEstimateDetail(
+  root: any,
+  estimateId: string,
+  projectId?: string
+): EstimateDetail {
+  const summary = toEstimateSummary(root) ?? { id: estimateId, projectId, status: "DRAFT" };
+
+  // `lines` is set last so it wins over whatever key the payload used.
+  const container = root?.items ?? root?.draftItems ?? root?.draft_items ?? root?.lines;
+  const { lines, totals } = toProjectBoq(
+    Array.isArray(container) ? { ...root, lines: container } : root
+  );
+
+  // `sort_order` is the estimate's own ordering; the array arrives in it, but
+  // the field exists precisely so the client doesn't have to trust that.
+  lines.sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+
+  return {
+    ...summary,
+    items: lines,
+    itemCount: summary.itemCount ?? lines.length,
+    // Prefer the totals the payload reports over anything derived from lines.
+    subtotal: summary.subtotal ?? totals?.subtotal,
+    gst: summary.gst ?? totals?.gst,
+    grandTotal: summary.grandTotal ?? totals?.grandTotal,
+    totals,
+  };
+}
+
+// Exactly AddEstimateItemDto. `materialId` names a catalogue row; the `custom*`
+// fields override what that row would otherwise supply, and stand alone for a
+// one-off item that isn't in the catalogue. Percents are bounded 0–100 and
+// omitting one lets the backend apply its own default.
+export type AddEstimateItemPayload = {
+  materialId?: string;
+  customLabel?: string;
+  customCategory?: string;
+  customUnit?: string;
+  customRateInr?: number;
+  customHsnSacCode?: string;
+  quantity: number;
+  wastagePercent?: number;
+  marginPercent?: number;
+  discountPercent?: number;
+};
+
+// POST /projects/:projectId/estimates/:estimateId/items — adds a catalogue
+// material or a free-text custom item to a draft estimate.
+export async function addEstimateItem(
+  projectId: string,
+  estimateId: string,
+  payload: AddEstimateItemPayload
+): Promise<void> {
+  const res = await fetchWithSessionRetry(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/estimates/${encodeURIComponent(estimateId)}/items`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: { accept: "application/json", "content-type": "application/json" },
+      body: JSON.stringify(payload),
+    }
+  );
+  // 409 means the estimate left DRAFT — it was approved, most likely by someone
+  // else since this list was loaded. Said plainly rather than as a conflict.
+  if (res.status === 409) {
+    throw new Error("This estimate is no longer a draft, so items can't be added to it.");
+  }
+  if (!res.ok) throw await mutationError(res, "Couldn't add estimate item");
+}
+
+// Shared shape for the estimate mutations that return the estimate again with
+// its items and totals revised.
+async function estimateResult(
+  res: Response,
+  projectId: string,
+  estimateId: string,
+  fallbackVerb: string
+): Promise<EstimateDetail | null> {
+  if (!res.ok) throw await mutationError(res, fallbackVerb);
+  const body = await res.json().catch(() => null);
+  const root = body?.data ?? body;
+  if (!root || typeof root !== "object") return null;
+  return normalizeEstimateDetail(root, estimateId, projectId);
+}
+
+// POST /projects/:projectId/estimates — starts a new empty draft. No body.
+export async function startEstimate(projectId: string): Promise<EstimateSummary | null> {
+  const res = await fetchWithSessionRetry(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/estimates`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: { accept: "application/json" },
+    }
+  );
+  if (!res.ok) throw await mutationError(res, "Couldn't start an estimate");
+  const body = await res.json().catch(() => null);
+  return toEstimateSummary(body?.data ?? body);
+}
+
+// DELETE /projects/:projectId/estimates/:estimateId/items/:lineId — removes one
+// item. Returns the estimate with its items and totals updated.
+export async function removeEstimateItem(
+  projectId: string,
+  estimateId: string,
+  lineId: string
+): Promise<EstimateDetail | null> {
+  const res = await fetchWithSessionRetry(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/estimates/${encodeURIComponent(estimateId)}/items/${encodeURIComponent(lineId)}`,
+    {
+      method: "DELETE",
+      credentials: "include",
+      headers: { accept: "application/json" },
+    }
+  );
+  if (res.status === 409) {
+    throw new Error("This estimate is no longer a draft, so its items can't be changed.");
+  }
+  return estimateResult(res, projectId, estimateId, "Couldn't remove the item");
+}
+
+// One saved snapshot of an estimate. `itemsSnapshot` is the frozen item list,
+// normalised to the same line shape the live items use.
+export type EstimateVersion = {
+  id: string;
+  snapshotVersion: number;
+  subtotalInr?: number;
+  grandTotalInr?: number;
+  itemsSnapshot: BoqLine[];
+  createdAt?: string;
+};
+
+function toEstimateVersion(row: any): EstimateVersion | null {
+  if (!row || typeof row !== "object") return null;
+  const id = boqStr(row.id, row.versionId, row.version_id);
+  const snapshotVersion = boqNum(row.snapshotVersion, row.snapshot_version, row.version);
+  if (!id && snapshotVersion === undefined) return null;
+  const snap = row.itemsSnapshotJson ?? row.items_snapshot_json ?? row.items;
+  return {
+    id: id ?? `version-${snapshotVersion}`,
+    snapshotVersion: snapshotVersion ?? 0,
+    subtotalInr: boqNum(row.subtotalInr, row.subtotal_inr, row.subtotal),
+    grandTotalInr: boqNum(row.grandTotalInr, row.grand_total_inr, row.grandTotal),
+    itemsSnapshot: Array.isArray(snap) ? toProjectBoq({ lines: snap }).lines : [],
+    createdAt: boqStr(row.createdAt, row.created_at),
+  };
+}
+
+// POST /projects/:projectId/estimates/:estimateId/versions — freezes the
+// current items and totals as an immutable snapshot. No body.
+export async function saveEstimateVersion(
+  projectId: string,
+  estimateId: string
+): Promise<EstimateVersion | null> {
+  const res = await fetchWithSessionRetry(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/estimates/${encodeURIComponent(estimateId)}/versions`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: { accept: "application/json" },
+    }
+  );
+  if (!res.ok) throw await mutationError(res, "Couldn't save a snapshot");
+  const body = await res.json().catch(() => null);
+  return toEstimateVersion(body?.data ?? body);
+}
+
+// GET /projects/:projectId/estimates/:estimateId/versions — saved snapshots,
+// newest first.
+export async function fetchEstimateVersions(
+  projectId: string,
+  estimateId: string
+): Promise<EstimateVersion[]> {
+  if (!projectId || !estimateId) return [];
+  const res = await fetchWithSessionRetry(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/estimates/${encodeURIComponent(estimateId)}/versions`,
+    {
+      method: "GET",
+      credentials: "include",
+      headers: { accept: "application/json" },
+      cache: "no-store",
+    }
+  );
+  if (res.status === 403 || res.status === 404) return [];
+  if (!res.ok) throw await mutationError(res, "Couldn't load versions");
+  const body = await res.json().catch(() => null);
+  const root = body?.data ?? body;
+  const list = Array.isArray(root) ? root : root?.versions ?? root?.items ?? [];
+  if (!Array.isArray(list)) return [];
+  return list
+    .map(toEstimateVersion)
+    .filter((v): v is EstimateVersion => v !== null)
+    .sort((a, b) => b.snapshotVersion - a.snapshotVersion);
+}
+
+// What changed between two snapshots. `changedFields` names the fields that
+// differ on an item present in both.
+export type EstimateComparison = {
+  versionA: number;
+  versionB: number;
+  itemsAdded: BoqLine[];
+  itemsRemoved: BoqLine[];
+  itemsChanged: { id: string; label: string; changedFields: string[] }[];
+};
+
+// GET /projects/:projectId/estimates/:estimateId/versions/:a/compare/:b
+export async function compareEstimateVersions(
+  projectId: string,
+  estimateId: string,
+  versionA: number,
+  versionB: number
+): Promise<EstimateComparison | null> {
+  const res = await fetchWithSessionRetry(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/estimates/${encodeURIComponent(estimateId)}/versions/${versionA}/compare/${versionB}`,
+    {
+      method: "GET",
+      credentials: "include",
+      headers: { accept: "application/json" },
+      cache: "no-store",
+    }
+  );
+  if (res.status === 403 || res.status === 404) return null;
+  if (!res.ok) throw await mutationError(res, "Couldn't compare versions");
+  const body = await res.json().catch(() => null);
+  const root = body?.data ?? body;
+  if (!root || typeof root !== "object") return null;
+
+  const lines = (v: unknown) => (Array.isArray(v) ? toProjectBoq({ lines: v }).lines : []);
+  const changed = Array.isArray(root.itemsChanged ?? root.items_changed)
+    ? (root.itemsChanged ?? root.items_changed)
+    : [];
+
+  return {
+    // The endpoint echoes each side as an object or a bare number.
+    versionA: boqNum(root.versionA?.snapshot_version, root.versionA?.snapshotVersion, root.versionA) ?? versionA,
+    versionB: boqNum(root.versionB?.snapshot_version, root.versionB?.snapshotVersion, root.versionB) ?? versionB,
+    itemsAdded: lines(root.itemsAdded ?? root.items_added),
+    itemsRemoved: lines(root.itemsRemoved ?? root.items_removed),
+    itemsChanged: changed.map((c: any) => ({
+      id: boqStr(c?.id) ?? "",
+      label: boqStr(c?.label, c?.material, c?.name) ?? "—",
+      changedFields: Array.isArray(c?.changedFields ?? c?.changed_fields)
+        ? (c.changedFields ?? c.changed_fields).map(String)
+        : [],
+    })),
+  };
+}
+
+// A client's request for changes on an estimate. Only one may be OPEN at a
+// time, and an open one blocks approval.
+export type EstimateChangeRequest = {
+  id: string;
+  estimateId?: string;
+  reason: string;
+  status: string;
+  resolvedBy?: string;
+  resolvedAt?: string;
+  resolutionNote?: string;
+  createdAt?: string;
+};
+
+function toChangeRequest(row: any): EstimateChangeRequest | null {
+  if (!row || typeof row !== "object") return null;
+  const id = boqStr(row.id, row.changeRequestId, row.change_request_id);
+  if (!id) return null;
+  return {
+    id,
+    estimateId: boqStr(row.estimateId, row.estimate_id),
+    reason: boqStr(row.reason, row.note, row.message) ?? "—",
+    status: boqStr(row.status, row.state) ?? "OPEN",
+    resolvedBy: boqStr(row.resolvedBy, row.resolved_by),
+    resolvedAt: boqStr(row.resolvedAt, row.resolved_at),
+    resolutionNote: boqStr(row.resolutionNote, row.resolution_note),
+    createdAt: boqStr(row.createdAt, row.created_at),
+  };
+}
+
+// GET /projects/:projectId/estimates/:estimateId/change-requests
+export async function fetchChangeRequests(
+  projectId: string,
+  estimateId: string
+): Promise<EstimateChangeRequest[]> {
+  if (!projectId || !estimateId) return [];
+  const res = await fetchWithSessionRetry(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/estimates/${encodeURIComponent(estimateId)}/change-requests`,
+    {
+      method: "GET",
+      credentials: "include",
+      headers: { accept: "application/json" },
+      cache: "no-store",
+    }
+  );
+  if (res.status === 403 || res.status === 404) return [];
+  if (!res.ok) throw await mutationError(res, "Couldn't load change requests");
+  const body = await res.json().catch(() => null);
+  const root = body?.data ?? body;
+  const list = Array.isArray(root) ? root : root?.changeRequests ?? root?.items ?? [];
+  if (!Array.isArray(list)) return [];
+  return list
+    .map(toChangeRequest)
+    .filter((c): c is EstimateChangeRequest => c !== null);
+}
+
+// POST …/change-requests — the client's reason for not approving.
+export async function requestEstimateChanges(
+  projectId: string,
+  estimateId: string,
+  reason: string
+): Promise<EstimateChangeRequest | null> {
+  const res = await fetchWithSessionRetry(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/estimates/${encodeURIComponent(estimateId)}/request-changes`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: { accept: "application/json", "content-type": "application/json" },
+      body: JSON.stringify({ reason }),
+    }
+  );
+  if (res.status === 409) {
+    throw new Error("A change request is already open on this estimate.");
+  }
+  // The raw body names both ids, which means nothing to a client. It happens
+  // when the estimate has been deleted or the page is holding a stale one.
+  if (res.status === 404) {
+    throw new Error("This estimate is no longer available. Refresh and try again.");
+  }
+  if (!res.ok) throw await mutationError(res, "Couldn't request changes");
+  const body = await res.json().catch(() => null);
+  return toChangeRequest(body?.data ?? body);
+}
+
+// POST …/change-requests/:crId/resolve — clears the banner and unblocks the
+// client's approve action. The note is optional.
+export async function resolveChangeRequest(
+  projectId: string,
+  estimateId: string,
+  changeRequestId: string,
+  resolutionNote?: string
+): Promise<void> {
+  const res = await fetchWithSessionRetry(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/estimates/${encodeURIComponent(estimateId)}/change-requests/${encodeURIComponent(changeRequestId)}/resolve`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: { accept: "application/json", "content-type": "application/json" },
+      // Omitted entirely when blank — the field is optional, not nullable.
+      body: JSON.stringify(resolutionNote?.trim() ? { resolutionNote: resolutionNote.trim() } : {}),
+    }
+  );
+  if (res.status === 409) {
+    throw new Error("This change request has already been resolved.");
+  }
+  if (!res.ok) throw await mutationError(res, "Couldn't resolve the change request");
+}
+
+// POST /projects/:projectId/estimates/:estimateId/approve — locks the estimate.
+// Its items then also appear in the project's BOQ. Optionally raises one
+// payment request for the full amount.
+export async function approveEstimate(
+  projectId: string,
+  estimateId: string,
+  createPaymentMilestones?: boolean
+): Promise<EstimateDetail | null> {
+  const res = await fetchWithSessionRetry(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/estimates/${encodeURIComponent(estimateId)}/approve`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: { accept: "application/json", "content-type": "application/json" },
+      body: JSON.stringify(createPaymentMilestones ? { createPaymentMilestones: true } : {}),
+    }
+  );
+  if (res.status === 409) {
+    throw new Error(
+      "This estimate can't be approved — it's already approved, or a change request is still open."
+    );
+  }
+  // See requestEstimateChanges: the raw 404 names both ids and reads as a bug.
+  if (res.status === 404) {
+    throw new Error("This estimate is no longer available. Refresh and try again.");
+  }
+  return estimateResult(res, projectId, estimateId, "Couldn't approve the estimate");
+}
+
 // Exactly UpdateBoqLineDto. Unlike the create DTO, `quantity` is required here
 // even when it hasn't changed — the percents stay optional and bounded 0–100.
 export type UpdateBoqLinePayload = {

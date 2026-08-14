@@ -12,24 +12,6 @@ function seedFrom(s: string): number {
   return Math.abs(h);
 }
 
-const DESCRIPTIONS = [
-  "Construction of 4BHK villa with modern amenities and landscape.",
-  "Full-scope duplex renovation including interiors and utilities.",
-  "Multi-unit apartment build with structural and MEP works.",
-  "Commercial office fit-out with turnkey handover.",
-];
-
-const TEAM_POOL = [
-  { role: "Project Owner", name: "Rajesh Sundaram", email: "rajesh.sundaram@example.com", phone: "+91 98765 43210" },
-  { role: "Customer", name: "Rajesh Sundaram", email: "rajesh.sundaram@example.com", phone: "+91 98765 43210" },
-  { role: "Site Engineer", name: "Arun Kumar", email: "arun.kumar@example.com", phone: "+91 91234 56789" },
-  { role: "Architect", name: "Neha Sharma", email: "neha.sharma@example.com", phone: "+91 99876 54321" },
-  { role: "Finance Manager", name: "Vikram Iyer", email: "vikram.iyer@example.com", phone: "+91 90000 12345" },
-  { role: "Procurement Lead", name: "Priya Menon", email: "priya.menon@example.com", phone: "+91 90011 22334" },
-  { role: "Safety Officer", name: "Karan Bose", email: "karan.bose@example.com", phone: "+91 90055 66778" },
-  { role: "Quality Inspector", name: "Divya Rao", email: "divya.rao@example.com", phone: "+91 90099 11223" },
-];
-
 const MILESTONE_STAGES = [
   { title: "Foundation & Plinth", date: "2 Jun 2026" },
   { title: "Structural Framework", date: "30 Jul 2026" },
@@ -71,7 +53,6 @@ export const PHOTOS: Photo[] = [
   { caption: "Excavation progress, east boundary", name: "Arun Kumar", role: "Site Engineer" },
 ];
 
-// AI planner suggestions — advisory only; nothing here writes to the schedule.
 export type PlannerSuggestion = {
   title: string; detail: string; impact: string;
   severity: "risk" | "opportunity" | "info";
@@ -112,7 +93,6 @@ export const MATERIALS: MaterialLine[] = [
   { name: "Interior Emulsion Paint", unit: "ltr", ordered: 640, delivered: 240, consumed: 165, rateInr: 310 },
 ];
 
-// Drawing set. Images point at the existing /images blueprints.
 export type FloorPlan = {
   title: string; sub: string; image: string; rev: string; date: string;
   status: "Approved" | "In Review" | "Pending";
@@ -207,13 +187,9 @@ export const TABS = [
 
 export type ProjectModel = ReturnType<typeof buildModel>;
 
-// Fields the API doesn't return yet (start/end dates, description, team,
-// milestones) still fall back to seeded placeholders; everything the backend
-// does send is used verbatim. "—" marks a genuinely absent value rather than
-// inventing one. Payments are fetched by PaymentsTab itself, not seeded here.
+// Start/end dates and milestones are placeholders — the API doesn't send them
+// yet. Everything else is used verbatim, with "—" for a genuinely absent value.
 function buildModel(p: Project) {
-  const seed = seedFrom(p.id || p.name || "seed");
-
   const totalBudget = p.totalBudgetInr ?? 0;
   const amountPaid = p.amountPaidInr ?? 0;
   const pending = Math.max(0, totalBudget - amountPaid);
@@ -223,13 +199,11 @@ function buildModel(p: Project) {
 
   return {
     name: p.name,
-    // The real backend id (project_ee298dfe-…), not a display code — it's what
-    // API calls and support requests are keyed on.
+    // The real backend id, not a display code — API calls are keyed on it.
     projectId: p.id || "—",
     customer: p.customerName?.trim() || "—",
     organization: p.organizationId ? orgLabel(p.organizationId) : "—",
     location: p.location?.trim() || "—",
-    description: DESCRIPTIONS[seed % DESCRIPTIONS.length],
     status: p.status ?? "Active",
     startDate: "12 Mar 2026",
     endDate: "31 Dec 2026",
@@ -239,7 +213,6 @@ function buildModel(p: Project) {
     totalBudget,
     amountPaid,
     pending,
-    team: TEAM_POOL,
     milestones: milestonesFromProgress(progress),
   };
 }
@@ -248,7 +221,6 @@ export function useProjectModel(p: Project): ProjectModel {
   return useMemo(() => buildModel(p), [p]);
 }
 
-// INR with Indian grouping.
 export function inr(n: number): string {
   return `₹${n.toLocaleString("en-IN")}`;
 }

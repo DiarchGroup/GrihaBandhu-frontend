@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Boxes, Grid3x3, Droplets, Zap, PaintRoller,
-  Package, Search, ArrowDownRight, Clock
+  Package, Search, ArrowDownRight, Clock, Calculator
 } from "lucide-react";
 import { PageHeader, PageHeaderMeta } from "@/components/ui/page-header";
 import { HeroStat } from "@/app/(portal)/dashboard/_components/detail/shared";
@@ -13,6 +13,8 @@ import { ToolbarContainer, ToolbarActions, ToolbarSearch } from "@/components/ui
 import { Select } from "@/components/ui/select";
 import { useProjectAccess } from "@/lib/client/project-access-context";
 import { fetchProjectResource, isForbidden } from "@/lib/client/project-data";
+import { fetchProjectEstimates, fetchEstimate, type EstimateDetail } from "@/lib/projects";
+import { EstimateApproval } from "./estimate-approval";
 
 type BoqLine = {
   id: string;
@@ -143,6 +145,56 @@ function normalize(raw: unknown): BoqResponse {
   };
 }
 
+// The draft estimate arrives already normalised by lib/projects (same per-line
+// fields as the BOQ, under different names), so it's adapted rather than run
+// through normalize() a second time. Per-line GST is apportioned here for the
+// same reason as above: the backend splits tax only at the document level.
+function fromEstimate(detail: EstimateDetail): BoqResponse {
+  const lines: BoqLine[] = detail.items.map((l, i) => {
+    const taxable = l.taxableInr ?? l.totalInr;
+    return {
+      id: l.id || `estimate-line-${i}`,
+      label: l.material,
+      category: l.category === "—" ? "" : l.category,
+      quantity: l.quantity,
+      effectiveQuantity: l.effectiveQuantity,
+      unitRate: l.unitRateInr,
+      unit: l.unit === "—" ? "" : l.unit,
+      base: l.baseInr,
+      wastagePercent: l.wastagePercent,
+      marginPercent: l.marginPercent,
+      discountPercent: l.discountPercent,
+      taxable,
+      gst: 0,
+      total: l.totalInr,
+    };
+  });
+
+  const subtotal = detail.totals?.subtotal ?? lines.reduce((sum, l) => sum + l.total, 0);
+  const gst = detail.totals?.gst ?? 0;
+  const gstRate = detail.totals?.gstRate || (subtotal > 0 ? gst / subtotal : 0);
+
+  if (subtotal > 0 && gst > 0) {
+    for (const line of lines) {
+      line.gst = (line.taxable / subtotal) * gst;
+      line.total = line.taxable + line.gst;
+    }
+  }
+
+  return {
+    lines,
+    totals: {
+      subtotal,
+      cgst: detail.totals?.cgst ?? 0,
+      sgst: detail.totals?.sgst ?? 0,
+      igst: detail.totals?.igst ?? 0,
+      gst,
+      gstRate,
+      grandTotal: detail.grandTotal ?? detail.totals?.grandTotal ?? subtotal + gst,
+    },
+  };
+}
+
 // The shared toolbar primitives are light-only and used by other pages, so the
 // dark skin is passed in rather than forking them. Mirrors material-hub.
 const darkField =
@@ -184,7 +236,7 @@ function classify(line: BoqLine): { tab: string; icon: typeof Boxes } {
 export function BoqPanel() {
   const { projectId } = useProjectAccess();
 
-  const { data } = useQuery({
+  const { data: approved } = useQuery({
     queryKey: ["project-boq", projectId],
     queryFn: async () => {
       const res = await fetchProjectResource<unknown>(projectId, "boq");
@@ -196,6 +248,35 @@ export function BoqPanel() {
     enabled: !!projectId,
     retry: false,
   });
+
+  // The newest estimate is the one under negotiation. While it's still a draft
+  // the project BOQ holds nothing yet — its lines only land there on approval —
+  // so the draft is what the client needs to see to act on the buttons below.
+  const { data: estimates } = useQuery({
+    queryKey: ["project-estimates", projectId],
+    queryFn: () => fetchProjectEstimates(projectId),
+    enabled: !!projectId,
+    retry: false,
+  });
+
+  const current = estimates?.[0] ?? null;
+  const draftId = current && !/approved/i.test(current.status) ? current.id : "";
+
+  const { data: draft } = useQuery({
+    queryKey: ["estimate", projectId, draftId],
+    queryFn: () => fetchEstimate(projectId, draftId),
+    enabled: !!projectId && !!draftId,
+    retry: false,
+  });
+
+  // The hero figures and the material table report the project BOQ — what has
+  // actually been approved onto the project. A pending draft is a proposal, not
+  // the position, so it gets its own section below rather than replacing these
+  // numbers; the BOQ stands even while an estimate is under negotiation.
+  const data = approved;
+  // A draft exists and hasn't been approved yet — surfaced as a flag, not as a
+  // replacement for the figures.
+  const hasPendingDraft = !!draft && draft.items.length > 0;
 
   const { data: project } = useQuery({
     queryKey: ["project", projectId],
@@ -258,6 +339,16 @@ export function BoqPanel() {
           metadata={
             <>
               <PageHeaderMeta dark label="Phase" value="Procurement" />
+              {/* The figures below are the approved BOQ. A pending draft is
+                  flagged here so the client knows a revision is in play — its
+                  detail sits in the estimator section further down. */}
+              {hasPendingDraft && (
+                <PageHeaderMeta
+                  dark
+                  label="Pending"
+                  value={current?.version ? `Draft · version ${current.version}` : "Draft"}
+                />
+              )}
               <div className="ml-auto self-start">
                 <PageHeaderMeta dark label="Last Synced" value="2m ago" icon={Clock} />
               </div>
@@ -265,10 +356,11 @@ export function BoqPanel() {
           }
           kpis={
             <>
-              {/* Values as the backend reports them; "--" only while loading. */}
-              <HeroStat label="Grand total" value={hasTotals ? inr(grandTotal) : "--"} compact image="/customer/boq-grand-total.webp" />
-              <HeroStat label="Sub total" value={hasTotals ? inr(subtotal) : "--"} compact image="/customer/boq-subtotal.webp" />
+              {/* Values as the backend reports them; "--" only while loading.
+                  Ordered as the estimate builds up — count, then base, then tax,
+                  landing on the grand total. */}
               <HeroStat label="Lines" value={hasTotals ? String(lines.length) : "--"} image="/customer/boq-lines.webp" />
+              <HeroStat label="Sub total" value={hasTotals ? inr(subtotal) : "--"} compact image="/customer/boq-subtotal.webp" />
               <HeroStat
                 label="GST"
                 value={hasTotals ? inr(gst) : "--"}
@@ -277,6 +369,7 @@ export function BoqPanel() {
                 compact
                 image="/customer/boq-gst.webp"
               />
+              <HeroStat label="Grand total" value={hasTotals ? inr(grandTotal) : "--"} compact image="/customer/boq-grand-total.webp" />
             </>
           }
         />
@@ -467,6 +560,146 @@ export function BoqPanel() {
 
       </div>
 
+      {/* The newest estimate: what's been proposed, and the two actions the
+          client can take on it. Same glow and border as the hero card, so it
+          reads as a peer section. */}
+      <section className="relative overflow-hidden rounded-3xl border border-[#C9923B]/80 bg-[#121214] p-4 sm:p-6 md:p-8 shadow-[0_0_38px_-1px_rgba(201,146,59,0.30),inset_0_0_60px_-14px_rgba(201,146,59,0.38)]">
+        {/* Ambient corner glows, matching the financial card in the sidebar. */}
+        <div className="pointer-events-none absolute -top-20 -right-20 size-64 rounded-full bg-[#C9923B] opacity-20 blur-[80px]" />
+        <div className="pointer-events-none absolute -bottom-20 -left-20 size-64 rounded-full bg-[#D4A34A] opacity-10 blur-[80px]" />
+
+        <div className="relative z-10">
+          <div className="flex items-center gap-3">
+            <span className="text-[#C9A24D]">
+              <Calculator className="size-[18px]" strokeWidth={1.75} />
+            </span>
+            <h2 className="font-[Canela,serif] text-[19px] font-bold text-white!">
+              BOQ estimator
+            </h2>
+          </div>
+
+          {!current ? (
+            <p className="mt-5 text-[13px] text-white/45">
+              No estimate has been prepared for this project yet.
+            </p>
+          ) : (
+            <div className="mt-6 rounded-2xl border border-white/[0.07] bg-[#0D0C0B] p-5">
+              {/* Version and status lead: which estimate this is, and whether
+                  it's still under negotiation. */}
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-baseline gap-3">
+                  {/* Inline colour: .dashboard-portal h3 in globals sets a dark
+                      ink that outranks the utility class. */}
+                  <h3
+                    className="font-[Canela,serif] text-[22px] font-bold"
+                    style={{ color: "#FFFFFF" }}
+                  >
+                    {current.version !== undefined ? `Version ${current.version}` : "Latest estimate"}
+                  </h3>
+                  <span className="text-[13px] text-white/40">Latest</span>
+                </div>
+
+                {/* Approve or send back, right-aligned against the version on
+                    the left. Renders nothing once approved or without the
+                    estimate:approve permission. */}
+                <div className="flex flex-wrap items-center justify-end gap-3">
+                  <EstimateApproval bare />
+                </div>
+              </div>
+
+              {/* This estimate's own figures — from its detail payload, then
+                  its list row. Never the project BOQ behind it: those are a
+                  different document, and borrowing them would caption the
+                  draft with someone else's totals. */}
+              <dl className="mt-5 flex flex-wrap items-start gap-x-10 gap-y-4 border-t border-white/[0.07] pl-8 pt-5">
+                <SummaryFigure
+                  label="Items"
+                  value={String(draft?.items.length ?? current.itemCount ?? 0)}
+                />
+                <SummaryFigure
+                  label="Sub total"
+                  value={inr(draft?.totals?.subtotal ?? current.subtotal ?? 0)}
+                />
+                {/* CGST/SGST and IGST are mutually exclusive — each shown only
+                    when the estimate reports it. */}
+                {!!draft?.totals?.cgst && (
+                  <SummaryFigure label="CGST" value={inr(draft.totals.cgst)} />
+                )}
+                {!!draft?.totals?.sgst && (
+                  <SummaryFigure label="SGST" value={inr(draft.totals.sgst)} />
+                )}
+                {!!draft?.totals?.igst && (
+                  <SummaryFigure label="IGST" value={inr(draft.totals.igst)} />
+                )}
+                <SummaryFigure
+                  label="Total GST"
+                  value={inr(draft?.totals?.gst ?? current.gst ?? 0)}
+                />
+                <SummaryFigure
+                  label="Grand total"
+                  value={inr(
+                    draft?.totals?.grandTotal ?? draft?.grandTotal ?? current.grandTotal ?? 0,
+                  )}
+                  gold
+                />
+                {current.approvedAt && (
+                  <SummaryFigure label="Approved" value={shortDate(current.approvedAt)} />
+                )}
+                {current.createdAt && (
+                  <SummaryFigure label="Created" value={shortDate(current.createdAt)} />
+                )}
+              </dl>
+
+              {/* The estimate's own lines, with the full rate build-up the
+                  summary above only totals. Read-only — the client acts through
+                  the approval card, not here. The detail endpoint is only
+                  queried for a draft, so an approved estimate shows figures
+                  alone. */}
+              {draft && draft.items.length > 0 && (
+                <div className="mt-5 border-t border-white/[0.07] pt-5">
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[900px] border-separate border-spacing-0">
+                      <thead>
+                        <tr className="bg-[#131313] text-left text-[11.5px] text-[#C9A24D] [&>th:first-child]:rounded-tl-xl [&>th:last-child]:rounded-tr-xl">
+                          {["Item", "Category", "Unit", "Qty", "Rate", "Base",
+                            "Wastage", "Margin", "Discount", "Taxable"].map((c) => (
+                            <th key={c} className="px-4 py-3.5 font-semibold whitespace-nowrap">{c}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {draft.items.map((item, i) => (
+                          <tr
+                            key={item.id ?? i}
+                            // Fill and separator sit on the cells: with
+                            // border-separate neither paints on the row.
+                            className="text-[12.5px] text-white/75 [&>td]:bg-[#1C1C1C] [&>td]:border-b [&>td]:border-white/[0.05] last:[&>td]:border-0 last:[&>td:first-child]:rounded-bl-xl last:[&>td:last-child]:rounded-br-xl"
+                          >
+                            <td className="px-4 py-3.5 font-medium text-white">{item.material}</td>
+                            <td className="px-4 py-3.5 capitalize whitespace-nowrap">{item.category}</td>
+                            <td className="px-4 py-3.5 whitespace-nowrap">{item.unit}</td>
+                            <td className="px-4 py-3.5 tabular-nums whitespace-nowrap">{qty(item.quantity)}</td>
+                            <td className="px-4 py-3.5 tabular-nums whitespace-nowrap">{inr(item.unitRateInr)}</td>
+                            <td className="px-4 py-3.5 tabular-nums whitespace-nowrap">{inr(item.baseInr)}</td>
+                            <td className="px-4 py-3.5 tabular-nums whitespace-nowrap">{item.wastagePercent}%</td>
+                            <td className="px-4 py-3.5 tabular-nums whitespace-nowrap">{item.marginPercent}%</td>
+                            <td className="px-4 py-3.5 tabular-nums whitespace-nowrap">{item.discountPercent}%</td>
+                            <td className="px-4 py-3.5 font-semibold tabular-nums whitespace-nowrap text-white">
+                              {inr(item.taxableInr ?? item.totalInr)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+            </div>
+          )}
+        </div>
+      </section>
+
       </div>
 
     </div>
@@ -474,6 +707,27 @@ export function BoqPanel() {
 }
 
 // --- SUB COMPONENTS ---
+
+// Day and month over the year, so the two dates in the summary stay short.
+function shortDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+
+// One figure from the estimate summary, label over value.
+function SummaryFigure({ label, value, gold }: {
+  label: string; value: string; gold?: boolean;
+}) {
+  return (
+    <div className="flex min-w-[86px] flex-1 flex-col gap-1.5">
+      <dt className="font-[Canela,serif] text-[12.5px] text-white/35">{label}</dt>
+      <dd className={`text-[14px] font-semibold tabular-nums ${gold ? "text-[#C9A24D]" : "text-white"}`}>
+        {value}
+      </dd>
+    </div>
+  );
+}
 
 function Th({ children, align, className = "" }: {
   children: React.ReactNode; align?: "right"; className?: string;

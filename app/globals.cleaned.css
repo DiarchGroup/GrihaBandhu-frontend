@@ -142,41 +142,37 @@
 }
 
 :root {
-  --background: #F7F2E8;
-  --foreground: #0D0B0E;
-  --surface: #FFFCF6;
-  --muted: #757575;
-  --muted-foreground: #757575;
-  --border: #E7DDCF;
-  --ring: #C9A24D;
-  --primary: #2B123C;
-  --primary-foreground: #fff;
-  --sidebar: #fff;
-  --sidebar-foreground: #111;
-  --sidebar-muted: #757575;
-  --sidebar-border: #ECECEC;
-  --sidebar-active: #C9A24D;
+  --background: #000000;
+  --foreground: #F5F1E8;
+  --surface: #101010;
+  --muted: #77736C;
+  --muted-foreground: #77736C;
+  --border: rgba(201, 164, 92, 0.15);
+  --ring: #C9A45C;
+  --primary: #C9A45C;
+  --primary-foreground: #080808;
+  --sidebar: #101010;
+  --sidebar-foreground: #F5F1E8;
+  --sidebar-muted: #77736C;
+  --sidebar-border: rgba(201, 164, 92, 0.15);
+  --sidebar-active: #C9A45C;
 
   /* Theme Palette custom colors */
   --coral: #EF4444;
   --mint: #22C55E;
-  --gold: #C9A24D;
+  --gold: #C9A45C;
 
   /* Premium construction-tech visual system */
-  --gb-forest: #2B123C;
-  --gb-green: #47205D;
-  --gb-gold: #C9A24D;
-  --gb-ivory: #F7F2E8;
-  --gb-sage: #F1E9F4;
-  --gb-charcoal: #0D0B0E;
-  --gb-muted: #706775;
-  --gb-border: rgb(43 18 60 / 12%);
-  --gb-card-shadow: 0 1px 0 rgb(255 255 255 / 92%) inset,
-    0 12px 28px rgb(32 38 34 / 5.5%),
-    0 30px 70px rgb(43 18 60 / 3.5%);
-  --gb-card-shadow-hover: 0 1px 0 rgb(255 255 255 / 96%) inset,
-    0 16px 34px rgb(32 38 34 / 7%),
-    0 36px 76px rgb(43 18 60 / 6.5%);
+  --gb-forest: #101010;
+  --gb-green: #151515;
+  --gb-gold: #C9A45C;
+  --gb-ivory: #080808;
+  --gb-sage: #181818;
+  --gb-charcoal: #F5F1E8;
+  --gb-muted: #77736C;
+  --gb-border: rgba(201, 164, 92, 0.15);
+  --gb-card-shadow: 0 0 20px rgba(201, 164, 92, 0.12), 0 0 60px rgba(201, 164, 92, 0.06);
+  --gb-card-shadow-hover: 0 0 25px rgba(201, 164, 92, 0.18), 0 0 70px rgba(201, 164, 92, 0.10);
   --font-sans: "DM Sans", -apple-system, blinkmacsystemfont, "Segoe UI", roboto, helvetica, arial, sans-serif;
 }
 
@@ -226,13 +222,13 @@ button:not(:disabled) {
 /* -------------------------------------------------------------------------- */
 
 .marketing-site {
-  --lux-ink: #172018;
-  --lux-deep: #172018;
-  --lux-moss: #384332;
-  --lux-ivory: #f2eee6;
-  --lux-paper: #faf8f3;
-  --lux-line: rgb(23 32 24 / 14%);
-  --lux-gold: #b9985b;
+  --lux-ink: #F5F1E8;
+  --lux-deep: #151515;
+  --lux-moss: #181818;
+  --lux-ivory: #101010;
+  --lux-paper: #000000;
+  --lux-line: rgba(201, 164, 92, 0.15);
+  --lux-gold: #C9A45C;
 
   background: var(--lux-paper);
   color: var(--lux-ink);
@@ -832,10 +828,12 @@ button:not(:disabled) {
 .marketing-site .lux-contact-page .lux-contact-form {
   background:
     radial-gradient(circle at 100% 0%, rgb(213 186 118 / 14%), transparent 30%),
-    linear-gradient(135deg, rgb(255 255 255 / 96%), rgb(249 245 250 / 96%));
-  border: 1px solid rgb(43 18 60 / 13%);
+    linear-gradient(135deg, rgb(255 255 255 / 85%), rgb(249 245 250 / 85%));
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgb(255 255 255 / 40%);
   border-radius: 28px;
-  box-shadow: 0 24px 70px rgb(43 18 60 / 10%);
+  box-shadow: 0 24px 70px rgb(0 0 0 / 25%);
   gap: 22px;
   padding: clamp(24px, 3.2vw, 44px);
 }
@@ -848,7 +846,7 @@ button:not(:disabled) {
 
 .marketing-site .lux-contact-page .lux-contact-form-head > div > span {
   align-items: center;
-  color: #8c6519;
+  color: #fff;
   display: inline-flex;
   font-size: var(--type-caption);
   font-weight: 700;
@@ -879,7 +877,7 @@ button:not(:disabled) {
 }
 
 .lux-form-helper {
-  color: #756a78;
+  color: rgb(255 255 255 / 60%);
   font-size: var(--type-caption);
   line-height: 1.5;
   margin: -3px 0 0;
@@ -897,7 +895,7 @@ button:not(:disabled) {
 }
 
 .lux-form-fieldset legend {
-  color: #2b123c;
+  color: #fff;
   font-size: var(--type-label);
   font-weight: 700;
   margin: 0 0 -2px;
@@ -918,10 +916,10 @@ button:not(:disabled) {
 .marketing-site .lux-contact-page .lux-contact-form input,
 .marketing-site .lux-contact-page .lux-contact-form select,
 .marketing-site .lux-contact-page .lux-contact-form textarea {
-  background: rgb(255 255 255 / 92%);
-  border: 1px solid #d8cedc;
+  background: rgb(255 255 255 / 8%);
+  border: 1px solid rgb(255 255 255 / 15%);
   border-radius: 12px;
-  color: #25182d;
+  color: #fff;
   font-size: 1rem;
   line-height: 1.45;
   transition: border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
@@ -939,16 +937,16 @@ button:not(:disabled) {
 }
 
 .marketing-site .lux-contact-page .lux-contact-form :is(input, select, textarea):hover {
-  border-color: #bcaac3;
+  border-color: rgb(255 255 255 / 35%);
 }
 
 .marketing-site .lux-contact-page .lux-contact-form :is(input, select, textarea):focus {
-  background: #fff;
-  border-color: #79528a;
-  box-shadow: 0 0 0 4px rgb(121 82 138 / 14%);
+  background: rgb(255 255 255 / 15%);
+  border-color: #c9a45c;
+  box-shadow: 0 0 0 4px rgb(201 164 92 / 20%);
 }
 
-.marketing-site .lux-contact-page .lux-contact-form ::placeholder { color: #918795; opacity: 1; }
+.marketing-site .lux-contact-page .lux-contact-form ::placeholder { color: rgb(255 255 255 / 45%); opacity: 1; }
 
 .marketing-site .lux-contact-page .lux-contact-submit {
   border-radius: 14px;
@@ -991,76 +989,74 @@ button:not(:disabled) {
 }
 
 /* Contextual imagery for the six service disciplines. */
-.marketing-site .lux-services-page .lux-editorial-features article {
-  background: #f8f4f9;
+.marketing-site .lux-editorial-features article {
+  background: #0d0a11;
   isolation: isolate;
   overflow: hidden;
   position: relative;
 }
 
-.marketing-site .lux-services-page .lux-editorial-features article::before,
-.marketing-site .lux-services-page .lux-editorial-features article::after {
+.marketing-site .lux-editorial-features article::before,
+.marketing-site .lux-editorial-features article::after {
   content: "";
   inset: 0;
   pointer-events: none;
   position: absolute;
 }
 
-.marketing-site .lux-services-page .lux-editorial-features article::before {
+.marketing-site .lux-editorial-features article::before {
   background-position: center;
   background-size: cover;
   filter: saturate(0.78) contrast(0.94);
-  opacity: 0.5;
+  opacity: 0.7;
   transform: scale(1.01);
   transition: opacity 320ms ease, transform 650ms cubic-bezier(0.2, 0.7, 0.2, 1);
   z-index: 0;
 }
 
-.marketing-site .lux-services-page .lux-editorial-features article::after {
+.marketing-site .lux-editorial-features article::after {
   background:
-    linear-gradient(180deg, rgb(255 255 255 / 20%) 0%, rgb(250 247 251 / 50%) 45%, rgb(255 255 255 / 90%) 100%),
-    linear-gradient(135deg, rgb(228 211 235 / 12%), rgb(239 213 151 / 8%));
+    linear-gradient(180deg, rgb(13 10 17 / 20%) 0%, rgb(13 10 17 / 50%) 40%, rgb(13 10 17 / 85%) 100%);
   z-index: 0;
 }
 
-.marketing-site .lux-services-page .lux-editorial-features article:nth-child(1)::before {
+.marketing-site .lux-editorial-features article:nth-child(1)::before {
   background-image: url("/images/floor_plan_3d.webp");
 }
 
-.marketing-site .lux-services-page .lux-editorial-features article:nth-child(2)::before {
+.marketing-site .lux-editorial-features article:nth-child(2)::before {
   background-image: url("/images/walkthrough_preview.webp");
 }
 
-.marketing-site .lux-services-page .lux-editorial-features article:nth-child(3)::before {
+.marketing-site .lux-editorial-features article:nth-child(3)::before {
   background-image: url("/images/construction_site.webp");
 }
 
-.marketing-site .lux-services-page .lux-editorial-features article:nth-child(4)::before {
+.marketing-site .lux-editorial-features article:nth-child(4)::before {
   background-image: url("/images/luxury_penthouse_sunset.webp");
 }
 
-.marketing-site .lux-services-page .lux-editorial-features article:nth-child(5)::before {
+.marketing-site .lux-editorial-features article:nth-child(5)::before {
   background-image: url("/images/drone_view.webp");
 }
 
-.marketing-site .lux-services-page .lux-editorial-features article:nth-child(6)::before {
+.marketing-site .lux-editorial-features article:nth-child(6)::before {
   background-image: url("/images/floor_plan.webp");
 }
 
-.marketing-site .lux-services-page .lux-editorial-features article > * {
+.marketing-site .lux-editorial-features article > * {
   position: relative;
   z-index: 1;
 }
 
-.marketing-site .lux-services-page .lux-editorial-features article:hover::before {
-  opacity: 0.68;
+.marketing-site .lux-editorial-features article:hover::before {
+  opacity: 0.9;
   transform: scale(1.055);
 }
 
-.marketing-site .lux-services-page .lux-editorial-features article:hover::after {
+.marketing-site .lux-editorial-features article:hover::after {
   background:
-    linear-gradient(180deg, rgb(255 255 255 / 12%) 0%, rgb(250 247 251 / 42%) 45%, rgb(255 255 255 / 82%) 100%),
-    linear-gradient(135deg, rgb(228 211 235 / 9%), rgb(239 213 151 / 6%));
+    linear-gradient(180deg, rgb(13 10 17 / 0%) 0%, rgb(13 10 17 / 30%) 40%, rgb(13 10 17 / 75%) 100%);
 }
 
 /* Contact page — light royal interpretation of the supplied reference. */
@@ -1071,13 +1067,13 @@ button:not(:disabled) {
   --contact-gold-soft: #f6e9bd;
   --contact-ink: #25182d;
 
-  background: #fff;
+  background: transparent;
 }
 
 .lux-contact-intro {
   background:
-    radial-gradient(circle at 50% 0%, rgb(214 186 225 / 56%), transparent 36%),
-    linear-gradient(180deg, #fbf8fc 0%, #fff 100%);
+    radial-gradient(circle at 50% 0%, rgba(201, 164, 92, 0.15), transparent 36%),
+    linear-gradient(180deg, #101010 0%, #000 100%);
   padding: 105px max(5vw, calc((100vw - 1240px) / 2)) 66px;
   text-align: center;
 }
@@ -1085,7 +1081,7 @@ button:not(:disabled) {
 
 
 .marketing-site .lux-contact-intro h1 {
-  color: var(--contact-purple);
+  color: #fff;
   font-size: clamp(3.3rem, 6vw, 6.4rem);
   font-weight: 350;
   letter-spacing: -0.07em;
@@ -1117,10 +1113,10 @@ button:not(:disabled) {
 }
 
 .marketing-site .lux-contact-page .lux-contact-form {
-  background: #fbf9fc;
-  border: 1px solid #e9dfed;
+  background: var(--gb-forest);
+  border: 1px solid var(--gb-border);
   border-radius: 24px;
-  box-shadow: 0 24px 70px rgb(43 18 60 / 8%);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.4);
   gap: 18px;
   padding: 34px;
 }
@@ -1130,7 +1126,7 @@ button:not(:disabled) {
 }
 
 .marketing-site .lux-contact-page .lux-contact-form label > span {
-  color: #6f6175;
+  color: var(--gb-charcoal);
   font-size: 0.66rem;
   font-weight: 550;
   letter-spacing: 0.04em;
@@ -1140,10 +1136,10 @@ button:not(:disabled) {
 .marketing-site .lux-contact-page .lux-contact-form input,
 .marketing-site .lux-contact-page .lux-contact-form select,
 .marketing-site .lux-contact-page .lux-contact-form textarea {
-  background: #fff;
-  border: 1px solid #e6dce9;
+  background: var(--gb-green);
+  border: 1px solid var(--gb-border);
   border-radius: 11px;
-  color: var(--contact-ink);
+  color: var(--gb-charcoal);
   font-size: 0.83rem;
   padding: 0 14px;
 }
@@ -1162,27 +1158,28 @@ button:not(:disabled) {
 
 .lux-contact-submit {
   align-items: center;
-  background: linear-gradient(105deg, #321542 0%, #674078 58%, #c49a3f 120%);
+  background: #c9a45c;
   border: 0;
   border-radius: 11px;
-  box-shadow: 0 14px 28px rgb(43 18 60 / 18%);
-  color: #fff;
+  box-shadow: 0 14px 28px rgb(201 164 92 / 18%);
+  color: #160e19;
   cursor: pointer;
   display: flex;
   font: inherit;
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 700;
   gap: 10px;
   justify-content: center;
   letter-spacing: 0.1em;
   min-height: 49px;
   text-transform: uppercase;
-  transition: transform 180ms ease, box-shadow 180ms ease;
+  transition: transform 180ms ease, box-shadow 180ms ease, background 180ms ease;
   width: 100%;
 }
 
 .lux-contact-submit:hover {
-  box-shadow: 0 18px 34px rgb(43 18 60 / 23%);
+  background: #b89552;
+  box-shadow: 0 18px 34px rgb(201 164 92 / 28%);
   transform: translateY(-2px);
 }
 
@@ -2717,20 +2714,20 @@ h4 *,
 /* -------------------------------------------------------------------------- */
 
 .marketing-site {
-  --royal-black: #070609;
-  --royal-panel: #111015;
-  --royal-panel-soft: #18151e;
-  --royal-purple: #3d1559;
-  --royal-purple-bright: #71308e;
-  --royal-gold: #d1aa56;
-  --royal-gold-soft: #f1d48e;
-  --royal-white: #f8f6fa;
-  --royal-muted: #aaa3b0;
-  --royal-line: rgb(255 255 255 / 13%);
+  --royal-black: #000000;
+  --royal-panel: #101010;
+  --royal-panel-soft: #151515;
+  --royal-purple: #151515;
+  --royal-purple-bright: #C9A45C;
+  --royal-gold: #C9A45C;
+  --royal-gold-soft: #E3C477;
+  --royal-white: #F5F1E8;
+  --royal-muted: #B7B2A8;
+  --royal-line: rgba(201, 162, 77, 0.35);
   --lux-ink: var(--royal-white);
   --lux-deep: var(--royal-purple);
   --lux-moss: var(--royal-purple-bright);
-  --lux-ivory: #100d14;
+  --lux-ivory: #101010;
   --lux-paper: var(--royal-black);
   --lux-line: var(--royal-line);
   --lux-gold: var(--royal-gold);
@@ -2741,7 +2738,7 @@ h4 *,
 
 .royal-site {
   background:
-    radial-gradient(circle at 72% 12%, rgb(86 31 119 / 18%), transparent 26%),
+    radial-gradient(circle at 72% 12%, rgb(201 162 77 / 15%), transparent 26%),
     var(--royal-black);
   color: var(--royal-white);
   font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -3670,8 +3667,10 @@ h4 *,
 .marketing-site .lux-location-hero,
 .marketing-site .lux-location-note {
   background:
-    radial-gradient(circle at 75% 30%, rgb(113 48 142 / 24%), transparent 30%),
+    radial-gradient(circle at 75% 30%, rgb(201 162 77 / 15%), transparent 30%),
     #0f0c13;
+  border-bottom: 1px solid var(--royal-line);
+  padding-bottom: 80px;
 }
 
 .marketing-site .lux-page-hero-copy>p:not(.lux-kicker),
@@ -3724,7 +3723,7 @@ h4 *,
 
 .marketing-site .lux-footer {
   background:
-    radial-gradient(circle at 18% 15%, rgb(113 48 142 / 22%), transparent 24%),
+    radial-gradient(circle at 18% 15%, rgb(201 162 77 / 15%), transparent 24%),
     #050407;
 }
 
@@ -4069,233 +4068,7 @@ h4 *,
   color: var(--portal-ink);
 }
 
-/* Public pages become white-first while retaining a cinematic hero and royal accents. */
-.marketing-site,
-.marketing-site .royal-site {
-  background: #fff;
-}
-
-.marketing-site .royal-manifesto,
-.marketing-site .royal-projects,
-.marketing-site .royal-technology {
-  color: #211329;
-}
-
-.marketing-site .royal-manifesto {
-  background:
-    radial-gradient(circle at 78% 10%, rgb(113 48 142 / 8%), transparent 28rem),
-    radial-gradient(circle at 12% 80%, rgb(201 162 77 / 6%), transparent 28rem),
-    #fff;
-  padding-bottom: 100px;
-  padding-top: 140px;
-}
-
-.marketing-site .royal-projects {
-  background: #fbf9fc;
-  border-color: #e7deeb;
-}
-
-.marketing-site .royal-technology {
-  background: #fff;
-  border-color: #e7deeb;
-}
-
-.marketing-site .royal-section-title h2,
-.marketing-site .royal-manifesto-copy>p,
-.marketing-site .royal-project-card>h3 {
-  color: #2b123c;
-}
-
-.marketing-site .royal-section-title p {
-  color: #766d7c;
-}
-
-.marketing-site .royal-manifesto-copy>a {
-  border-color: rgb(43 18 60 / 26%);
-  color: #8b6a23;
-}
-
-.marketing-site .royal-bento>*,
-.marketing-site .royal-project-card>div,
-.marketing-site .royal-tech-visual,
-.marketing-site .royal-capabilities article {
-  border-color: #e7deeb;
-}
-
-.marketing-site .royal-stat {
-  background: #fff;
-  box-shadow: 0 14px 35px rgb(43 18 60 / 6%);
-  color: #2b123c;
-}
-
-.marketing-site .royal-stat p,
-.marketing-site .royal-stat>span {
-  color: #827989;
-}
-
-/* Soft royal accents for the proof cards */
-.marketing-site .royal-stat-purple {
-  background: linear-gradient(135deg, #eadff0, #d9c4e4);
-  color: #2b123c;
-}
-
-.marketing-site .royal-stat-purple p,
-.marketing-site .royal-stat-purple>span {
-  color: rgb(43 18 60 / 62%);
-}
-
-.marketing-site .royal-stat-gold {
-  background: linear-gradient(135deg, #f3e8c9, #e8d29b);
-  color: #211329;
-}
-
-.marketing-site .royal-stat-gold p,
-.marketing-site .royal-stat-gold>span {
-  color: rgb(33 19 41 / 65%);
-}
-
-.marketing-site .royal-project-card:not(.is-featured) img {
-  filter: saturate(0.78) brightness(0.92);
-}
-
-.marketing-site .royal-project-card>p {
-  color: #9a7427;
-}
-
-.marketing-site .royal-project-card>span,
-.marketing-site .royal-capabilities p {
-  color: #847b8a;
-}
-
-.marketing-site .royal-capabilities article {
-  background: #fbf9fc;
-  box-shadow: 0 12px 32px rgb(43 18 60 / 4.5%);
-}
-
-.marketing-site .royal-capabilities article:hover {
-  background: #2b123c;
-  color: white;
-}
-
-.marketing-site .royal-capabilities article:hover>span,
-.marketing-site .royal-capabilities article:hover p {
-  color: rgb(255 255 255 / 68%);
-}
-
-.marketing-site .lux-inner-page,
-.marketing-site .lux-site {
-  background: #fff;
-  color: #211329;
-}
-
-.marketing-site .lux-page-hero,
-.marketing-site .lux-portfolio-head,
-.marketing-site .lux-location-hero,
-.marketing-site .lux-location-note {
-  background:
-    radial-gradient(circle at 78% 24%, rgb(113 48 142 / 9%), transparent 24rem),
-    linear-gradient(180deg, #fff 0%, #faf7fb 100%);
-}
-
-.marketing-site .lux-site h1,
-.marketing-site .lux-site h2,
-.marketing-site .lux-editorial-features h3,
-.marketing-site .lux-portfolio-meta h2 {
-  color: #2b123c;
-}
-
-.marketing-site .lux-page-hero-copy>p:not(.lux-kicker),
-.marketing-site .lux-portfolio-head>div>p,
-.marketing-site .lux-location-hero>p,
-.marketing-site .lux-location-note>p:not(.lux-kicker),
-.marketing-site .lux-statement>div>p,
-.marketing-site .lux-editorial-features p {
-  color: #756c7b;
-}
-
-.marketing-site .lux-editorial-features article {
-  background: #fff;
-  border-color: #e7deeb;
-}
-
-.marketing-site .lux-editorial-features article:hover {
-  background: #f7f2f9;
-}
-
-/* About principles use contextual imagery beneath a soft translucent veil. */
-.marketing-site .lux-about-page .lux-editorial-features article {
-  background: #fbf9fc;
-  isolation: isolate;
-  overflow: hidden;
-  position: relative;
-}
-
-.marketing-site .lux-about-page .lux-editorial-features article::before,
-.marketing-site .lux-about-page .lux-editorial-features article::after {
-  content: "";
-  inset: 0;
-  pointer-events: none;
-  position: absolute;
-}
-
-.marketing-site .lux-about-page .lux-editorial-features article::before {
-  background-position: center;
-  background-size: cover;
-  filter: saturate(0.8) contrast(0.96) brightness(0.94);
-  opacity: 0.48;
-  transform: scale(1.01);
-  transition: opacity 350ms ease, transform 650ms cubic-bezier(0.2, 0.7, 0.2, 1);
-  z-index: 0;
-}
-
-.marketing-site .lux-about-page .lux-editorial-features article::after {
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 25%) 0%, rgb(250 247 251 / 48%) 48%, rgb(255 255 255 / 82%) 100%),
-    linear-gradient(135deg, rgb(225 208 233 / 9%), rgb(238 211 148 / 6%));
-  z-index: 0;
-}
-
-.marketing-site .lux-about-page .lux-editorial-features article:nth-child(1)::before {
-  background-image: url("/images/floor_plan_3d.webp");
-}
-
-.marketing-site .lux-about-page .lux-editorial-features article:nth-child(2)::before {
-  background-image: url("/images/drone_view.webp");
-}
-
-.marketing-site .lux-about-page .lux-editorial-features article:nth-child(3)::before {
-  background-image: url("/images/construction_site.webp");
-}
-
-.marketing-site .lux-about-page .lux-editorial-features article:nth-child(4)::before {
-  background-image: url("/images/modern_homebuilding_future.webp");
-}
-
-.marketing-site .lux-about-page .lux-editorial-features article:nth-child(5)::before {
-  background-image: url("/images/walkthrough_preview.webp");
-}
-
-.marketing-site .lux-about-page .lux-editorial-features article:nth-child(6)::before {
-  background-image: url("/images/luxury_villa_daylight.webp");
-}
-
-.marketing-site .lux-about-page .lux-editorial-features article > * {
-  position: relative;
-  z-index: 1;
-}
-
-.marketing-site .lux-about-page .lux-editorial-features article:hover::before {
-  opacity: 0.62;
-  transform: scale(1.055);
-}
-
-.marketing-site .lux-contact-form input,
-.marketing-site .lux-contact-form select,
-.marketing-site .lux-contact-form textarea {
-  color: #211329;
-}
-
-/* Distinct trust-proof section — responsive editorial composition */
+/* Removed light theme overrides to enforce the black golden theme */
 
 
 
@@ -4664,12 +4437,10 @@ h4 *,
 }
 
 .royal-tech-panel {
-  background:
-    radial-gradient(circle at 90% 3%, rgb(217 196 228 / 72%), transparent 34%),
-    linear-gradient(145deg, #fbf8fc 0%, #f1e8f5 100%);
-  border: 1px solid #e4d7e9;
+  background: var(--gb-forest);
+  border: 1px solid var(--gb-border);
   border-radius: 30px;
-  box-shadow: 0 24px 70px rgb(43 18 60 / 7%);
+  box-shadow: 0 24px 70px rgba(0,0,0,0.4);
   display: flex;
   flex-direction: column;
   padding: 36px;
@@ -4680,7 +4451,7 @@ h4 *,
 }
 
 .royal-tech-panel-copy>span {
-  color: #9a7427;
+  color: var(--gb-gold);
   font-size: 8px;
   font-weight: 750;
   letter-spacing: 0.15em;
@@ -4688,7 +4459,7 @@ h4 *,
 }
 
 .royal-tech-panel-copy h3 {
-  color: #2b123c;
+  color: var(--gb-charcoal);
   font-family: Canela, "Playfair Display", Georgia, serif;
   font-size: clamp(34px, 3.25vw, 50px);
   font-weight: 300;
@@ -4699,7 +4470,7 @@ h4 *,
 }
 
 .royal-tech-panel-copy p {
-  color: #746a79;
+  color: var(--gb-muted);
   font-size: 10px;
   line-height: 1.7;
   margin: 0;
@@ -4713,19 +4484,19 @@ h4 *,
 }
 
 .marketing-site .royal-tech-panel .royal-capabilities article {
-  background: rgb(255 255 255 / 82%);
-  border-color: rgb(43 18 60 / 10%);
+  background: var(--gb-green);
+  border: 1px solid var(--gb-border);
   border-radius: 16px;
-  box-shadow: 0 10px 28px rgb(43 18 60 / 3.5%);
+  box-shadow: 0 10px 28px rgba(0,0,0,0.4);
   min-height: 142px;
   padding: 17px;
 }
 
 .marketing-site .royal-tech-panel .royal-capabilities article:hover {
-  background: #fffdf8;
-  border-color: #d9bd7f;
-  box-shadow: 0 16px 34px rgb(43 18 60 / 8%);
-  color: #2b123c;
+  background: var(--gb-sage);
+  border-color: var(--gb-gold);
+  box-shadow: 0 16px 34px rgba(0,0,0,0.6);
+  color: var(--gb-charcoal);
   transform: translateY(-3px);
 }
 
@@ -4736,21 +4507,21 @@ h4 *,
 }
 
 .royal-tech-panel .royal-capabilities article>div>span {
-  color: #a59baa;
+  color: var(--gb-muted);
   font-size: 7px;
   font-weight: 700;
   letter-spacing: 0.08em;
 }
 
 .marketing-site .royal-tech-panel .royal-capabilities strong {
-  color: #2b123c;
+  color: var(--gb-charcoal);
   font-size: 30px;
   font-weight: 500;
   margin-top: 20px;
 }
 
 .marketing-site .royal-tech-panel .royal-capabilities article>span {
-  color: #5f5267;
+  color: var(--gb-muted);
   font-size: 7px;
   font-weight: 750;
   letter-spacing: 0.1em;
@@ -4758,13 +4529,13 @@ h4 *,
 }
 
 .marketing-site .royal-tech-panel .royal-capabilities p {
-  color: #948b99;
+  color: var(--gb-muted);
   font-size: 7.5px;
 }
 
 .marketing-site .royal-tech-panel .royal-capabilities article:hover>span,
 .marketing-site .royal-tech-panel .royal-capabilities article:hover p {
-  color: #6f6474;
+  color: var(--gb-charcoal);
 }
 
 @media (width <= 920px) {
@@ -4841,9 +4612,9 @@ h4 *,
 
 .marketing-site .lux-ref-reviews-section,
 .lux-ref-reviews-section {
-  background: #fff !important;
-  border-top: 1px solid #e7deeb !important;
-  color: #211329 !important;
+  background: transparent !important;
+  border-top: 1px solid var(--gb-border) !important;
+  color: #fff !important;
   padding: 90px max(4vw, calc((100vw - 1280px) / 2)) 100px;
   position: relative;
   z-index: 5;
@@ -4866,7 +4637,7 @@ h4 *,
 
 .marketing-site .lux-ref-reviews-header h2,
 .lux-ref-reviews-header h2 {
-  color: #2b123c !important;
+  color: #fff !important;
   font-family: Canela, "Playfair Display", Georgia, serif !important;
   font-size: clamp(32px, 3.5vw, 48px) !important;
   font-weight: 300 !important;
@@ -4876,7 +4647,7 @@ h4 *,
 
 .marketing-site .lux-ref-title-accent,
 .lux-ref-title-accent {
-  color: #71308e !important;
+  color: var(--gb-gold) !important;
   font-style: normal;
 }
 
@@ -4892,10 +4663,10 @@ h4 *,
 
 .marketing-site .lux-ref-card,
 .lux-ref-card {
-  background: #f4f5f8 !important;
-  border: 1px solid #e7deeb !important;
+  background: var(--gb-green) !important;
+  border: 1px solid var(--gb-border) !important;
   border-radius: 24px !important;
-  box-shadow: 0 14px 35px rgb(43 18 60 / 4%) !important;
+  box-shadow: 0 14px 35px rgba(0, 0, 0, 0.4) !important;
   display: flex;
   flex-direction: column;
   padding: 20px;
@@ -4904,7 +4675,7 @@ h4 *,
 
 .marketing-site .lux-ref-card:hover,
 .lux-ref-card:hover {
-  box-shadow: 0 22px 50px rgb(43 18 60 / 8%) !important;
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.6) !important;
   transform: translateY(-6px) !important;
 }
 
@@ -4921,7 +4692,7 @@ h4 *,
 
 .marketing-site .lux-ref-card-img-frame,
 .lux-ref-card-img-frame {
-  border: 1px solid #e7deeb;
+  border: 1px solid var(--gb-border);
   border-radius: 18px !important;
   height: 210px;
   margin-bottom: 20px;
@@ -4948,7 +4719,7 @@ h4 *,
 
 .marketing-site .lux-ref-card-body h3,
 .lux-ref-card-body h3 {
-  color: #2b123c !important;
+  color: #fff !important;
   font-family: Canela, Georgia, serif !important;
   font-size: 20px !important;
   font-weight: 400 !important;
@@ -4957,7 +4728,7 @@ h4 *,
 
 .marketing-site .lux-ref-card-body p,
 .lux-ref-card-body p {
-  color: #6a5e72 !important;
+  color: rgba(255, 255, 255, 0.8) !important;
   flex: 1;
   font-size: 13px !important;
   line-height: 1.65 !important;
@@ -4973,9 +4744,9 @@ h4 *,
 
 .marketing-site .lux-ref-avatar-img,
 .lux-ref-avatar-img {
-  border: 2px solid #fff;
+  border: 2px solid var(--gb-gold);
   border-radius: 50% !important;
-  box-shadow: 0 6px 16px rgb(43 18 60 / 10%);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
   flex-shrink: 0;
   height: 44px;
   overflow: hidden;
@@ -4996,7 +4767,7 @@ h4 *,
 
 .marketing-site .lux-ref-author-info strong,
 .lux-ref-author-info strong {
-  color: #2b123c !important;
+  color: #fff !important;
   display: block;
   font-size: 14px !important;
   font-weight: 750 !important;
@@ -5022,11 +4793,11 @@ h4 *,
 
 .marketing-site .lux-ref-circle-btn,
 .lux-ref-circle-btn {
-  background: #2b123c !important;
+  background: #c9a45c !important;
   border: none !important;
   border-radius: 50% !important;
-  box-shadow: 0 8px 22px rgb(43 18 60 / 25%);
-  color: #fff !important;
+  box-shadow: 0 8px 22px rgb(201 164 92 / 25%);
+  color: #160e19 !important;
   cursor: pointer;
   display: grid;
   height: 48px;
@@ -5037,9 +4808,9 @@ h4 *,
 
 .marketing-site .lux-ref-circle-btn:hover,
 .lux-ref-circle-btn:hover {
-  background: #c9a24d !important;
-  box-shadow: 0 12px 30px rgb(201 162 77 / 35%);
-  color: #2b123c !important;
+  background: #b89552 !important;
+  box-shadow: 0 12px 30px rgb(201 164 92 / 35%);
+  color: #160e19 !important;
   transform: scale(1.08);
 }
 
@@ -5209,18 +4980,21 @@ h4 *,
 
 .marketing-site .lux-contact-page .lux-contact-form {
   background:
-    radial-gradient(circle at 100% 0%, rgb(224 207 231 / 28%), transparent 35%),
-    #fcfafc;
-  border-color: #e5dce8;
+    radial-gradient(circle at 100% 0%, rgb(255 255 255 / 12%), transparent 40%),
+    linear-gradient(135deg, rgb(255 255 255 / 6%), rgb(255 255 255 / 1%)),
+    #0d0a11;
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgb(255 255 255 / 12%);
   border-radius: 26px;
-  box-shadow: 0 28px 70px rgb(43 18 60 / 9%);
+  box-shadow: 0 28px 70px rgb(0 0 0 / 40%);
   gap: 17px;
   padding: 34px 36px 36px;
 }
 
 .lux-contact-form-head {
   align-items: flex-end;
-  border-bottom: 1px solid #e5dce8;
+  border-bottom: 1px solid rgb(255 255 255 / 12%);
   display: flex;
   gap: 24px;
   justify-content: space-between;
@@ -5229,7 +5003,7 @@ h4 *,
 }
 
 .lux-contact-form-head > div > span {
-  color: #a77c25;
+  color: #fff;
   display: block;
   font-size: 0.62rem;
   font-weight: 650;
@@ -5239,7 +5013,7 @@ h4 *,
 }
 
 .marketing-site .lux-contact-page .lux-contact-form-head h2 {
-  color: #2b123c;
+  color: #fff;
   font-size: clamp(1.7rem, 2.5vw, 2.5rem);
   font-weight: 420;
   letter-spacing: -0.045em;
@@ -5247,10 +5021,10 @@ h4 *,
 }
 
 .lux-contact-form-head > p {
-  background: rgb(255 255 255 / 75%);
-  border: 1px solid #e5dce8;
+  background: rgb(255 255 255 / 10%);
+  border: 1px solid rgb(255 255 255 / 15%);
   border-radius: 999px;
-  color: #817585;
+  color: rgb(255 255 255 / 75%);
   flex: 0 0 auto;
   font-size: 0.62rem;
   margin: 0;
@@ -5265,12 +5039,13 @@ h4 *,
 .marketing-site .lux-contact-page .lux-contact-form input,
 .marketing-site .lux-contact-page .lux-contact-form select,
 .marketing-site .lux-contact-page .lux-contact-form textarea {
-  background: rgb(255 255 255 / 92%);
-  border-color: #ded4e2;
+  background: rgb(255 255 255 / 8%);
+  border-color: rgb(255 255 255 / 15%);
+  color: #fff;
 }
 
 .marketing-site .lux-contact-page .lux-contact-form label > span {
-  color: #5f5266;
+  color: rgb(255 255 255 / 85%);
   font-weight: 620;
 }
 
@@ -5286,25 +5061,21 @@ h4 *,
 }
 
 .marketing-site .lux-contact-page .lux-contact-info > div {
-  background:
-    radial-gradient(circle at 100% 0%, rgb(216 180 90 / 12%), transparent 40%),
-    #fff;
-  border: 1px solid #e5dce8;
+  background: var(--gb-forest);
+  border: 1px solid var(--gb-border);
   border-radius: 22px;
-  box-shadow: 0 18px 48px rgb(43 18 60 / 6.5%);
+  box-shadow: 0 18px 48px rgba(0,0,0,0.4);
   overflow: hidden;
   padding: 30px 27px 28px;
   position: relative;
 }
 
 .marketing-site .lux-contact-page .lux-contact-info > div:last-child {
-  background:
-    radial-gradient(circle at 100% 0%, rgb(113 48 142 / 10%), transparent 42%),
-    #f8f4f9;
+  background: var(--gb-forest);
 }
 
 .lux-contact-info-number {
-  color: #b8abbc;
+  color: var(--gb-muted);
   font-size: 0.58rem;
   font-weight: 650;
   letter-spacing: 0.12em;
@@ -5314,7 +5085,7 @@ h4 *,
 }
 
 .marketing-site .lux-contact-page .lux-contact-info .lux-kicker {
-  color: #2b123c;
+  color: var(--gb-charcoal);
   font-size: 0.9rem;
   font-weight: 520;
   margin: 0 0 21px;
@@ -5323,13 +5094,13 @@ h4 *,
 .marketing-site .lux-contact-page .lux-contact-info a,
 .marketing-site .lux-contact-page .lux-contact-info > div > p:not(.lux-kicker) {
   align-items: center;
-  color: #675b6b;
+  color: var(--gb-muted);
   font-size: 0.78rem;
   margin: 11px 0;
 }
 
 .marketing-site .lux-contact-page .lux-contact-info svg {
-  background: #f7edcf;
+  background: transparent;
   border-radius: 50%;
   box-sizing: content-box;
   color: #a77c25;
@@ -6030,28 +5801,28 @@ h4 *,
 
 .marketing-site .lux-nav-shell.is-light:not(.is-scrolled) .lux-nav-links a,
 .marketing-site .lux-nav-shell.is-light:not(.is-scrolled) .lux-nav-cta {
-  color: rgb(43 18 60 / 76%);
+  color: rgb(255 255 255 / 76%);
 }
 
 .marketing-site .lux-nav-shell.is-light:not(.is-scrolled) .lux-nav-links a:hover {
-  background: rgb(43 18 60 / 8%);
-  color: #2b123c;
+  background: rgb(255 255 255 / 15%);
+  color: #fff;
 }
 
 .marketing-site .lux-nav-shell.is-light:not(.is-scrolled) .lux-nav-links a.is-active {
-  background: rgb(255 255 255 / 72%);
-  border: 1px solid rgb(43 18 60 / 50%);
+  background: #fff;
+  border: 1px solid rgb(255 255 255 / 50%);
   color: #2b123c;
 }
 
 .marketing-site .lux-nav-shell.is-light:not(.is-scrolled) .lux-nav-cta {
-  border-color: rgb(43 18 60 / 38%);
+  border-color: rgb(255 255 255 / 38%);
 }
 
 .marketing-site .lux-nav-shell.is-light:not(.is-scrolled) .lux-nav-cta:hover {
-  background: rgb(43 18 60 / 8%);
-  border-color: #2b123c;
-  color: #2b123c;
+  background: rgb(255 255 255 / 15%);
+  border-color: #fff;
+  color: #fff;
 }
 
 /* Public-page copy shares one left-aligned editorial column. */

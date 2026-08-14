@@ -47,7 +47,7 @@ export default function ContactPage() {
         <form onSubmit={submit} className="lux-contact-form">
           <div className="lux-contact-form-head">
             <div>
-              <span className="!text-[#2B0A45] [&>i]:!bg-[#2B0A45]"><i aria-hidden="true" /> Project enquiry</span>
+              <span><i aria-hidden="true" /> Project enquiry</span>
               <h2>Tell us about your vision.</h2>
             </div>
             <p><Clock3 size={14} aria-hidden="true" /> Usually takes 2 minutes</p>
@@ -91,7 +91,7 @@ export default function ContactPage() {
             <textarea value={form.message} onChange={(e) => update("message", e.target.value)} placeholder="Land size, project stage, aspirations, or anything else we should know…" rows={5} />
           </label>
           <div className="lux-form-submit">
-            <button type="submit" className="lux-contact-submit !bg-[#2B0A45] !bg-none hover:!bg-[#1E0632]" disabled={status === "sending"}>
+            <button type="submit" className="lux-contact-submit" disabled={status === "sending"}>
               {status === "sending" ? "Sending…" : "Send enquiry"} <ArrowRight size={16} />
             </button>
             <p className={`lux-form-status is-${status}`} role="status" aria-live="polite">
@@ -101,16 +101,16 @@ export default function ContactPage() {
           </div>
         </form>
 
-        <aside className="lux-contact-info [&_svg]:!text-[#2B0A45] [&_a]:hover:!bg-[#2B0A45]/5">
+        <aside className="lux-contact-info">
           <div>
-            <span className="lux-contact-info-number !text-[#2B0A45] !bg-[#2B0A45]/10">01</span>
-            <p className="lux-kicker !text-[#2B0A45]">Connect with us</p>
+            <span className="lux-contact-info-number">01</span>
+            <p className="lux-kicker">Connect with us</p>
             <a href="mailto:info@grihabandhu.com"><Mail size={18} /> <span>info@grihabandhu.com</span></a>
             <a href="tel:+919031845736"><Phone size={18} /> <span>+91 90318 45736</span></a>
           </div>
           <div>
-            <span className="lux-contact-info-number !text-[#2B0A45] !bg-[#2B0A45]/10">02</span>
-            <p className="lux-kicker !text-[#2B0A45]">Visit our studio</p>
+            <span className="lux-contact-info-number">02</span>
+            <p className="lux-kicker">Visit our studio</p>
             <p><MapPin size={18} /> <span>House No. 28, Vasant Vihar Colony (opp. Tapasya Complex, <br />( Boring Road) Patna, Bihar - 800001</span></p>
             <p><Clock3 size={18} /> <span>Mon–Sat · 9:00 AM–6:00 PM</span></p>
           </div>
@@ -119,10 +119,10 @@ export default function ContactPage() {
 
       <section className="lux-studio-card">
         <div className="lux-studio-copy">
-          <p className="lux-kicker !text-[#D3BDE6] opacity-90">Our studio</p>
+          <p className="lux-kicker opacity-90">Our studio</p>
           <h2>A place for plans,<br /><em>possibilities and people.</em></h2>
           <p>Meet our architects and project specialists, share your site and vision, and leave with a clear picture of what comes next.</p>
-          <a href="https://maps.google.com/?q=Vasant+Vihar+Colony+opp+Tapasya+Complex+Boring+Road+Patna+Bihar+800001" target="_blank" rel="noreferrer" className="!bg-white !text-[#2B0A45] hover:!bg-zinc-200">
+          <a href="https://maps.google.com/?q=Vasant+Vihar+Colony+opp+Tapasya+Complex+Boring+Road+Patna+Bihar+800001" target="_blank" rel="noreferrer" className="lux-button">
             Get directions <ArrowRight size={16} />
           </a>
         </div>

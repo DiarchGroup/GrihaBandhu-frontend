@@ -7,14 +7,14 @@ import { fetchProjectResource, isForbidden } from "@/lib/client/project-data";
 import { useProjectAccess } from "@/lib/client/project-access-context";
 import { cn } from "@/lib/utils";
 import { usePlanner } from "../hooks/use-planner";
-import { ChatPanel } from "./chat-panel";
-import { Composer } from "./composer";
+
 import { DrawingGallery } from "./drawing-gallery";
 import MissingFloors from "./missing-floors";
 import { GenerateProgress } from "./generate-progress";
 import { PlanSummary } from "./plan-summary";
 import { ProgressRail } from "./progress-rail";
 import { QuickReplies } from "./quick-replies";
+import { ProjectBrief } from "./project-brief";
 import { FIELD_LABELS, PLANNER_STEPS } from "../lib/planner-steps";
 import { PageHeaderMeta } from "@/components/ui/page-header";
 
@@ -82,136 +82,98 @@ export function PlannerShell() {
     await generate();
   }
 
+  const [isDownloading, setIsDownloading] = useState(false);
+
   function handleClear() {
-    if (
-      !window.confirm(
-        "Start over with a blank interview? Your current answers and plan will be cleared here. Past plans stay saved on the project."
-      )
-    ) {
-      return;
-    }
     clear();
     showToast("Planner cleared — answer the questions to generate a new plan.");
+  }
+
+  async function handleDownload() {
+    if (!plan) return;
+    try {
+      setIsDownloading(true);
+      const { generatePlannerPDF } = await import("@/lib/client/planner-pdf-generator");
+      await generatePlannerPDF(projectName || "Untitled Project", plan, state.answers);
+      showToast("Report downloaded successfully.");
+    } catch (err) {
+      console.error("PDF generation failed:", err);
+      showToast("Failed to generate PDF report.");
+    } finally {
+      setIsDownloading(false);
+    }
   }
 
   return (
     <div className="flex flex-col h-full bg-black font-sans">
       {/* --- HERO --- */}
-      {/* Flush full-width band: no card, border or glow — the title sits on the
-          page's own black surface, divided from the workspace by a hairline.
-          Built inline rather than via PageHeader: its `dark` variant stacks the
-          metadata under the title inside the left column, so there's no slot
-          that puts the project on the title's right at the hero's edge. */}
-      <div className="shrink-0 border-b border-[#C9923B]/25 px-4 sm:px-6 md:px-8 pt-5 pb-5 flex items-center justify-between gap-6">
-        <h1
-          className="font-bold tracking-[-0.03em] break-words min-w-0 font-[Canela,serif] leading-[1.05] -mt-1 text-[24px] sm:text-[34px] lg:text-[42px]"
-          // Inline, not a utility class: `.dashboard-portal h1` sets a dark ink
-          // colour and outranks a single Tailwind class.
-          style={{ color: "#E5C158" }}
-        >
-          AI Studio
+      <div className="shrink-0 border-b border-[#C9A24D]/10 px-6 md:px-8 h-[76px] flex items-center justify-between gap-6">
+        <h1 className="font-bold tracking-tight font-[Canela,serif] text-[22px] sm:text-[26px] text-[#C9A24D]">
+          AI STUDIO
         </h1>
-        {/* PageHeaderMeta lays its label/value out with flex, so the children are
-            nudged to the end here — `text-right` alone wouldn't move them. */}
-        <div className="shrink-0 [&>div]:items-end [&>div>div]:justify-end">
-          <PageHeaderMeta dark label="Project" value={projectName || "None"} />
+        <div className="flex flex-col items-end">
+          <span className="text-white text-[14px] font-semibold">{projectName || "Untitled Project"}</span>
+          <span className="text-white/40 text-[11px] font-mono tracking-widest uppercase">AI Home Planner</span>
         </div>
       </div>
 
       {/* --- WORKSPACE --- */}
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-      <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
-        {/* Chat: stacked above the canvas on phones, a fixed left rail from md up
-            (was lg — tablets stacked it, which read as "not on the left"). */}
-        <div className="w-full md:w-[380px] lg:w-[420px] shrink-0 md:border-r border-b md:border-b-0 border-[#C9923B]/25 bg-[#0B0B0C] flex flex-col max-h-[60vh] md:max-h-none">
-          {/* One scrolling column: transcript, the current step's replies, then
-              the actions — so answering pushes the flow up naturally. */}
-          <div className="flex-1 min-h-0 overflow-y-auto flex flex-col">
-            <ChatPanel
-              messages={state.transcript}
-              isReplying={isReplying}
-              onEdit={edit}
-            />
+      <div className="flex-1 flex flex-col overflow-hidden relative">
+        {/* Main Planner Workspace */}
+        <div className="flex-1 overflow-y-auto bg-[#070708] p-5 sm:p-8 relative pb-32">
+          
+          {/* Subtle architectural background texture */}
+          <div className="pointer-events-none absolute inset-0 opacity-[0.015] bg-[linear-gradient(rgba(255,255,255,0.8)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.8)_1px,transparent_1px)] bg-[size:40px_40px] z-0" />
 
-            {step && (
-              <QuickReplies
-                step={step}
-                answers={state.answers}
-                isEditing={state.editing !== null}
-                disabled={isGenerating}
-                onAnswer={(value, label) => answer(step.id, value, label)}
-                onSkip={() => skip(step.id)}
-                onCancelEdit={cancelEdit}
-              />
+          <div className="relative z-10 w-full max-w-[1400px] mx-auto">
+            {/* Header */}
+            {!plan && !isGenerating && (
+              <div className="mb-6 pt-2">
+                <h2 className="font-[Canela,serif] text-[24px] sm:text-[28px] !text-white leading-tight mb-1">AI Home Planner</h2>
+                <p className="text-[14px] text-white/50 font-medium">Shape your home around your needs.</p>
+              </div>
             )}
 
-            <div className="mt-auto px-6 pt-4 pb-2 space-y-3">
-              <button
-                type="button"
-                onClick={handleGenerate}
-                disabled={isGenerating || !ready}
-                title={
-                  ready
-                    ? "Generate the plan and drawings"
-                    : `Answer these first: ${missing.map((f) => FIELD_LABELS[f]).join(", ")}`
-                }
-                className={cn(
-                  "h-12 w-full rounded-2xl text-[13px] font-semibold tracking-wide flex items-center justify-center gap-2 transition-colors",
-                  isGenerating || !ready
-                    ? "bg-[#18181A] text-white/30 cursor-not-allowed"
-                    : "bg-gradient-to-b from-[#E3C077] to-[#C9923B] text-black hover:from-[#F0D293] hover:to-[#D9A24B] cursor-pointer"
-                )}
-              >
-                {isGenerating ? (
-                  <>
-                    <Loader2 className="size-4 animate-spin" />
-                    Generating…
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="size-4" />
-                    {plan ? "Regenerate your plan" : "Generate now your plan"}
-                  </>
-                )}
-              </button>
-
-              {canClear && (
-                <button
-                  type="button"
-                  onClick={handleClear}
-                  title="Clear answers and plan, then start a new interview"
-                  className="h-12 w-full rounded-2xl text-[13px] font-medium tracking-wide flex items-center justify-center gap-2 border border-zinc-800 bg-[#18181A] text-white/70 hover:border-[#C9923B]/50 hover:text-white transition-colors cursor-pointer"
-                >
-                  <RotateCcw className="size-3.5" />
-                  Start over
-                </button>
-              )}
+            {/* Step navigation */}
+            <div className="mb-10">
+              <ProgressRail
+                answers={state.answers}
+                activeStepId={step?.id}
+                onEdit={edit}
+              />
             </div>
-          </div>
 
-          <Composer
-            disabled={isGenerating}
-            placeholder={
-              isGenerating ? "Generating your plan…" : "Ask anything about your build…"
-            }
-            onSend={sendMessage}
-          />
-        </div>
+            {/* Interactive Question Area */}
+            {step && !isGenerating && !plan && (
+              <div className="mb-12 animate-fadeInUp">
+                <QuickReplies
+                  step={step}
+                  answers={state.answers}
+                  isEditing={state.editing !== null}
+                  disabled={isGenerating}
+                  onAnswer={(value, label) => answer(step.id, value, label)}
+                  onSkip={() => skip(step.id)}
+                  onCancelEdit={cancelEdit}
+                />
+              </div>
+            )}
 
-        {/* Canvas */}
-        <div className="flex-1 overflow-y-auto bg-[#0A0A0B] p-5 sm:p-8">
-          {/* Step chips head the canvas, above the results they summarise. Outside
-              the state switch below so they persist across every phase. */}
-          <div className="mb-6">
-            <ProgressRail
-              answers={state.answers}
-              activeStepId={step?.id}
-              onEdit={edit}
-            />
-          </div>
+            {/* Review Before Generation Bar */}
+            {ready && !plan && !isGenerating && (
+              <div className="mb-12 animate-fadeIn flex justify-center">
+                <button
+                  onClick={handleGenerate}
+                  className="bg-gradient-to-b from-[#C9A24D] to-[#9A7A38] text-black text-[15px] font-bold px-10 py-4 rounded-full flex items-center gap-3 hover:opacity-90 transition-opacity cursor-pointer shadow-[0_0_20px_rgba(201,162,77,0.3)] hover:-translate-y-1 transform"
+                >
+                  <Sparkles className="size-5" />
+                  Generate My Plan →
+                </button>
+              </div>
+            )}
 
-          {/* Full width — no centred cap, so plans and drawings use the whole canvas. */}
-          <div className="w-full">
+            {/* Full width — no centred cap, so plans and drawings use the whole canvas. */}
+            <div className="w-full">
             {isRestoring && !plan ? (
               <div className="flex h-[40vh] items-center justify-center">
                 <div className="flex flex-col items-center gap-3">
@@ -222,45 +184,77 @@ export function PlannerShell() {
                 </div>
               </div>
             ) : isGenerating ? (
-              <GenerateProgress onStopWaiting={stopWaiting} />
-            ) : state.phase === "aborted" ? (
+              <div className="flex h-[40vh] items-center justify-center">
+                <GenerateProgress onStopWaiting={stopWaiting} />
+              </div>
+            ) : state.phase === "aborted" || state.phase === "failed" ? (
               <Notice
-                title="Your plan may still be finishing"
-                body="You stopped waiting, but generation continues on our side and the result is saved. Check whether it landed."
-                actionLabel="Check for plan"
-                onAction={checkForPlan}
-              />
-            ) : state.phase === "failed" ? (
-              <Notice
-                title="Generation didn't complete"
-                body={state.error ?? "Something went wrong."}
-                actionLabel="Try again"
+                title={state.phase === "aborted" ? "Generation Stopped" : "Generation Failed"}
+                body={state.error ?? "The process was interrupted. You can try again."}
+                actionLabel="Try Again"
                 onAction={handleGenerate}
               />
             ) : plan ? (
-              <div className="space-y-6">
-                <PlanSummary plan={plan} />
-                <MissingFloors
-                  projectId={projectId}
-                  sessionId={state.sessionId}
-                  plan={plan}
-                  drawingFloor={drawingFloor}
-                  onGenerated={checkForPlan}
-                />
-                <DrawingGallery
-                  drawings={plan.drawings}
-                  projectName={projectName}
-                  onGenerate={handleGenerate}
-                  canGenerate={ready}
-                />
+              <div className="space-y-6 pb-24">
+                <PlanSummary plan={plan} answers={state.answers} projectId={projectId} sessionId={state.sessionId} drawingFloor={drawingFloor} onGenerated={checkForPlan}>
+                  <MissingFloors
+                    projectId={projectId}
+                    sessionId={state.sessionId}
+                    plan={plan}
+                    drawingFloor={drawingFloor}
+                    onGenerated={checkForPlan}
+                  />
+                  <DrawingGallery
+                    drawings={plan.drawings}
+                    projectName={projectName}
+                    onGenerate={handleGenerate}
+                    canGenerate={ready}
+                    isDrawing={!!drawingFloor}
+                  />
+                </PlanSummary>
               </div>
-            ) : (
-              <Intro ready={ready} answeredCount={Object.keys(state.answers).length} />
-            )}
+            ) : ready ? (
+              <ProjectBrief answers={state.answers} onEdit={edit} />
+            ) : null}
+            </div>
           </div>
         </div>
       </div>
-      </div>
+    </div>
+      
+      {/* Sticky Action Bar */}
+      {plan && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-3 z-50 bg-[#121214]/90 backdrop-blur-xl border border-white/10 px-4 py-3 rounded-full shadow-[0_20px_40px_rgba(0,0,0,0.5)]">
+          <button
+            onClick={handleClear}
+            className="text-white/70 hover:text-white text-[13px] font-medium px-4 py-2 transition-colors cursor-pointer"
+          >
+            Clear Report
+          </button>
+          <button
+            onClick={handleGenerate}
+            disabled={isGenerating}
+            className="bg-gradient-to-b from-[#C9A24D] to-[#9A7A38] text-black text-[13px] font-bold px-6 py-2 rounded-full flex items-center gap-2 hover:opacity-90 transition-opacity disabled:opacity-50 cursor-pointer shadow-[0_0_15px_rgba(201,162,77,0.3)]"
+          >
+            <RotateCcw className="size-4" />
+            Regenerate Plan
+          </button>
+          <button
+            onClick={handleDownload}
+            disabled={isDownloading}
+            className="text-white/70 hover:text-white text-[13px] font-medium px-4 py-2 transition-colors flex items-center gap-2 cursor-pointer no-print disabled:opacity-50"
+          >
+            {isDownloading ? (
+              <>
+                <Loader2 className="size-4 animate-spin" />
+                Preparing report...
+              </>
+            ) : (
+              "Download Report"
+            )}
+          </button>
+        </div>
+      )}
 
       {toastText && (
         <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[9999] flex items-center gap-3 bg-[#121214] backdrop-blur-xl text-white px-5 py-3.5 rounded-full border border-[#C9923B]/60 shadow-[0_20px_40px_rgba(0,0,0,0.15)] animate-fadeIn select-none font-sans">
@@ -272,42 +266,7 @@ export function PlannerShell() {
   );
 }
 
-function Intro({
-  ready,
-  answeredCount,
-}: {
-  ready: boolean;
-  answeredCount: number;
-}) {
-  return (
-    <div className="animate-fadeIn space-y-5">
-      <div>
-        {/* Inline, not a utility class: `.dashboard-portal h1,h2,h3,h4` sets a
-            dark ink colour and outranks a single Tailwind class. */}
-        <h2 className="font-serif text-[26px] mb-1.5" style={{ color: "#FFFFFF" }}>
-          Let&apos;s design your home
-        </h2>
-        <p className="text-[14px] leading-relaxed text-white/50 max-w-lg">
-          Answer the questions on the left and I&apos;ll draft a plan with room
-          sizes, a cost estimate, a Vastu read and architectural drawings. Type a
-          question at any point — it won&apos;t lose your place.
-        </p>
-      </div>
 
-      <div className="rounded-[20px] border border-[#C9923B]/45 bg-[#0E0E0F] p-5">
-        <p className="text-[10.5px] font-extrabold uppercase tracking-widest text-white/40 font-mono mb-2">
-          Progress
-        </p>
-        <p className="text-[13.5px] text-white/70">
-          {answeredCount} of {PLANNER_STEPS.length} questions answered.{" "}
-          {ready
-            ? "Everything required is in — hit Generate whenever you're ready."
-            : "Generate unlocks once the required questions are answered."}
-        </p>
-      </div>
-    </div>
-  );
-}
 
 function Notice({
   title,

@@ -68,11 +68,11 @@ export const PLANNER_STEPS: readonly PlannerStep[] = [
     question: "How many bedrooms are we planning for?",
     // value is sent verbatim; the backend treats bhk as a free string.
     options: [
-      { value: "1", label: "1 BHK" },
-      { value: "2", label: "2 BHK" },
-      { value: "3", label: "3 BHK" },
-      { value: "4", label: "4 BHK" },
-      { value: "5", label: "5+ BHK" },
+      { value: "1", label: "1 BHK", hint: "Compact living" },
+      { value: "2", label: "2 BHK", hint: "Balanced family home" },
+      { value: "3", label: "3 BHK", hint: "Flexible family living" },
+      { value: "4", label: "4 BHK", hint: "Spacious living" },
+      { value: "5", label: "5+ BHK", hint: "Large residence" },
     ],
   },
   {

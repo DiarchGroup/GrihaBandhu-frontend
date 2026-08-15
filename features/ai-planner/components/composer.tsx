@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // Free-text questions only. No paperclip and no mic: there is no upload endpoint
@@ -25,8 +25,11 @@ export function Composer({
   }
 
   return (
-    <div className="shrink-0 px-6 pb-5 pt-2">
-      <div className="bg-[#121214] border border-[#C9923B]/60 p-1.5 rounded-[22px] flex items-center gap-2 focus-within:border-[#C9923B] transition-all">
+    <div className="shrink-0 px-6 pb-6 pt-2 bg-gradient-to-t from-[#0B0B0C] via-[#0B0B0C] to-transparent relative z-10">
+      <div className="bg-[#111112]/90 backdrop-blur-xl border border-white/[0.08] p-1.5 rounded-[18px] flex items-center gap-2 focus-within:border-[#C9A24D]/50 focus-within:bg-[#161618] transition-all duration-300 shadow-[0_4px_20px_rgba(0,0,0,0.5)] group">
+        <div className="pl-3 pr-1 text-[#C9A24D]/50 group-focus-within:text-[#C9A24D] transition-colors">
+          <Sparkles className="size-4" />
+        </div>
         <input
           type="text"
           value={value}
@@ -36,7 +39,7 @@ export function Composer({
             if (event.key === "Enter") submit();
           }}
           placeholder={placeholder}
-          className="flex-1 bg-transparent border-none focus:outline-none text-[14px] font-medium text-white placeholder:text-white/35 px-3 disabled:cursor-not-allowed"
+          className="flex-1 bg-transparent border-none focus:outline-none text-[13px] font-medium text-white placeholder:text-white/30 disabled:cursor-not-allowed"
         />
         <button
           type="button"
@@ -44,10 +47,10 @@ export function Composer({
           disabled={disabled || !value.trim()}
           aria-label="Send message"
           className={cn(
-            "size-9 rounded-full flex items-center justify-center transition-all shrink-0 shadow-sm",
+            "size-8 rounded-[12px] flex items-center justify-center transition-all shrink-0 shadow-sm",
             value.trim() && !disabled
-              ? "bg-gradient-to-b from-[#E3C077] to-[#C9923B] text-black hover:scale-105 cursor-pointer"
-              : "bg-[#18181A] text-white/25 cursor-not-allowed"
+              ? "bg-[#C9A24D] text-black hover:bg-[#D4A34A] hover:-translate-y-[1px] cursor-pointer"
+              : "bg-white/[0.03] text-white/20 cursor-not-allowed"
           )}
         >
           <ArrowRight className="size-4" />

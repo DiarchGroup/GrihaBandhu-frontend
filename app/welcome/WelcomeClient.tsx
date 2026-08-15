@@ -23,8 +23,10 @@ export default function WelcomeClient({ user, destination }: WelcomeClientProps)
     router.prefetch(destination);
   }, [router, destination]);
 
+  const isNewUser = !user.orgRoles || user.orgRoles.length === 0;
+
   const handleExplore = () => {
-    router.push(destination);
+    router.push(isNewUser ? "/ai-planner" : destination);
   };
 
   const styleMarkup = `
@@ -396,7 +398,7 @@ export default function WelcomeClient({ user, destination }: WelcomeClientProps)
                 }}
               >
                 <span className="text-white text-[15px] sm:text-[16px] font-medium tracking-wide">
-                  Explore Dashboard
+                  {isNewUser ? "Explore AI Planner" : "Explore Dashboard"}
                 </span>
                 <ArrowRight
                   className={`size-4 stroke-[1.2] text-white transition-transform duration-300 ease-out transform group-hover:translate-x-1`}

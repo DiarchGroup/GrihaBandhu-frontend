@@ -116,7 +116,7 @@ export default function DashboardNavbar({ user }: { user: SessionUser }) {
 
         {/* Left Side: Brand Logo */}
         <div className="flex items-center gap-3 shrink-0">
-          <Link href="/dashboard" className="flex items-center gap-2 select-none hover:opacity-90 transition-opacity">
+          <Link href="/" className="flex items-center gap-2 select-none hover:opacity-90 transition-opacity">
             <img
               src="/grihabandhu-blue-gold-logo.webp"
               alt="GrihaBandhu"

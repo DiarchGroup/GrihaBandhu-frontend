@@ -1,78 +1,143 @@
 "use client";
 
-import type { ReactElement } from "react";
-import React from "react";
-import { BarChart3, Layout, Shield } from "lucide-react";
+import React, { useMemo } from "react";
+import { BarChart3, Layout, Shield, Home, Lightbulb, AlertTriangle, FileText, CheckCircle2, IndianRupee } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { PlannerPlan, PlannerRoom } from "../lib/api";
+import { PLANNER_STEPS, FIELD_LABELS } from "../lib/planner-steps";
+import type { PlannerAnswers } from "../lib/planner-machine";
 
-// Every field here is backed by the contract. There is no energy score, no LEED
-// rating and no cost breakdown, because the API returns none — a placeholder
-// number would read as a measurement.
-export function PlanSummary({ plan }: { plan: PlannerPlan }) {
-  const byFloor = groupByFloor(plan.rooms);
+export function PlanSummary({ 
+  plan, 
+  answers,
+  children,
+  ...props 
+}: { 
+  plan: PlannerPlan; 
+  answers?: PlannerAnswers;
+  children?: React.ReactNode;
+  [key: string]: any;
+}) {
+  const byFloor = useMemo(() => {
+    const map = new Map<string, PlannerRoom[]>();
+    for (const room of plan.rooms) {
+      const f = room.floor || "General";
+      const arr = map.get(f) ?? [];
+      arr.push(room);
+      map.set(f, arr);
+    }
+    return Array.from(map.entries());
+  }, [plan.rooms]);
+
+  const insights = useMemo(() => {
+    const allText = `${plan.extraInfo || ""} \n ${plan.nextStep || ""}`;
+    return allText.split('\n').map(l => l.replace(/^[-*•]\s*/, '').trim()).filter(l => l.length > 0);
+  }, [plan.extraInfo, plan.nextStep]);
+  
+  // Extract summary points into cards if possible
+  const summaryPoints = useMemo(() => {
+    if (!plan.summary) return [];
+    return plan.summary.split('\n').map(l => l.trim()).filter(l => l.length > 20).slice(0, 4);
+  }, [plan.summary]);
 
   return (
-    <div className="space-y-5 animate-fadeIn">
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        {plan.estimatedCost && (
-          <KpiCard
-            icon={<BarChart3 className="text-[#D4A34A]" />}
-            label="Estimated cost"
-            value={plan.estimatedCost}
-          />
+    <div className="space-y-12 animate-fadeIn text-white w-full max-w-[1400px] mx-auto">
+      
+      {/* 1. Header & Context */}
+      <div className="flex flex-col items-center text-center">
+        <h2 className="font-[Canela,serif] text-[36px] sm:text-[48px] text-white leading-tight mb-2">
+          Home Plan
+        </h2>
+        
+        {/* Render User Requirements (Answers) */}
+        {answers && (
+          <div className="flex flex-wrap justify-center gap-2 max-w-3xl mb-4 mt-2">
+            {PLANNER_STEPS.map((step) => {
+              const value = answers[step.id];
+              if (value === undefined) return null;
+
+              let displayValue = "";
+              if (Array.isArray(value)) {
+                displayValue = value.length > 0 ? value.join(", ") : "None";
+              } else {
+                const option = 'options' in step ? step.options?.find((o: any) => o.value === value || String(o.value) === String(value)) : undefined;
+                displayValue = option ? option.label : String(value);
+              }
+
+              return (
+                <div 
+                  key={step.id}
+                  className="bg-white/5 border border-white/10 rounded-full px-3 py-1 flex items-center gap-1.5"
+                >
+                  <span className="text-[10px] font-bold text-white/40 uppercase tracking-wider">{FIELD_LABELS[step.id]}:</span>
+                  <span className="text-[12px] font-semibold text-white/90">{displayValue}</span>
+                </div>
+              );
+            })}
+          </div>
         )}
-        {plan.vastuScore && (
-          <KpiCard
-            icon={<Shield className="text-[#C9A24D]" />}
-            label="Vastu"
-            value={plan.vastuScore}
-          />
-        )}
-        {plan.rooms.length > 0 && (
-          <KpiCard
-            icon={<Layout className="text-[#C9A24D]" />}
-            label="Rooms"
-            value={String(plan.rooms.length)}
-          />
-        )}
+
+        <div className="flex items-center gap-2 text-[14px] font-semibold text-[#C9A24D] uppercase tracking-widest font-mono mt-4 border-t border-white/10 pt-4 px-8">
+          <span>{plan.floors?.length || 1} Floors</span>
+          <span className="text-white/20">•</span>
+          <span>{plan.rooms?.length || 0} Spaces</span>
+        </div>
       </div>
 
-      {plan.summary && (
-        <p className="text-[14px] leading-relaxed text-white/70 whitespace-pre-line">
-          {plan.summary}
-        </p>
+      {/* 2. LARGE FLOOR PLAN (Injected via children which holds DrawingGallery) */}
+      <div className="w-full">
+        {children}
+      </div>
+
+      {/* 3. Metrics */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="flex flex-col items-center p-6 bg-[#121214]/60 border border-white/5 rounded-2xl">
+          <IndianRupee className="size-6 text-[#C9A24D] mb-3" />
+          <span className="text-[24px] font-bold tracking-tight text-white mb-1">{plan.estimatedCost || "TBD"}</span>
+          <span className="text-[12px] font-medium text-white/40 uppercase tracking-widest">Estimated</span>
+        </div>
+        <div className="flex flex-col items-center p-6 bg-[#121214]/60 border border-white/5 rounded-2xl">
+          <Layout className="size-6 text-[#C9A24D] mb-3" />
+          <span className="text-[24px] font-bold tracking-tight text-white mb-1">{plan.rooms.length}</span>
+          <span className="text-[12px] font-medium text-white/40 uppercase tracking-widest">Spaces</span>
+        </div>
+        <div className="flex flex-col items-center p-6 bg-[#121214]/60 border border-white/5 rounded-2xl">
+          <Shield className="size-6 text-[#C9A24D] mb-3" />
+          <span className="text-[24px] font-bold tracking-tight text-white mb-1">{plan.vastuScore || "N/A"}</span>
+          <span className="text-[12px] font-medium text-white/40 uppercase tracking-widest">Vastu</span>
+        </div>
+      </div>
+
+      {/* 4. Design Insights */}
+      {summaryPoints.length > 0 && (
+        <div className="space-y-6">
+          <h3 className="text-[18px] font-bold text-white tracking-tight">Design Insights</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {summaryPoints.map((point, i) => (
+              <div key={i} className="p-5 rounded-2xl bg-[#121214]/40 border border-white/5 hover:border-[#C9A24D]/30 transition-colors">
+                <p className="text-[14px] text-white/70 leading-relaxed font-medium">{point.replace(/^[-*•]\s*/, '')}</p>
+              </div>
+            ))}
+          </div>
+        </div>
       )}
 
+      {/* 5. Spaces (Compact Schedule) */}
       {byFloor.length > 0 && (
-        <div className="bg-[#121214] rounded-[24px] border border-[#C9923B]/45 overflow-hidden">
-          {/* Inline, not a utility class: `.dashboard-portal h1,h2,h3,h4` sets a
-              dark ink colour and outranks a single Tailwind class. */}
-          <h3
-            className="px-5 py-3.5 text-[11px] font-extrabold uppercase tracking-widest font-mono border-b border-white/[0.07]"
-            style={{ color: "rgba(255,255,255,0.45)" }}
-          >
-            Rooms
-          </h3>
-          <div className="divide-y divide-[#F2EEE7]">
+        <div className="space-y-6">
+          <h3 className="text-[18px] font-bold text-white tracking-tight">Spaces</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {byFloor.map(([floor, rooms]) => (
-              <div key={floor} className="px-5 py-4">
-                {floor && (
-                  <p className="text-[12px] font-bold text-[#C9A24D] mb-2">{floor}</p>
-                )}
-                <div className="flex flex-wrap gap-2">
-                  {rooms.map((room, index) => (
-                    <span
-                      key={`${room.name}-${index}`}
-                      className="inline-flex items-baseline gap-1.5 rounded-full bg-[#241E12] border border-[#C9923B]/40 px-3 py-1.5"
-                    >
-                      <span className="text-[12.5px] font-semibold text-[#C9A24D]">
-                        {room.name || "Room"}
-                      </span>
-                      {room.size && (
-                        <span className="text-[11.5px] text-white/50">{room.size}</span>
-                      )}
-                    </span>
+              <div key={floor} className="flex flex-col bg-[#121214]/60 rounded-2xl border border-white/5 overflow-hidden">
+                <div className="px-5 py-3 border-b border-white/5 bg-[#161618]">
+                  <span className="text-[12px] font-bold text-[#C9A24D] uppercase tracking-widest">{floor}</span>
+                </div>
+                <div className="p-3 flex flex-col gap-1">
+                  {rooms.map((room, i) => (
+                    <div key={i} className="flex items-center justify-between px-3 py-2 rounded-lg hover:bg-white/5 transition-colors">
+                      <span className="text-[14px] font-medium text-white/90">{room.name || "Room"}</span>
+                      {room.size && <span className="text-[12px] font-mono text-white/40">{room.size}</span>}
+                    </div>
                   ))}
                 </div>
               </div>
@@ -81,70 +146,27 @@ export function PlanSummary({ plan }: { plan: PlannerPlan }) {
         </div>
       )}
 
-      {plan.extraInfo && (
-        <div className="bg-[#121214] rounded-[24px] border border-[#C9923B]/45 p-5">
-          {/* Inline for the same specificity reason as the Rooms heading above. */}
-          <h3
-            className="text-[11px] font-extrabold uppercase tracking-widest font-mono mb-2.5"
-            style={{ color: "rgba(255,255,255,0.45)" }}
-          >
-            Notes
-          </h3>
-          <p className="text-[13.5px] leading-relaxed text-white/70 whitespace-pre-line">
-            {plan.extraInfo}
-          </p>
+      {/* 6. Recommendations */}
+      {insights.length > 0 && (
+        <div className="space-y-6">
+          <h3 className="text-[18px] font-bold text-white tracking-tight">Recommendations</h3>
+          <div className="bg-[#121214]/60 rounded-2xl border border-white/5 p-6 sm:p-8">
+            <ul className="space-y-4">
+              {insights.map((insight, i) => (
+                <li key={i} className="flex items-start gap-4">
+                  <span className="flex items-center justify-center size-6 shrink-0 rounded-full bg-white/5 text-[#C9A24D] text-[12px] font-bold font-mono">
+                    {i + 1}
+                  </span>
+                  <p className="text-[14px] sm:text-[15px] text-white/80 leading-relaxed font-medium mt-0.5">
+                    {insight}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       )}
 
-      {plan.nextStep && (
-        // Advisory free text from the model, labelled as such — not a status.
-        <div className="rounded-[20px] border border-[#C9923B]/45 bg-[#241E12] p-4">
-          <p className="text-[10.5px] font-extrabold uppercase tracking-widest text-[#9A7420] font-mono mb-1.5">
-            Suggested next step
-          </p>
-          <p className="text-[13.5px] leading-relaxed text-[#5C4715] whitespace-pre-line">
-            {plan.nextStep}
-          </p>
-        </div>
-      )}
     </div>
   );
-}
-
-function KpiCard({
-  icon,
-  label,
-  value,
-}: {
-  // Typed for the cloneElement below, which needs to know className exists.
-  icon: ReactElement<{ className?: string }>;
-  label: string;
-  value: string;
-}) {
-  return (
-    <div className="bg-[#121214] rounded-[16px] p-3.5 border border-[#C9923B]/45 flex items-center gap-3">
-      <div className="size-9 rounded-full bg-zinc-50 flex items-center justify-center shrink-0">
-        {React.cloneElement(icon, {
-          className: cn(icon.props.className, "size-4"),
-        })}
-      </div>
-      <div className="min-w-0">
-        <p className="text-[10px] font-bold uppercase tracking-widest text-white/45 mb-0.5">
-          {label}
-        </p>
-        <p className="text-[15px] font-semibold text-[#C9A24D] truncate">{value}</p>
-      </div>
-    </div>
-  );
-}
-
-function groupByFloor(rooms: PlannerRoom[]): Array<[string, PlannerRoom[]]> {
-  const groups = new Map<string, PlannerRoom[]>();
-  for (const room of rooms) {
-    const key = room.floor || "";
-    const existing = groups.get(key);
-    if (existing) existing.push(room);
-    else groups.set(key, [room]);
-  }
-  return [...groups.entries()];
 }

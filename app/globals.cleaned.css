@@ -3910,6 +3910,7 @@ h4 *,
   }
 
   .royal-bento {
+    grid-auto-flow: dense;
     grid-auto-rows: 145px;
     grid-template-columns: 1fr 1fr;
   }
@@ -3999,24 +4000,24 @@ h4 *,
 /* -------------------------------------------------------------------------- */
 
 .dashboard-portal {
-  --portal-purple: #2b123c;
-  --portal-purple-hover: #43205a;
-  --portal-purple-soft: #f4eef7;
+  --portal-purple: #ffffff;
+  --portal-purple-hover: #e0e0e0;
+  --portal-purple-soft: #2a2a2a;
   --portal-gold: #c9a24d;
-  --portal-gold-soft: #fbf4df;
-  --portal-canvas: #f8f6fb;
-  --portal-line: #e9e1ec;
-  --portal-ink: #1d1323;
-  --portal-muted: #756c7b;
+  --portal-gold-soft: #2a2312;
+  --portal-canvas: #000000;
+  --portal-line: #333333;
+  --portal-ink: #ffffff;
+  --portal-muted: #a0a0a0;
 
   background: var(--portal-canvas) !important;
   color: var(--portal-ink);
 }
 
 .dashboard-portal .portal-sidebar {
-  background: #fff !important;
+  background: #000 !important;
   border-color: var(--portal-line) !important;
-  box-shadow: 8px 0 28px rgb(43 18 60 / 2.5%);
+  box-shadow: 8px 0 28px rgba(0, 0, 0, 0.5);
 }
 
 .dashboard-portal .portal-topbar {
@@ -5911,4 +5912,110 @@ h4 *,
   box-shadow:
     0 20px 40px -10px rgba(0, 0, 0, 0.08),
     0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pulseGlow {
+  0%, 100% { opacity: 0.5; box-shadow: 0 0 10px rgba(201, 162, 77, 0.2); }
+  50% { opacity: 1; box-shadow: 0 0 25px rgba(201, 162, 77, 0.5); }
+}
+
+.animate-fadeInUp {
+  animation: fadeInUp 0.5s ease-out forwards;
+}
+
+.animate-pulseGlow {
+  animation: pulseGlow 2s infinite ease-in-out;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.mask-image-fade-edges {
+  mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent);
+}
+
+.dark-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.dark-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.dark-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+}
+.dark-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* --- Premium Dark Architectural Theme (Shared) --- */
+.lux-dark-card {
+  @apply w-full rounded-[24px] border border-[#C9A24D]/20 bg-[#0B0B0C]/90 p-8 shadow-[0_20px_60px_rgba(0,0,0,0.6)] backdrop-blur-xl sm:p-10;
+}
+
+.lux-dark-card-title {
+  @apply font-[Canela,serif] text-[30px] font-medium leading-[1.12] !text-white sm:text-[36px];
+}
+
+.lux-dark-card-desc {
+  @apply text-[13px] leading-6 text-white/60 sm:text-sm;
+}
+
+.lux-btn-gold {
+  @apply inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#C9A24D] px-5 text-[13px] font-bold tracking-wide text-[#0A0A0B] shadow-[0_0_15px_rgba(201,162,77,0.3)] transition-all duration-300 hover:scale-[1.02] hover:bg-[#D4A34A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A24D]/50 disabled:opacity-50;
+}
+
+.lux-btn-dark {
+  @apply inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-white/10 bg-[#121214] px-5 text-[13px] font-medium tracking-wide text-white transition-all duration-300 hover:bg-white/5 hover:border-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20;
+}
+
+.lux-dark-bg-overlay {
+  @apply pointer-events-none absolute inset-0 -z-20 bg-[linear-gradient(180deg,rgba(0,0,0,0.6)_0%,rgba(0,0,0,0.8)_48%,rgba(0,0,0,0.95)_100%)];
+}
+
+.lux-dark-bg-glow {
+  @apply pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_50%_40%,rgba(255,255,255,0.05),transparent_42%)];
+}
+
+
+
+/* -------------------------------------------------------------------------- */
+/* Premium Dark Scrollbar for Portal                                          */
+/* -------------------------------------------------------------------------- */
+
+html:has(.dashboard-portal) ::-webkit-scrollbar,
+.dashboard-portal ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+  background-color: #000;
+}
+
+html:has(.dashboard-portal) ::-webkit-scrollbar-track,
+.dashboard-portal ::-webkit-scrollbar-track {
+  background: #000;
+  border-left: 1px solid #111;
+}
+
+html:has(.dashboard-portal) ::-webkit-scrollbar-thumb,
+.dashboard-portal ::-webkit-scrollbar-thumb {
+  background: #222;
+  border-radius: 5px;
+  border: 2px solid #000;
+}
+
+html:has(.dashboard-portal) ::-webkit-scrollbar-thumb:hover,
+.dashboard-portal ::-webkit-scrollbar-thumb:hover {
+  background: #444;
 }

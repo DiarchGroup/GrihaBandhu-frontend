@@ -8,16 +8,6 @@ import {
 } from "../lib/planner-steps";
 import type { PlannerAnswers } from "../lib/planner-machine";
 
-// Terser than FIELD_LABELS, which also feeds sentence text ("Still need: …")
-// where the plural reads better. Only the chips differ — the rest fall back.
-const CHIP_LABELS: Partial<Record<PlannerFieldId, string>> = {
-  bhk: "Bedroom",
-  floors: "Floor",
-  specials: "Rooms",
-};
-
-// Driven by PLANNER_STEPS rather than a hardcoded list, so adding a step here is
-// one entry in that array. A completed pill is a shortcut to editing it.
 export function ProgressRail({
   answers,
   activeStepId,
@@ -27,38 +17,82 @@ export function ProgressRail({
   activeStepId?: PlannerFieldId;
   onEdit: (field: PlannerFieldId) => void;
 }) {
-  return (
-    // Wraps to a second line rather than scrolling: the canvas is wide but the
-    // eight chips don't fit its narrower widths on one row.
-    <div className="flex flex-wrap items-center gap-2">
-      {PLANNER_STEPS.map((step) => {
-        const done = answers[step.id] !== undefined;
-        const active = step.id === activeStepId;
+  const totalSteps = PLANNER_STEPS.length;
+  // If activeStepId is undefined, it means we're on the review step (which is totalSteps + 1)
+  const isReviewActive = !activeStepId && Object.keys(answers).length >= totalSteps;
+  
+  const currentIndex = activeStepId 
+    ? PLANNER_STEPS.findIndex(s => s.id === activeStepId) 
+    : isReviewActive ? totalSteps : 0;
+    
+  const currentLabel = activeStepId 
+    ? FIELD_LABELS[activeStepId] 
+    : isReviewActive ? "Review" : "";
 
-        return (
-          <button
-            key={step.id}
-            type="button"
-            disabled={!done}
-            onClick={() => onEdit(step.id)}
-            title={done ? `Change: ${step.question}` : step.question}
-            className={cn(
-              // transition-[color,border-color,box-shadow] rather than
-              // transition-colors, which doesn't cover the glow.
-              "px-4 py-2 rounded-xl text-[12px] font-semibold tracking-wide border transition-[color,border-color,box-shadow] duration-200 select-none",
-              // Answered chips carry the gold border + glow too, so progress is
-              // legible at a glance; the active step just glows harder.
-              active
-                ? "border-[#C9923B] bg-[#241E12] text-[#C9A24D] shadow-[0_0_18px_-2px_rgba(201,146,59,0.55)]"
-                : done
-                  ? "border-[#C9923B]/55 bg-[#1C1710] text-[#C9A24D]/90 shadow-[0_0_12px_-4px_rgba(201,146,59,0.40)] hover:border-[#C9923B] hover:text-[#C9A24D] hover:shadow-[0_0_18px_-2px_rgba(201,146,59,0.55)] cursor-pointer"
-                  : "border-white/[0.06] bg-[#111112] text-white/30 cursor-default"
-            )}
-          >
-            {CHIP_LABELS[step.id] ?? FIELD_LABELS[step.id]}
-          </button>
-        );
-      })}
+  return (
+    <div className="w-full flex flex-col gap-4 mb-6">
+      {/* Visual Line Indicator */}
+      <div className="relative w-full h-4 flex items-center">
+        {/* Background track */}
+        <div className="absolute left-0 right-0 h-[1px] bg-white/10 z-0" />
+        
+        {/* Active track (progress fill) */}
+        <div 
+          className="absolute left-0 h-[1px] bg-[#C9A24D]/50 z-0 transition-all duration-500 ease-out" 
+          style={{ width: `${(currentIndex / totalSteps) * 100}%` }}
+        />
+
+        {/* Dots */}
+        <div className="absolute left-0 right-0 flex justify-between items-center z-10">
+          {PLANNER_STEPS.map((step, index) => {
+            const isDone = answers[step.id] !== undefined;
+            const isActive = step.id === activeStepId;
+            const isPast = isDone && !isActive;
+            const isClickable = isDone || isActive;
+
+            return (
+              <button
+                key={step.id}
+                type="button"
+                disabled={!isClickable}
+                onClick={() => onEdit(step.id)}
+                className="group relative flex items-center justify-center size-4 outline-none cursor-pointer disabled:cursor-default"
+              >
+                <div 
+                  className={cn(
+                    "rounded-full transition-all duration-300",
+                    isActive ? "size-2.5 bg-[#C9A24D] shadow-[0_0_10px_rgba(201,162,77,0.5)]" 
+                    : isPast ? "size-2 bg-[#C9A24D]/60 hover:bg-[#C9A24D]" 
+                    : "size-1.5 bg-white/20"
+                  )} 
+                />
+              </button>
+            );
+          })}
+          
+          {/* Review Dot */}
+          <div className="relative flex items-center justify-center size-4">
+             <div 
+                className={cn(
+                  "rounded-full transition-all duration-300",
+                  isReviewActive ? "size-2.5 bg-[#C9A24D] shadow-[0_0_10px_rgba(201,162,77,0.5)]" 
+                  : "size-1.5 bg-white/20"
+                )} 
+              />
+          </div>
+        </div>
+      </div>
+
+      {/* Text Context */}
+      <div className="flex flex-col">
+        <span className="text-white/40 text-[11px] font-mono tracking-widest uppercase mb-0.5">
+          Step {currentIndex + 1} of {totalSteps + 1}
+        </span>
+        <span className="text-white text-[15px] font-semibold tracking-wide">
+          {currentLabel}
+        </span>
+      </div>
     </div>
   );
 }
+

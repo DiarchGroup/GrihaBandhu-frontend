@@ -22,11 +22,13 @@ export function DrawingGallery({
   projectName,
   onGenerate,
   canGenerate,
+  isDrawing
 }: {
   drawings: PlannerDrawing[];
   projectName: string;
   onGenerate: () => void;
   canGenerate: boolean;
+  isDrawing?: boolean;
 }) {
   const [filter, setFilter] = useState<DrawingType | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -49,8 +51,24 @@ export function DrawingGallery({
   useEffect(() => setActiveIndex(0), [filter]);
 
   if (drawings.length === 0) {
-    // The stub provider path (no OPENAI_API_KEY on the backend) lands here, and
-    // it is the local-dev default, so it has to look deliberate.
+    if (isDrawing) {
+      return (
+        <div className="bg-[#121214] rounded-[28px] border border-[#C9923B]/20 p-10 flex flex-col items-center text-center gap-4">
+          <div className="size-12 rounded-full border border-white/10 flex items-center justify-center bg-black/40 shadow-inner">
+            <ImageIcon className="size-5 text-white/30 animate-pulse" />
+          </div>
+          <div>
+            <p className="text-[14px] font-semibold text-white">
+              Drafting floor plans...
+            </p>
+            <p className="text-[13px] text-white/50 mt-1">
+              Please wait while the AI generates architectural drawings for your plan.
+            </p>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="bg-[#121214] rounded-[28px] border border-[#C9923B]/45 p-10 flex flex-col items-center text-center gap-3">
         <div className="size-12 rounded-full bg-zinc-50 flex items-center justify-center">

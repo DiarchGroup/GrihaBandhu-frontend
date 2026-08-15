@@ -1,13 +1,42 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, X } from "lucide-react";
+import { Check, X, ArrowRight, Home, Grid3X3, Layers, UtensilsCrossed, Compass, Wallet, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { type PlannerStep } from "../lib/planner-steps";
+import { type PlannerStep, type PlannerFieldId } from "../lib/planner-steps";
 import type { PlannerAnswers } from "../lib/planner-machine";
 
-// The chip tray for the current step. Writes deterministically into the answers
-// object — there is no LLM extraction pass anywhere in this flow.
+const STEP_HINTS: Partial<Record<PlannerFieldId, string>> = {
+  plotSize: "Enter plot dimensions (e.g. 30x40)",
+  bhk: "Choose the core family capacity.",
+  floors: "Determine the vertical spread.",
+  kitchen: "Select your preferred cooking layout.",
+  specials: "Add specialized spaces.",
+  features: "Select architectural features.",
+  vastu: "Vastu compliance level.",
+  budget: "Set your approximate budget.",
+};
+
+function StepPreview({ stepId }: { stepId: PlannerFieldId }) {
+  // Simple abstract visualizations based on step
+  switch (stepId) {
+    case "bhk":
+      return <div className="text-white/10 flex flex-col items-center gap-2"><Home className="size-32 stroke-[1]" /></div>;
+    case "plotSize":
+      return <div className="text-white/10 flex flex-col items-center gap-2"><div className="w-32 h-40 border-2 border-dashed border-white/20 rounded-lg flex items-center justify-center"><Grid3X3 className="size-8" /></div></div>;
+    case "floors":
+      return <div className="text-white/10 flex flex-col items-center gap-1"><Layers className="size-32 stroke-[1]" /></div>;
+    case "kitchen":
+      return <div className="text-white/10 flex flex-col items-center gap-2"><UtensilsCrossed className="size-32 stroke-[1]" /></div>;
+    case "vastu":
+      return <div className="text-white/10 flex flex-col items-center gap-2"><Compass className="size-32 stroke-[1]" /></div>;
+    case "budget":
+      return <div className="text-white/10 flex flex-col items-center gap-2"><Wallet className="size-32 stroke-[1]" /></div>;
+    default:
+      return <div className="text-white/5 flex flex-col items-center gap-2"><div className="size-32 rounded-full border-2 border-dashed border-white/10 flex items-center justify-center"><div className="size-16 rounded-full border border-white/20" /></div></div>;
+  }
+}
+
 export function QuickReplies({
   step,
   answers,
@@ -32,146 +61,181 @@ export function QuickReplies({
     typeof existing === "string" ? existing : ""
   );
 
-  // Re-seed when the step changes (including when an edit targets an old one).
   useEffect(() => {
     setSelected(toArray(existing));
     setText(typeof existing === "string" ? existing : "");
   }, [step.id, existing]);
 
-  // No step is budget-constrained any more: the planner renders one floor plan
-  // per floor, and `floors` is capped by the step's own options.
+  const handleContinue = () => {
+    if (step.kind === "text") {
+      const value = text.trim();
+      if (value) onAnswer(value, value);
+    } else if (step.kind === "single") {
+      if (selected.length > 0) {
+        const option = step.options.find(o => o.value === selected[0]);
+        if (option) {
+          const val = step.numeric ? Number(option.value) : option.value;
+          onAnswer(val, option.label);
+        }
+      }
+    } else if (step.kind === "multi") {
+      if (selected.length > 0) {
+        onAnswer(
+          selected,
+          selected.map((value) => step.options.find((o) => o.value === value)?.label ?? value).join(", ")
+        );
+      } else if (step.noneLabel) {
+        onAnswer([], step.noneLabel);
+      }
+    }
+  };
+
+  const isContinueEnabled = () => {
+    if (disabled) return false;
+    if (step.kind === "text") return text.trim().length > 0;
+    if (step.kind === "single") return selected.length > 0;
+    if (step.kind === "multi") return selected.length > 0 || !!step.noneLabel;
+    return false;
+  };
+
   return (
-    // Sits inline in the chat column rather than pinned below it, so answering
-    // scrolls with the transcript instead of anchoring to the rail's floor.
-    <div className="px-6 pb-2 space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-[10px] font-extrabold uppercase tracking-widest text-white/40 font-mono">
-          {isEditing ? "Changing your answer" : "Pick one"}
-        </p>
-        {isEditing && (
-          <button
-            type="button"
-            onClick={onCancelEdit}
-            className="flex items-center gap-1 text-[11px] font-semibold text-white/40 hover:text-white cursor-pointer"
-          >
-            <X className="size-3" />
-            Cancel
-          </button>
-        )}
-      </div>
-
-      {step.kind === "text" ? (
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            const value = text.trim();
-            if (value) onAnswer(value, value);
-          }}
-          className="flex gap-2"
-        >
-          <input
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            placeholder={step.placeholder}
-            disabled={disabled}
-            className="flex-1 h-10 rounded-full border border-zinc-800 bg-[#18181A] px-4 text-[13px] text-white placeholder:text-white/35 focus:outline-none focus:border-[#C9923B]/60 disabled:opacity-50"
-          />
-          <button
-            type="submit"
-            disabled={disabled || !text.trim()}
-            className="h-10 px-4 rounded-full bg-gradient-to-b from-[#E3C077] to-[#C9923B] text-black text-[12px] font-semibold cursor-pointer disabled:bg-[#18181A] disabled:from-[#18181A] disabled:to-[#18181A] disabled:text-white/25 disabled:cursor-not-allowed"
-          >
-            Save
-          </button>
-        </form>
-      ) : (
-        <div className="flex flex-wrap gap-2">
-          {step.options.map((option) => {
-            const isSelected = selected.includes(option.value);
-            return (
-              <button
-                key={option.value}
-                type="button"
-                disabled={disabled}
-                title={option.hint}
-                onClick={() => {
-                  if (step.kind === "single") {
-                    const value = step.numeric ? Number(option.value) : option.value;
-                    onAnswer(value, option.label);
-                    return;
-                  }
-                  setSelected((prev) =>
-                    prev.includes(option.value)
-                      ? prev.filter((v) => v !== option.value)
-                      : [...prev, option.value]
-                  );
-                }}
-                className={cn(
-                  "px-3.5 py-2 rounded-full border text-[12.5px] font-semibold transition-all",
-                  isSelected
-                    ? "border-[#C9923B] bg-[#241E12] text-[#C9A24D]"
-                    : "border-zinc-800 bg-[#18181A] text-white/80 hover:border-[#C9923B]/50",
-                  disabled && "opacity-40 cursor-not-allowed"
-                )}
-              >
-                {option.label}
-                {option.hint && !isSelected && (
-                  <span className="ml-1.5 text-[11px] font-normal text-white/40">
-                    {option.hint}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {step.kind === "multi" && (
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            disabled={disabled || selected.length === 0}
-            onClick={() =>
-              onAnswer(
-                selected,
-                selected
-                  .map(
-                    (value) =>
-                      step.options.find((o) => o.value === value)?.label ?? value
-                  )
-                  .join(", ")
-              )
-            }
-            className="h-9 px-4 rounded-full bg-gradient-to-b from-[#E3C077] to-[#C9923B] text-black text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer disabled:from-[#18181A] disabled:to-[#18181A] disabled:text-white/25 disabled:cursor-not-allowed"
-          >
-            <Check className="size-3.5" />
-            Confirm {selected.length > 0 && `(${selected.length})`}
-          </button>
-
-          {step.noneLabel && (
-            // "None" is a real answer: it stores [], which counts as answered.
+    <div className="w-full max-w-[1400px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20">
+      
+      {/* Left Column: Interactive Input */}
+      <div className="flex flex-col">
+        {/* Question Header */}
+        <div className="flex items-start justify-between gap-4 mb-8">
+          <div className="flex flex-col gap-2">
+            {isEditing && (
+              <span className="inline-flex items-center gap-1.5 text-[10px] text-[#C9A24D] uppercase tracking-widest font-bold mb-1">
+                <span className="size-1.5 rounded-full bg-[#C9A24D] animate-pulse" />
+                Editing
+              </span>
+            )}
+            <h3 className="text-[36px] sm:text-[46px] lg:text-[52px] font-[Canela,serif] text-white leading-[1.05] tracking-tight">
+              {step.question}
+            </h3>
+            {STEP_HINTS[step.id] && (
+              <div className="flex items-center gap-2 mt-2">
+                <p className="text-[13px] text-white/50 font-medium">
+                  {STEP_HINTS[step.id]}
+                </p>
+                <button className="text-white/20 hover:text-white/60 transition-colors" title="Why we ask?">
+                  <Info className="size-3.5" />
+                </button>
+              </div>
+            )}
+          </div>
+          
+          {isEditing && (
             <button
               type="button"
-              disabled={disabled}
-              onClick={() => onAnswer([], step.noneLabel!)}
-              className="h-9 px-4 rounded-full border border-zinc-800 bg-[#18181A] text-[12px] font-semibold text-white/60 hover:text-white hover:border-[#C9923B]/50 cursor-pointer disabled:opacity-50"
+              onClick={onCancelEdit}
+              className="shrink-0 size-10 rounded-full border border-white/10 flex items-center justify-center text-white/50 hover:text-white hover:bg-white/5 transition-all cursor-pointer"
             >
-              {step.noneLabel}
+              <X className="size-4" />
             </button>
           )}
         </div>
-      )}
 
-      {!step.required && (
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={onSkip}
-          className="text-[11px] font-semibold text-white/40 hover:text-white cursor-pointer disabled:opacity-50"
-        >
-          Skip this
-        </button>
-      )}
+        {/* Input Area */}
+        <div className="mb-10">
+          {step.kind === "text" ? (
+            <div className="relative max-w-sm">
+              <input
+                value={text}
+                onChange={(event) => setText(event.target.value)}
+                placeholder={step.placeholder}
+                disabled={disabled}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && isContinueEnabled()) {
+                    e.preventDefault();
+                    handleContinue();
+                  }
+                }}
+                className="w-full h-16 rounded-xl border border-white/10 bg-[#121214]/80 backdrop-blur-md px-5 text-[24px] font-bold text-white placeholder:text-white/20 focus:outline-none focus:border-[#C9A24D]/50 focus:ring-1 focus:ring-[#C9A24D]/20 transition-all disabled:opacity-50"
+              />
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-3">
+              {step.options.map((option) => {
+                const isSelected = selected.includes(option.value);
+                // Simplify label by stripping long descriptions, e.g. "1 BHK" -> "1 BHK"
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => {
+                      if (step.kind === "single") {
+                        setSelected([option.value]);
+                      } else {
+                        setSelected((prev) =>
+                          prev.includes(option.value)
+                            ? prev.filter((v) => v !== option.value)
+                            : [...prev, option.value]
+                        );
+                      }
+                    }}
+                    className={cn(
+                      "relative group text-left px-5 py-4 rounded-xl border transition-all duration-300 ease-out flex flex-col justify-center min-w-[120px]",
+                      isSelected
+                        ? "border-[#C9A24D] bg-[#C9A24D]/10"
+                        : "border-white/10 bg-transparent hover:bg-white/5 hover:border-white/20",
+                      disabled && "opacity-50 cursor-not-allowed"
+                    )}
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className={cn(
+                        "size-4 rounded-full border flex items-center justify-center shrink-0 transition-colors",
+                        step.kind === "single" ? "" : "rounded-md",
+                        isSelected ? "border-[#C9A24D] bg-[#C9A24D]" : "border-white/20"
+                      )}>
+                        {isSelected && <Check className="size-2.5 text-black" strokeWidth={3} />}
+                      </div>
+                      <span className={cn(
+                        "text-[16px] font-bold tracking-tight transition-colors duration-300",
+                        isSelected ? "text-[#C9A24D]" : "text-white"
+                      )}>
+                        {option.label}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Action Area */}
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            onClick={handleContinue}
+            disabled={!isContinueEnabled()}
+            className="h-12 w-[160px] rounded-full bg-[#C9A24D] text-black text-[14px] font-bold tracking-wide flex items-center justify-center gap-2 cursor-pointer disabled:opacity-20 disabled:cursor-not-allowed transition-all hover:bg-[#D4A34A]"
+          >
+            Continue
+            <ArrowRight className="size-4 ml-1" />
+          </button>
+
+          {!step.required && (
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={onSkip}
+              className="text-[13px] font-medium text-white/40 hover:text-white cursor-pointer disabled:opacity-50 transition-colors"
+            >
+              Skip
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Right Column: Visual Preview */}
+      <div className="hidden lg:flex items-center justify-center bg-[#121214]/40 rounded-3xl border border-white/5 p-12 min-h-[400px]">
+        <StepPreview stepId={step.id} />
+      </div>
     </div>
   );
 }

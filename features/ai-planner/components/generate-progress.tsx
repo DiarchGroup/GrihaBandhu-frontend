@@ -1,19 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Check, Sparkles } from "lucide-react";
+import { cn } from "@/lib/utils";
 
-// Advanced by elapsed time, and worded as what the system is doing. There is no
-// real progress signal from the backend for this step — no stream, no callback —
-// so a percentage would be fabricated.
-//
-// This covers the WRITTEN plan only, which is one chat call and lands in seconds.
-// The floor plans are drawn afterwards, one request per floor, and report real
-// progress ("2 of 3 done") because each completion is an actual event.
 const STAGES = [
-  { after: 0, label: "Drafting the layout" },
-  { after: 6, label: "Sizing and placing rooms" },
-  { after: 14, label: "Checking Vastu orientation" },
+  { after: 0, label: "Analyzing plot proportions" },
+  { after: 3, label: "Optimizing room placement" },
+  { after: 7, label: "Checking circulation" },
+  { after: 11, label: "Evaluating Vastu" },
+  { after: 15, label: "Preparing cost estimate" },
 ];
 
 export function GenerateProgress({ onStopWaiting }: { onStopWaiting: () => void }) {
@@ -24,41 +20,50 @@ export function GenerateProgress({ onStopWaiting }: { onStopWaiting: () => void 
     return () => clearInterval(timer);
   }, []);
 
-  const stage = [...STAGES].reverse().find((s) => seconds >= s.after) ?? STAGES[0];
-
   return (
-    <div className="bg-[#121214] rounded-[28px] border border-[#C9923B]/45 p-10 flex flex-col items-center gap-4 animate-fadeIn">
-      <Loader2 className="size-6 animate-spin text-[#C9A24D]" />
-
-      <div className="text-center">
-        <p className="text-[10px] font-extrabold uppercase tracking-widest text-white/45 font-mono">
-          {stage.label}
-        </p>
-        <p className="mt-2 text-[22px] font-mono tabular-nums text-[#C9A24D]">
-          {formatElapsed(seconds)}
-        </p>
-        <p className="mt-1 text-[12.5px] text-white/50">
-          Then each floor is drawn separately, about a minute apiece.
-        </p>
+    <div className="w-full max-w-lg mx-auto bg-[#121214]/60 backdrop-blur-md rounded-[32px] border border-white/10 p-12 flex flex-col items-center animate-fadeIn shadow-[0_20px_60px_rgba(0,0,0,0.5)]">
+      <div className="inline-flex items-center justify-center size-12 rounded-full bg-[#C9A24D]/10 border border-[#C9A24D]/20 text-[#C9A24D] mb-6 shadow-[0_0_20px_rgba(201,162,77,0.15)]">
+        <Sparkles className="size-5" />
       </div>
+      
+      <h3 className="font-[Canela,serif] text-2xl sm:text-3xl text-white mb-8">Designing your home...</h3>
 
-      <div className="h-1 w-full max-w-xs overflow-hidden rounded-full bg-white/[0.07]">
-        <div className="h-full w-1/3 rounded-full bg-gradient-to-r from-[#C9923B] to-[#E3C077] animate-pulse" />
+      <div className="w-full flex flex-col gap-4 mb-10">
+        {STAGES.map((stage, index) => {
+          const isDone = seconds >= stage.after && (index === STAGES.length - 1 || seconds >= STAGES[index + 1].after);
+          const isActive = seconds >= stage.after && !isDone;
+          const isFuture = seconds < stage.after;
+
+          return (
+            <div key={index} className="flex items-center justify-between group">
+              <span className={cn(
+                "text-[14px] font-mono tracking-wide transition-colors duration-500",
+                isDone ? "text-white/40" : isActive ? "text-[#C9A24D]" : "text-white/20"
+              )}>
+                {stage.label}
+              </span>
+              
+              <div className="flex items-center justify-center size-6">
+                {isDone ? (
+                  <Check className="size-4 text-[#C9A24D] animate-fadeIn" strokeWidth={3} />
+                ) : isActive ? (
+                  <span className="size-2 rounded-full bg-[#C9A24D] animate-pulse" />
+                ) : (
+                  <span className="size-1.5 rounded-full bg-white/10" />
+                )}
+              </div>
+            </div>
+          );
+        })}
       </div>
 
       <button
         type="button"
         onClick={onStopWaiting}
-        className="text-[12px] font-semibold text-white/40 hover:text-white transition-colors cursor-pointer"
+        className="text-[13px] font-medium text-white/30 hover:text-white transition-colors cursor-pointer"
       >
-        Stop waiting
+        Cancel generation
       </button>
     </div>
   );
-}
-
-function formatElapsed(total: number): string {
-  const minutes = Math.floor(total / 60);
-  const seconds = total % 60;
-  return `${minutes}:${String(seconds).padStart(2, "0")}`;
 }

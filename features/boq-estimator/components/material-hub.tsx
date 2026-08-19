@@ -1,9 +1,10 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import {
-  Search, SlidersHorizontal, Download, Headphones, Tag, Truck,
+  Search, SlidersHorizontal, RotateCcw, Download, Headphones, Tag, Truck,
   ChevronDown, ChevronRight, Boxes, Grid3x3, ShowerHead, PaintRoller, Sparkles,
   Loader2, Mic, Command, Heart, Scale, MessageSquare,
   AlertCircle, BarChart3, Bell, FileText, CheckCircle, CircleDashed,
@@ -16,7 +17,8 @@ import { HeroStat } from "@/app/(portal)/dashboard/_components/detail/shared";
 import { Chip } from "@/components/ui/chip";
 import { Tabs } from "@/components/ui/tabs";
 import { ToolbarContainer, ToolbarActions, ToolbarSearch, DropdownButton, IconButton } from "@/components/ui/toolbar";
-import { fetchMaterials, categoryLabel } from "@/lib/client/materials";
+import { fetchMaterials, categoryLabel, type Material } from "@/lib/client/materials";
+import { fetchSuppliers } from "@/app/(superadmin)/admin-materials/_components/suppliers-data";
 import { Select } from "@/components/ui/select";
 
 const SPEND_RANGES = [
@@ -101,6 +103,79 @@ function categoryImage(category: string, name = ""): string {
   return CATEGORY_IMAGES.find(([pattern]) => pattern.test(hay))?.[1] ?? FALLBACK_IMAGE;
 }
 
+// Department icon per category, matched on the raw category text. Same approach
+// as categoryImage above — the backend's category list isn't fixed, so an
+// unrecognised one still gets a sensible default rather than no icon.
+const CATEGORY_ICONS: [RegExp, React.ElementType][] = [
+  [/floor|tile|marble|granite|vitrified/, Grid3x3],
+  [/sanitary|bath|plumb|pipe|fitting|shower/, ShowerHead],
+  [/paint|finish|polish|coating|primer/, PaintRoller],
+];
+
+function categoryIcon(category: string): React.ElementType {
+  const hay = category.toLowerCase();
+  return CATEGORY_ICONS.find(([pattern]) => pattern.test(hay))?.[1] ?? Boxes;
+}
+
+// Price buckets are derived from the catalogue's own rates rather than fixed
+// bands: rates here span two orders of magnitude (sand by the cft vs steel by the
+// tonne), so any hardcoded ₹ range would leave most buckets empty. Quartiles keep
+// each band populated whatever the spread turns out to be.
+type PriceBucket = { key: string; label: string; min: number; max: number };
+
+function priceBuckets(rates: number[]): PriceBucket[] {
+  const priced = rates.filter((r) => r > 0).sort((a, b) => a - b);
+  // Fewer than four priced items can't be split four ways without empty or
+  // duplicate bands, so the filter isn't offered at all.
+  if (priced.length < 4) return [];
+
+  const at = (q: number) => priced[Math.min(priced.length - 1, Math.floor(priced.length * q))];
+  // Rounded to a readable figure, then de-duplicated: a flat price distribution
+  // can put two quartiles on the same value, which would make identical bands.
+  const cuts = [...new Set([at(0.25), at(0.5), at(0.75)].map(niceRound))]
+    .filter((c) => c > priced[0] && c < priced[priced.length - 1]);
+  if (cuts.length === 0) return [];
+
+  const edges = [0, ...cuts, Infinity];
+  const out: PriceBucket[] = [];
+  for (let i = 0; i < edges.length - 1; i++) {
+    const min = edges[i];
+    const max = edges[i + 1];
+    out.push({
+      key: `${min}-${max === Infinity ? "max" : max}`,
+      label:
+        max === Infinity
+          ? `Over ${compactInr(min)}`
+          : min === 0
+            ? `Under ${compactInr(max)}`
+            : `${compactInr(min)} – ${compactInr(max)}`,
+      min,
+      max,
+    });
+  }
+  return out;
+}
+
+// Rounds a cut to the nearest sensible step for its magnitude, so labels read
+// "₹500" rather than "₹487".
+function niceRound(n: number): number {
+  if (n >= 100000) return Math.round(n / 50000) * 50000;
+  if (n >= 10000) return Math.round(n / 5000) * 5000;
+  if (n >= 1000) return Math.round(n / 500) * 500;
+  if (n >= 100) return Math.round(n / 50) * 50;
+  if (n >= 10) return Math.round(n / 10) * 10;
+  return Math.max(1, Math.round(n));
+}
+
+// Indian short form for the bucket labels — full rupee figures would overflow a
+// dropdown row at these magnitudes.
+function compactInr(n: number): string {
+  if (n >= 10000000) return `₹${+(n / 10000000).toFixed(1)}Cr`;
+  if (n >= 100000) return `₹${+(n / 100000).toFixed(1)}L`;
+  if (n >= 1000) return `₹${+(n / 1000).toFixed(n % 1000 === 0 ? 0 : 1)}k`;
+  return `₹${Math.round(n)}`;
+}
+
 // Dark-tinted pills. The shared Chip ships light-only (bg-green-50) and is used
 // by other pages, so the dark skin is passed in rather than forked.
 const darkChip = "border px-3 py-1.5 text-[11px] font-bold normal-case tracking-normal";
@@ -124,6 +199,178 @@ const darkButton =
   "hover:translate-y-0 active:bg-[#241E12] active:text-white active:border-transparent " +
   "active:shadow-none [&_svg]:text-white/70 group-active:[&_svg]:text-white";
 
+// Every filter button is this wide, so the row keeps a steady rhythm whatever
+// each label happens to say. Wide enough for "All departments" and a supplier
+// name; longer values truncate.
+const FILTER_BUTTON_WIDTH = "w-[186px]";
+
+// Text-only picker for the filter row, shared by Department and Supplier. Both
+// drive a URL search param, so the toolbar, the tabs and the cards below always
+// agree on what's filtered.
+function FilterMenu({
+  label,
+  allLabel,
+  options,
+  value,
+  onChange,
+  className,
+}: {
+  /** Button text while nothing is selected. */
+  label: string;
+  /** First row, which clears the filter. */
+  allLabel: string;
+  options: { key: string; label: string }[];
+  /** Selected key, or "all". */
+  value: string;
+  onChange: (key: string) => void;
+  className?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
+  // The filter row is an overflow-x-auto scroller, which clips absolutely
+  // positioned children — so the menu is portalled to <body> and positioned from
+  // the trigger's viewport rect instead.
+  const [rect, setRect] = useState<{ top: number; centerX: number } | null>(null);
+  const syncRect = () => {
+    const el = rootRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    setRect({ top: r.bottom + 8, centerX: r.left + r.width / 2 });
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    syncRect();
+    const onMove = () => syncRect();
+    window.addEventListener("scroll", onMove, true);
+    window.addEventListener("resize", onMove);
+    return () => {
+      window.removeEventListener("scroll", onMove, true);
+      window.removeEventListener("resize", onMove);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    // The panel lives outside rootRef, so it needs its own hit test.
+    const onDown = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (rootRef.current?.contains(t) || menuRef.current?.contains(t)) return;
+      setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const rows = useMemo(
+    () => [{ key: "all", label: allLabel }, ...options.map((o) => ({ key: o.key, label: o.label }))],
+    [options, allLabel],
+  );
+  const active = value !== "all";
+  const activeLabel = rows.find((r) => r.key === value)?.label ?? allLabel;
+
+  const [activeIndex, setActiveIndex] = useState(0);
+  useEffect(() => {
+    if (open) setActiveIndex(Math.max(0, rows.findIndex((r) => r.key === value)));
+  }, [open, value, rows]);
+
+  const pick = (key: string) => { onChange(key); setOpen(false); };
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    switch (e.key) {
+      case "ArrowDown":
+        e.preventDefault();
+        if (!open) setOpen(true);
+        else setActiveIndex((i) => Math.min(i + 1, rows.length - 1));
+        break;
+      case "ArrowUp":
+        e.preventDefault();
+        if (!open) setOpen(true);
+        else setActiveIndex((i) => Math.max(i - 1, 0));
+        break;
+      case "Enter":
+      case " ":
+        e.preventDefault();
+        if (open && rows[activeIndex]) pick(rows[activeIndex].key);
+        else setOpen(true);
+        break;
+      case "Tab":
+        setOpen(false);
+        break;
+    }
+  };
+
+  return (
+    <div ref={rootRef} className="relative shrink-0">
+      <DropdownButton
+        // Static width, shared by every filter control: the label swaps between
+        // the placeholder and the selected name, and an auto-width button would
+        // resize on each pick and shove the rest of the row sideways. px-4!
+        // replaces darkButton's px-6, which would fight the fixed width.
+        className={cn(className, FILTER_BUTTON_WIDTH, "justify-between px-4!", active && "text-[#C9A24D]!")}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={`${label}: ${activeLabel}`}
+        onClick={() => setOpen((o) => !o)}
+        onKeyDown={onKeyDown}
+      >
+        {/* The chosen department reads on the button, so the active filter is
+            visible without opening the menu. Truncated so a long category name
+            can't break the fixed width. */}
+        <span className="min-w-0 flex-1 truncate text-left">
+          {active ? activeLabel : label}
+        </span>
+      </DropdownButton>
+
+      {open && mounted && rect && createPortal(
+        <div
+          ref={menuRef}
+          role="listbox"
+          aria-label={`Filter by ${label.toLowerCase()}`}
+          style={{ top: rect.top, left: rect.centerX, transform: "translateX(-50%)" }}
+          className="fixed z-[9999] max-h-[min(420px,60vh)] min-w-[170px] max-w-[240px] overflow-y-auto overscroll-contain rounded-2xl border border-white/[0.09] bg-[#161514] p-1.5 shadow-[0_24px_60px_-18px_rgba(0,0,0,0.9)]"
+        >
+          {options.length === 0 ? (
+            <p className="px-3 py-4 text-center text-[12.5px] text-white/45">
+              Nothing to filter by yet.
+            </p>
+          ) : (
+            rows.map((d, i) => {
+              const selected = d.key === value;
+              return (
+                <div
+                  key={d.key}
+                  role="option"
+                  aria-selected={selected}
+                  onMouseEnter={() => setActiveIndex(i)}
+                  onClick={() => pick(d.key)}
+                  className={cn(
+                    "cursor-pointer truncate rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors",
+                    selected ? "text-[#C9A24D]" : "text-white/85",
+                    i === activeIndex && "bg-white/[0.06]",
+                  )}
+                >
+                  {d.label}
+                </div>
+              );
+            })
+          )}
+        </div>,
+        document.body,
+      )}
+    </div>
+  );
+}
+
 const statusChips = [
   { label: "Live tracking", className: `${darkChip} bg-[#3B1416] text-[#F87171] border-[#7F1D1D]/70`, dot: "bg-[#F87171]" },
   { label: "Verified supplier", className: `${darkChip} bg-[#0F2A18] text-[#4ADE80] border-[#166534]/70`, dot: "bg-[#4ADE80]" },
@@ -137,7 +384,9 @@ export function MaterialHub() {
   const categoryParam = searchParams.get("category");
 
   const [searchQuery, setSearchQuery] = useState("");
-  const [expandedDepts, setExpandedDepts] = useState<Record<string, boolean>>({ "Structural Material": true });
+  // Keyed by the raw category value. Every card starts closed — the row reads as
+  // a scannable summary, and the detail is opened on demand.
+  const [expandedDepts, setExpandedDepts] = useState<Record<string, boolean>>({});
   const [spendRange, setSpendRange] = useState("6m");
 
   // The whole catalogue is fetched once and filtered client-side: the category
@@ -149,10 +398,80 @@ export function MaterialHub() {
     retry: false,
   });
 
+  // GET /api/v1/suppliers — materials carry only supplierId, so the names come
+  // from here. Falls back to an empty list rather than throwing: the filter just
+  // has nothing to offer if suppliers can't be read.
+  const { data: suppliers = [] } = useQuery({
+    queryKey: ["suppliers"],
+    queryFn: () => fetchSuppliers().catch(() => []),
+    retry: false,
+  });
+
+  const supplierParam = searchParams.get("supplier");
+
+  // Every supplier GET /api/v1/suppliers returns, listed alphabetically — one
+  // that currently supplies nothing still appears, so the menu matches the
+  // Suppliers table rather than silently hiding rows. A supplier referenced by a
+  // material but missing from the list is appended, so no material becomes
+  // unreachable.
+  const supplierOptions = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const m of materials) {
+      if (!m.supplierId) continue;
+      counts.set(m.supplierId, (counts.get(m.supplierId) ?? 0) + 1);
+    }
+
+    const rows = suppliers.map((sp) => ({
+      key: sp.id,
+      label: sp.name,
+      count: counts.get(sp.id) ?? 0,
+    }));
+
+    const known = new Set(suppliers.map((sp) => sp.id));
+    const orphans = [...counts.entries()]
+      .filter(([id]) => !known.has(id))
+      .map(([id, count]) => ({ key: id, label: id, count }));
+
+    return [...rows, ...orphans].sort((a, b) => a.label.localeCompare(b.label));
+  }, [materials, suppliers]);
+
+  // A supplier with no materials is still selectable — it just yields an empty
+  // catalogue, which is the honest answer rather than a silently ignored filter.
+  const activeSupplier =
+    supplierOptions.some((o) => o.key === supplierParam) ? supplierParam! : "all";
+
+  const priceParam = searchParams.get("price");
+
+  // Bands from the whole catalogue, so they don't shift as other filters narrow
+  // the grid. Counted against the catalogue for the same reason.
+  const priceOptions = useMemo(() => {
+    const buckets = priceBuckets(materials.map((m) => m.rateInr));
+    return buckets
+      .map((b) => ({
+        key: b.key,
+        label: b.label,
+        count: materials.filter((m) => m.rateInr > 0 && m.rateInr >= b.min && m.rateInr < b.max).length,
+      }))
+      .filter((b) => b.count > 0);
+  }, [materials]);
+
+  const activePrice =
+    priceOptions.some((o) => o.key === priceParam) ? priceParam! : "all";
+
+  // The chosen band's numeric bounds, for the filter below.
+  const priceRange = useMemo(() => {
+    if (activePrice === "all") return null;
+    const [lo, hi] = activePrice.split("-");
+    return { min: Number(lo), max: hi === "max" ? Infinity : Number(hi) };
+  }, [activePrice]);
+
   // Keyed on the raw category value, with the prettified name kept alongside:
   // categoryLabel() isn't reversible ("wall_finish" -> "Wall Finish"), so
   // lowercasing the label back into a lookup key would silently miss.
   const categories = useMemo(() => {
+    // Every category in the catalogue, regardless of the supplier filter — the
+    // full department set stays visible and selectable. A combination with no
+    // materials falls through to the grid's empty state.
     const seen = new Map<string, string>();
     for (const m of materials) {
       if (!m.category || m.category === "—") continue;
@@ -170,6 +489,46 @@ export function MaterialHub() {
   const activeCategory =
     categories.find((c) => c.key === categoryParam?.toLowerCase())?.key ?? "all";
 
+  // One department per real catalogue category. Products and value are counted
+  // from the materials themselves; there's no stock or availability field on a
+  // material, so no availability figure is shown. Ordered by product count, so
+  // the biggest department leads.
+  const departments = useMemo(() => {
+    // Catalogue-wide, like the tabs: the cards describe the whole catalogue, so
+    // their counts stay stable as the supplier filter changes.
+    const byCategory = new Map<string, { label: string; items: Material[] }>();
+    for (const m of materials) {
+      if (!m.category || m.category === "—") continue;
+      const key = m.category.toLowerCase();
+      const entry = byCategory.get(key);
+      if (entry) entry.items.push(m);
+      else byCategory.set(key, { label: categoryLabel(m.category), items: [m] });
+    }
+
+    return [...byCategory.entries()]
+      .map(([key, { label, items }]) => {
+        const rated = items.filter((m) => m.rateInr > 0);
+        const total = rated.reduce((sum, m) => sum + m.rateInr, 0);
+        return {
+          key,
+          label,
+          icon: categoryIcon(key),
+          count: items.length,
+          // Sum of listed rates — a catalogue value, not a project budget.
+          totalRate: total,
+          avgRate: rated.length ? total / rated.length : 0,
+          // Priciest item in the department, the one row worth calling out.
+          dearest: rated.reduce<Material | null>(
+            (top, m) => (!top || m.rateInr > top.rateInr ? m : top),
+            null,
+          ),
+          rated: rated.length,
+          unpriced: items.length - rated.length,
+        };
+      })
+      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+  }, [materials]);
+
   const searchMatches = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return materials;
@@ -181,13 +540,25 @@ export function MaterialHub() {
     );
   }, [materials, searchQuery]);
 
-  const visibleMaterials = useMemo(
-    () =>
-      activeCategory === "all"
-        ? searchMatches
-        : searchMatches.filter((m) => m.category.toLowerCase() === activeCategory),
-    [searchMatches, activeCategory],
-  );
+  // Category and supplier both narrow, so they compose: picking one of each
+  // shows only that department's materials from that supplier.
+  const visibleMaterials = useMemo(() => {
+    let rows = searchMatches;
+    if (activeCategory !== "all") {
+      rows = rows.filter((m) => m.category.toLowerCase() === activeCategory);
+    }
+    if (activeSupplier !== "all") {
+      rows = rows.filter((m) => m.supplierId === activeSupplier);
+    }
+    if (priceRange) {
+      // Unpriced items (rate 0) fall outside every band rather than landing in
+      // the lowest one — "under ₹500" shouldn't mean "price unknown".
+      rows = rows.filter(
+        (m) => m.rateInr > 0 && m.rateInr >= priceRange.min && m.rateInr < priceRange.max,
+      );
+    }
+    return rows;
+  }, [searchMatches, activeCategory, activeSupplier, priceRange]);
 
   const inr = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 
@@ -227,6 +598,40 @@ export function MaterialHub() {
       },
     ];
   }, [visibleMaterials, materials, categories]);
+
+  // True when anything is narrowing the catalogue — search, department or
+  // supplier. Drives whether the reset control is live.
+  const hasActiveFilters =
+    searchQuery.trim() !== "" ||
+    activeCategory !== "all" ||
+    activeSupplier !== "all" ||
+    activePrice !== "all";
+
+  // Clears all three at once. Both params are dropped in a single push so the
+  // grid re-renders once rather than twice.
+  const resetFilters = () => {
+    setSearchQuery("");
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("category");
+    params.delete("supplier");
+    params.delete("price");
+    const qs = params.toString();
+    router.push(qs ? `${pathname}?${qs}` : pathname);
+  };
+
+  const handlePriceChange = (key: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (key === "all") params.delete("price");
+    else params.set("price", key);
+    router.push(`${pathname}?${params.toString()}`);
+  };
+
+  const handleSupplierChange = (key: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (key === "all") params.delete("supplier");
+    else params.set("supplier", key);
+    router.push(`${pathname}?${params.toString()}`);
+  };
 
   // `key` is the raw category value, already lowercased.
   const handleCategoryChange = (key: string) => {
@@ -300,16 +705,49 @@ export function MaterialHub() {
 
         {/* Filters */}
         <ToolbarActions className="lg:w-auto gap-3">
-          {["Department", "Supplier", "Availability", "Price range"].map(label => (
-            <DropdownButton key={label} className={darkButton}>
-              {label}
-            </DropdownButton>
-          ))}
-          {/* Icon-only: the label is redundant next to four named filters. */}
+          {/* Drives the same ?category= param as the tabs below, so the two
+              controls are always in sync rather than competing. */}
+          <FilterMenu
+            label="Department"
+            allLabel="All departments"
+            options={departments}
+            value={activeCategory}
+            onChange={handleCategoryChange}
+            className={darkButton}
+          />
+          <FilterMenu
+            label="Supplier"
+            allLabel="All suppliers"
+            options={supplierOptions}
+            value={activeSupplier}
+            onChange={handleSupplierChange}
+            className={darkButton}
+          />
+          <FilterMenu
+            label="Price range"
+            allLabel="Any price"
+            options={priceOptions}
+            value={activePrice}
+            onChange={handlePriceChange}
+            className={darkButton}
+          />
+          {/* Clears search, department and supplier together. Disabled while
+              nothing is filtered, so it never looks actionable with no effect. */}
           <IconButton
-            icon={SlidersHorizontal}
-            aria-label="Filter"
-            className={cn(darkButton, "size-14 px-0")}
+            icon={RotateCcw}
+            aria-label="Reset all filters"
+            title={hasActiveFilters ? "Reset all filters" : "No filters to reset"}
+            onClick={resetFilters}
+            disabled={!hasActiveFilters}
+            className={cn(
+              darkButton,
+              // Always red — it's a destructive-ish action, so the colour is part
+              // of the icon's meaning rather than an enabled-only highlight.
+              "size-14 px-0 text-[#F04438]! [&_svg]:text-[#F04438]!",
+              hasActiveFilters
+                ? "hover:bg-[#F04438]/10!"
+                : "cursor-not-allowed opacity-45",
+            )}
           />
         </ToolbarActions>
       </ToolbarContainer>
@@ -345,8 +783,22 @@ export function MaterialHub() {
                 <p className="text-white/50 text-xs font-mono uppercase tracking-widest">Loading Catalog...</p>
               </div>
             ) : visibleMaterials.length === 0 ? (
-              <div className="col-span-full py-20 text-center text-white/50 text-sm font-medium border border-dashed border-zinc-800 rounded-[32px]">
-                No materials match your criteria.
+              // Every tab stays selectable, so a supplier/department pair with no
+              // materials is reachable — it names the combination and offers the
+              // way out rather than leaving a bare empty box.
+              <div className="col-span-full flex flex-col items-center gap-3 py-20 text-center border border-dashed border-zinc-800 rounded-[32px]">
+                <p className="text-sm font-medium text-white/50">
+                  No materials match your filters.
+                </p>
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={resetFilters}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#C9A24D]/40 bg-[#C9A24D]/10 px-4 py-2 text-[12.5px] font-semibold text-[#C9A24D] transition-colors hover:bg-[#C9A24D]/20 cursor-pointer"
+                  >
+                    <RotateCcw className="size-3.5" /> Reset filters
+                  </button>
+                )}
               </div>
             ) : (
               visibleMaterials.map(m => {
@@ -391,8 +843,10 @@ export function MaterialHub() {
                       <div className="mt-auto pt-4 border-t border-zinc-800">
                         <div className="flex items-end justify-between gap-3">
                           <div className="min-w-0">
-                            <p className="text-[10px] font-bold uppercase tracking-widest text-white/40 mb-1">Rate</p>
-                            <p className="text-[13px] font-medium text-white/85 truncate">{m.unit}</p>
+                            {/* This column is the unit of sale, not a rate — the
+                                rate is the priced column on the right. */}
+                            <p className="text-[10px] font-bold uppercase tracking-widest text-white/40 mb-1">Unit</p>
+                            <p className="text-[13px] font-medium text-white/85 truncate">{m.unit || "—"}</p>
                           </div>
                           <div className="text-right min-w-0">
                             <p className="text-[10px] font-bold uppercase tracking-widest text-white/40 mb-1">Rate</p>
@@ -510,18 +964,38 @@ export function MaterialHub() {
         <h2 className="font-[Canela,serif] font-bold text-[28px] tracking-[-0.03em] mb-6"><span className="text-white">Departments</span></h2>
         {/* items-start so an expanded card grows on its own instead of
             stretching its row-mates to match. */}
+        {loading ? (
+          <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-5">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="h-[132px] animate-pulse rounded-3xl border border-zinc-800/80 bg-[#121214]" />
+            ))}
+          </div>
+        ) : departments.length === 0 ? (
+          <p className="rounded-3xl border border-zinc-800/80 bg-[#121214] px-5 py-8 text-center text-[13px] text-white/45">
+            No material categories in the catalogue yet.
+          </p>
+        ) : (
         <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-5 items-start">
-          {[
-            { icon: Boxes, title: "Structural Material", count: "128 Products", budget: "₹28L Budget", available: "92% Available" },
-            { icon: Grid3x3, title: "Flooring", count: "48 Products", budget: "₹8.2L Budget", available: "95% Available" },
-            { icon: ShowerHead, title: "Sanitary & Bath", count: "36 Products", budget: "₹6.8L Budget", available: "100% Available" },
-            { icon: PaintRoller, title: "Paints & Finish", count: "28 Products", budget: "₹4.2L Budget", available: "97% Available" }
-          ].map((dept) => {
-            const isExpanded = expandedDepts[dept.title] || false;
+          {departments.map((dept) => {
+            const isExpanded = expandedDepts[dept.key] || false;
+            const isFiltered = activeCategory === dept.key;
+            // Share of the catalogue this department accounts for — the bar below
+            // measures the department against the whole, not against a target.
+            const share = materials.length
+              ? Math.round((dept.count / materials.length) * 100)
+              : 0;
             return (
-              <div key={dept.title} className="bg-[#121214] border border-zinc-800/80 rounded-3xl overflow-hidden transition-colors hover:border-[#C9923B]/40">
+              <div
+                key={dept.key}
+                className={cn(
+                  "bg-[#121214] rounded-3xl overflow-hidden border transition-colors",
+                  isFiltered
+                    ? "border-[#C9923B]/70 shadow-[0_0_24px_-8px_rgba(201,146,59,0.35)]"
+                    : "border-zinc-800/80 hover:border-[#C9923B]/40",
+                )}
+              >
                 <button
-                  onClick={() => toggleDept(dept.title)}
+                  onClick={() => toggleDept(dept.key)}
                   aria-expanded={isExpanded}
                   className="w-full flex items-start justify-between gap-3 p-5 cursor-pointer text-left focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[#C9A24D]/50"
                 >
@@ -530,9 +1004,14 @@ export function MaterialHub() {
                       <dept.icon className="size-4.5" />
                     </span>
                     <div className="min-w-0">
-                      <p className="text-[15px] font-semibold text-white truncate">{dept.title}</p>
-                      <p className="text-[11px] font-medium text-white/45 mt-1">{dept.count} • {dept.budget}</p>
-                      <span className="inline-flex mt-2.5 px-2.5 py-1 text-[10px] font-semibold bg-[#18181A] text-white/70 rounded-full border border-zinc-800">{dept.available}</span>
+                      <p className="text-[15px] font-semibold text-white truncate">{dept.label}</p>
+                      <p className="text-[11px] font-medium text-white/45 mt-1">
+                        {dept.count} {dept.count === 1 ? "Product" : "Products"}
+                        {dept.totalRate > 0 && <> • {inr(dept.totalRate)} listed</>}
+                      </p>
+                      <span className="inline-flex mt-2.5 px-2.5 py-1 text-[10px] font-semibold bg-[#18181A] text-white/70 rounded-full border border-zinc-800">
+                        {share}% of catalogue
+                      </span>
                     </div>
                   </div>
                   <ChevronDown className={cn("size-4 shrink-0 mt-1 text-white/50 transition-transform duration-300", isExpanded && "rotate-180")} />
@@ -540,21 +1019,50 @@ export function MaterialHub() {
                 {isExpanded && (
                   <div className="border-t border-zinc-800 animate-fadeIn">
                     {/* Stacked rows, not a 3-up grid: at quarter width the
-                        columns were too narrow for a supplier name. */}
+                        columns are too narrow for a material name. Every row is
+                        computed from this department's own materials. */}
                     {[
-                      { label: "Top Supplier", value: "UltraTech Cement", tone: "text-white" },
-                      { label: "Shortages", value: "M20 Concrete", tone: "text-[#F87171]" },
-                      { label: "Variance", value: "-3.4% (Saved)", tone: "text-[#4ADE80]" },
-                    ].map(row => (
+                      {
+                        label: "Highest rate",
+                        value: dept.dearest ? `${dept.dearest.name} · ${inr(dept.dearest.rateInr)}` : "Not priced",
+                        tone: "text-white",
+                      },
+                      {
+                        label: "Average rate",
+                        value: dept.avgRate > 0 ? inr(dept.avgRate) : "Not priced",
+                        tone: "text-[#4ADE80]",
+                      },
+                      {
+                        label: "Awaiting a rate",
+                        value: dept.unpriced === 0
+                          ? "All priced"
+                          : `${dept.unpriced} of ${dept.count}`,
+                        tone: dept.unpriced === 0 ? "text-[#4ADE80]" : "text-[#F87171]",
+                      },
+                    ].map((row) => (
                       <div key={row.label} className="px-5 py-3.5 border-b border-zinc-800/60">
                         <p className="text-[10px] uppercase font-bold tracking-widest text-white/40 mb-1.5">{row.label}</p>
                         <p className={cn("font-medium text-[13px] truncate", row.tone)}>{row.value}</p>
                       </div>
                     ))}
-                    <div className="px-5 py-4">
+                    <div className="px-5 py-4 space-y-3">
                       <div className="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
-                        <div className="h-full bg-[#C9A24D] rounded-full w-[92%]" />
+                        <div className="h-full bg-[#C9A24D] rounded-full transition-all" style={{ width: `${share}%` }} />
                       </div>
+                      {/* Same ?category= filter the dropdown and tabs drive. */}
+                      <button
+                        type="button"
+                        onClick={() => handleCategoryChange(isFiltered ? "all" : dept.key)}
+                        className={cn(
+                          "inline-flex w-full items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-[12px] font-semibold transition-colors cursor-pointer",
+                          isFiltered
+                            ? "border-[#C9A24D]/45 bg-[#C9A24D]/12 text-[#C9A24D] hover:bg-[#C9A24D]/20"
+                            : "border-zinc-800 bg-[#18181A] text-white/70 hover:border-[#C9923B]/40 hover:text-white",
+                        )}
+                      >
+                        {isFiltered ? "Clear filter" : "Filter catalogue"}
+                        <ChevronRight className="size-3.5" />
+                      </button>
                     </div>
                   </div>
                 )}
@@ -562,6 +1070,7 @@ export function MaterialHub() {
             )
           })}
         </div>
+        )}
       </div>
 
       {/* ── 5. ANALYTICS OVERVIEW & MARKET INTELLIGENCE ───────────────────────── */}

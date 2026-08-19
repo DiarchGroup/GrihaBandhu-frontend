@@ -1,30 +1,108 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
-  Search, SlidersHorizontal, RotateCcw, X,
+  Search, SlidersHorizontal, RotateCcw, X, Eye, Loader2,
   ChevronDown, ChevronLeft, ChevronRight, Check,
 } from "lucide-react";
+import { fetchProjects, type Project } from "@/lib/projects";
+import { inr } from "./payments-data";
 
-// Kept for the toolbar chip; inert until real amounts exist to filter on.
-const STATUS_OPTIONS = ["Collected", "Due now", "Upcoming", "Overdue"] as const;
+// Payment state derived from the project record alone: nothing paid, part paid,
+// or settled in full.
+const STATUS_OPTIONS = ["Unpaid", "Partly paid", "Fully paid"] as const;
 
-// Placeholder until the payments backend lands. No figures are computed here.
-const SOON = "Coming soon";
+const PAGE_SIZE = 8;
 
-function ComingSoon({ className = "" }: { className?: string }) {
-  return (
-    <span className={`text-[#F04438] font-semibold whitespace-nowrap ${className}`}>{SOON}</span>
-  );
+// One row, entirely from GET /projects.
+type PaymentRowData = {
+  id: string;
+  name: string;
+  customerName?: string;
+  location?: string;
+  totalBudget: number;
+  amountPaid: number;
+  pending: number;
+  progress?: number;
+};
+
+function toRow(p: Project): PaymentRowData {
+  const totalBudget = p.totalBudgetInr ?? 0;
+  const amountPaid = p.amountPaidInr ?? 0;
+  return {
+    id: p.id,
+    name: p.name,
+    customerName: p.customerName,
+    location: p.location,
+    totalBudget,
+    amountPaid,
+    // Never negative: an over-collected project shows nothing pending rather
+    // than a negative figure.
+    pending: Math.max(0, totalBudget - amountPaid),
+    progress: p.progressPercent,
+  };
 }
 
 export default function PaymentsView(_props: { myOrgId: string | null; orgName: string }) {
-  // Toolbar/pager are chrome only until the payments API exists — nothing to
-  // fetch, filter or page through yet.
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [page, setPage] = useState(1);
-  const pageCount = 1;
+
+  const [rows, setRows] = useState<PaymentRowData[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        // GET /projects is the only source — every column below comes from it.
+        const list = await fetchProjects();
+        if (active) setRows(list.map(toRow));
+      } catch (e: unknown) {
+        if (active) {
+          setError(e instanceof Error ? e.message : "Couldn't load payments");
+          setRows([]);
+        }
+      }
+    })();
+    return () => { active = false; };
+  }, []);
+
+  const totals = useMemo(() => {
+    const list = rows ?? [];
+    const budget = list.reduce((s, r) => s + r.totalBudget, 0);
+    const paid = list.reduce((s, r) => s + r.amountPaid, 0);
+    return {
+      budget,
+      paid,
+      pending: list.reduce((s, r) => s + r.pending, 0),
+      projects: list.length,
+      // Clamped: over-collected projects would otherwise push this past 100%.
+      // Zero budget means there's no rate to state, not 0% collected.
+      rate: budget > 0 ? Math.min(100, Math.round((paid / budget) * 100)) : undefined,
+    };
+  }, [rows]);
+
+  const filtered = useMemo(() => {
+    if (!rows) return [];
+    const q = query.trim().toLowerCase();
+    return rows.filter((p) => {
+      if (q && ![p.name, p.location, p.customerName].some((v) => v?.toLowerCase().includes(q))) {
+        return false;
+      }
+      if (!statusFilter) return true;
+      if (statusFilter === "Unpaid") return p.amountPaid <= 0;
+      if (statusFilter === "Fully paid") return p.totalBudget > 0 && p.amountPaid >= p.totalBudget;
+      if (statusFilter === "Partly paid") return p.amountPaid > 0 && p.amountPaid < p.totalBudget;
+      return true;
+    });
+  }, [rows, query, statusFilter]);
+
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const pageStart = (page - 1) * PAGE_SIZE;
+  const pageRows = filtered.slice(pageStart, pageStart + PAGE_SIZE);
 
   const resetAll = () => { setQuery(""); setStatusFilter(""); setPage(1); };
 
@@ -36,11 +114,18 @@ export default function PaymentsView(_props: { myOrgId: string | null; orgName: 
         </h1>
       </div>
 
+      {/* Summed from GET /projects across every project. */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard label="Total collected" image="/admin/payment-invoice-clock.webp" />
-        <StatCard label="Due now" image="/admin/payment-wallet-cards.webp" />
-        <StatCard label="Upcoming" image="/admin/payment-wallet-cash.webp" />
-        <StatCard label="Overdue" image="/admin/payment-wallet-alert.webp" />
+        <StatCard label="Total budget" value={inr(totals.budget)} sub={`${totals.projects} project${totals.projects === 1 ? "" : "s"}`} image="/admin/payment-invoice-clock.webp" loading={rows === null} />
+        <StatCard label="Total collected" value={inr(totals.paid)} sub="Amount paid to date" image="/admin/payment-wallet-cards.webp" loading={rows === null} />
+        <StatCard label="Pending" value={inr(totals.pending)} sub="Budget not yet collected" image="/admin/payment-wallet-alert.webp" loading={rows === null} />
+        <StatCard
+          label="Collection rate"
+          value={totals.rate !== undefined ? `${totals.rate}%` : "—"}
+          sub={totals.rate !== undefined ? "Collected of total budget" : "No budget recorded"}
+          image="/admin/payment-wallet-cash.webp"
+          loading={rows === null}
+        />
       </div>
 
       {/* Filter bar — same gold capsule as the projects/documents pages. */}
@@ -93,22 +178,37 @@ export default function PaymentsView(_props: { myOrgId: string | null; orgName: 
             <thead>
               <tr className="text-[12.5px] font-semibold tracking-wide text-[#C9A24D]">
                 <Th className="rounded-l-xl pl-5">Project</Th>
+                <Th>Customer</Th>
                 <Th>Total budget</Th>
-                <Th>Collected</Th>
-                <Th>Due now</Th>
-                <Th>Upcoming</Th>
-                <Th>Overdue</Th>
+                <Th>Paid</Th>
+                <Th>Pending</Th>
                 <Th className="w-[180px]">Progress</Th>
                 <Th className="rounded-r-xl pr-5 text-center">Actions</Th>
               </tr>
             </thead>
             <tbody>
-              {/* No payments data source yet — one placeholder instead of a row per project. */}
-              <tr>
-                <td colSpan={8} className="py-20 text-center">
-                  <ComingSoon className="font-[Canela,serif] text-[22px]!" />
-                </td>
-              </tr>
+              {rows === null ? (
+                <tr><td colSpan={7} className="py-20 text-center text-sm text-white/45">
+                  <span className="inline-flex items-center gap-2"><Loader2 className="size-4 animate-spin" /> Loading payments…</span>
+                </td></tr>
+              ) : error ? (
+                <tr><td colSpan={7} className="py-20 text-center text-sm text-[#F04438]">{error}</td></tr>
+              ) : pageRows.length === 0 ? (
+                <tr><td colSpan={7} className="py-20 text-center text-sm text-white/45">
+                  {query || statusFilter
+                    ? "No projects match your filters."
+                    : "No payment schedules found for your projects."}
+                </td></tr>
+              ) : (
+                pageRows.map((p, i) => (
+                  <PaymentRow
+                    key={p.id}
+                    p={p}
+                    index={i}
+                    onOpen={() => router.push(`/admin-payments/${p.id}`)}
+                  />
+                ))
+              )}
             </tbody>
           </table>
         </div>
@@ -145,13 +245,17 @@ export default function PaymentsView(_props: { myOrgId: string | null; orgName: 
 
 /* ---------- Stat card ---------- */
 
-function StatCard({ label, image }: { label: string; image: string }) {
+function StatCard({ label, value, sub, image, loading }: {
+  label: string; value: string; sub: string; image: string; loading: boolean;
+}) {
   return (
     <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#C9A24D]/30 bg-[linear-gradient(150deg,#191510_0%,#121110_55%,#0F0E0D_100%)] px-4 py-4">
       <div className="min-w-0">
         <p className="text-[12px] text-white/60">{label}</p>
-        <p className="mt-1.5 truncate text-[19px] font-bold leading-none text-[#F04438]">{SOON}</p>
-        <p className="mt-2 text-[11px] text-white/40">Not available yet</p>
+        <p className="mt-1.5 truncate font-[Canela,serif] text-[22px] font-bold leading-none text-white! tabular-nums">
+          {loading ? "—" : value}
+        </p>
+        <p className="mt-2 text-[11px] text-white/40">{loading ? "Loading…" : sub}</p>
       </div>
       {/* Decorative art beside the text at its natural size. */}
       <img
@@ -161,6 +265,68 @@ function StatCard({ label, image }: { label: string; image: string }) {
         className="pointer-events-none max-h-[92px] w-auto max-w-[45%] shrink-0 select-none object-contain"
       />
     </div>
+  );
+}
+
+/* ---------- Table row ---------- */
+
+// One project per row, with its schedule bucketed into the money columns.
+function PaymentRow({ p, index, onOpen }: {
+  p: PaymentRowData; index: number; onOpen: () => void;
+}) {
+  // progress_percent from GET /projects — the same number the projects list and
+  // project detail page show.
+  const pct = p.progress;
+  const hasProgress = pct !== undefined;
+  // Zebra stripe on cells: border-separate will not paint a <tr> background.
+  const cell = `transition-colors group-hover:bg-white/[0.05] ${index % 2 === 1 ? "bg-white/[0.022]" : ""}`;
+
+  return (
+    <tr className="group text-[12.5px]">
+      <Td className={`${cell} pl-5`}>
+        <span className="font-medium text-white">{p.name}</span>
+      </Td>
+      {/* Capped and clipped: a long name would otherwise stretch the column past
+          the money ones. title= shows it whole on hover. */}
+      <Td className={cell}>
+        <span className="block max-w-[160px] truncate text-white/85" title={p.customerName ?? undefined}>
+          {p.customerName?.trim() || "—"}
+        </span>
+      </Td>
+      <Td className={`${cell} whitespace-nowrap text-white/85 tabular-nums`}>{inr(p.totalBudget)}</Td>
+      <Td className={`${cell} whitespace-nowrap text-[#22C55E] tabular-nums`}>{inr(p.amountPaid)}</Td>
+      {/* Zero pending means fully collected, so it reads plain rather than as a
+          missing value. */}
+      <Td className={`${cell} whitespace-nowrap tabular-nums ${p.pending > 0 ? "text-white/70" : "text-white/40"}`}>
+        {inr(p.pending)}
+      </Td>
+      <Td className={cell}>
+        <span className="flex items-center gap-2">
+          <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.09]">
+            <span
+              className="block h-full rounded-full bg-gradient-to-r from-[#C8953C] to-[#F5C77E]"
+              style={{ width: hasProgress ? `${Math.min(100, Math.max(0, pct))}%` : "0%" }}
+            />
+          </span>
+          <span className={`w-9 shrink-0 text-right text-[11px] font-semibold tabular-nums ${hasProgress ? "text-white/70" : "text-white/40"}`}>
+            {hasProgress ? `${Math.round(pct)}%` : "—"}
+          </span>
+        </span>
+      </Td>
+      <Td className={`${cell} pr-5`}>
+        <span className="flex items-center justify-center">
+          <button
+            type="button"
+            onClick={onOpen}
+            aria-label={`View ${p.name} payments`}
+            title="View schedule"
+            className="p-1 text-[#C9A24D] transition-colors hover:text-[#F5C77E] cursor-pointer"
+          >
+            <Eye className="size-4" />
+          </button>
+        </span>
+      </Td>
+    </tr>
   );
 }
 
@@ -270,6 +436,9 @@ function FilterSelect({
 // Sticky so the column labels survive the table area's internal scroll.
 function Th({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return <th className={`sticky top-0 z-10 bg-[#191817] px-3 py-3.5 font-semibold ${className}`}>{children}</th>;
+}
+function Td({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return <td className={`px-3 py-4 align-middle ${className}`}>{children}</td>;
 }
 function PagerButton({ children, disabled, onClick, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (

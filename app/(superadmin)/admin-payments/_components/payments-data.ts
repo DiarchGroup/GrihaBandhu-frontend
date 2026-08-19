@@ -1,22 +1,11 @@
-import type { Project } from "@/lib/projects";
-
-// FNV-1a hash → non-negative int. Same seeding used elsewhere so a project's
-// generated schedule is stable across renders.
-function seedFrom(s: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return Math.abs(h);
-}
+import type { PaymentInstallment, Project } from "@/lib/projects";
 
 export type InstallmentStatus = "paid" | "due" | "upcoming" | "overdue";
 
 export type Installment = {
   id: string;
   title: string;
-  dueDate: string; // ISO
+  dueDate: string; // as sent by the API (a label, not necessarily ISO)
   amount: number;
   status: InstallmentStatus;
   paidDate?: string; // ISO, set when paid
@@ -25,110 +14,71 @@ export type Installment = {
 export type PaymentProject = {
   id: string;
   name: string;
-  code: string; // e.g. PRJ-1001
   location?: string;
+  // customer_name from GET /projects; undefined when it sends none.
+  customerName?: string;
+  // GET /projects has no phone field — this comes from the client's project
+  // member record, so it stays unset until that resolves.
+  customerPhone?: string;
   organization: string;
   status: string;
-  progress: number; // 0–100
+  // 0–100 from the API; undefined when it sends none.
+  progress?: number;
   daysOnSite: number;
   daysLeft: number;
   amountPaid: number;
-  startDate: string; // ISO
-  endDate: string; // ISO
+  startDate: string;
+  endDate: string;
   totalBudget: number;
   installments: Installment[];
 };
 
-const STAGES = [
-  "Booking Advance",
-  "Foundation Complete",
-  "Structure Complete",
-  "Brickwork Complete",
-  "Finishing Stage",
-  "Handover",
-];
-
-// Weight of each stage in the total budget (sums to 1).
-const WEIGHTS = [0.12, 0.17, 0.12, 0.22, 0.24, 0.13];
-
-function iso(d: Date): string {
-  return d.toISOString().slice(0, 10);
+// GET /payments sends Paid/Due/Locked, which the client reader narrows to
+// paid/due/upcoming. "overdue" is a UI-only state with no backend equivalent, so
+// nothing maps to it — it stays in the union for the store's saved edits.
+function toInstallment(row: PaymentInstallment, projectId: string, i: number): Installment {
+  return {
+    id: row.id ?? `${projectId}-${i}`,
+    title: row.title,
+    dueDate: row.date,
+    amount: row.amount,
+    status: row.status,
+  };
 }
 
-// Build a deterministic 6-installment schedule spread across the project window.
-// "Reference today" is fixed (see NOW) so status is stable and not time-of-day dependent.
-const NOW = new Date("2026-07-23");
-
-function scheduleFor(p: PaymentProject): Installment[] {
-  const seed = seedFrom(p.id || p.name);
-  const start = new Date(p.startDate).getTime();
-  const end = new Date(p.endDate).getTime();
-  const span = Math.max(end - start, 1);
-
-  return STAGES.map((title, i): Installment => {
-    const t = start + (span * (i + 0.5)) / STAGES.length;
-    const due = new Date(t);
-    const amount = Math.round((p.totalBudget * WEIGHTS[i]) / 10000) * 10000;
-
-    let status: InstallmentStatus;
-    let paidDate: string | undefined;
-    const dueMs = due.getTime();
-    const nowMs = NOW.getTime();
-    const DAY = 86400000;
-
-    if (dueMs < nowMs - 7 * DAY) {
-      // Past due — mostly paid, but let one land as overdue for realism.
-      const overdue = (seed + i) % 5 === 0;
-      status = overdue ? "overdue" : "paid";
-      if (status === "paid") {
-        const pd = new Date(dueMs + ((seed + i) % 4) * DAY);
-        paidDate = iso(pd);
-      }
-    } else if (dueMs <= nowMs + 21 * DAY) {
-      status = "due";
-    } else {
-      status = "upcoming";
-    }
-
-    return { id: `${p.id}-${i}`, title, dueDate: iso(due), amount, status, paidDate };
-  });
-}
-
-// Turn a real Project into a payment project with a generated schedule.
-export function toPaymentProject(p: Project, index: number): PaymentProject {
-  const seed = seedFrom(p.id || p.name);
-  const budget = p.totalBudgetInr ?? 15000000 + (seed % 25) * 1000000;
-  // Derive a plausible 1-year window if the backend doesn't carry dates.
-  const startYear = 2026;
-  const startMonth = seed % 6; // Jan–Jun
-  const start = new Date(startYear, startMonth, 1);
-  const end = new Date(startYear, startMonth + 11, 28);
-
-  // Days elapsed / remaining within the derived window, relative to NOW.
-  const DAY = 86400000;
-  const daysOnSite = p.daysOnSite ?? Math.max(0, Math.round((NOW.getTime() - start.getTime()) / DAY));
-  const daysLeft = p.daysRemaining ?? Math.max(0, Math.round((end.getTime() - NOW.getTime()) / DAY));
+// Build the payment project from the project record and its real schedule.
+export function toPaymentProject(
+  p: Project,
+  schedule: PaymentInstallment[]
+): PaymentProject {
+  const installments = schedule.map((row, i) => toInstallment(row, p.id, i));
+  const scheduleTotal = installments.reduce((s, it) => s + it.amount, 0);
 
   const base: PaymentProject = {
     id: p.id,
     name: p.name,
-    code: `PRJ-${1001 + index}`,
     location: p.location,
+    customerName: p.customerName,
     organization: "GrihaBandhu Organization",
     status: p.status ?? "Active",
-    progress: p.progressPercent ?? 0,
-    daysOnSite,
-    daysLeft,
+    // progress_percent as GET /projects sends it. undefined means unknown, so
+    // the UI can show a dash instead of an authoritative-looking 0%.
+    progress: p.progressPercent,
+    daysOnSite: p.daysOnSite ?? 0,
+    daysLeft: p.daysRemaining ?? 0,
     amountPaid: p.amountPaidInr ?? 0,
-    startDate: iso(start),
-    endDate: iso(end),
-    totalBudget: budget,
-    installments: [],
+    // The project record carries no dates, and the schedule's are labels rather
+    // than parseable dates — so there's no window to show.
+    startDate: "",
+    endDate: "",
+    // Prefer the project's budget; the schedule total stands in when it's absent.
+    totalBudget: p.totalBudgetInr ?? scheduleTotal,
+    installments,
   };
-  base.installments = scheduleFor(base);
-  // Fill progress/amountPaid from the generated schedule when the backend
-  // didn't provide them, so the hero mirrors the installments below.
-  if (p.progressPercent === undefined) base.progress = progressPercent(base);
+
+  // Only the money figure falls back to the schedule. `progress` stays the
+  // API's construction percent — deriving it from collections would make this
+  // page disagree with the projects list and the project detail page.
   if (p.amountPaidInr === undefined) base.amountPaid = collectedFor(base);
   return base;
 }
@@ -161,9 +111,20 @@ export function collectedFor(p: PaymentProject): number {
   return p.installments.filter((i) => i.status === "paid").reduce((s, i) => s + i.amount, 0);
 }
 
-export function progressPercent(p: PaymentProject): number {
-  if (p.totalBudget <= 0) return 0;
-  return Math.min(100, Math.round((collectedFor(p) / p.totalBudget) * 100));
+// Total of every milestone in the schedule. This is the denominator for the
+// collected share — NOT total_budget_inr, which comes from the project record and
+// routinely disagrees with the schedule's own total.
+export function scheduleTotalFor(p: PaymentProject): number {
+  return p.installments.reduce((s, i) => s + i.amount, 0);
+}
+
+// Share of the schedule collected so far. Measured against the schedule it sums,
+// so the figure stays internally consistent: paid + due + upcoming = 100%.
+// Returns undefined for an empty schedule — there's no share to state.
+export function collectedPercent(p: PaymentProject): number | undefined {
+  const total = scheduleTotalFor(p);
+  if (total <= 0) return undefined;
+  return Math.min(100, Math.round((collectedFor(p) / total) * 100));
 }
 
 // Compact Indian-format currency, e.g. ₹1,26,00,000.
@@ -171,10 +132,12 @@ export function inr(n: number): string {
   return `₹${Math.round(n).toLocaleString("en-IN")}`;
 }
 
-export function formatDate(iso?: string): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return iso;
+// Dates arrive as backend labels ("Week 4", "15 Mar 2026"), so a real date is
+// reformatted and anything else passes through unchanged.
+export function formatDate(value?: string): string {
+  if (!value || value.trim() === "") return "—";
+  const d = new Date(value);
+  if (isNaN(d.getTime())) return value;
   return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
 }
 

@@ -5,16 +5,28 @@ import { createPortal } from "react-dom";
 import { Loader2, Package, X } from "lucide-react";
 import SelectField from "@/components/ui/select-field";
 import ProjectFormIllustration from "@/app/(superadmin)/admin-projects/_components/ProjectFormIllustration";
-import { categoryLabel, type MaterialPayload, type MaterialRow } from "./materials-data";
+import {
+  ITEM_TYPES, categoryLabel,
+  type ItemType, type MaterialPayload, type MaterialRow,
+} from "./materials-data";
 import type { SupplierRow } from "./suppliers-data";
+import {
+  fetchGstRates, isCurrent, ratePercentLabel, type GstRateRow,
+} from "./gst-data";
 
 // `selected` isn't editable here, but the API requires it — carried through the
-// form so editing preserves whatever the row already had. `itemType` is left to
-// the backend's default; this catalogue only holds materials.
+// form so editing preserves whatever the row already had.
 const EMPTY = {
   name: "", category: "", unit: "", rate: "", selected: "no", description: "",
-  hsnSac: "", supplierId: "",
+  itemType: "", hsnSac: "", supplierId: "",
 };
+
+// Exactly CreateMaterialDto's itemType enum. Values go up the wire uppercase;
+// only the label is title-cased for the picker.
+const ITEM_TYPE_OPTIONS = ITEM_TYPES.map((t) => ({
+  value: t,
+  label: t.charAt(0) + t.slice(1).toLowerCase(),
+}));
 
 type FormState = typeof EMPTY;
 
@@ -23,9 +35,12 @@ function toForm(m: MaterialRow): FormState {
     name: m.name,
     category: m.category === "—" ? "" : m.category,
     unit: m.unit === "—" ? "" : m.unit,
-    rate: m.rateInr > 0 ? String(m.rateInr) : "",
+    // A stored 0 is a real value, so it seeds as "0" rather than blank — the
+    // field is required now and must not silently look unfilled.
+    rate: String(m.rateInr),
     selected: m.selected ? "yes" : "no",
     description: m.description ?? "",
+    itemType: m.itemType ?? "",
     hsnSac: m.hsnSacCode ?? "",
     supplierId: m.supplierId ?? "",
   };
@@ -55,6 +70,47 @@ export default function MaterialFormModal({
   useEffect(() => setMounted(true), []);
 
   const editing = material !== null;
+
+  // GET /api/v1/gst-rates — the HSN/SAC codes with a GST rate on record. Loaded
+  // when the modal opens so the field offers real codes instead of free text
+  // that has to match one exactly. Failure leaves the list empty and the field
+  // falls back to a plain input, so a 403 can't block saving a material.
+  const [gstRates, setGstRates] = useState<GstRateRow[]>([]);
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    fetchGstRates()
+      .then((rows) => { if (active) setGstRates(rows); })
+      .catch(() => { if (active) setGstRates([]); });
+    return () => { active = false; };
+  }, [open]);
+
+  // One option per code, showing the rate that applies. Superseded entries are
+  // dropped — a code accumulates history and only the open one is chargeable.
+  const hsnOptions = useMemo(() => {
+    const live = new Map<string, GstRateRow>();
+    for (const r of gstRates) {
+      if (!isCurrent(r) || r.hsnSacCode === "—") continue;
+      live.set(r.hsnSacCode, r);
+    }
+    const rows = [...live.values()]
+      .sort((a, b) => a.hsnSacCode.localeCompare(b.hsnSacCode))
+      .map((r) => ({
+        value: r.hsnSacCode,
+        label: `${r.hsnSacCode} · ${ratePercentLabel(r.ratePercent)}`,
+      }));
+    // A material may already carry a code with no rate on record; keep it
+    // selectable so opening the form can't silently clear it.
+    const existing = material?.hsnSacCode;
+    if (existing && !live.has(existing)) {
+      rows.unshift({ value: existing, label: `${existing} · no rate on record` });
+    }
+    return rows;
+  }, [gstRates, material]);
+  // CreateMaterialDto requires name, category, unit and rateInr. UpdateMaterialDto
+  // is a true partial — every field optional — so editing shows no asterisks and
+  // an untouched field is simply not sent.
+  const req = !editing;
 
   // Reset each time it opens, seeded from the row when editing.
   useEffect(() => {
@@ -125,6 +181,11 @@ export default function MaterialFormModal({
       return setError("This category has no unit set yet — pick another category.");
     }
 
+    // Required on create by CreateMaterialDto — blank used to be sent as 0, which
+    // saved an unpriced material that read as "On request" everywhere downstream.
+    // On edit the field can be cleared to mean "leave the stored rate alone",
+    // since UpdateMaterialDto is partial and diffMaterial drops unchanged keys.
+    if (!editing && !form.rate.trim()) return setError("Enter the rate.");
     const rate = Number(form.rate);
     if (form.rate.trim() !== "" && (!Number.isFinite(rate) || rate < 0)) {
       return setError("Rate has to be a positive number.");
@@ -132,8 +193,12 @@ export default function MaterialFormModal({
 
     // GST codes are 4, 6 or 8 digits (SAC is always 6). Optional, but a wrong
     // one flows into invoices, so a partial code is rejected rather than saved.
+    // Only checked when the code was typed: a value picked from the register is
+    // already a real code, and rejecting it on length would block a legitimate
+    // one the backend happens to store differently.
     const hsn = form.hsnSac.trim();
-    if (hsn && !/^(\d{4}|\d{6}|\d{8})$/.test(hsn)) {
+    const fromRegister = hsnOptions.some((o) => o.value === hsn);
+    if (hsn && !fromRegister && !/^(\d{4}|\d{6}|\d{8})$/.test(hsn)) {
       return setError("HSN / SAC has to be 4, 6 or 8 digits.");
     }
 
@@ -144,12 +209,16 @@ export default function MaterialFormModal({
         name: form.name.trim(),
         category: form.category.trim(),
         unit: form.unit.trim(),
-        rateInr: form.rate.trim() === "" ? 0 : rate,
+        // A blank rate only reaches here while editing, where it means unchanged —
+        // seeded from the row, so sending it back is a no-op for diffMaterial.
+        rateInr: form.rate.trim() === "" ? (material?.rateInr ?? 0) : rate,
         // 0/1, not a boolean — the DTO validates it as a number in [0, 1].
         selected: form.selected === "yes" ? 1 : 0,
         // Omitted rather than sent empty — the DTO treats it as optional.
         ...(form.description.trim() ? { description: form.description.trim() } : {}),
-        // Null rather than "" so clearing means "unset", not "an empty code".
+        // Null rather than "" so clearing means "unset", not "an empty value".
+        // Narrowed back to the enum — form state is stringly-typed.
+        itemType: (form.itemType as ItemType) || null,
         hsnSacCode: hsn || null,
         supplierId: form.supplierId || null,
       });
@@ -223,7 +292,7 @@ export default function MaterialFormModal({
 
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2">
-                  <Label text="Name" required />
+                  <Label text="Name" required={req} />
                   <Input
                     value={form.name}
                     onChange={set("name")}
@@ -234,7 +303,7 @@ export default function MaterialFormModal({
                 </div>
 
                 <div className="flex min-w-0 flex-col gap-1.5">
-                  <Label text="Category" required />
+                  <Label text="Category" required={req} />
                   <SelectField
                     value={form.category}
                     onChange={setCategory}
@@ -256,7 +325,7 @@ export default function MaterialFormModal({
                 </div>
 
                 <div className="flex min-w-0 flex-col gap-1.5">
-                  <Label text="Rate (₹)" />
+                  <Label text="Rate (₹)" required={req} />
                   <Input
                     value={form.rate}
                     onChange={(v) => set("rate")(v.replace(/[^\d.]/g, ""))}
@@ -266,15 +335,40 @@ export default function MaterialFormModal({
                 </div>
 
                 <div className="flex min-w-0 flex-col gap-1.5">
-                  <Label text="HSN / SAC code" />
-                  <Input
-                    value={form.hsnSac}
-                    // Digits only, capped at 8 — the length check on submit
-                    // rejects anything that isn't 4, 6 or 8.
-                    onChange={(v) => set("hsnSac")(v.replace(/\D/g, "").slice(0, 8))}
-                    placeholder="2523"
-                    inputMode="numeric"
+                  <Label text="Item type" />
+                  <SelectField
+                    value={form.itemType}
+                    onChange={set("itemType")}
+                    options={ITEM_TYPE_OPTIONS}
+                    placeholder="Not set"
+                    ariaLabel="Item type"
                   />
+                </div>
+
+                <div className="flex min-w-0 flex-col gap-1.5">
+                  <Label text="HSN / SAC code" />
+                  {hsnOptions.length > 0 ? (
+                    // Real codes from the GST register, each with the rate it
+                    // carries — picking one can't produce a code with no rate.
+                    <SelectField
+                      value={form.hsnSac}
+                      onChange={set("hsnSac")}
+                      options={hsnOptions}
+                      placeholder="No code"
+                      ariaLabel="HSN / SAC code"
+                    />
+                  ) : (
+                    // Nothing on record (or the register couldn't be read), so
+                    // the code stays typeable rather than unfillable.
+                    <Input
+                      value={form.hsnSac}
+                      // Digits only, capped at 8 — the length check on submit
+                      // rejects anything that isn't 4, 6 or 8.
+                      onChange={(v) => set("hsnSac")(v.replace(/\D/g, "").slice(0, 8))}
+                      placeholder="2523"
+                      inputMode="numeric"
+                    />
+                  )}
                 </div>
 
                 <div className="flex min-w-0 flex-col gap-1.5">

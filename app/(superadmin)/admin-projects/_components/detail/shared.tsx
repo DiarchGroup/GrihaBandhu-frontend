@@ -95,10 +95,14 @@ export function HeroStat({ label, value, unit, icon }: {
 const heroShell =
   "rounded-2xl border border-[#C9A24D]/30 bg-[linear-gradient(150deg,#191510_0%,#121110_55%,#0F0E0D_100%)]";
 
-export function HeroProgressCard({ percent, note }: { percent: number; note: string }) {
+// `percent` is undefined when the API sends no progress_percent — the ring
+// stays empty and the readout shows a dash rather than an implied 0%.
+export function HeroProgressCard({ percent, note }: { percent?: number; note: string }) {
   const r = 15;
   const c = 2 * Math.PI * r;
-  const dash = (percent / 100) * c;
+  const known = percent !== undefined;
+  const clamped = known ? Math.min(100, Math.max(0, percent)) : 0;
+  const dash = (clamped / 100) * c;
   return (
     <div className={`${heroShell} px-4 py-3.5`}>
       <ChartGlyph />
@@ -112,7 +116,9 @@ export function HeroProgressCard({ percent, note }: { percent: number; note: str
             <circle cx="18" cy="18" r={r} fill="none" stroke="rgba(255,255,255,0.10)" strokeWidth="3.5" />
             <circle cx="18" cy="18" r={r} fill="none" stroke="#22C55E" strokeWidth="3.5" strokeLinecap="round" strokeDasharray={`${dash} ${c}`} />
           </svg>
-          <span className="absolute text-[12px] font-bold text-white">{percent}%</span>
+          <span className={`absolute text-[12px] font-bold tabular-nums ${known ? "text-white" : "text-white/40"}`}>
+            {known ? `${Math.round(clamped)}%` : "—"}
+          </span>
         </span>
       </div>
     </div>

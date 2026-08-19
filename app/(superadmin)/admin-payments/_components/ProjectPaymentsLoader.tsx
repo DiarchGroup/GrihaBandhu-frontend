@@ -3,14 +3,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Loader2 } from "lucide-react";
-import { fetchProjects, type Project } from "@/lib/projects";
-import { usePaymentOverrides } from "@/lib/payment-installments-store";
+import {
+  fetchProjectContacts, fetchProjectPayments, fetchProjects,
+  type PaymentInstallment, type Project,
+} from "@/lib/projects";
 import { toPaymentProject, type PaymentProject } from "./payments-data";
 import ProjectPaymentsView from "./ProjectPaymentsView";
 
-// Rebuilds the payment project from the org's project list (schedules are
-// derived per-project, and the row index sets the PRJ code — so we map the
-// whole list and pick our id, keeping codes consistent with the list page).
+// The schedule comes from GET /projects/:id/payments; the project record itself
+// from GET /projects. Read-only — the schedule is no longer editable here.
 export default function ProjectPaymentsLoader({
   projectId, myOrgId,
 }: {
@@ -19,25 +20,36 @@ export default function ProjectPaymentsLoader({
 }) {
   const router = useRouter();
   const [projects, setProjects] = useState<Project[] | null>(null);
-  const overrides = usePaymentOverrides();
+  const [schedule, setSchedule] = useState<PaymentInstallment[]>([]);
+  const [phone, setPhone] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     let active = true;
     (async () => {
       // Org-scoped GET /projects — any org member can read it (no platform-admin 403).
-      const list = await fetchProjects();
-      if (active) setProjects(list);
+      // The schedule is fetched alongside it; it returns [] on a 403 rather than
+      // throwing, so a permission-gated schedule still renders the page.
+      const [list, rows, contacts] = await Promise.all([
+        fetchProjects(),
+        fetchProjectPayments(projectId).catch(() => []),
+        // Resolves the client's phone, which GET /projects doesn't carry. It
+        // already returns {} on failure, so the header just omits the number.
+        fetchProjectContacts(projectId),
+      ]);
+      if (!active) return;
+      setSchedule(rows);
+      setPhone(contacts.clientPhone);
+      setProjects(list);
     })();
     return () => { active = false; };
-  }, []);
+  }, [projectId]);
 
   const project: PaymentProject | null = useMemo(() => {
     if (!projects) return null;
-    const idx = projects.findIndex((p) => p.id === projectId);
-    if (idx === -1) return null;
-    const base = toPaymentProject(projects[idx], idx);
-    return overrides[base.id] ? { ...base, installments: overrides[base.id] } : base;
-  }, [projects, projectId, overrides]);
+    const found = projects.find((p) => p.id === projectId);
+    if (!found) return null;
+    return { ...toPaymentProject(found, schedule), customerPhone: phone };
+  }, [projects, projectId, schedule, phone]);
 
   if (projects === null) {
     return (

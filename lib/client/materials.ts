@@ -1,5 +1,16 @@
 import { fetchWithSessionRetry } from "@/lib/projects";
 
+// itemType's enum, mirroring CreateMaterialDto. Kept here too so customer-facing
+// screens don't have to import from the admin feature.
+export const ITEM_TYPES = ["MATERIAL", "LABOR", "EQUIPMENT", "PACKAGE"] as const;
+export type ItemType = (typeof ITEM_TYPES)[number];
+
+function toItemType(v: unknown): ItemType | null {
+  if (typeof v !== "string") return null;
+  const up = v.trim().toUpperCase();
+  return (ITEM_TYPES as readonly string[]).includes(up) ? (up as ItemType) : null;
+}
+
 // The material catalogue, read via GET /api/v1/materials and
 // /api/v1/materials/{id}. Both are read-only and open to every authenticated
 // role, so customer-facing screens use them directly — unlike the write
@@ -10,12 +21,28 @@ export type Material = {
   category: string;
   unit: string;
   rateInr: number;
+  /** Whether the material is flagged for inclusion. Sent by the API as 0/1. */
+  selected: boolean;
   description: string | null;
+  /** CreateMaterialDto's itemType enum. Null until the backend sets one. */
+  itemType: ItemType | null;
   /** GST HSN (goods) / SAC (services) code. Null until the backend sets one. */
   hsnSacCode: string | null;
   /** The supplier's id, not its name — resolve against GET /api/v1/suppliers. */
   supplierId: string | null;
 };
+
+// `selected` arrives as 0/1 rather than a boolean, and Boolean("0") is true — so
+// a stringified flag has to be compared, not coerced.
+function toBool(v: unknown): boolean {
+  if (typeof v === "boolean") return v;
+  if (typeof v === "number") return v !== 0;
+  if (typeof v === "string") {
+    const t = v.trim().toLowerCase();
+    return t === "1" || t === "true" || t === "yes";
+  }
+  return false;
+}
 
 // Null, undefined and "" all mean "not set" downstream.
 function orNull(v: unknown): string | null {
@@ -34,7 +61,9 @@ function toMaterial(m: any): Material | null {
     category: String(m?.category ?? "—"),
     unit: String(m?.unit ?? "—"),
     rateInr: Number.isFinite(Number(rate)) ? Number(rate) : 0,
+    selected: toBool(m?.selected),
     description: orNull(m?.description),
+    itemType: toItemType(m?.itemType ?? m?.item_type),
     hsnSacCode: orNull(m?.hsnSacCode ?? m?.hsn_sac_code),
     supplierId: orNull(m?.supplierId ?? m?.supplier_id),
   };

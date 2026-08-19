@@ -65,14 +65,15 @@ export function toProjectTeamMember(p: Project, m: ProjectMember): ProjectTeamMe
   };
 }
 
-// Header counts. Each comes from the backend rather than the member list:
-// projects from GET /projects, teams/managers from each project's assignments,
-// roles from GET /roles.
+// Header counts, from two requests only: projects and managers off GET
+// /projects (which carries project_manager_user_id), roles off GET /roles.
+// Deliberately no projects-with-members count — that needs every project's
+// assignments, and 1 request per project isn't worth one stat card.
 export type TeamRollup = {
   projects: number;
-  teams: number;
+  members: number;
   managers: number;
   roles: number;
 };
 
-export const EMPTY_ROLLUP: TeamRollup = { projects: 0, teams: 0, managers: 0, roles: 0 };
+export const EMPTY_ROLLUP: TeamRollup = { projects: 0, members: 0, managers: 0, roles: 0 };

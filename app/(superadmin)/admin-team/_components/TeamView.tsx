@@ -5,10 +5,10 @@ import {
   Search, RotateCcw, Loader2, X, ChevronLeft, ChevronRight, Pencil, Trash2,
 } from "lucide-react";
 import {
-  addProjectMember, deleteUser, fetchOrgMembers, fetchProjectMembers, fetchProjects,
+  addProjectMember, deleteUser, fetchOrgMembers, fetchProjects,
   invalidateUserCache, updateUser,
 } from "@/lib/projects";
-import { PROJECT_MANAGER_ROLE_ID, fetchProjectRoles } from "@/lib/project-roles";
+import { fetchProjectRoles } from "@/lib/project-roles";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
 import { EMPTY_ROLLUP, toTeamMember, type TeamMember, type TeamRollup } from "./team-data";
 import AddUserModal from "./AddUserModal";
@@ -36,46 +36,30 @@ export default function TeamView() {
     // GET /organizations/me/members — the caller's organization's active
     // members. One row per person, so no per-project fan-out.
     const list = await fetchOrgMembers();
-    setMembers(list.map(toTeamMember));
+    const rows = list.map(toTeamMember);
+    setMembers(rows);
+    // Counts that come off this list rather than another request: the total, and
+    // how many hold a manager role. GET /projects carries no
+    // project_manager_user_id, so the org role is the only source for managers.
+    setTotals((t) => ({
+      ...t,
+      members: rows.length,
+      managers: rows.filter((m) => /manager/i.test(m.role)).length,
+    }));
     setLoading(false);
   }, []);
 
   useEffect(() => { void loadTeams(); }, [loadTeams]);
 
-  // Header counts + the invite modal's project list. Loaded independently of the
-  // table so the per-project fan-out doesn't hold up the member rows.
+  // Header counts + the invite modal's project list. Two requests, both already
+  // needed elsewhere on the page — no per-project fan-out.
   const loadTotals = useCallback(async () => {
     const [projects, roles] = await Promise.all([fetchProjects(), fetchProjectRoles()]);
     setProjectOptions(projects.map((p) => ({ id: p.id, name: p.name })));
 
-    // Teams and managers need each project's assignments. A project whose
-    // members can't be read counts as no team rather than failing the row.
-    const perProject = await Promise.all(
-      projects.map(async (p) => {
-        try {
-          return await fetchProjectMembers(p.id);
-        } catch {
-          return [];
-        }
-      })
-    );
-
-    const managers = new Set<string>();
-    let teams = 0;
-    for (const rows of perProject) {
-      if (rows.length > 0) teams += 1;
-      for (const r of rows) {
-        if (r.roleId === PROJECT_MANAGER_ROLE_ID) managers.add(r.userId);
-      }
-    }
-
-    setTotals({
-      projects: projects.length,
-      teams,
-      // Distinct people, so someone managing two projects counts once.
-      managers: managers.size,
-      roles: roles.length,
-    });
+    // Merged rather than replaced: members/managers are set by loadTeams, which
+    // resolves independently, and a blind overwrite would race it back to zero.
+    setTotals((t) => ({ ...t, projects: projects.length, roles: roles.length }));
   }, []);
 
   useEffect(() => { void loadTotals(); }, [loadTotals]);
@@ -128,14 +112,14 @@ export default function TeamView() {
       </div>
 
       {/* Backend-derived counts, independent of the table's search filter:
-          projects from GET /projects, teams/managers from each project's
-          assignments, roles from GET /roles. */}
+          projects from GET /projects, roles from GET /roles, and members plus
+          managers off the org member list the table already loads. */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Total projects" value={String(totals.projects)} sub="Across all projects" image="/admin/team-folder-documents.webp" />
-        <StatCard label="Total teams" value={String(totals.teams)} sub="Projects with members" image="/admin/team-notebook.webp" />
-        {/* These two read larger than the others at equal height, so they get
-            a smaller cap. */}
-        <StatCard label="Number of managers" value={String(totals.managers)} sub="Assigned across projects" image="/admin/team-member-card.webp" imageClass="max-h-[68px]" />
+        <StatCard label="Team members" value={String(totals.members)} sub="In this organization" image="/admin/team-notebook.webp" />
+        {/* These two read larger than the first at equal height, so they get a
+            smaller cap. */}
+        <StatCard label="Number of managers" value={String(totals.managers)} sub="Holding a manager role" image="/admin/team-member-card.webp" imageClass="max-h-[68px]" />
         <StatCard label="Total roles" value={String(totals.roles)} sub="Assignable project roles" image="/admin/team-avatar-tile.webp" imageClass="max-h-[68px]" />
       </div>
 

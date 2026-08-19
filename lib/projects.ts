@@ -1480,7 +1480,14 @@ export async function fetchUsers(): Promise<DirectoryUser[]> {
 // filling it with a guess.
 export async function fetchProjectContacts(
   projectId: string
-): Promise<{ projectManagerUserId?: string; clientEmail?: string }> {
+): Promise<{
+  projectManagerUserId?: string;
+  clientEmail?: string;
+  // GET /projects carries customer_name but no phone, so the client's number
+  // only exists on their member record.
+  clientName?: string;
+  clientPhone?: string;
+}> {
   if (!projectId) return {};
   try {
     const members = await fetchProjectMembersWithUsers(projectId);
@@ -1496,6 +1503,8 @@ export async function fetchProjectContacts(
     return {
       projectManagerUserId: pm?.userId,
       clientEmail: client?.email,
+      clientName: client?.name,
+      clientPhone: client?.phone,
     };
   } catch {
     return {};
@@ -1662,7 +1671,12 @@ export async function fetchProject(projectId: string): Promise<Project | null> {
     );
     if (res.ok) {
       const body = await res.json().catch(() => null);
-      const [project] = toProjects(body?.data ? body : { data: [body?.data ?? body] });
+      // The endpoint returns one project, but the envelope varies: a bare
+      // object, {data: object}, or {data: [object]}. Normalise to an array
+      // first — handing toProjects a non-array `data` yields no rows, which
+      // would silently fall through to the list scan below.
+      const row = body?.data ?? body;
+      const [project] = toProjects({ data: Array.isArray(row) ? row : [row] });
       if (project?.id) return project;
     }
   } catch {

@@ -14,10 +14,14 @@ import { Select } from "@/components/ui/select";
 import { useProjectAccess } from "@/lib/client/project-access-context";
 import { fetchProjectResource, isForbidden } from "@/lib/client/project-data";
 import { fetchProjectEstimates, fetchEstimate, type EstimateDetail } from "@/lib/projects";
+import { fetchMaterials } from "@/lib/client/materials";
+import { fetchSuppliers } from "@/app/(superadmin)/admin-materials/_components/suppliers-data";
 import { EstimateApproval } from "./estimate-approval";
 
 type BoqLine = {
   id: string;
+  /** Set when the line came from the catalogue — resolves its supplier. */
+  materialId?: string;
   label: string;
   category: string;
   quantity: number;
@@ -88,6 +92,7 @@ function normalize(raw: unknown): BoqResponse {
     const taxable = num(l.taxable_amount_inr ?? l.taxableAmountInr ?? snap.taxableAmountInr);
     return {
       id: str(l.id ?? l.lineId ?? l.line_id) || `boq-${i}`,
+      materialId: str(l.materialId ?? l.material_id) || undefined,
       label: str(l.label ?? l.name ?? l.description) || "Untitled item",
       category: str(l.category ?? l.categoryName ?? l.category_name),
       quantity,
@@ -154,6 +159,7 @@ function fromEstimate(detail: EstimateDetail): BoqResponse {
     const taxable = l.taxableInr ?? l.totalInr;
     return {
       id: l.id || `estimate-line-${i}`,
+      materialId: l.materialId,
       label: l.material,
       category: l.category === "—" ? "" : l.category,
       quantity: l.quantity,
@@ -202,34 +208,30 @@ const darkField =
   "placeholder:text-white/40 shadow-none hover:shadow-none hover:border-transparent " +
   "focus:border-transparent focus:ring-1 focus:ring-[#C9A24D]/40";
 
-// Filter dropdowns. "All" is the default; the lists mirror the tab taxonomy so
-// the two filters stay consistent with each other.
-const DEPARTMENTS = [
-  { value: "all", label: "Department" },
-  { value: "structure", label: "Structure" },
-  { value: "flooring", label: "Flooring" },
-  { value: "electrical", label: "Electrical" },
-  { value: "plumbing", label: "Plumbing" },
-];
-
-const SUPPLIERS = [
-  { value: "all", label: "Supplier" },
-  { value: "ultratech", label: "UltraTech Cement" },
-  { value: "tata", label: "Tata Steel" },
-  { value: "asian", label: "Asian Paints" },
-];
-
 const tabs = ["All", "Structure", "Flooring", "Electrical", "Plumbing", "Finishes", "MEP"] as const;
 
+// Department of a BOQ line. Matched on the category and the item's own name — the
+// line id is a uuid (or "boq-3"), so testing it never matched a product word and
+// sent every structural line to the MEP fallback.
 function classify(line: BoqLine): { tab: string; icon: typeof Boxes } {
-  const id = line.id.toLowerCase();
-  const cat = line.category.toLowerCase();
-  if (id.includes("tile") || cat.includes("floor")) return { tab: "Flooring", icon: Grid3x3 };
-  if (id.includes("pipe") || id.includes("plumb") || cat.includes("plumb") || cat.includes("sanitary")) return { tab: "Plumbing", icon: Droplets };
-  if (id.includes("wire") || id.includes("elect") || cat.includes("elect")) return { tab: "Electrical", icon: Zap };
-  if (id.includes("paint") || id.includes("finish") || cat.includes("finish")) return { tab: "Finishes", icon: PaintRoller };
-  if (id.includes("cement") || id.includes("steel") || id.includes("sand") || id.includes("block") || id.includes("brick") || id.includes("aggregate") || cat.includes("civil") || cat.includes("structural"))
+  const hay = `${line.category} ${line.label}`.toLowerCase();
+  if (/tile|floor|marble|granite|vitrified|ceramic/.test(hay)) {
+    return { tab: "Flooring", icon: Grid3x3 };
+  }
+  if (/pipe|plumb|sanitary|bath|cpvc|upvc|drain/.test(hay)) {
+    return { tab: "Plumbing", icon: Droplets };
+  }
+  if (/wire|elect|cable|switch|conduit|circuit/.test(hay)) {
+    return { tab: "Electrical", icon: Zap };
+  }
+  if (/paint|finish|putty|primer|polish|emulsion|enamel/.test(hay)) {
+    return { tab: "Finishes", icon: PaintRoller };
+  }
+  // The real category values — cement, steel, aggregate, block — not just the
+  // "civil"/"structural" umbrellas the old version looked for.
+  if (/cement|concrete|rmc|mortar|steel|tmt|rebar|iron|sand|aggregate|gravel|grit|block|brick|aac|masonry|civil|structural/.test(hay)) {
     return { tab: "Structure", icon: Boxes };
+  }
   return { tab: "MEP", icon: Package };
 }
 
@@ -295,7 +297,60 @@ export function BoqPanel() {
   const [department, setDepartment] = useState("all");
   const [supplier, setSupplier] = useState("all");
 
+  // A BOQ line carries materialId but no supplier — the response has no field for
+  // it. So the catalogue resolves line -> material -> supplierId, and the
+  // suppliers list turns that id into a name.
+  const { data: materials = [] } = useQuery({
+    queryKey: ["materials", "all"],
+    queryFn: () => fetchMaterials("all"),
+    retry: false,
+  });
+  const { data: suppliers = [] } = useQuery({
+    queryKey: ["suppliers"],
+    queryFn: () => fetchSuppliers().catch(() => []),
+    retry: false,
+  });
+
   const lines = data?.lines ?? [];
+
+  // materialId -> supplierId, for the lookup below.
+  const supplierByMaterial = useMemo(
+    () => new Map(materials.map((m) => [m.id, m.supplierId])),
+    [materials],
+  );
+
+  // The supplier behind a line, or null when it can't be resolved (no materialId,
+  // a material outside the catalogue, or a material with no supplier set).
+  const supplierIdFor = (line: BoqLine): string | null =>
+    (line.materialId ? supplierByMaterial.get(line.materialId) ?? null : null);
+
+  // Every supplier GET /api/v1/suppliers returns, named from that response and
+  // listed alphabetically — one supplying nothing in this BOQ still appears, so
+  // the list matches the Suppliers table rather than silently hiding rows. A
+  // supplierId referenced by a line but missing from the response is appended, so
+  // no line becomes unreachable.
+  const supplierOptions = useMemo(() => {
+    const rows = suppliers.map((sp) => ({ value: sp.id, label: sp.name }));
+    const known = new Set(suppliers.map((sp) => sp.id));
+    const orphans = [...new Set(lines.map(supplierIdFor).filter(Boolean) as string[])]
+      .filter((id) => !known.has(id))
+      .map((id) => ({ value: id, label: id }));
+    return [
+      { value: "all", label: "Supplier" },
+      ...[...rows, ...orphans].sort((a, b) => a.label.localeCompare(b.label)),
+    ];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lines, suppliers, supplierByMaterial]);
+
+  // Departments present in this BOQ, from the same classifier the tabs use — the
+  // old list was a fixed four that didn't have to match the data.
+  const departmentOptions = useMemo(() => {
+    const present = [...new Set(lines.map((l) => classify(l).tab))].sort();
+    return [
+      { value: "all", label: "Department" },
+      ...present.map((t) => ({ value: t, label: t })),
+    ];
+  }, [lines]);
 
   // Every figure below comes straight from the payload — no invented loadings.
   // The backend reports subtotal, the three GST components, and grandTotal.
@@ -313,10 +368,15 @@ export function BoqPanel() {
   const hasTotals = Boolean(data);
 
   const visibleLines = useMemo(() => {
-    const matched = activeTab === "All" ? lines : lines.filter((l) => classify(l).tab === activeTab);
+    let matched = activeTab === "All" ? lines : lines.filter((l) => classify(l).tab === activeTab);
+    // Department and supplier were both inert before — the state was set but never
+    // read, so choosing one changed nothing.
+    if (department !== "all") matched = matched.filter((l) => classify(l).tab === department);
+    if (supplier !== "all") matched = matched.filter((l) => supplierIdFor(l) === supplier);
     if (!searchQuery.trim()) return matched;
     return matched.filter((l) => l.label.toLowerCase().includes(searchQuery.toLowerCase()));
-  }, [lines, activeTab, searchQuery]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lines, activeTab, department, supplier, searchQuery, supplierByMaterial]);
 
   const inr = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
   // Trims the float tail on snapshot quantities (24.380000000000003 → 24.38).
@@ -399,7 +459,7 @@ export function BoqPanel() {
             <ToolbarActions className="lg:w-auto gap-3 overflow-visible">
               <Select
                 dark
-                options={DEPARTMENTS}
+                options={departmentOptions}
                 value={department}
                 onChange={setDepartment}
                 aria-label="Department"
@@ -410,7 +470,7 @@ export function BoqPanel() {
               />
               <Select
                 dark
-                options={SUPPLIERS}
+                options={supplierOptions}
                 value={supplier}
                 onChange={setSupplier}
                 aria-label="Supplier"

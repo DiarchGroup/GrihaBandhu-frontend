@@ -1,19 +1,6 @@
 "use client";
-
 import { useState } from "react";
-import { 
-  TrendingUp, 
-  DollarSign, 
-  Calendar, 
-  Clock, 
-  ArrowUpRight, 
-  ArrowDownRight, 
-  ShieldCheck, 
-  Check, 
-  RefreshCw, 
-  FileText,
-  Boxes,
-  Users
+import { TrendingUp, DollarSign, Calendar, Clock, ArrowUpRight, ArrowDownRight, ShieldCheck, Check, RefreshCw, FileText,Boxes, Users
 } from "lucide-react";
 
 export default function AnalyticsPage() {
@@ -95,7 +82,7 @@ export default function AnalyticsPage() {
       {/* CONDITIONAL CONTENT VIEWPORTS */}
       {activeTab === "cost" && (
         <div className="space-y-8 animate-fadeIn">
-          {/* Top cards */}
+          {/* Top card */}
           <div className="grid gap-6 grid-cols-2 lg:grid-cols-4">
             {[
               { label: "Contract Total", value: "₹1.20 Cr", sub: "Approved budget", color: "text-[#111111]" },

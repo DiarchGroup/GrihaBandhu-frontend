@@ -15,10 +15,23 @@ import { useScope } from "@/lib/scope";
 import { useProjectStatuses } from "@/lib/project-status-store";
 import AddProjectModal from "../../admin-projects/_components/AddProjectModal";
 
-const PAGE_SIZE = 5;
+const PAGE_SIZE = 6;
 
 
 
+
+// Art for the four metric cards: one identical box, identically placed, so the
+// row reads as one set.
+//
+// The four sources have different aspect ratios (0.80, 0.87, 1.06, 1.39), which
+// is what made them look mis-sized before. `object-contain` keeps every image
+// whole — `object-cover` would crop 28% off the width of the widest one — and
+// `object-bottom` sits them all on the same baseline, so the box is identical and
+// nothing floats at its own height. The box is slightly wider than tall, close to
+// the mean ratio, to keep the letterboxing even.
+const METRIC_ART =
+  "pointer-events-none select-none h-20 w-[92px] object-contain object-bottom absolute bottom-0 right-3 " +
+  "opacity-95 transition-transform group-hover:scale-105";
 
 function getGreeting() {
   const hour = new Date().getHours();
@@ -173,8 +186,7 @@ export default function SuperAdminDashboard({
             <span className="text-white font-serif font-bold">{getGreeting()}, </span>
             <span className="text-[#E5C158] font-serif font-bold">
               {adminName}
-            </span>{" "}
-            <span className="inline-block animate-bounce">👋</span>
+            </span>
           </h2>
           <p className="text-xs sm:text-sm text-zinc-400 mt-1.5 font-medium">
             Overview across your all organization projects
@@ -190,7 +202,7 @@ export default function SuperAdminDashboard({
               {/* Capped at two lines: the shorter card would clip a long name
                   mid-glyph, and an ellipsis reads better than a cut-off word. */}
               <span
-                className="font-serif font-bold text-base sm:text-lg text-white max-w-[140px] leading-snug line-clamp-2 break-words"
+                className="font-serif font-bold text-xl sm:text-2xl text-white max-w-[140px] leading-snug line-clamp-2 break-words"
                 title={resolvedOrgName || "GrihaBandhu"}
               >
                 {resolvedOrgName || "GrihaBandhu"}
@@ -199,7 +211,9 @@ export default function SuperAdminDashboard({
                 src="/admin/dash-organization.webp"
                 alt=""
                 aria-hidden
-                className="h-18 sm:h-20 w-auto max-w-[140px] object-contain shrink-0 absolute bottom-0 right-3 opacity-95 transition-transform group-hover:scale-105"
+                // Nudged down past the shared baseline: this art carries more
+                // empty space below the subject than the other three.
+                className={`${METRIC_ART} translate-y-2`}
               />
             </div>
           </div>
@@ -208,14 +222,19 @@ export default function SuperAdminDashboard({
           <div className="bg-[#18181A] rounded-2xl p-4.5 border border-zinc-800/80 flex flex-col justify-between h-[104px] relative overflow-hidden group">
             <span className="text-xs font-medium text-zinc-400">Projects Created</span>
             <div className="flex items-end justify-between relative z-10">
-              <span className="text-3xl font-extrabold text-[#22C55E]">
+              <span className="text-3xl font-extrabold text-[#E5C158]">
                 {loading ? "—" : String(totalProjects)}
               </span>
               <img
                 src="/admin/dash-projects-created.webp"
                 alt=""
                 aria-hidden
-                className="h-18 sm:h-20 w-auto max-w-[140px] object-contain shrink-0 absolute bottom-0 right-3 opacity-95 transition-transform group-hover:scale-105"
+                // Larger than the shared box: this art reads smaller than the
+                // others at the same height. Both dimensions are raised, since
+                // object-contain fits inside whichever binds first. translate-y
+                // is capped at 8px — the card clips below that (96px art in a
+                // 104px card, and the card is overflow-hidden).
+                className={`${METRIC_ART} h-24! w-[110px]! translate-y-2`}
               />
             </div>
           </div>
@@ -231,7 +250,7 @@ export default function SuperAdminDashboard({
                 src="/admin/dash-in-progress.webp"
                 alt=""
                 aria-hidden
-                className="h-18 sm:h-20 w-auto max-w-[140px] object-contain shrink-0 absolute bottom-0 right-3 opacity-95 transition-transform group-hover:scale-105"
+                className={METRIC_ART}
               />
             </div>
           </div>
@@ -242,7 +261,7 @@ export default function SuperAdminDashboard({
             <div className="flex items-end justify-between relative z-10">
               {/* Same source as the Teams page table: GET /organizations/me/members. */}
               <div className="min-w-0">
-                <span className="block text-3xl font-extrabold leading-none text-white">
+                <span className="block text-3xl font-extrabold leading-none text-[#E5C158]">
                   {loadingMembers ? "—" : String(teamMembers)}
                 </span>
                 {/* leading-none above + no top margin: this card stacks three
@@ -255,7 +274,7 @@ export default function SuperAdminDashboard({
                 src="/admin/dash-team-members.webp"
                 alt=""
                 aria-hidden
-                className="h-14 sm:h-16 w-auto max-w-[130px] object-contain shrink-0 absolute bottom-0 right-3 opacity-95 transition-transform group-hover:scale-105"
+                className={METRIC_ART}
               />
             </div>
           </div>
@@ -305,19 +324,21 @@ export default function SuperAdminDashboard({
           </div>
         </header>
 
-        {/* Fixed height (header + a full 5-row page) so the card doesn't resize
-            on short or filtered pages. */}
-        <div className="no-scrollbar h-[390px] overflow-auto">
+        {/* Height follows the rows — no vertical scroll, so a full page is always
+            visible. overflow-x only: the table has a 950px floor and still needs
+            to scroll sideways on a narrow viewport. */}
+        <div className="no-scrollbar overflow-x-auto">
           <table className="w-full min-w-[950px] text-left border-separate border-spacing-y-2">
             <thead>
-              {/* Sticky cells (not the row) so labels survive the internal scroll. */}
+              {/* Sticky cells (not the row) so the labels stay put while the page
+                  itself scrolls. */}
               <tr className="bg-[#202023] text-[#C9A24D] text-xs sm:text-sm font-semibold rounded-2xl">
                 <th className="sticky top-0 z-10 bg-[#202023] py-4 pl-6 rounded-l-2xl font-semibold">Project</th>
                 <th className="sticky top-0 z-10 bg-[#202023] py-4 px-4 font-semibold">Customer name</th>
                 <th className="sticky top-0 z-10 bg-[#202023] py-4 px-4 font-semibold">Location</th>
                 <th className="sticky top-0 z-10 bg-[#202023] py-4 px-4 font-semibold">Progress</th>
-                <th className="sticky top-0 z-10 bg-[#202023] py-4 px-4 font-semibold">Amount Paid</th>
                 <th className="sticky top-0 z-10 bg-[#202023] py-4 px-4 font-semibold">Total Budget</th>
+                <th className="sticky top-0 z-10 bg-[#202023] py-4 px-4 font-semibold">Amount Paid</th>
                 <th className="sticky top-0 z-10 bg-[#202023] py-4 px-4 font-semibold">Status</th>
                 <th className="sticky top-0 z-10 bg-[#202023] py-4 px-4 text-center rounded-r-2xl font-semibold">Actions</th>
               </tr>
@@ -346,24 +367,45 @@ export default function SuperAdminDashboard({
             </tbody>
           </table>
         </div>
-
-        <footer className="flex items-center justify-between px-5 py-3.5 border-t border-zinc-800/80">
-          <p className="text-[12px] text-zinc-400">
-            {filtered.length === 0
-              ? "No projects"
-              : `Showing ${pageStart + 1} to ${Math.min(pageStart + PAGE_SIZE, filtered.length)} of ${filtered.length} projects`}
-          </p>
-          <div className="flex items-center gap-1.5">
-            <PagerButton disabled={page <= 1} onClick={() => setPage((p) => p - 1)} aria-label="Previous page">
-              <ChevronLeft className="size-4" />
-            </PagerButton>
-            <span className="grid h-8 min-w-8 place-items-center rounded-sm bg-[#1A1A1D] border border-zinc-800 px-2 text-[12px] font-bold text-white">{page}</span>
-            <PagerButton disabled={page >= pageCount} onClick={() => setPage((p) => p + 1)} aria-label="Next page">
-              <ChevronRight className="size-4" />
-            </PagerButton>
-          </div>
-        </footer>
       </section>
+
+      {/* Pager sits outside the card, so the bordered panel ends with the table. */}
+      <div className="flex items-center justify-between gap-4">
+        <p className="text-[12px] text-zinc-400">
+          {filtered.length === 0
+            ? "No projects"
+            : `Showing ${pageStart + 1} to ${Math.min(pageStart + PAGE_SIZE, filtered.length)} of ${filtered.length} projects`}
+        </p>
+        <div className="flex items-center gap-2">
+          <PagerButton disabled={page <= 1} onClick={() => setPage((p) => p - 1)} aria-label="Previous page">
+            <ChevronLeft className="size-4" />
+          </PagerButton>
+          {pageNumbers(page, pageCount).map((n, i) =>
+            n === "…" ? (
+              <span key={`gap-${i}`} className="px-0.5 text-[13px] font-semibold text-zinc-500">…</span>
+            ) : (
+              <button
+                key={n}
+                type="button"
+                onClick={() => setPage(n as number)}
+                aria-current={n === page ? "page" : undefined}
+                // Same dark disc as the arrow buttons; the active page is marked
+                // by white text rather than an inverted fill.
+                className={`grid size-9 shrink-0 place-items-center rounded-full bg-[#1A1A1D] text-[13px] font-semibold transition-colors cursor-pointer ${
+                  n === page
+                    ? "text-white"
+                    : "text-zinc-400 hover:bg-white/[0.08] hover:text-white"
+                }`}
+              >
+                {n}
+              </button>
+            ),
+          )}
+          <PagerButton disabled={page >= pageCount} onClick={() => setPage((p) => p + 1)} aria-label="Next page">
+            <ChevronRight className="size-4" />
+          </PagerButton>
+        </div>
+      </div>
 
       <AddProjectModal
         open={!!editProject || isCreateOpen}
@@ -376,10 +418,14 @@ export default function SuperAdminDashboard({
 }
 
 function Row({ p, rowIndex = 0, onOpen, onEdit, onDeleted }: { p: Project; rowIndex?: number; onOpen?: () => void; onEdit: () => void; onDeleted: () => void }) {
-  const defaultProgresses = [80, 50, 100, 20, 80];
-  const progressVal = p.progressPercent ?? defaultProgresses[rowIndex % defaultProgresses.length];
-  const progressColor = progressVal >= 80 ? "bg-[#16A34A]" : progressVal >= 50 ? "bg-[#EA580C]" : "bg-[#DC2626]";
-  const progressTextColor = progressVal >= 80 ? "text-[#16A34A]" : progressVal >= 50 ? "text-[#EA580C]" : "text-[#DC2626]";
+  // progress_percent as GET /projects sends it. Absent means unknown, so the
+  // cell shows a dash rather than a made-up figure.
+  const progressVal = p.progressPercent;
+  const hasProgress = progressVal !== undefined;
+  const progressColor = !hasProgress ? "bg-zinc-700"
+    : progressVal >= 80 ? "bg-[#16A34A]" : progressVal >= 50 ? "bg-[#EA580C]" : "bg-[#DC2626]";
+  const progressTextColor = !hasProgress ? "text-zinc-500"
+    : progressVal >= 80 ? "text-[#16A34A]" : progressVal >= 50 ? "text-[#EA580C]" : "text-[#DC2626]";
 
   // Anywhere in the row opens the project, but the action buttons have to keep
   // their own clicks — closest() lets their handlers run instead of navigating
@@ -425,14 +471,20 @@ function Row({ p, rowIndex = 0, onOpen, onEdit, onDeleted }: { p: Project; rowIn
           <div className="w-24 h-1.5 rounded-full bg-zinc-800 overflow-hidden shrink-0">
             <div
               className={`h-full rounded-full transition-all duration-300 ${progressColor}`}
-              style={{ width: `${Math.min(100, Math.max(0, progressVal))}%` }}
+              style={{ width: hasProgress ? `${Math.min(100, Math.max(0, progressVal))}%` : "0%" }}
             />
           </div>
-          <span className={`text-xs font-bold ${progressTextColor}`}>{progressVal}%</span>
+          <span className={`text-xs font-bold tabular-nums ${progressTextColor}`}>
+            {hasProgress ? `${Math.round(progressVal)}%` : "—"}
+          </span>
         </div>
       </Td>
-      <Td className="text-[#FF6B00] font-bold py-4">{formatInr(p.amountPaidInr ?? 80000)}</Td>
-      <Td className="text-white font-extrabold py-4">{formatInr(p.totalBudgetInr ?? 11280000)}</Td>
+      <Td className="text-white font-extrabold py-4">
+        {p.totalBudgetInr === undefined ? "—" : formatInr(p.totalBudgetInr)}
+      </Td>
+      <Td className="text-white font-extrabold py-4">
+        {p.amountPaidInr === undefined ? "—" : formatInr(p.amountPaidInr)}
+      </Td>
       <Td className="py-4"><StatusPill status={p.status} index={rowIndex} /></Td>
       <Td className="px-4 text-center py-4">
         <RowActions p={p} onOpen={onOpen} onEdit={onEdit} onDeleted={onDeleted} />
@@ -604,16 +656,28 @@ function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string
 
 function PagerButton({ children, disabled, onClick, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <Button
+    <button
       {...rest}
-      variant="secondary"
+      type="button"
       disabled={disabled}
       onClick={onClick}
-      className="size-8 shrink-0 gap-0 rounded-lg border-zinc-800 bg-[#18181A] px-0 text-zinc-300 hover:bg-zinc-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+      className="grid size-9 shrink-0 place-items-center rounded-full bg-[#1A1A1D] text-zinc-400 transition-colors hover:bg-white/[0.08] hover:text-white disabled:cursor-not-allowed disabled:opacity-35 cursor-pointer"
     >
       {children}
-    </Button>
+    </button>
   );
+}
+
+// Windowed page list with ellipses, e.g. [1, 2, 3, …, 8] — keeps the control
+// narrow once there are more pages than fit.
+function pageNumbers(page: number, pageCount: number): (number | "…")[] {
+  if (pageCount <= 5) return Array.from({ length: pageCount }, (_, i) => i + 1);
+  const out: (number | "…")[] = [];
+  const start = Math.min(Math.max(1, page - 1), pageCount - 3);
+  for (let n = start; n < start + 3; n++) out.push(n);
+  if (start + 3 < pageCount) out.push("…");
+  out.push(pageCount);
+  return out;
 }
 
 function StatusPill({ status, index = 0 }: { status?: string; index?: number }) {

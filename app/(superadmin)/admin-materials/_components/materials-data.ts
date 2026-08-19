@@ -1,6 +1,19 @@
 import { fetchWithSessionRetry } from "@/lib/projects";
 
 
+// The itemType enum, exactly as CreateMaterialDto / UpdateMaterialDto declare it.
+// Sent uppercase — the API validates against these four values.
+export const ITEM_TYPES = ["MATERIAL", "LABOR", "EQUIPMENT", "PACKAGE"] as const;
+export type ItemType = (typeof ITEM_TYPES)[number];
+
+// Anything outside the enum is treated as unset rather than passed through, so a
+// stale or renamed value can't reach a form that only offers the four.
+function toItemType(v: unknown): ItemType | null {
+  if (typeof v !== "string") return null;
+  const up = v.trim().toUpperCase();
+  return (ITEM_TYPES as readonly string[]).includes(up) ? (up as ItemType) : null;
+}
+
 // A row of GET /api/v1/materials — the material catalogue (name, category,
 // unit, rate), not a per-project ledger.
 export type MaterialRow = {
@@ -11,6 +24,8 @@ export type MaterialRow = {
   rateInr: number;
   selected: boolean;
   description: string | null;
+  /** CreateMaterialDto's itemType enum. Null until the backend sets one. */
+  itemType: ItemType | null;
   /** GST HSN (goods) / SAC (services) code. Null until the backend sets one. */
   hsnSacCode: string | null;
   /** The supplier's id, not its name — resolve against the suppliers list. */
@@ -47,6 +62,7 @@ function toRow(m: any): MaterialRow | null {
     unit: String(m?.unit ?? "—"),
     rateInr: Number.isFinite(Number(rate)) ? Number(rate) : 0,
     selected: toBool(m?.selected),
+    itemType: toItemType(m?.itemType ?? m?.item_type),
     description: orNull(m?.description),
     hsnSacCode: orNull(m?.hsnSacCode ?? m?.hsn_sac_code),
     supplierId: orNull(m?.supplierId ?? m?.supplier_id),
@@ -109,6 +125,7 @@ export async function fetchMaterial(materialId: string): Promise<MaterialRow> {
 //   rateInr             number, minimum 0 (decimals allowed, no maximum)
 //   selected            number, 0 or 1
 //   description         string, optional, no minimum
+//   itemType            enum, optional — MATERIAL | LABOR | EQUIPMENT | PACKAGE
 // hsnSacCode/supplierId aren't in openapi.json, but the read endpoints return
 // them — sent as null to clear, since omitting a key can't distinguish "unchanged".
 export type MaterialPayload = {
@@ -118,6 +135,7 @@ export type MaterialPayload = {
   rateInr: number;
   selected: 0 | 1;
   description?: string;
+  itemType?: ItemType | null;
   hsnSacCode?: string | null;
   supplierId?: string | null;
 };
@@ -139,6 +157,10 @@ export function diffMaterial(
   // `undefined` (blank field) and null (no description) are the same absence.
   if ((next.description ?? "") !== (before.description ?? "")) {
     patch.description = next.description ?? "";
+  }
+  // Same nullable treatment as the two below: "" isn't a valid item type.
+  if ((next.itemType ?? null) !== before.itemType) {
+    patch.itemType = next.itemType ?? null;
   }
   // Cleared to null rather than "" — these are a nullable code and a foreign key,
   // so an empty string would be a bad value, not an absent one.

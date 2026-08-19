@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PageHeader, PageHeaderMeta } from "@/components/ui/page-header";
 import { HeroStat } from "@/app/(portal)/dashboard/_components/detail/shared";
@@ -18,6 +19,9 @@ import PermissionGate from "@/components/dashboard/PermissionGate";
 import {
   SlidersHorizontal,
   ArrowUpDown,
+  Check,
+  Compass,
+  Building2,
   Download,
   Upload,
   Eye,
@@ -66,6 +70,192 @@ const darkCta =
   "h-12 px-5 rounded-full text-[14px] font-medium text-white shadow-none hover:shadow-none " +
   "hover:translate-y-0 bg-[linear-gradient(100deg,#E3B25C_0%,#D7A44F_45%,#C08A33_100%)] " +
   "hover:brightness-105 [&_svg]:size-4 [&_svg]:stroke-[1.75] [&_svg]:text-white";
+
+type MenuItem = {
+  value: string;
+  label: string;
+  icon?: React.ElementType;
+  count?: number;
+};
+
+// Shared popover for the toolbar's Filter and Sort controls: closes on outside
+// click, Escape and Tab, and navigates with the arrow keys. Both menus use it so
+// they behave identically.
+function ToolbarMenu({
+  label, srLabel, icon, items, value, onChange, width = "min-w-[220px]",
+}: {
+  label: string;
+  srLabel: string;
+  icon: React.ElementType;
+  items: MenuItem[];
+  value: string;
+  onChange: (v: string) => void;
+  width?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLUListElement>(null);
+  const values = useMemo(() => items.map((i) => i.value), [items]);
+  // Portalling needs the document, so the menu only renders after mount.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  // Viewport coords of the trigger. The menu is portalled to <body> to escape
+  // ToolbarActions' overflow-x-auto, which would otherwise clip it, so it can't
+  // position itself relative to the trigger with CSS alone.
+  const [rect, setRect] = useState<{ top: number; centerX: number } | null>(null);
+
+  const syncRect = () => {
+    const el = rootRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    // Centred on the trigger. The menu is portalled to <body>, so this is a
+    // viewport coordinate; translateX(-50%) does the actual centring, which keeps
+    // it correct whatever the menu's width turns out to be.
+    setRect({ top: r.bottom + 8, centerX: r.left + r.width / 2 });
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    // The trigger moves when the page scrolls or the toolbar reflows, so the
+    // menu follows it. capture:true catches scrolls on the toolbar itself.
+    syncRect();
+    const onScroll = () => syncRect();
+    window.addEventListener("scroll", onScroll, true);
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll, true);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    // The menu is portalled outside rootRef, so it needs its own hit test —
+    // without it, clicking an option would count as an outside click.
+    const onDown = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (rootRef.current?.contains(t) || menuRef.current?.contains(t)) return;
+      setOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [open]);
+
+  useEffect(() => {
+    if (open) setActiveIndex(Math.max(0, values.indexOf(value)));
+  }, [open, value, values]);
+
+  const pick = (v: string) => { onChange(v); setOpen(false); };
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    switch (e.key) {
+      case "ArrowDown":
+        e.preventDefault();
+        if (!open) setOpen(true);
+        else setActiveIndex((i) => Math.min(i + 1, items.length - 1));
+        break;
+      case "ArrowUp":
+        e.preventDefault();
+        if (!open) setOpen(true);
+        else setActiveIndex((i) => Math.max(i - 1, 0));
+        break;
+      case "Enter":
+      case " ":
+        e.preventDefault();
+        if (open && items[activeIndex] && items[activeIndex].count !== 0) {
+          pick(items[activeIndex].value);
+        } else if (!open) setOpen(true);
+        break;
+      case "Escape":
+        if (open) { e.preventDefault(); setOpen(false); }
+        break;
+      case "Tab":
+        setOpen(false);
+        break;
+    }
+  };
+
+  const Trigger = icon;
+  return (
+    <div ref={rootRef} className="relative shrink-0">
+      <ToolbarButton
+        icon={Trigger}
+        className={cn(darkButton, "px-9")}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={`${srLabel}: ${items.find((i) => i.value === value)?.label ?? label}`}
+        onClick={() => setOpen((o) => !o)}
+        onKeyDown={onKeyDown}
+      >
+        {label}
+      </ToolbarButton>
+
+      {open && mounted && rect && createPortal(
+        <ul
+          ref={menuRef}
+          role="listbox"
+          aria-label={srLabel}
+          style={{ top: rect.top, left: rect.centerX, transform: "translateX(-50%)" }}
+          className={cn(
+            "fixed z-[9999] overflow-hidden rounded-2xl border border-white/[0.09] bg-[#1A1918] p-1 shadow-[0_20px_45px_-15px_rgba(0,0,0,0.85)]",
+            width,
+          )}
+        >
+          {items.map((item, i) => {
+            const active = item.value === value;
+            const Icon = item.icon;
+            // A pinned row holds its place at zero, but selecting it would only
+            // empty the grid — so it reads as unavailable and doesn't respond.
+            const empty = item.count === 0;
+            return (
+              <li
+                key={item.value || "__all"}
+                role="option"
+                aria-selected={active}
+                aria-disabled={empty || undefined}
+                onMouseEnter={() => !empty && setActiveIndex(i)}
+                onClick={() => !empty && pick(item.value)}
+                className={cn(
+                  "flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors",
+                  empty
+                    ? "cursor-not-allowed text-white/25"
+                    : cn(
+                        "cursor-pointer",
+                        active ? "text-[#C9A24D]" : item.value === "" ? "text-white/50" : "text-white/80",
+                        i === activeIndex && "bg-white/[0.07]",
+                      ),
+                )}
+              >
+                {Icon && (
+                  <span className={cn(
+                    "flex size-6 shrink-0 items-center justify-center rounded-lg border",
+                    active
+                      ? "border-[#C9A24D]/40 bg-[#C9A24D]/10 text-[#C9A24D]"
+                      : "border-white/[0.09] bg-white/[0.04] text-white/60",
+                  )}>
+                    <Icon className="size-3" />
+                  </span>
+                )}
+                <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                {item.count !== undefined && (
+                  <span className={cn(
+                    "shrink-0 text-[11px] tabular-nums",
+                    empty ? "text-white/25" : "font-mono text-white/35",
+                  )}>
+                    {empty ? "None" : item.count}
+                  </span>
+                )}
+                {active && <Check className="size-3.5 shrink-0 text-[#C9A24D]" strokeWidth={2.5} />}
+              </li>
+            );
+          })}
+        </ul>,
+        document.body,
+      )}
+    </div>
+  );
+}
 
 const drawingTypeOptions: SelectOption[] = [
   { value: "2D floor plan", label: "2D floor plan" },
@@ -170,15 +360,71 @@ function thumbnailFor(doc: DesignDocument): string | null {
   return designImageUrls[doc.title.toLowerCase()] ?? null;
 }
 
+// Drawing types the toolbar filters on — the four the AI planner offers per floor,
+// plus the floor plan itself. Matched on text because catalog rows carry no type
+// field. ORDER MATTERS: the first match wins, so specific disciplines are tested
+// before the generic floor-plan catch-all ("Electrical Layout" must not land under
+// Floor plan's `layout`).
+const DRAWING_TYPE_FILTERS: { label: string; icon: React.ElementType; test: RegExp }[] = [
+  { label: "Electrical", icon: Zap, test: /electric|circuit|wiring/i },
+  { label: "Plumbing", icon: Droplets, test: /plumb|drain|water\s*supply/i },
+  { label: "Vastu", icon: Compass, test: /vastu/i },
+  { label: "Elevation", icon: Building2, test: /elevation|fa(c|\u00e7)ade|walkthrough|render|3d/i },
+  { label: "Floor plan", icon: Layers, test: /floor\s*plan|layout|plan\b|2d/i },
+];
+
+// Menu order, which is NOT the match order above: Floor plan is the broadest
+// category so it reads first, but it must still be TESTED last or its
+// `layout|plan` pattern swallows "Electrical Layout".
+const TYPE_MENU_ORDER = ["Floor plan", "Electrical", "Plumbing", "Vastu", "Elevation"];
+
+// Always listed, even at zero. Floor plans are the spine of the drawing set, so
+// the row holds its place rather than vanishing and reshuffling the menu.
+const PINNED_TYPE = "Floor plan";
+
+// Which type a document belongs to, or null when nothing matches. drawingType is
+// folded in first: it's the explicit field when the API sends one.
+function drawingTypeOf(doc: DesignDocument): string | null {
+  const hay = `${doc.drawingType ?? ""} ${doc.title}`;
+  for (const f of DRAWING_TYPE_FILTERS) {
+    if (f.test.test(hay)) return f.label;
+  }
+  return null;
+}
+
+// "" is the untouched default: floor plans lead the grid. Choosing an order takes
+// over completely and sorts every card by title, floor plans included.
+type SortOrder = "" | "az" | "za";
+
+const SORT_LABELS: Record<Exclude<SortOrder, "">, string> = { az: "A to Z", za: "Z to A" };
+
+// Discipline of a drawing, whatever produced it. AI-planner output is classified
+// on the same terms as a catalogue drawing — an AI electrical layout belongs under
+// Electrical, not hidden in a separate bucket. "AI Studio" is handled as a source
+// filter (see matchesCategory), so those drawings stay reachable both ways.
 function categoryFor(doc: DesignDocument): string {
-  if (doc.source === "ai-planner") return "AI Studio";
   const t = `${doc.title} ${doc.drawingType ?? ""}`.toLowerCase();
   if (/electric/.test(t)) return "Electrical";
   if (/plumb/.test(t)) return "Plumbing";
+  // Elevations sit under Structure, ahead of the structural keywords: the façade
+  // is the built form, and this is tested first so an "elevation" never falls
+  // through to Architecture's default.
+  if (/elevation|fa(c|ç)ade|section/.test(t)) return "Structure";
   if (/struct|column|beam|slab/.test(t)) return "Structure";
   if (/interior|furniture|sofa/.test(t)) return "Interior";
   if (/landscape|garden|terrace/.test(t)) return "Landscape";
+  // Floor plans, and anything unrecognised, are Architecture — the general
+  // drawing set. Elevations are the deliberate exception, routed to Structure
+  // above before they could reach this default.
   return "Architecture";
+}
+
+// "AI Studio" cuts across the disciplines rather than sitting beside them: it asks
+// "what did the planner make?", which every other tab answers with "what is it?".
+function matchesCategory(doc: DesignDocument, category: string): boolean {
+  if (category === "All") return true;
+  if (category === "AI Studio") return doc.source === "ai-planner";
+  return categoryFor(doc) === category;
 }
 
 function formatBytes(bytes?: number): string {
@@ -262,6 +508,10 @@ export default function DesignsPage() {
   const [formData, setFormData] = useState({ drawingType: "2D floor plan", details: "" });
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState("All");
+  // Filter and sort are independent and both always apply: "" means no type
+  // filter, and the order applies to whatever survives filtering.
+  const [typeFilter, setTypeFilter] = useState("");
+  const [sortOrder, setSortOrder] = useState<SortOrder>("");
   // Held by id, not by object, so the modal keeps showing fresh data after a
   // refetch (e.g. a new on-demand drawing invalidates the designs query).
   const [openDocId, setOpenDocId] = useState<string | null>(null);
@@ -395,17 +645,70 @@ export default function DesignsPage() {
       })()
     : [];
 
-  const filteredDocuments = documents.filter((draw) => {
-    if (activeCategory !== "All" && categoryFor(draw) !== activeCategory) return false;
-    if (!searchQuery.trim()) return true;
-    const q = searchQuery.toLowerCase();
-    return (
-      draw.title.toLowerCase().includes(q) ||
-      draw.description.toLowerCase().includes(q) ||
-      (draw.floor?.toLowerCase().includes(q) ?? false) ||
-      (draw.drawingType?.toLowerCase().includes(q) ?? false)
-    );
-  });
+  // Type options, with a live count, limited to types some drawing actually
+  // matches — an option that would return nothing is never offered.
+  const typeOptions = useMemo(
+    () =>
+      DRAWING_TYPE_FILTERS
+        .map((f) => ({
+          value: f.label,
+          label: f.label,
+          icon: f.icon,
+          count: documents.filter((d) => drawingTypeOf(d) === f.label).length,
+        }))
+        // An empty type is dropped so the menu never offers a choice that returns
+        // nothing — except the pinned one, which always holds its row.
+        .filter((o) => o.count > 0 || o.label === PINNED_TYPE)
+        // Display order, independent of the match precedence above.
+        .sort((a, b) => TYPE_MENU_ORDER.indexOf(a.label) - TYPE_MENU_ORDER.indexOf(b.label)),
+    [documents],
+  );
+
+  // Clear a filter whose type is no longer present (project switch, refetch), so
+  // the grid can't strand itself empty with no matching option to undo it.
+  useEffect(() => {
+    if (typeFilter && !typeOptions.some((o) => o.value === typeFilter)) setTypeFilter("");
+  }, [typeOptions, typeFilter]);
+
+  // Category tab, type filter and search all narrow; the sort then orders what's
+  // left. Every control composes — choosing one, some or all of them stacks.
+  const filteredDocuments = useMemo(() => {
+    const matched = documents.filter((draw) => {
+      if (!matchesCategory(draw, activeCategory)) return false;
+      if (typeFilter && drawingTypeOf(draw) !== typeFilter) return false;
+      if (!searchQuery.trim()) return true;
+      const q = searchQuery.toLowerCase();
+      return (
+        draw.title.toLowerCase().includes(q) ||
+        draw.description.toLowerCase().includes(q) ||
+        (draw.floor?.toLowerCase().includes(q) ?? false) ||
+        (draw.drawingType?.toLowerCase().includes(q) ?? false)
+      );
+    });
+
+    // Titles sort with numeric collation so "Floor 2" precedes "Floor 10", and
+    // base sensitivity so a lowercase title doesn't land after Z. Copied first:
+    // Array.sort mutates, and `documents` backs the counts computed elsewhere.
+    const byTitle = (a: DesignDocument, b: DesignDocument) => {
+      const cmp = a.title.localeCompare(b.title, undefined, {
+        numeric: true,
+        sensitivity: "base",
+      });
+      return sortOrder === "za" ? -cmp : cmp;
+    };
+
+    // An explicit sort takes over: every card orders by title alone, floor plans
+    // included. Nothing is pinned, so the chosen direction is what you see.
+    if (sortOrder) return [...matched].sort(byTitle);
+
+    // Untouched default — floor plans lead, since they're the drawing everything
+    // else annotates. Each group is alphabetical.
+    const isFloorPlan = (d: DesignDocument) => drawingTypeOf(d) === PINNED_TYPE;
+    return [
+      ...matched.filter(isFloorPlan).sort(byTitle),
+      ...matched.filter((d) => !isFloorPlan(d)).sort(byTitle),
+    ];
+  }, [documents, activeCategory, typeFilter, searchQuery, sortOrder]);
 
   const revisionMutation = useMutation({
     mutationFn: (input: { drawingType: string; details: string }) =>
@@ -537,12 +840,30 @@ export default function DesignsPage() {
             />
 
             <ToolbarActions className="lg:w-auto gap-3">
-              <ToolbarButton icon={SlidersHorizontal} className={darkButton}>
-                Filter
-              </ToolbarButton>
-              <ToolbarButton icon={ArrowUpDown} className={darkButton}>
-                Sort
-              </ToolbarButton>
+              <ToolbarMenu
+                label="Filter"
+                srLabel="Filter by drawing type"
+                icon={SlidersHorizontal}
+                value={typeFilter}
+                onChange={setTypeFilter}
+                items={[
+                  { value: "", label: "All drawings", icon: Layers, count: documents.length },
+                  ...typeOptions,
+                ]}
+              />
+              <ToolbarMenu
+                label="Sort"
+                srLabel="Sort drawings"
+                icon={ArrowUpDown}
+                value={sortOrder}
+                onChange={(v) => setSortOrder(v as SortOrder)}
+                width="min-w-[190px]"
+                items={[
+                  { value: "", label: "Default" },
+                  { value: "az", label: SORT_LABELS.az },
+                  { value: "za", label: SORT_LABELS.za },
+                ]}
+              />
               <ToolbarButton icon={Download} className={darkButton}>
                 Download all
               </ToolbarButton>

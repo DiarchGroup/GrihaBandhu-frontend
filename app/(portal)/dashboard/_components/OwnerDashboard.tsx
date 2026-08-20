@@ -9,6 +9,8 @@ import {
   Contact,
   Users,
   Sparkles,
+  User,
+  Activity,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { PERMISSIONS } from "@/lib/permissions";
@@ -97,9 +99,9 @@ export default function OwnerDashboard({
         }
         metadata={
           <>
-            <PageHeaderMeta dark label="Client" value={m.customer} />
-            <PageHeaderMeta dark label="Current Stage" value={<StatusBadge status={m.status} />} />
-            <PageHeaderMeta dark label="Location" value={m.location} icon={MapPin} />
+            <PageHeaderMeta dark label="Client" value={m.customer} icon={User} labelIcon />
+            <PageHeaderMeta dark label="Current Stage" value={<StatusBadge status={m.status} />} icon={Activity} labelIcon />
+            <PageHeaderMeta dark label="Location" value={m.location} icon={MapPin} labelIcon />
           </>
         }
         kpis={

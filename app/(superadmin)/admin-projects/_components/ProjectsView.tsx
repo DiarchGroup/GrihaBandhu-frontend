@@ -7,12 +7,12 @@ import {
   Building2, Loader2, Search, RotateCcw, X,
   Eye, ChevronLeft, ChevronRight,
   Pencil, Trash2, ChevronDown, Check, SlidersHorizontal, Activity,
-  MapPin, IndianRupee, Wallet, User,
+  MapPin, IndianRupee, Wallet, User, AlertCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
-import { deleteProject, fetchOrganizations, fetchProjects, fetchProjectsForOrg, orgLabel, type Organization, type Project } from "@/lib/projects";
-import { setProjectStatus, useProjectStatuses } from "@/lib/project-status-store";
+import { deleteProject, fetchOrganizations, fetchProjects, fetchProjectsForOrg, orgLabel, updateProject, type Organization, type Project } from "@/lib/projects";
+import { PROJECT_STATUSES, toProjectStatus } from "@/lib/project-status";
 import AddProjectModal from "./AddProjectModal";
 
 const PAGE_SIZE = 8;
@@ -47,9 +47,6 @@ export default function ProjectsView({ myOrgId, orgName, isSuperAdmin = false }:
   const [orgFilter, setOrgFilter] = useState<string>("");
   const defaultOrgId = isSuperAdmin ? null : (myOrgId ?? null);
   const scopedOrgId = orgFilter ? orgFilter : defaultOrgId;
-
-  // Frontend-only statuses set in the UI, shared with the dashboard.
-  const statusOverrides = useProjectStatuses();
 
   // Org used by AddProjectModal + the scope chip. For superadmin it follows the
   // dropdown selection; for org-admins it's their own org.
@@ -92,24 +89,39 @@ export default function ProjectsView({ myOrgId, orgName, isSuperAdmin = false }:
     return () => { active = false; };
   }, [fetchScopedProjects]);
 
-  // Frontend-only status change: write to the shared store (not the backend).
-  const handleStatusChange = useCallback((projectId: string, status: string) => {
-    setProjectStatus(projectId, status);
-  }, []);
+  // Optimistic, rolling back on failure — a pill that silently reverts on the
+  // next refetch reads as a missed click.
+  // Carries the name: the message alone doesn't say which row failed.
+  const [statusError, setStatusError] = useState<{ name: string; message: string } | null>(null);
+  const handleStatusChange = useCallback(async (projectId: string, status: string) => {
+    const next = toProjectStatus(status);
+    if (!next) return;
+    const project = projects.find((p) => p.id === projectId);
+    const previous = project?.status;
+    setStatusError(null);
+    setProjects((rows) => rows.map((p) => (p.id === projectId ? { ...p, status: next } : p)));
+    try {
+      await updateProject(projectId, { status: next });
+    } catch (e: unknown) {
+      setProjects((rows) => rows.map((p) => (p.id === projectId ? { ...p, status: previous } : p)));
+      setStatusError({
+        name: project?.name ?? projectId,
+        message: e instanceof Error ? e.message : "Couldn't update the status.",
+      });
+    }
+  }, [projects]);
 
-  // Overlay the UI-set statuses on top of whatever the backend returned.
-  const withStatus = useMemo(
-    () => projects.map((p) => (statusOverrides[p.id] ? { ...p, status: statusOverrides[p.id] } : p)),
-    [projects, statusOverrides],
-  );
+  const withStatus = projects;
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     const range = PROGRESS_RANGES[progressFilter];
     const status = statusFilter.toLowerCase();
     return withStatus.filter((p) => {
+      // Status is searchable too, so typing "delayed" narrows the list without
+      // reaching for the dropdown.
       const matchesQuery =
-        !q || [p.name, p.customerName, p.location].some((v) => v?.toLowerCase().includes(q));
+        !q || [p.name, p.customerName, p.location, p.status].some((v) => v?.toLowerCase().includes(q));
       const matchesProgress =
         !range || (p.progressPercent !== undefined && p.progressPercent >= range[0] && p.progressPercent <= range[1]);
       const matchesStatus = !status || (p.status ?? "").toLowerCase() === status;
@@ -192,7 +204,7 @@ export default function ProjectsView({ myOrgId, orgName, isSuperAdmin = false }:
           <input
             value={query}
             onChange={(e) => { setQuery(e.target.value); setPage(1); }}
-            placeholder="Search projects by name, properties, customer or location..."
+            placeholder="Search projects by name, customer, location or status..."
             className="h-11 w-full rounded-full bg-[#161514] pl-11 pr-10 text-[12.5px] text-white placeholder:text-white/40 outline-none transition-colors focus:bg-[#1B1A19]"
           />
           {query && (
@@ -217,6 +229,19 @@ export default function ProjectsView({ myOrgId, orgName, isSuperAdmin = false }:
           <RotateCcw className="size-4" /> RESET
         </Button>
       </div>
+
+      {/* A failed status write rolls the pill back, so say why — otherwise the
+          revert looks like the click didn't register. */}
+      {statusError && (
+        <p role="alert" className="relative z-10 flex items-start gap-2 rounded-lg bg-[#F04438]/[0.09] px-3 py-2 text-[12px] font-medium leading-snug text-[#F04438] ring-1 ring-inset ring-[#F04438]/25">
+          <AlertCircle className="mt-px size-3.5 shrink-0" />
+          <span className="min-w-0">
+            <span className="font-bold">{statusError.name}</span>
+            <span className="text-[#F04438]/70"> — </span>
+            {statusError.message}
+          </span>
+        </p>
+      )}
 
       {view === "list" ? (
         <section className="relative z-10 flex flex-col rounded-2xl border border-[#C9A24D]/60 bg-[#0D0C0B] px-4 pb-4 pt-5 shadow-[0_0_22px_-2px_rgba(201,162,77,0.22),0_18px_40px_-12px_rgba(0,0,0,0.85)]">
@@ -282,7 +307,6 @@ export default function ProjectsView({ myOrgId, orgName, isSuperAdmin = false }:
                   key={p.id}
                   p={p}
                   orgName={scopeLabel}
-                  onStatusChange={handleStatusChange}
                 />
               ))}
             </div>
@@ -335,23 +359,21 @@ function Row({ p, index, onEdit, onDeleted, onStatusChange }: { p: Project; inde
     }`;
   const href = `/admin-projects/${encodeURIComponent(p.id)}`;
 
-  // Anywhere in the row opens the project, but the status select and the action
-  // buttons have to keep their own clicks — closest() lets their handlers run
-  // instead of navigating out from under them. The name stays a real <a> so
-  // middle-click and open-in-new-tab still work.
+  // Double-click to open, so a single click can still select text. closest()
+  // lets the status select and action buttons keep their own clicks.
   const openRow = (e: React.MouseEvent<HTMLTableRowElement>) => {
     const target = e.target as HTMLElement;
     if (target.closest("a,button,input,select,[role='combobox'],[role='listbox']")) return;
-    // Text selection shouldn't count as a click.
-    if (window.getSelection()?.toString()) return;
+    // A double-click selects a word; clear it before navigating.
+    window.getSelection()?.removeAllRanges();
     router.push(href);
   };
 
   return (
     <tr
       className="group cursor-pointer text-[12.5px]"
-      onClick={openRow}
-      title={`Open ${p.name}`}
+      onDoubleClick={openRow}
+      title={`Double-click to open ${p.name}`}
     >
       <Td className={`${cell} pl-5`}>
         {/* A real link, not an onClick: middle-click and open-in-new-tab work.
@@ -453,29 +475,25 @@ function ChecklistBoxIcon({ className = "size-5" }: { className?: string }) {
 
 // Grid-view tile: the same data as a table row, laid out as a card. Row
 // actions are list-view only.
-function ProjectCard({ p, orgName, onStatusChange }: {
+function ProjectCard({ p, orgName }: {
   p: Project; orgName: string;
-  onStatusChange: (id: string, status: string) => void;
 }) {
   const router = useRouter();
   const href = `/admin-projects/${encodeURIComponent(p.id)}`;
 
-  // Anywhere on the card opens the project, but the status select keeps its own
-  // clicks — closest() lets its handler run instead of navigating out from
-  // under it. The name stays a real <a> so middle-click and open-in-new-tab
-  // still work.
+  // Double-click to open; closest() lets interactive children keep their clicks.
   const openCard = (e: React.MouseEvent<HTMLElement>) => {
     const target = e.target as HTMLElement;
     if (target.closest("a,button,input,select,[role='combobox'],[role='listbox']")) return;
-    // Text selection shouldn't count as a click.
-    if (window.getSelection()?.toString()) return;
+    // A double-click selects a word; clear it before navigating.
+    window.getSelection()?.removeAllRanges();
     router.push(href);
   };
 
   return (
     <article
-      onClick={openCard}
-      title={`Open ${p.name}`}
+      onDoubleClick={openCard}
+      title={`Double-click to open ${p.name}`}
       className="flex cursor-pointer flex-col gap-3.5 rounded-2xl border border-white/[0.07] bg-[#141312] p-4 transition-colors hover:border-[#C9A24D]/60 hover:shadow-[0_0_18px_-4px_rgba(201,162,77,0.35)]"
     >
       <div className="flex items-start justify-between gap-3">
@@ -497,7 +515,10 @@ function ProjectCard({ p, orgName, onStatusChange }: {
           </p>
         </div>
         <div className="flex shrink-0 items-center">
-          <StatusSelect status={p.status} onChange={(s) => onStatusChange(p.id, s)} />
+          <span className={`inline-flex items-center gap-1.5 text-[12.5px] font-medium ${statusText(p.status)}`}>
+            <span className="size-1 shrink-0 rounded-full bg-current" />
+            <span className="whitespace-nowrap">{p.status || "—"}</span>
+          </span>
         </div>
       </div>
 
@@ -600,7 +621,14 @@ function RowActions({ p, onEdit, onDeleted }: { p: Project; onEdit: () => void; 
       {confirmDelete && (
         <ConfirmDeleteModal
           eyebrow="Delete project"
-          body={<><span className="font-medium text-white/85">{p.name}</span> will be permanently deleted. This can&apos;t be undone.</>}
+          body={
+            <>
+              <span className="font-medium text-white/85">{p.name}</span> and everything
+              linked to it will be permanently deleted — this includes all payments,
+              receipts, estimates, BOQ lines, milestones, design documents, site logs,
+              and team entries. This action cannot be undone.
+            </>
+          }
           error={error}
           busy={deleting}
           onCancel={() => setConfirmDelete(false)}
@@ -794,13 +822,13 @@ function PagerButton({ children, disabled, onClick, ...rest }: React.ButtonHTMLA
   );
 }
 
-// Selectable status options and their pill colors.
-const STATUS_OPTIONS = ["On Track", "In Progress", "Delayed", "Completed", "On Hold"] as const;
+// The backend's enum is the authority — anything else is a 400.
+const STATUS_OPTIONS = PROJECT_STATUSES;
 
 // Text-only colour for the inline row status (no pill background or ring).
 function statusText(status?: string): string {
   const key = (status ?? "").toLowerCase();
-  if (key.includes("progress")) return "text-[#F0B429]";
+  if (key.includes("progress")) return "text-[#FACC15]";
   if (key.includes("track")) return "text-[#22C55E]";
   if (key.includes("complete") || key.includes("done")) return "text-white/45";
   if (key.includes("delay") || key.includes("risk")) return "text-[#F04438]";
@@ -810,7 +838,7 @@ function statusText(status?: string): string {
 
 function statusStyles(status?: string): string {
   const key = (status ?? "").toLowerCase();
-  if (key.includes("progress")) return "text-[#F0B429] bg-[#F0B429]/10 ring-[#F0B429]/25";
+  if (key.includes("progress")) return "text-[#FACC15] bg-[#FACC15]/10 ring-[#FACC15]/25";
   if (key.includes("track")) return "text-[#22C55E] bg-[#22C55E]/10 ring-[#22C55E]/25";
   if (key.includes("complete") || key.includes("done")) return "text-[#94A3B8] bg-white/[0.06] ring-white/[0.12]";
   if (key.includes("delay") || key.includes("risk")) return "text-[#F04438] bg-[#F04438]/10 ring-[#F04438]/25";

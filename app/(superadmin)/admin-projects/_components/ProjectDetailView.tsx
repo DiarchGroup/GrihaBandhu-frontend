@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Hash, User, Phone, Copy, Check, ChevronRight, CalendarDays, Home, CircleDollarSign, Pencil } from "lucide-react";
 import type { Project } from "@/lib/projects";
-import { inr, useProjectModel, TABS, DOCUMENTS, PHOTOS, UPDATES, ACTIVITY, PLANNER_SUGGESTIONS, MATERIALS, FLOOR_PLANS } from "./detail/data";
+import { inr, useProjectModel, TABS } from "./detail/data";
 import { HeroStat, HeroProgressCard, GoldButton } from "./detail/shared";
 import AddProjectModal from "./AddProjectModal";
 import OverviewTab from "./detail/OverviewTab";
@@ -111,16 +111,16 @@ export default function ProjectDetailView({
       </div>
 
       {tab === "overview" ? <OverviewTab m={m} projectId={project.id} projectName={project.name} />
-        : tab === "milestones" ? <MilestonesTab milestones={m.milestones} />
+        : tab === "milestones" ? <MilestonesTab />
         : tab === "payments" ? <PaymentsTab projectId={project.id} />
-        : tab === "ai-planner" ? <AiPlannerTab suggestions={PLANNER_SUGGESTIONS} progress={m.progress} />
-        : tab === "materials" ? <MaterialsTab materials={MATERIALS} />
+        : tab === "ai-planner" ? <AiPlannerTab />
+        : tab === "materials" ? <MaterialsTab />
         : tab === "boq" ? <BoqTab projectId={project.id} />
-        : tab === "floor-plans" ? <FloorPlansTab plans={FLOOR_PLANS} />
-        : tab === "documents" ? <DocumentsTab documents={DOCUMENTS} />
-        : tab === "photos" ? <PhotosTab photos={PHOTOS} />
-        : tab === "updates" ? <UpdatesTab updates={UPDATES} />
-        : <ActivityLogTab activity={ACTIVITY} />}
+        : tab === "floor-plans" ? <FloorPlansTab />
+        : tab === "documents" ? <DocumentsTab />
+        : tab === "photos" ? <PhotosTab />
+        : tab === "updates" ? <UpdatesTab />
+        : <ActivityLogTab />}
 
       <AddProjectModal
         open={editOpen}

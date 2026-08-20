@@ -51,7 +51,7 @@ export function ConfirmDeleteModal({
       aria-modal="true"
       aria-label={title}
     >
-      <div className="relative w-full max-w-[360px] rounded-[18px] border border-[#C9A24D]/40 bg-[#131211] px-6 pb-6 pt-7 text-center shadow-[0_24px_60px_-18px_rgba(0,0,0,0.9),0_0_24px_-12px_rgba(201,162,77,0.35)] animate-[popIn_0.14s_cubic-bezier(0.16,1,0.3,1)]">
+      <div className="relative w-full max-w-[440px] rounded-[18px] border border-[#C9A24D]/40 bg-[#131211] px-6 pb-6 pt-7 text-center shadow-[0_24px_60px_-18px_rgba(0,0,0,0.9),0_0_24px_-12px_rgba(201,162,77,0.35)] animate-[popIn_0.14s_cubic-bezier(0.16,1,0.3,1)]">
         <button
           type="button"
           onClick={onCancel}
@@ -71,7 +71,7 @@ export function ConfirmDeleteModal({
         </span>
 
         <h3 className="mt-4 font-[Canela,serif] text-[16px] font-bold leading-snug text-white!">{title}</h3>
-        <p className="mx-auto mt-2 max-w-[290px] text-[12.5px] leading-relaxed text-white/55">{body}</p>
+        <p className="mx-auto mt-2 max-w-[380px] text-[12.5px] leading-relaxed text-white/55">{body}</p>
 
         {error && <p className="mt-3 text-[12.5px] font-medium text-[#F04438]">{error}</p>}
 

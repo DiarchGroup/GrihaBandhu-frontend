@@ -1,6 +1,6 @@
 import type { TeamMember } from "./data";
 import { EmptyState } from "./shared";
-import { Phone, Mail, Users, Building2 } from "lucide-react";
+import { Phone, Mail, Users } from "lucide-react";
 
 export default function TeamTab({ team }: { team: TeamMember[] }) {
   if (team.length === 0) {
@@ -28,10 +28,7 @@ export default function TeamTab({ team }: { team: TeamMember[] }) {
                 </span>
               </div>
 
-              <h3 className="font-[Canela,serif] text-[18px] font-bold text-white! leading-tight mb-1">{person.name}</h3>
-              <div className="flex items-center gap-1.5 text-[12px] font-medium text-white/45 mb-4">
-                <Building2 className="size-3.5" /> GrihaBandhu Construction
-              </div>
+              <h3 className="font-[Canela,serif] text-[18px] font-bold text-white! leading-tight mb-4">{person.name}</h3>
             </div>
 
             <div className="space-y-2 border-t border-white/[0.08] pt-3">

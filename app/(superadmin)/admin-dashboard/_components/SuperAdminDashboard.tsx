@@ -4,18 +4,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Building2, Folder, Layers, Users, Loader2, Search, RotateCcw,
+  Folder, Layers, Users, Loader2, Search,
   MoreVertical, ChevronLeft, ChevronRight,
-  Pencil, Trash2, Check, ChevronDown, LayoutGrid, Timer, Eye,
+  Pencil, Trash2, LayoutGrid, Timer, Eye,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
 import { deleteProject, fetchMyOrganization, fetchOrganizations, fetchOrgMembers, fetchProjects, fetchProjectsForOrg, type Organization, type Project } from "@/lib/projects";
 import { useScope } from "@/lib/scope";
-import { useProjectStatuses } from "@/lib/project-status-store";
 import AddProjectModal from "../../admin-projects/_components/AddProjectModal";
 
-const PAGE_SIZE = 6;
+const PAGE_SIZE = 8;
 
 
 
@@ -44,19 +43,17 @@ export default function SuperAdminDashboard({
   adminName,
   myOrgId,
   orgName,
-  showOrgSelector = false,
   isSuperAdmin = false,
 }: {
   adminName: string;
   myOrgId?: string | null;
   orgName?: string;
-  showOrgSelector?: boolean;
   // Platform superadmin: org card shows the org count, and the org selector is
   // shown so projects can be scoped to any organization.
   isSuperAdmin?: boolean;
 }) {
   const router = useRouter();
-  const { selectedOrg, setSelectedOrg } = useScope();
+  const { selectedOrg } = useScope();
   // Depend on the id string, not the object — useScope() rebuilds selectedOrg
   // from the URL each render, so using the object as an effect dep would loop.
   // Org-admin defaults to their own org. Superadmin defaults to "All
@@ -83,15 +80,7 @@ export default function SuperAdminDashboard({
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   // Statuses set in the Projects UI (frontend-only shared store).
-  const statusOverrides = useProjectStatuses();
   const [editProject, setEditProject] = useState<Project | null>(null);
-
-  const handleSelectOrg = useCallback(
-    (orgId: string | null) => {
-      setSelectedOrg(orgId ? organizations?.find((o) => o.id === orgId) ?? null : null);
-    },
-    [organizations, setSelectedOrg],
-  );
 
   useEffect(() => {
     let active = true;
@@ -131,17 +120,16 @@ export default function SuperAdminDashboard({
     return () => { active = false; };
   }, [fetchScopedProjects]);
 
-  // Overlay statuses set in the Projects UI (frontend-only shared store).
-  const withStatus = useMemo(
-    () => projects.map((p) => (statusOverrides[p.id] ? { ...p, status: statusOverrides[p.id] } : p)),
-    [projects, statusOverrides],
-  );
+  // Status is persisted on the project now, so the backend value stands — the
+  // old frontend-only overlay would mask a status set elsewhere.
+  const withStatus = projects;
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return withStatus;
+    // Status included, matching the projects table's search.
     return withStatus.filter((p) =>
-      [p.name, p.customerName, p.location].some((v) => v?.toLowerCase().includes(q))
+      [p.name, p.customerName, p.location, p.status].some((v) => v?.toLowerCase().includes(q))
     );
   }, [withStatus, query]);
 
@@ -189,7 +177,8 @@ export default function SuperAdminDashboard({
             </span>
           </h2>
           <p className="text-xs sm:text-sm text-zinc-400 mt-1.5 font-medium">
-            Overview across your all organization projects
+
+            Project overview across your organization
           </p>
         </div>
 
@@ -290,22 +279,13 @@ export default function SuperAdminDashboard({
             Top Projects
           </h2>
           <div className="flex items-center gap-3 w-full sm:w-auto">
-            {(showOrgSelector || isSuperAdmin) && (
-              <ScopeDropdown
-                icon={<Building2 className="size-4 text-[#E5C158]" strokeWidth={1.75} />}
-                allLabel="All Organizations" emptyLabel="No organizations"
-                loading={organizations === null}
-                options={(organizations ?? []).map((o) => ({ id: o.id, label: o.label }))}
-                selectedId={scopedOrgId} onSelect={handleSelectOrg}
-              />
-            )}
-            <div className="relative flex-1 sm:w-80">
+            <div className="relative flex-1 sm:w-[448px]">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-zinc-400" />
               <input
                 value={query}
                 onChange={(e) => { setQuery(e.target.value); setPage(1); }}
-                placeholder="Search projects by name, properties"
-                className="h-10 w-full rounded-full border border-[#2B2B2E] bg-[#161618] pl-10 pr-4 text-xs text-white placeholder:text-zinc-500 outline-none shadow-sm transition-all focus:border-[#D4A345]"
+                placeholder="Search projects by name, customer, location or status…"
+                className="h-12 w-full rounded-full border border-[#2B2B2E] bg-[#161618] pl-11 pr-4 text-[13px] text-white placeholder:text-zinc-500 outline-none shadow-sm transition-all focus:border-[#D4A345]"
               />
             </div>
 
@@ -427,24 +407,22 @@ function Row({ p, rowIndex = 0, onOpen, onEdit, onDeleted }: { p: Project; rowIn
   const progressTextColor = !hasProgress ? "text-zinc-500"
     : progressVal >= 80 ? "text-[#16A34A]" : progressVal >= 50 ? "text-[#EA580C]" : "text-[#DC2626]";
 
-  // Anywhere in the row opens the project, but the action buttons have to keep
-  // their own clicks — closest() lets their handlers run instead of navigating
-  // out from under them. The name stays a real <a> so middle-click and
-  // open-in-new-tab still work.
+  // Double-click to open, so a single click can still select text. closest()
+  // lets the action buttons keep their own clicks.
   const openRow = (e: React.MouseEvent<HTMLTableRowElement>) => {
     if (!onOpen) return;
     const target = e.target as HTMLElement;
     if (target.closest("a,button,input,select,[role='combobox'],[role='listbox']")) return;
-    // Text selection shouldn't count as a click.
-    if (window.getSelection()?.toString()) return;
+    // A double-click selects a word; clear it before navigating.
+    window.getSelection()?.removeAllRanges();
     onOpen();
   };
 
   return (
     <tr
       className={`text-xs sm:text-sm odd:bg-[#121214] even:bg-[#171719] hover:bg-zinc-800/30 transition-colors border-b border-zinc-800/40 ${onOpen ? "cursor-pointer" : ""}`}
-      onClick={openRow}
-      title={onOpen ? `Open ${p.name}` : undefined}
+      onDoubleClick={openRow}
+      title={onOpen ? `Double-click to open ${p.name}` : undefined}
     >
       <Td className="pl-6 py-4">
         {/* A real link, not an onClick: middle-click and open-in-new-tab work. */}
@@ -548,7 +526,14 @@ function RowActions({ p, onOpen, onEdit, onDeleted }: { p: Project; onOpen?: () 
       {confirmDelete && (
         <ConfirmDeleteModal
           eyebrow="Delete project"
-          body={<><span className="font-medium text-white/85">{p.name}</span> will be permanently deleted. This can&apos;t be undone.</>}
+          body={
+            <>
+              <span className="font-medium text-white/85">{p.name}</span> and everything
+              linked to it will be permanently deleted — this includes all payments,
+              receipts, estimates, BOQ lines, milestones, design documents, site logs,
+              and team entries. This action cannot be undone.
+            </>
+          }
           error={error}
           busy={deleting}
           onCancel={() => setConfirmDelete(false)}
@@ -566,71 +551,6 @@ function ActivityRow({ text, time }: { text: React.ReactNode; time: string }) {
       <p className="flex-1 text-[13px] text-[#374151] leading-relaxed">{text}</p>
       <span className="shrink-0 text-[12px] text-[#9CA3AF] whitespace-nowrap pl-3">{time}</span>
     </li>
-  );
-}
-
-function useDismiss(on: boolean, ref: React.RefObject<HTMLElement | null>, set: (v: false) => void) {
-  useEffect(() => {
-    if (!on) return;
-    const onDown = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) set(false); };
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") set(false); };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => { document.removeEventListener("mousedown", onDown); document.removeEventListener("keydown", onKey); };
-  }, [on, ref, set]);
-}
-
-function ScopeDropdown({
-  icon, allLabel, emptyLabel, loading, options, selectedId, onSelect,
-}: {
-  icon: React.ReactNode; allLabel: string; emptyLabel: string; loading: boolean;
-  options: { id: string; label: string }[]; selectedId: string | null;
-  onSelect: (id: string | null) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useDismiss(open, ref, setOpen);
-
-  const selected = selectedId ? options.find((o) => o.id === selectedId) : null;
-  const label = selected ? selected.label : allLabel;
-  const choose = (id: string | null) => { onSelect(id); setOpen(false); };
-
-  return (
-    <div ref={ref} className="relative shrink-0">
-      <button type="button" onClick={() => setOpen((o) => !o)}
-        aria-haspopup="listbox" aria-expanded={open}
-        className="flex items-center gap-2.5 h-10 px-3.5 rounded-xl border border-zinc-800 bg-[#18181A] text-white hover:bg-zinc-800 transition-colors cursor-pointer">
-        {icon}
-        <span className="text-xs font-medium text-zinc-300 whitespace-nowrap max-w-[160px] truncate">{label}</span>
-        <ChevronDown className={`size-4 text-zinc-400 ml-0.5 transition-transform ${open ? "rotate-180" : ""}`} />
-      </button>
-
-      {open && (
-        <div role="listbox" className="absolute left-0 top-[calc(100%+6px)] w-60 max-h-[320px] overflow-y-auto rounded-xl border border-zinc-800 bg-[#18181A] shadow-[0_10px_30px_rgba(0,0,0,0.8)] p-1 z-50">
-          <ScopeOption label={allLabel} selected={selectedId === null} onClick={() => choose(null)} />
-          {loading ? (
-            <p className="px-2.5 py-2 text-xs text-zinc-500">Loading…</p>
-          ) : options.length === 0 ? (
-            <p className="px-2.5 py-2 text-xs text-zinc-500">{emptyLabel}</p>
-          ) : (
-            options.map((o) => (
-              <ScopeOption key={o.id} label={o.label} selected={o.id === selectedId} onClick={() => choose(o.id)} />
-            ))
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function ScopeOption({ label, selected, onClick }: { label: string; selected: boolean; onClick: () => void }) {
-  return (
-    <button type="button" role="option" aria-selected={selected} onClick={onClick}
-      className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left text-xs transition-colors cursor-pointer ${selected ? "text-[#E5C158] font-bold bg-white/5" : "text-zinc-400 hover:bg-white/5 hover:text-white"
-        }`}>
-      <span className="flex-1 truncate">{label}</span>
-      {selected && <Check className="size-3 text-[#E5C158] shrink-0" strokeWidth={2.5} />}
-    </button>
   );
 }
 
@@ -680,23 +600,24 @@ function pageNumbers(page: number, pageCount: number): (number | "…")[] {
   return out;
 }
 
+// Palette matches the projects table's status colours (statusText there), so a
+// status reads the same on both screens: On Track green, In Progress yellow,
+// Delayed red, Completed grey, On Hold orange.
 function StatusPill({ status, index = 0 }: { status?: string; index?: number }) {
   const fallbackStatuses = ["Completed", "In progress", "On track", "Delayed", "On hold"];
   const s = status || fallbackStatuses[index % fallbackStatuses.length];
   const key = s.toLowerCase();
 
-  let textColor = "text-[#F97316]"; // Default Vivid Orange for In progress
-
-  if (key.includes("complete") || key.includes("done")) {
-    textColor = "text-[#22C55E]"; // 1. Completed -> Emerald Green
-  } else if (key.includes("track") || key.includes("schedule")) {
-    textColor = "text-[#06B6D4]"; // 2. On track -> Electric Cyan Blue
+  // Checked before "progress" so "On track" can't be caught by a broader rule.
+  let textColor = "text-[#FACC15]"; // In Progress
+  if (key.includes("track") || key.includes("schedule")) {
+    textColor = "text-[#22C55E]";
   } else if (key.includes("delay") || key.includes("abandon") || key.includes("cancel") || key.includes("risk")) {
-    textColor = "text-[#EF4444]"; // 3. Delayed -> Bright Crimson Red
+    textColor = "text-[#F04438]";
+  } else if (key.includes("complete") || key.includes("done")) {
+    textColor = "text-[#94A3B8]";
   } else if (key.includes("hold") || key.includes("pause") || key.includes("pending")) {
-    textColor = "text-[#A855F7]"; // 4. On hold -> Amethyst Purple
-  } else if (key.includes("progress") || key.includes("active") || key.includes("ongoing")) {
-    textColor = "text-[#F97316]"; // 5. In progress -> Vivid Warm Orange
+    textColor = "text-[#FB923C]";
   }
 
   return (

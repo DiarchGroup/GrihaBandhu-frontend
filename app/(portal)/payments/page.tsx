@@ -5,6 +5,7 @@ import { CheckCircle2, Clock, Landmark, Coins, Briefcase, Activity, ShieldCheck,
 import { PageHeader, PageHeaderMeta } from "@/components/ui/page-header";
 import { HeroStat } from "@/app/(portal)/dashboard/_components/detail/shared";
 import { cn } from "@/lib/utils";
+import { formatLastUpdated, newestTimestamp } from "@/lib/format-timestamp";
 import { useProjectAccess } from "@/lib/client/project-access-context";
 import { useQuery } from "@tanstack/react-query";
 import { fetchProjectResource, isForbidden } from "@/lib/client/project-data";
@@ -45,26 +46,6 @@ function num(v: unknown): number | null {
 // INR with Indian grouping.
 function inr(n: number): string {
   return `₹${n.toLocaleString("en-IN")}`;
-}
-
-// "Today, 09:41" for recent edits, an absolute date beyond that. Null when the
-// value is missing or unparseable, so the caller can drop the field.
-function formatLastUpdated(value?: unknown): string | null {
-  if (typeof value !== "string" || value.trim() === "") return null;
-  // Postgres timestamps arrive space-separated ("2026-08-03 13:57:51+05:30").
-  const d = new Date(value.replace(" ", "T"));
-  if (Number.isNaN(d.getTime())) return null;
-
-  const time = d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
-  const midnight = new Date();
-  midnight.setHours(0, 0, 0, 0);
-  const dayDiff = Math.round(
-    (midnight.getTime() - new Date(d).setHours(0, 0, 0, 0)) / 86_400_000
-  );
-
-  if (dayDiff === 0) return `Today, ${time}`;
-  if (dayDiff === 1) return `Yesterday, ${time}`;
-  return d.toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" });
 }
 
 // The backend sends snake_case (amount_inr / date_label / certification_note);
@@ -255,13 +236,10 @@ export default function PaymentsEscrowPage() {
 
   const projectName = project && !isForbidden(project) ? (project.project?.projectName ?? project.project?.project_name ?? project.project?.name ?? project.projectName ?? project.project_name ?? project.name ?? "Loading...") : "Loading...";
 
-  // Nothing in the payments payload is dated, so the project record's own
-  // timestamp is the only honest source. Dropped when it has none — a fixed
-  // time here reads as fact.
+  // The project record's own timestamp, plus anything the payments payload
+  // dates — whichever is newest is when this page last actually changed.
+  // Dropped when nothing carries a date: a fixed time here reads as fact.
   const projectRoot = project && !isForbidden(project) ? ((project as any).project ?? project) : null;
-  const lastUpdated = formatLastUpdated(
-    projectRoot?.lastUpdatedAt ?? projectRoot?.last_updated_at ?? projectRoot?.updated_at
-  );
 
   // The backend returns these flat: { milestones, paidTotal, scheduleTotal,
   // dueMilestone }. `summary` is the local-repository shape, kept as a fallback.
@@ -291,6 +269,17 @@ export default function PaymentsEscrowPage() {
   const milestones: any[] = Array.isArray(payRoot?.milestones) ? payRoot.milestones : [];
   const paidCount = milestones.filter((m) => m?.status === "Paid").length;
   const dueCount = milestones.filter((m) => m?.status === "Due").length;
+
+  // Newest of the project stamp and any milestone's own updated/paid date.
+  const lastUpdated = formatLastUpdated(
+    newestTimestamp(
+      projectRoot?.lastUpdatedAt ?? projectRoot?.last_updated_at ?? projectRoot?.updated_at,
+      ...milestones.flatMap((m) => [
+        m?.updatedAt ?? m?.updated_at,
+        m?.paidAt ?? m?.paid_at,
+      ])
+    )
+  );
 
   // The one milestone the customer can act on next.
   const dueMilestone = payRoot?.dueMilestone ?? milestones.find((m) => m?.status === "Due") ?? null;

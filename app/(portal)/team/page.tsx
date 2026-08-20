@@ -1,17 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { 
-  UserCircle2, 
-  Plus, 
-  AlertCircle, 
-  Loader2, 
-  Phone, 
-  MessageSquare,
-  HardHat,
-  Briefcase,
-  ExternalLink
-} from "lucide-react";
+import { UserCircle2, Plus, AlertCircle, Loader2, Phone, MessageSquare, HardHat, Briefcase, ExternalLink } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { PERMISSIONS } from "@/lib/permissions";
 import { useProjectAccess } from "@/lib/client/project-access-context";

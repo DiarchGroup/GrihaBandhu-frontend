@@ -1,19 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { 
-  Settings, 
-  User, 
-  Bell, 
-  ShieldAlert, 
-  Check, 
-  Calendar, 
-  ShieldCheck, 
-  Smartphone, 
-  Eye, 
-  HelpCircle,
-  FileText
-} from "lucide-react";
+import { Settings, User, Bell, ShieldAlert, Check, Calendar, ShieldCheck, Smartphone, Eye, HelpCircle, FileText } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { fetchCurrentUser } from "@/lib/me";
 

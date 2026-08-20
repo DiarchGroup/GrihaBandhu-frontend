@@ -65,7 +65,7 @@ function scrollParent(el: HTMLElement): HTMLElement | null {
 
 export default function DateField({
   value, onChange, min, max, placeholder = "Select a date", disabled, ariaLabel,
-  size = "md", clearable = true,
+  size = "md", clearable = true, placement = "auto",
 }: {
   /** "YYYY-MM-DD", or "" when unset. */
   value: string;
@@ -79,6 +79,8 @@ export default function DateField({
   /** md matches the h-10/rounded-xl inputs, lg the h-11/rounded-lg ones. */
   size?: "md" | "lg";
   clearable?: boolean;
+  /** "auto" flips up when the panel wouldn't fit below; "down"/"up" pin it. */
+  placement?: "auto" | "down" | "up";
 }) {
   const [open, setOpen] = useState(false);
   const [dropUp, setDropUp] = useState(false);
@@ -109,6 +111,10 @@ export default function DateField({
   // Measured against the nearest scrollable ancestor, since that — not the
   // viewport — is what actually crops the panel.
   const decideDirection = () => {
+    if (placement !== "auto") {
+      setDropUp(placement === "up");
+      return;
+    }
     const el = rootRef.current;
     if (!el) return;
     // Roughly the panel's height — header, 6 week rows, footer, padding.
@@ -127,6 +133,26 @@ export default function DateField({
     if (!open) decideDirection();
     setOpen((o) => !o);
   };
+
+  // A pinned panel can open past the container's edge, so scroll it into view.
+  useEffect(() => {
+    if (!open || placement === "auto") return;
+    const el = rootRef.current;
+    if (!el) return;
+    const parent = scrollParent(el);
+    if (!parent) return;
+    const rect = el.getBoundingClientRect();
+    const clip = parent.getBoundingClientRect();
+    // Roughly the panel's height, as in decideDirection.
+    const needed = 215;
+    const overflow =
+      placement === "down"
+        ? rect.bottom + needed - clip.bottom
+        : clip.top - (rect.top - needed);
+    if (overflow > 0) {
+      parent.scrollBy({ top: placement === "down" ? overflow + 8 : -(overflow + 8), behavior: "smooth" });
+    }
+  }, [open, placement]);
 
   const outOfRange = (key: string) =>
     (min !== undefined && min !== "" && key < min) ||

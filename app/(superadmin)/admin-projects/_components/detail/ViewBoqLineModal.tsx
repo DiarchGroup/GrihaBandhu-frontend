@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { X, ClipboardList } from "lucide-react";
 import type { BoqLine } from "@/lib/projects";
 import { money, num } from "./boq-form";
+import { formatTimestamp } from "@/lib/format-timestamp";
 
 // Read-only detail view. Everything shown comes from the BOQ response — no
 // fields beyond what GET .../boq returns, so columns the backend doesn't send
@@ -138,15 +139,9 @@ export default function ViewBoqLineModal({
   );
 }
 
-// ISO timestamp → "12 Aug 2026, 5:30 PM". Unparseable or absent reads "—".
+// ISO or Postgres timestamp → "12 Aug 2026, 5:30 PM". Absent reads "—".
 function stamp(iso?: string): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleString("en-IN", {
-    day: "numeric", month: "short", year: "numeric",
-    hour: "numeric", minute: "2-digit",
-  });
+  return formatTimestamp(iso) ?? "—";
 }
 
 // One figure in the build-up strip.

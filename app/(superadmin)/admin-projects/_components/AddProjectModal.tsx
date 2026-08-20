@@ -5,6 +5,12 @@ import { createPortal } from "react-dom";
 import { X, Building2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { createProject, fetchOrgMembers, fetchProjectContacts, updateProject, type DirectoryUser, type NewProjectPayload, type Project, type UpdateProjectPayload } from "@/lib/projects";
+import DateField from "@/components/ui/date-field";
+import { isBudgetExceededError } from "@/lib/budget-guard";
+import { DEFAULT_PROJECT_STATUS, PROJECT_STATUSES, toProjectStatus } from "@/lib/project-status";
+import {
+  derivedDays, hasScheduleInput, toDateInputValue, totalDurationDays, validateSchedule,
+} from "@/lib/schedule";
 import SelectField from "@/components/ui/select-field";
 import ProjectFormIllustration from "./ProjectFormIllustration";
 
@@ -21,13 +27,18 @@ type NewProjectDraft = {
   daysRemaining: string;
   amountPaidInr: string;
   alertText: string;
+  startDate: string;
+  endDate: string;
+  status: string;
 };
 
 const EMPTY: NewProjectDraft = {
   customerName: "", clientEmail: "", projectManagerUserId: "",
   projectName: "", location: "",
   totalBudgetInr: "", progressPercent: "", daysOnSite: "", daysRemaining: "",
-  amountPaidInr: "", alertText: "",
+  amountPaidInr: "", alertText: "", startDate: "", endDate: "",
+  // Matches the backend's own default when create omits the field.
+  status: DEFAULT_PROJECT_STATUS,
 };
 
 function draftFromProject(p: Project): NewProjectDraft {
@@ -44,6 +55,10 @@ function draftFromProject(p: Project): NewProjectDraft {
     daysRemaining: s(p.daysRemaining),
     amountPaidInr: s(p.amountPaidInr),
     alertText: s(p.alertText),
+    // Normalised to yyyy-mm-dd: <input type="date"> rejects a full timestamp.
+    startDate: toDateInputValue(p.startDate),
+    endDate: toDateInputValue(p.endDate),
+    status: toProjectStatus(p.status) ?? DEFAULT_PROJECT_STATUS,
   };
 }
 
@@ -74,6 +89,8 @@ export default function AddProjectModal({
   const [form, setForm] = useState<NewProjectDraft>(EMPTY);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Field-level, so it renders on "Amount paid" rather than the footer banner.
+  const [amountPaidError, setAmountPaidError] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   // Resolving the client email / manager id from the project's members.
   const [loadingContacts, setLoadingContacts] = useState(false);
@@ -92,6 +109,7 @@ export default function AddProjectModal({
       setForm(editProject ? draftFromProject(editProject) : { ...EMPTY });
       setSubmitting(false);
       setError(null);
+      setAmountPaidError(null);
       setConfirmOpen(false);
       const t = setTimeout(() => firstFieldRef.current?.focus(), 50);
       return () => clearTimeout(t);
@@ -151,16 +169,36 @@ export default function AddProjectModal({
 
   if (!open || !mounted) return null;
 
-  const set = (k: keyof NewProjectDraft) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
+  const set = (k: keyof NewProjectDraft) => (v: string) => {
+    setForm((f) => ({ ...f, [k]: v }));
+    // Either field can resolve the budget guard, so editing one clears it.
+    if (k === "amountPaidInr" || k === "totalBudgetInr") setAmountPaidError(null);
+  };
 
   // Blank is allowed on edit for the two unreturnable fields, but a value that
   // IS typed still has to be a valid email — PATCH validates the format.
   const email = form.clientEmail.trim();
   const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   const required = isEdit ? REQUIRED.filter((k) => !EDIT_OPTIONAL.includes(k)) : REQUIRED;
+
+  // A half-filled or reversed schedule is a 400 — block submit instead.
+  const schedule = { startDate: form.startDate, endDate: form.endDate };
+  const scheduleCheck = validateSchedule(schedule);
+  const scheduleSet = scheduleCheck.ok && scheduleCheck.hasSchedule;
+  // Locks on first touch, not on a valid pair: the backend will derive the day
+  // counts either way, so editable inputs would invite discarded edits.
+  const scheduleTouched = hasScheduleInput(schedule);
+  const derived = scheduleSet ? derivedDays(form.startDate, form.endDate) : null;
+  const durationDays = scheduleSet ? totalDurationDays(form.startDate, form.endDate) : null;
+
+  // Only surfaces on the field the rule actually names.
+  const scheduleError = (field: "startDate" | "endDate") =>
+    !scheduleCheck.ok && scheduleCheck.field === field ? scheduleCheck.message : null;
+
   const isValid =
     required.every((k) => form[k].trim() !== "") &&
-    (isEdit ? email === "" || emailOk : emailOk);
+    (isEdit ? email === "" || emailOk : emailOk) &&
+    scheduleCheck.ok;
 
   const contactHint = !isEdit
     ? undefined
@@ -200,6 +238,15 @@ export default function AddProjectModal({
     if (submitting) return;
     setSubmitting(true);
     setError(null);
+    setAmountPaidError(null);
+
+    // Budget guard goes on the field; everything else in the footer banner.
+    const showSubmitError = (err: unknown) => {
+      const message =
+        err instanceof Error ? err.message : "Something went wrong. Please try again.";
+      if (isBudgetExceededError(err)) setAmountPaidError(message);
+      else setError(message);
+    };
 
     // Only attach an optional numeric field when the user actually entered a value.
     const addOptional = (target: Record<string, unknown>) => {
@@ -208,10 +255,21 @@ export default function AddProjectModal({
         if (raw !== "") target[k] = Number(raw);
       };
       opt("progressPercent");
-      opt("daysOnSite");
-      opt("daysRemaining");
+      // Omitted with a schedule set — the backend derives them from the dates.
+      if (!scheduleSet) {
+        opt("daysOnSite");
+        opt("daysRemaining");
+      }
       opt("amountPaidInr");
       if (form.alertText.trim()) target.alertText = form.alertText.trim();
+      // Both or neither — validateSchedule already rejected a half-filled pair.
+      if (scheduleSet) {
+        target.startDate = form.startDate.trim();
+        target.endDate = form.endDate.trim();
+      }
+      // Only the canonical values; anything else the backend 400s on.
+      const status = toProjectStatus(form.status);
+      if (status) target.status = status;
     };
 
     if (isEdit && editProject) {
@@ -244,7 +302,7 @@ export default function AddProjectModal({
       } catch (err) {
         setSubmitting(false);
         setConfirmOpen(false);
-        setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+        showSubmitError(err);
       }
       return;
     }
@@ -270,7 +328,7 @@ export default function AddProjectModal({
     } catch (err) {
       setSubmitting(false);
       setConfirmOpen(false);
-      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+      showSubmitError(err);
     }
   }
 
@@ -282,7 +340,7 @@ export default function AddProjectModal({
       aria-modal="true"
       aria-label={isEdit ? "Edit project" : "Add project"}
     >
-      <div className="relative flex h-full max-h-full w-full max-w-[1010px] flex-col overflow-hidden rounded-none bg-[#0E0D0C] ring-1 ring-white/[0.07] sm:h-auto sm:rounded-3xl shadow-[0_40px_90px_-20px_rgba(0,0,0,0.9)] animate-[fadeIn_0.15s_ease-out]">
+      <div className="relative flex h-full max-h-full w-full max-w-[1010px] flex-col overflow-hidden rounded-none bg-[#0E0D0C] ring-1 ring-white/[0.07] sm:h-auto sm:max-h-[min(680px,calc(100vh-2rem))] sm:rounded-3xl shadow-[0_40px_90px_-20px_rgba(0,0,0,0.9)] animate-[fadeIn_0.15s_ease-out]">
         {/* Warm top-edge glow, matching the reference's lit bezel. */}
         <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#C9A24D]/40 to-transparent" />
 
@@ -294,13 +352,14 @@ export default function AddProjectModal({
         </button>
 
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-          {/* no-scrollbar: the form still scrolls when it overflows, but without
-              the default chrome bar, matching the other admin modals. */}
-          <div className="no-scrollbar grid min-h-0 flex-1 gap-5 overflow-y-auto p-4 sm:p-5 lg:grid-cols-[minmax(0,290px)_minmax(0,1fr)]">
+          {/* The grid itself doesn't scroll — the right column does, so the left
+              panel stays put instead of sliding away with the fields. Below lg
+              the aside is hidden and the single column scrolls as before. */}
+          <div className="grid min-h-0 flex-1 gap-5 p-4 sm:p-5 lg:grid-cols-[minmax(0,290px)_minmax(0,1fr)]">
             {/* Header + illustration share the left panel; hidden where the form needs the width. */}
             <aside className="relative hidden flex-col overflow-hidden rounded-2xl bg-[#191817] px-6 py-7 lg:flex">
               <div className="flex items-center gap-3">
-                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white/[0.06] text-[#C9A24D] ring-1 ring-white/10">
+                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white/[0.06] text-white ring-1 ring-white/10">
                   <Building2 className="size-[21px]" strokeWidth={1.75} />
                 </span>
                 <div>
@@ -313,9 +372,11 @@ export default function AddProjectModal({
                 </div>
               </div>
 
-              <div className="flex flex-1 flex-col items-center justify-center py-6">
-                <ProjectFormIllustration className="w-full max-w-[190px]" />
-                <h3 className="mt-9 text-center font-[Canela,serif] text-[19px] font-bold leading-tight text-[#C9A24D]">
+              {/* min-h-0 so the illustration shrinks with the panel instead of
+                  forcing it taller than the capped dialog. */}
+              <div className="flex min-h-0 flex-1 flex-col items-center justify-center py-4">
+                <ProjectFormIllustration className="w-full max-w-[170px]" />
+                <h3 className="mt-6 text-center font-[Canela,serif] text-[19px] font-bold leading-tight text-[#C9A24D]">
                   {isEdit ? "Update the details" : "Let's get started!"}
                 </h3>
                 <p className="mt-2.5 text-center text-[12.5px] leading-relaxed text-white/75">
@@ -326,10 +387,12 @@ export default function AddProjectModal({
               </div>
             </aside>
 
-            <div className="flex min-w-0 flex-col">
+            {/* no-scrollbar: this column still scrolls when the fields overflow,
+                but without the chrome bar, matching the other admin modals. */}
+            <div className="no-scrollbar flex min-w-0 min-h-0 flex-col overflow-y-auto">
               {/* The left panel carries the header from lg up; this stands in below that. */}
               <div className="mb-4 flex items-center gap-3 pr-12 lg:hidden">
-                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white/[0.06] text-[#C9A24D] ring-1 ring-white/10">
+                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white/[0.06] text-white ring-1 ring-white/10">
                   <Building2 className="size-[21px]" strokeWidth={1.75} />
                 </span>
                 <div>
@@ -393,16 +456,61 @@ export default function AddProjectModal({
                   value={form.progressPercent} onChange={set("progressPercent")}
                   placeholder="Eg:- 100" />
 
+                <div className="flex min-w-0 flex-col gap-1.5">
+                  <Label text="Status" />
+                  <SelectField
+                    value={form.status}
+                    onChange={set("status")}
+                    options={PROJECT_STATUSES.map((o) => ({ value: o, label: o }))}
+                    placeholder="Select a status"
+                    ariaLabel="Status"
+                  />
+                  <p className="text-[11.5px] leading-snug text-white/45">
+                    Set manually — it won't follow progress or dates.
+                  </p>
+                </div>
+
+                <DateFieldRow label="Start date"
+                  value={form.startDate} onChange={set("startDate")}
+                  max={form.endDate || undefined}
+                  error={scheduleError("startDate")}
+                  hint="Optional. Set both dates to derive the day counts." />
+
+                <DateFieldRow label="End date"
+                  value={form.endDate} onChange={set("endDate")}
+                  // Can't end before it starts.
+                  min={form.startDate || undefined}
+                  // Pinned below: sitting low in the form, auto-detection flips
+                  // it upward, where it covers the Start date field above.
+                  placement="down"
+                  error={scheduleError("endDate")} />
+
+                {/* Read-only once a schedule is in play: the backend computes
+                    these from the dates, so an editable input would show a
+                    number it's about to overwrite. */}
                 <Field label="Days on site" type="number" suffix="days"
-                  value={form.daysOnSite} onChange={set("daysOnSite")}
+                  value={scheduleSet ? String(derived?.daysOnSite ?? "") : form.daysOnSite}
+                  onChange={set("daysOnSite")}
+                  disabled={scheduleTouched}
+                  hint={scheduleTouched ? "Derived from the schedule." : undefined}
                   placeholder="Eg:- 365" />
 
                 <Field label="Amount paid" type="number"
                   value={form.amountPaidInr} onChange={set("amountPaidInr")}
+                  error={amountPaidError}
                   placeholder="Eg:- ₹24,759" />
 
                 <Field label="Days remaining" type="number" suffix="days"
-                  value={form.daysRemaining} onChange={set("daysRemaining")}
+                  value={scheduleSet ? String(derived?.daysRemaining ?? "") : form.daysRemaining}
+                  onChange={set("daysRemaining")}
+                  disabled={scheduleTouched}
+                  hint={
+                    scheduleTouched
+                      ? durationDays !== null
+                        ? `Derived — ${durationDays} day schedule.`
+                        : "Derived from the schedule."
+                      : undefined
+                  }
                   placeholder="Eg:- 365" />
 
                 <div className="flex flex-col gap-1.5 sm:col-span-2">
@@ -501,12 +609,48 @@ function Label({ text, required }: { text: string; required?: boolean }) {
   );
 }
 
+// DateField in Field's label/hint/error frame — the native picker's popup
+// can't be styled.
+function DateFieldRow({
+  label, value, onChange, min, max, hint, error, placement,
+}: {
+  label: string; value: string; onChange: (v: string) => void;
+  min?: string; max?: string; hint?: string; error?: string | null;
+  placement?: "auto" | "down" | "up";
+}) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <Label text={label} />
+      <DateField
+        value={value}
+        onChange={onChange}
+        min={min}
+        max={max}
+        placement={placement}
+        placeholder="Select a date"
+        ariaLabel={label}
+      />
+      {error ? (
+        <p className="text-[11.5px] font-medium leading-snug text-[#F87171]">{error}</p>
+      ) : (
+        hint && <p className="text-[11.5px] leading-snug text-white/45">{hint}</p>
+      )}
+    </div>
+  );
+}
+
 function Field({
-  label, required, suffix, type = "text", value, onChange, placeholder, inputRef, hint,
+  label, required, suffix, type = "text", value, onChange, placeholder, inputRef, hint, error,
+  disabled, min, max,
 }: {
   label: string; required?: boolean; suffix?: string;
   type?: string; value: string; onChange: (v: string) => void; placeholder?: string;
   inputRef?: React.RefObject<HTMLInputElement | null>; hint?: string;
+  // Field-level validation message; reddens the border and replaces the hint.
+  error?: string | null;
+  // Disabled rather than hidden, so the derived number stays visible.
+  disabled?: boolean;
+  min?: string; max?: string;
 }) {
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
@@ -518,13 +662,27 @@ function Field({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
-          className={`h-10 w-full rounded-xl border border-white/[0.07] bg-[#131211] pl-3.5 ${suffix ? "pr-14" : "pr-3.5"} text-[13px] text-[#F3EEE6] placeholder:text-[#5F5A55] outline-none transition-colors focus:border-[#C9A24D]/50 focus:ring-2 focus:ring-[#C9A24D]/12`}
+          aria-invalid={error ? true : undefined}
+          disabled={disabled}
+          min={min}
+          max={max}
+          className={`h-10 w-full rounded-xl border pl-3.5 ${suffix ? "pr-14" : "pr-3.5"} text-[13px] placeholder:text-[#5F5A55] outline-none transition-colors ${
+            disabled
+              ? "cursor-not-allowed border-white/[0.05] bg-[#0F0E0D] text-[#8A8178]"
+              : error
+                ? "border-[#F87171]/70 bg-[#131211] text-[#F3EEE6] focus:border-[#F87171] focus:ring-2 focus:ring-[#F87171]/15"
+                : "border-white/[0.07] bg-[#131211] text-[#F3EEE6] focus:border-[#C9A24D]/50 focus:ring-2 focus:ring-[#C9A24D]/12"
+          }`}
         />
         {suffix && (
           <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[12px] text-[#6F6862]">{suffix}</span>
         )}
       </div>
-      {hint && <p className="text-[11.5px] leading-snug text-white/45">{hint}</p>}
+      {error ? (
+        <p className="text-[11.5px] font-medium leading-snug text-[#F87171]">{error}</p>
+      ) : (
+        hint && <p className="text-[11.5px] leading-snug text-white/45">{hint}</p>
+      )}
     </div>
   );
 }

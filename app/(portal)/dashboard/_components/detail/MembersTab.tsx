@@ -6,6 +6,7 @@ import { useProjectAccess } from "@/lib/client/project-access-context";
 import { fetchProjectResource, isForbidden } from "@/lib/client/project-data";
 import { EmptyState } from "./shared";
 import { ShieldCheck, User, Calendar } from "lucide-react";
+import { formatTimestamp } from "@/lib/format-timestamp";
 
 // GET /projects/:projectId/members → [{ userId, role: { id, name }, assignedAt }].
 // The route enriches each row from GET /users, so name/email are present
@@ -57,21 +58,6 @@ function str(v: unknown): string | null {
   if (typeof v !== "string") return null;
   const t = v.trim();
   return t === "" ? null : t;
-}
-
-// "2026-08-03T13:58:16.607Z" → "3 Aug 2026, 7:28 pm" (local).
-function formatTimestamp(v: unknown): string | null {
-  const s = str(v);
-  if (!s) return null;
-  const d = new Date(s);
-  if (Number.isNaN(d.getTime())) return s;
-  return d.toLocaleString("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
 }
 
 function getInitials(name: string) {

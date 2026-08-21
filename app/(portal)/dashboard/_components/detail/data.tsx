@@ -1,4 +1,6 @@
 import { useMemo } from "react";
+import { formatTimestamp } from "@/lib/format-timestamp";
+import { derivedDays, totalDurationDays } from "@/lib/schedule";
 
 type MilestoneStatus = "completed" | "in-progress" | "pending";
 export type Milestone = { title: string; date: string; status: MilestoneStatus };
@@ -23,6 +25,10 @@ function buildModel(p: any) {
 
   const progress = num(p.progress_percent ?? p.progressPercent ?? p.progress);
 
+  const startDate = str(p.startDate ?? p.start_date);
+  const endDate = str(p.endDate ?? p.end_date);
+  const derived = derivedDays(startDate ?? undefined, endDate ?? undefined);
+
   return {
     projectId: str(p.projectId ?? p.project_id ?? p.id),
     name: str(p.projectName ?? p.name ?? p.project_name),
@@ -36,8 +42,14 @@ function buildModel(p: any) {
     alert: str(p.alertText ?? p.alert_text),
     lastUpdated: formatTimestamp(p.lastUpdatedAt ?? p.last_updated_at ?? p.updated_at),
     progress,
-    daysOnSite: num(p.daysOnSite ?? p.days_on_site),
-    daysLeft: num(p.daysRemaining ?? p.daysLeft ?? p.days_remaining),
+    // Recomputed from the dates so the figure is right for today.
+    daysOnSite: derived?.daysOnSite ?? num(p.daysOnSite ?? p.days_on_site),
+    daysLeft: derived?.daysRemaining ?? num(p.daysRemaining ?? p.daysLeft ?? p.days_remaining),
+    startDate,
+    endDate,
+    durationDays:
+      num(p.totalDurationDays ?? p.total_duration_days) ??
+      totalDurationDays(startDate ?? undefined, endDate ?? undefined),
     totalBudget,
     amountPaid,
     budgetRemaining,
@@ -73,21 +85,6 @@ function num(v: unknown): number | null {
   if (v === null || v === undefined || v === "") return null;
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
-}
-
-// "2026-08-03 13:57:51.017991+05:30" → "3 Aug 2026, 1:57 pm".
-function formatTimestamp(v: unknown): string | null {
-  const s = str(v);
-  if (!s) return null;
-  const d = new Date(s.replace(" ", "T"));
-  if (Number.isNaN(d.getTime())) return s;
-  return d.toLocaleString("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
 }
 
 // INR with Indian grouping.

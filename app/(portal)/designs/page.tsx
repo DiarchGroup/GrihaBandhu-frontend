@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PageHeader, PageHeaderMeta } from "@/components/ui/page-header";
+import { formatLastUpdated, newestTimestamp } from "@/lib/format-timestamp";
 import { HeroStat } from "@/app/(portal)/dashboard/_components/detail/shared";
 import { Tabs } from "@/components/ui/tabs";
 import { ToolbarContainer, ToolbarActions, ToolbarSearch, ToolbarButton, PrimaryCTAButton } from "@/components/ui/toolbar";
@@ -41,7 +42,8 @@ import {
   CheckCircle2,
   AlertCircle,
   Sparkles,
-  Maximize2
+  Maximize2,
+  Briefcase
 } from "lucide-react";
 import DrawingAddRow from "@/features/ai-planner/components/drawing-add-row";
 import DrawingDetailModal, {
@@ -434,33 +436,6 @@ function formatBytes(bytes?: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-// Header stamp: "Today, 10:45 AM" while it's recent enough for that to mean
-// something, then an absolute date. Returns null when there's no timestamp to
-// show — the caller drops the field rather than inventing one.
-function formatLastUpdated(iso?: string): string | null {
-  if (!iso) return null;
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return null;
-
-  const time = d.toLocaleTimeString(undefined, {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-  const midnight = new Date();
-  midnight.setHours(0, 0, 0, 0);
-  const dayDiff = Math.round(
-    (midnight.getTime() - new Date(d).setHours(0, 0, 0, 0)) / 86_400_000
-  );
-
-  if (dayDiff === 0) return `Today, ${time}`;
-  if (dayDiff === 1) return `Yesterday, ${time}`;
-  return d.toLocaleDateString(undefined, {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-}
-
 // Long form for the detail modal, where the exact timestamp is useful.
 function formatDateTime(iso?: string): string {
   if (!iso) return "—";
@@ -527,6 +502,8 @@ export default function DesignsPage() {
   const projectName = project && !isForbidden(project) ? (project.project?.projectName ?? project.project?.project_name ?? project.project?.name ?? project.projectName ?? project.project_name ?? project.name ?? "Loading...") : "Loading...";
   const clientName = project && !isForbidden(project) ? (project.project?.customerName ?? project.project?.customer_name ?? project.project?.customer ?? project.customerName ?? project.customer_name ?? project.customer ?? "Loading...") : "Loading...";
   const projectLocation = project && !isForbidden(project) ? (project.project?.location ?? project.location ?? "Loading...") : "Loading...";
+  // The project record itself, for its own last-updated stamp.
+  const projectRoot = project && !isForbidden(project) ? ((project as any).project ?? project) : null;
 
   const queryClient = useQueryClient();
   const { data, isLoading, isError, error } = useQuery({
@@ -558,14 +535,15 @@ export default function DesignsPage() {
   }
   const approvedCount = documents.filter((d) => d.status === "Approved").length;
 
-  // Newest drawing timestamp = when this library last changed. Only AI rows
-  // carry createdAt today, so a catalog-only project has none and the header
-  // field is dropped instead of showing a made-up time.
+  // Newest of the drawing timestamps and the project record's own stamp. Only
+  // AI rows carry createdAt, so a catalog-only project falls back to the
+  // project stamp; with neither, the header field is dropped rather than
+  // showing a made-up time.
   const lastUpdated = formatLastUpdated(
-    documents.reduce<string | undefined>((newest, d) => {
-      if (!d.createdAt) return newest;
-      return !newest || d.createdAt > newest ? d.createdAt : newest;
-    }, undefined)
+    newestTimestamp(
+      projectRoot?.lastUpdatedAt ?? projectRoot?.last_updated_at ?? projectRoot?.updated_at,
+      ...documents.map((d) => d.createdAt)
+    )
   );
 
   // Resolved from the live list each render, so an invalidation refreshes the
@@ -771,19 +749,15 @@ export default function DesignsPage() {
             title="Design Library"
             metadata={
               <>
-                <PageHeaderMeta dark label="Project Name" value={projectName} />
-                <PageHeaderMeta dark label="Client" value={clientName} icon={User} />
-                <PageHeaderMeta dark label="Location" value={projectLocation} icon={MapPin} />
+                <PageHeaderMeta dark label="Project Name" value={projectName} icon={Briefcase} labelIcon />
+                <PageHeaderMeta dark label="Client" value={clientName} icon={User} labelIcon />
+                <PageHeaderMeta dark label="Location" value={projectLocation} icon={MapPin} labelIcon />
                 {/* Dropped entirely when nothing in the payload dates the library —
                     a placeholder time here reads as fact. */}
                 {isLoading ? (
-                  <PageHeaderMeta dark label="Last Updated" value="…" />
+                  <PageHeaderMeta dark label="Last Updated" value="…" icon={Clock} labelIcon />
                 ) : lastUpdated ? (
-                  <PageHeaderMeta
-                    dark
-                    label="Last Updated"
-                    value={<><Clock className="size-3.5 text-[#C9A24D] inline mr-1" />{lastUpdated}</>}
-                  />
+                  <PageHeaderMeta dark label="Last Updated" value={lastUpdated} icon={Clock} labelIcon />
                 ) : null}
               </>
             }

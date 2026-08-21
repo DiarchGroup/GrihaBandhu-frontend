@@ -1,9 +1,10 @@
 "use client";
 
-import { Home, Briefcase, User, Activity, MapPin, CalendarCheck, FileText, Video, Boxes } from "lucide-react";
+import { Home, Briefcase, User, Activity, MapPin, CalendarCheck, CalendarClock, CalendarDays, FileText, Video } from "lucide-react";
 import { mapThumbnail } from "@/app/(superadmin)/admin-projects/_components/detail/data";
 import { type ProjectModel } from "./data";
-import { Card, Panel, InfoRow } from "./shared";
+import { Card, Panel, InfoRow, StatusBadge } from "./shared";
+import { formatScheduleDate } from "@/lib/schedule";
 
 export default function OverviewTab({
   m,
@@ -27,26 +28,60 @@ export default function OverviewTab({
           <div className="mx-3 h-px bg-white/[0.06]" />
 
           {/* Counts are numbers, so 0 is meaningful and must not be dropped —
-              only a null (field absent) omits the row. */}
+              only a null (field absent) omits the row. Day counts are
+              live-computed from the schedule when the project has one, so they
+              move day to day. */}
           <dl className="grid grid-cols-1 divide-y divide-white/[0.06] sm:grid-cols-2 sm:divide-x sm:divide-y-0">
             <InfoRow
-              label="Materials Catalogue"
-              value={m.materialsCatalogCount === null ? null : String(m.materialsCatalogCount)}
-              icon={<Boxes className="size-4" strokeWidth={1.75} />}
+              label="Days on Site"
+              value={m.daysOnSite === null ? "Not set" : `${m.daysOnSite} days`}
+              muted={m.daysOnSite === null}
+              icon={<CalendarDays className="size-4" strokeWidth={1.75} />}
             />
             <InfoRow
-              label="Live Cameras"
-              value={m.liveCameraCount === null ? null : String(m.liveCameraCount)}
-              icon={<Video className="size-4" strokeWidth={1.75} />}
+              label="Days Remaining"
+              value={m.daysLeft === null ? "Not set" : `${m.daysLeft} days`}
+              muted={m.daysLeft === null}
+              icon={<CalendarClock className="size-4" strokeWidth={1.75} />}
             />
           </dl>
 
-          {m.status && (
-            <>
-              <div className="mx-3 h-px bg-white/[0.06]" />
-              <InfoRow label="Status" value={m.status} icon={<Activity className="size-4" strokeWidth={1.75} />} />
-            </>
-          )}
+          {/* Always rendered, unlike the rows above: the schedule endpoint isn't
+              live yet, so an absent date shows "Not set" rather than hiding the
+              row — otherwise the section is invisible until the backend ships.
+              Swap back to a `(m.startDate || m.endDate) &&` guard once it does,
+              so unscheduled projects drop the row instead. */}
+          <div className="mx-3 h-px bg-white/[0.06]" />
+          <dl className="grid grid-cols-1 divide-y divide-white/[0.06] sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+            <InfoRow
+              label="Start Date"
+              value={formatScheduleDate(m.startDate) ?? "Not set"}
+              muted={!m.startDate}
+              icon={<CalendarDays className="size-4" strokeWidth={1.75} />}
+            />
+            <InfoRow
+              label="End Date"
+              value={formatScheduleDate(m.endDate) ?? "Not set"}
+              muted={!m.endDate}
+              icon={<CalendarCheck className="size-4" strokeWidth={1.75} />}
+            />
+          </dl>
+
+          <div className="mx-3 h-px bg-white/[0.06]" />
+          <dl className="grid grid-cols-1 divide-y divide-white/[0.06] sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+            <InfoRow
+              label="Live Cameras"
+              value={m.liveCameraCount === null ? "Not set" : String(m.liveCameraCount)}
+              muted={m.liveCameraCount === null}
+              icon={<Video className="size-4" strokeWidth={1.75} />}
+            />
+            <InfoRow
+              label="Status"
+              value={m.status ? <StatusBadge status={m.status} bold /> : "Not set"}
+              muted={!m.status}
+              icon={<Activity className="size-4" strokeWidth={1.75} />}
+            />
+          </dl>
 
           {/* Full width of its own: the alert is a sentence, so it neither
               truncates nor shares a row. */}
@@ -87,14 +122,22 @@ export default function OverviewTab({
           )}
         </Panel>
 
-        {m.lastUpdated && (
-          <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 px-2 text-[12px] text-white/50">
-            <span className="inline-flex items-center gap-1.5">
+        <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 px-2 text-[12px] text-white/50">
+          <span className="inline-flex items-center gap-1.5">
+            <CalendarDays className="size-3.5" strokeWidth={1.75} />
+            Duration :- <span className={m.durationDays === null ? "font-semibold text-white/35" : "font-semibold text-white/85"}>
+              {m.durationDays === null ? "Not set" : `${m.durationDays} days`}
+            </span>
+          </span>
+          {/* ml-auto floats it to the strip's right edge; on a wrapped narrow
+              row it simply starts the next line. */}
+          {m.lastUpdated && (
+            <span className="inline-flex items-center gap-1.5 sm:ml-auto">
               <CalendarCheck className="size-3.5" strokeWidth={1.75} />
               Last Updated :- <span className="font-semibold text-white/85">{m.lastUpdated}</span>
             </span>
-          </div>
-        )}
+          )}
+        </div>
       </Card>
     </div>
   );

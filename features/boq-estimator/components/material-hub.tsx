@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import {
   Search, SlidersHorizontal, RotateCcw, Download, Headphones, Tag, Truck,
-  ChevronDown, ChevronRight, Boxes, Grid3x3, ShowerHead, PaintRoller, Sparkles,
+  ChevronDown, ChevronRight, Boxes, Grid3x3, ShowerHead, PaintRoller, Sparkles, Package,
   Loader2, Mic, Command, Heart, Scale, MessageSquare,
   AlertCircle, BarChart3, Bell, FileText, CheckCircle, CircleDashed,
   TrendingDown, History, Zap, ShieldAlert
@@ -14,7 +14,6 @@ import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { PageHeader, PageHeaderMeta } from "@/components/ui/page-header";
 import { HeroStat } from "@/app/(portal)/dashboard/_components/detail/shared";
-import { Chip } from "@/components/ui/chip";
 import { Tabs } from "@/components/ui/tabs";
 import { ToolbarContainer, ToolbarActions, ToolbarSearch, DropdownButton, IconButton } from "@/components/ui/toolbar";
 import { fetchMaterials, categoryLabel, type Material } from "@/lib/client/materials";
@@ -175,10 +174,6 @@ function compactInr(n: number): string {
   if (n >= 1000) return `₹${+(n / 1000).toFixed(n % 1000 === 0 ? 0 : 1)}k`;
   return `₹${Math.round(n)}`;
 }
-
-// Dark-tinted pills. The shared Chip ships light-only (bg-green-50) and is used
-// by other pages, so the dark skin is passed in rather than forked.
-const darkChip = "border px-3 py-1.5 text-[11px] font-bold normal-case tracking-normal";
 
 // Same treatment for the toolbar primitives, which are also light-only and
 // shared. Borderless rounded pills sitting straight on the page ground.
@@ -372,8 +367,7 @@ function FilterMenu({
 }
 
 const statusChips = [
-  { label: "Live tracking", className: `${darkChip} bg-[#3B1416] text-[#F87171] border-[#7F1D1D]/70`, dot: "bg-[#F87171]" },
-  { label: "Verified supplier", className: `${darkChip} bg-[#0F2A18] text-[#4ADE80] border-[#166534]/70`, dot: "bg-[#4ADE80]" },
+  { label: "Verified supplier", textColor: "text-[#4ADE80]" },
 ];
 
 export function MaterialHub() {
@@ -661,19 +655,16 @@ export function MaterialHub() {
           dark
           className="pb-0 mb-0 border-b-0"
           title="Material Hub"
-          // Chips ride in the metadata row rather than PageHeader's `chips`
-          // slot: that slot stacks them below, which pushed the KPI grid down.
-          // ml-auto floats them to the hero's right edge, level with the meta.
+          // Status labels ride in the metadata row rather than PageHeader's
+          // `chips` slot, which stacks below and pushed the KPI grid down.
           metadata={
             <>
-              <PageHeaderMeta dark label="Catalogue" value="Shared across all projects" />
-              <PageHeaderMeta dark label="Items" value={loading ? "Loading…" : `${materials.length}`} />
-              <div className="flex flex-wrap items-center gap-3 ml-auto self-end">
+              <PageHeaderMeta dark label="Catalogue Items" value={loading ? "Loading…" : `${materials.length}`} icon={Package} labelIcon />
+              <div className="flex flex-wrap items-center gap-4 ml-auto self-start pt-0.5">
                 {statusChips.map((chip) => (
-                  <Chip key={chip.label} className={chip.className}>
-                    <span className={cn("size-1.5 rounded-full", chip.dot)} />
+                  <span key={chip.label} className={cn("text-[11px] font-bold whitespace-nowrap", chip.textColor)}>
                     {chip.label}
-                  </Chip>
+                  </span>
                 ))}
               </div>
             </>

@@ -222,7 +222,20 @@ export default function ProjectTeamView({
       {confirmDelete && (
         <ConfirmDeleteModal
           eyebrow="Delete project"
-          body={<><span className="font-medium text-white/85">{project.name}</span> will be permanently deleted. This can&apos;t be undone.</>}
+          body={
+            <>
+              <span className="font-medium text-white/85">{project.name}</span> and everything
+              linked to it will be permanently deleted. This action cannot be undone.
+            </>
+          }
+          details={[
+            "All payments and receipts",
+            "Estimates and BOQ lines",
+            "Milestones and schedule",
+            "Design documents and floor plans",
+            "Site logs and photos",
+            "Team members and role assignments",
+          ]}
           error={error}
           busy={deleting}
           onCancel={() => setConfirmDelete(false)}

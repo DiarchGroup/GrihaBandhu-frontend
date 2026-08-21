@@ -1,27 +1,19 @@
-import { Plus, MessageSquare } from "lucide-react";
-import type { Update } from "./data";
-import { TabSection, GoldButton } from "./shared";
+import { MessageSquare } from "lucide-react";
+import { TabSection } from "./shared";
 
-export default function UpdatesTab({ updates }: { updates: Update[] }) {
+// Placeholder until a real endpoint exists; previously a hardcoded list.
+export default function UpdatesTab() {
   return (
-    <TabSection
-      title="Site Updates"
-      icon={<MessageSquare className="size-4" strokeWidth={1.75} />}
-      action={
-        <GoldButton onClick={() => alert("Post update — wire this to your updates API.")}>
-          <Plus className="size-3.5" strokeWidth={2.5} /> Post Update
-        </GoldButton>
-      }
-    >
-      <ul className="space-y-2.5 px-5 pb-5">
-        {updates.map((u, i) => (
-          <li key={i} className="rounded-xl border border-white/[0.07] bg-[#131211] px-4 py-3.5">
-            <p className="text-[14px] font-bold leading-tight text-white">{u.title}</p>
-            <p className="mt-1.5 text-[13px] leading-relaxed text-white/65">{u.body}</p>
-            <p className="mt-2 text-[12px] text-white/40">{u.author} · {u.date}</p>
-          </li>
-        ))}
-      </ul>
+    <TabSection title="Site Updates" icon={<MessageSquare className="size-4" strokeWidth={1.75} />}>
+      <div className="flex flex-col items-center justify-center gap-3 px-5 pb-12 pt-8 text-center">
+        <span className="grid size-12 place-items-center rounded-full bg-white/[0.05] text-[#C9A24D] ring-1 ring-white/[0.08]">
+          <MessageSquare className="size-5" strokeWidth={1.75} />
+        </span>
+        <p className="text-[14px] font-semibold text-white/70">Coming soon</p>
+        <p className="max-w-sm text-[12.5px] leading-relaxed text-white/45">
+          Updates posted from the site will appear here once site reporting is available.
+        </p>
+      </div>
     </TabSection>
   );
 }

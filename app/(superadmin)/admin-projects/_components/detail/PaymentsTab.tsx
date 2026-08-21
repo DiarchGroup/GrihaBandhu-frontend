@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { CreditCard, Loader2, Plus, Receipt } from "lucide-react";
+import { Fragment, useEffect, useState } from "react";
+import { AlertCircle, CreditCard, Loader2, Plus, Receipt } from "lucide-react";
 import {
   confirmPaymentIntent,
   fetchProjectPayments,
@@ -9,6 +9,7 @@ import {
   type PaymentIntent,
 } from "@/lib/projects";
 import { inr } from "./data";
+import { isBudgetExceededError } from "@/lib/budget-guard";
 import { TabSection, GoldButton } from "./shared";
 import CreateMilestoneModal from "./CreateMilestoneModal";
 import RequestPaymentModal from "./RequestPaymentModal";
@@ -54,7 +55,8 @@ export default function PaymentsTab({ projectId }: { projectId: string }) {
   const [requests, setRequests] = useState<PaymentRequest[]>([]);
   // Intent id currently being confirmed, so only that row shows a spinner.
   const [confirming, setConfirming] = useState<string | null>(null);
-  const [confirmError, setConfirmError] = useState<string | null>(null);
+  // Keyed by intent id so the message sits under the row that failed.
+  const [confirmError, setConfirmError] = useState<{ intentId: string; message: string; isBudget: boolean } | null>(null);
 
   // Bumped to refetch after a milestone is created.
   const [reloadKey, setReloadKey] = useState(0);
@@ -71,7 +73,12 @@ export default function PaymentsTab({ projectId }: { projectId: string }) {
       );
       setReloadKey((k) => k + 1);
     } catch (e: unknown) {
-      setConfirmError(e instanceof Error ? e.message : "Couldn't confirm payment");
+      setConfirmError({
+        intentId,
+        message: e instanceof Error ? e.message : "Couldn't confirm payment",
+        // The budget guard is a validation the admin can act on, not a failure.
+        isBudget: isBudgetExceededError(e),
+      });
     } finally {
       setConfirming(null);
     }
@@ -164,9 +171,6 @@ export default function PaymentsTab({ projectId }: { projectId: string }) {
     </TabSection>
 
     <TabSection title="Payment request" icon={<Receipt className="size-4" strokeWidth={1.75} />}>
-      {confirmError && (
-        <p className="px-5 pb-2 text-[12.5px] font-medium text-[#F87171]">{confirmError}</p>
-      )}
       {requests.length === 0 ? (
         <Placeholder>
           No payment has been requested yet. Use Request Payment on the due installment.
@@ -192,8 +196,11 @@ export default function PaymentsTab({ projectId }: { projectId: string }) {
           <tbody>
             {requests.map((req, i) => {
               const cell = `transition-colors group-hover:bg-white/[0.05] ${i % 2 === 1 ? "bg-white/[0.022]" : ""}`;
+              const rowError =
+                confirmError && confirmError.intentId === req.intentId ? confirmError : null;
               return (
-                <tr key={req.intentId ?? i} className="group text-[12.5px]">
+                <Fragment key={req.intentId ?? i}>
+                <tr className="group text-[12.5px]">
                   <Td className={`${cell} pl-5 font-mono text-[11.5px] font-medium text-white`}>
                     {req.intentId ?? "—"}
                   </Td>
@@ -220,6 +227,34 @@ export default function PaymentsTab({ projectId }: { projectId: string }) {
                     </div>
                   </Td>
                 </tr>
+                {/* Inline under the offending row. The budget guard reads as a
+                    validation the admin can resolve (lower the payment, or raise
+                    the budget); anything else stays a plain error. */}
+                {rowError && (
+                  <tr>
+                    <td colSpan={7} className="px-5 pb-2.5 pt-0.5">
+                      <p
+                        role="alert"
+                        className={`flex items-start gap-2 rounded-lg px-3 py-2 text-[12px] font-medium leading-snug ${
+                          rowError.isBudget
+                            ? "bg-[#C9A24D]/[0.09] text-[#E8C77A] ring-1 ring-inset ring-[#C9A24D]/30"
+                            : "bg-[#F87171]/[0.09] text-[#F87171] ring-1 ring-inset ring-[#F87171]/25"
+                        }`}
+                      >
+                        <AlertCircle className="mt-px size-3.5 shrink-0" />
+                        <span>
+                          {rowError.message}
+                          {rowError.isBudget && (
+                            <span className="block text-white/55">
+                              Lower this payment, or raise the project total budget first.
+                            </span>
+                          )}
+                        </span>
+                      </p>
+                    </td>
+                  </tr>
+                )}
+                </Fragment>
               );
             })}
           </tbody>
@@ -341,8 +376,8 @@ function ViewButton({ onClick }: { onClick?: () => void }) {
 function PaymentBadge({ status }: { status: PaymentInstallment["status"] }) {
   const map = {
     paid: { text: "Paid", cls: "bg-[#22C55E]/10 text-[#22C55E] ring-[#22C55E]/25", dot: "bg-[#22C55E]" },
-    due: { text: "Due now", cls: "bg-[#3B82F6]/10 text-[#60A5FA] ring-[#3B82F6]/30", dot: "bg-[#60A5FA]" },
-    upcoming: { text: "Upcoming", cls: "bg-white/[0.05] text-white/45 ring-white/[0.10]", dot: "bg-white/40" },
+    due: { text: "Due now", cls: "bg-[#FACC15]/10 text-[#FACC15] ring-[#FACC15]/30", dot: "bg-[#FACC15]" },
+    upcoming: { text: "Upcoming", cls: "bg-[#3B82F6]/10 text-[#60A5FA] ring-[#3B82F6]/30", dot: "bg-[#60A5FA]" },
   }[status];
   return (
     <span className={`inline-flex items-center gap-1.5 rounded-sm px-3 py-1 text-[11.5px] font-semibold ring-1 ring-inset ${map.cls}`}>

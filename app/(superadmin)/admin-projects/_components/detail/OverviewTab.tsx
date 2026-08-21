@@ -1,12 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { memo, useCallback, useEffect, useState } from "react";
 import {
   Home, Activity, UserPlus, Search, Loader2,
-  Briefcase, Hash, User, Building2, MapPin, CalendarDays, CalendarCheck, AlertCircle,
+  Briefcase, Hash, User, Building2, MapPin, CalendarDays, CalendarCheck, AlertCircle, FileText,
 } from "lucide-react";
 import { inr, mapThumbnail, type ProjectModel } from "./data";
-import { Card, Panel, InfoRow, GoldButton } from "./shared";
+import { Card, Panel, InfoRow, GoldButton, StatusBadge } from "./shared";
 import AddUserModal from "@/app/(superadmin)/admin-team/_components/AddUserModal";
 import EditRoleModal from "@/app/(superadmin)/admin-team/_components/EditRoleModal";
 import {
@@ -16,10 +16,6 @@ import {
 import { isAssignableRole, roleLabel } from "@/lib/project-roles";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
 
-// A member row as the table renders it. The members endpoint pins down only
-// userId/roleId; GET /users supplies the real name/email, and anything still
-// missing shows as "—" rather than a seeded placeholder. userId is kept because
-// it's the path parameter for the PATCH/DELETE calls.
 type PersonRow = {
   userId: string;
   roleId: string;
@@ -110,9 +106,15 @@ export default function OverviewTab({
     }
   }
 
+  // Stable identity, or the inline arrow would make PeopleTable's memo useless.
+  const handleRemovePerson = useCallback((person: PersonRow) => {
+    setRemoveError(null);
+    setRemoving(person);
+  }, []);
+
   const q = peopleQuery.trim().toLowerCase();
   const visiblePeople = q
-    ? people.filter((p) => [p.role, p.name, p.email].some((v) => v.toLowerCase().includes(q)))
+    ? people.filter((p) => [p.role, p.name, p.email, p.phone].some((v) => v.toLowerCase().includes(q)))
     : people;
 
   return (
@@ -135,13 +137,17 @@ export default function OverviewTab({
 
             <dl className="grid grid-cols-1 sm:grid-cols-2 sm:divide-x sm:divide-white/[0.06]">
               <InfoRow label="Organization" value={m.organization} icon={<Building2 className="size-4" strokeWidth={1.75} />} />
-              <InfoRow label="Status" value={m.status} icon={<Activity className="size-4" strokeWidth={1.75} />} />
+              <InfoRow
+                label="Status"
+                value={<StatusBadge status={m.status} bold />}
+                icon={<Activity className="size-4" strokeWidth={1.75} />}
+              />
             </dl>
             <div className="mx-3 h-px bg-white/[0.06]" />
 
             {/* Location spans the full width and carries the map thumbnail. */}
             <div className="flex items-center gap-3 px-4 py-3.5">
-              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/[0.05] text-[#C9A24D]">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white/[0.05] text-[#C9A24D]">
                 <MapPin className="size-4" strokeWidth={1.75} />
               </span>
               <span className="min-w-0 flex-1 leading-tight">
@@ -155,6 +161,19 @@ export default function OverviewTab({
                 className="h-12 w-24 shrink-0 rounded-lg border border-white/[0.08] object-cover"
               />
             </div>
+
+            {/* Full width: the alert is a sentence, so it wraps rather than truncating. */}
+            {m.alert && (
+              <>
+                <div className="mx-3 h-px bg-white/[0.06]" />
+                <InfoRow
+                  label="Description"
+                  value={m.alert}
+                  wrap
+                  icon={<FileText className="size-4" strokeWidth={1.75} />}
+                />
+              </>
+            )}
           </Panel>
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-2 text-[12px] text-white/50">
@@ -166,6 +185,12 @@ export default function OverviewTab({
               <CalendarCheck className="size-3.5" strokeWidth={1.75} />
               Expected Date :- <span className="font-semibold text-white/85">{m.endDate}</span>
             </span>
+            {m.durationDays !== null && (
+              <span className="inline-flex items-center gap-1.5">
+                <CalendarDays className="size-3.5" strokeWidth={1.75} />
+                Duration :- <span className="font-semibold text-white/85">{m.durationDays} days</span>
+              </span>
+            )}
           </div>
         </Card>
 
@@ -175,20 +200,20 @@ export default function OverviewTab({
               <span className="block text-[12px] text-white/50">Progress</span>
               <span className="mt-0.5 block text-[14px] font-bold text-white">{m.progress}%</span>
             </span>
-            <ProgressMeter percent={m.progress} status={m.status} />
+            <ProgressMeter percent={m.progress} />
           </Panel>
 
           <div className="mt-3 grid grid-cols-2 divide-x divide-white/[0.06]">
             <div className="px-4 py-1">
               <p className="text-[12px] text-white/50">Days on site</p>
               <p className="mt-1 text-[15px] font-bold text-white">
-                {m.daysOnSite} <span className="text-[11px] font-medium text-white/40">Days</span>
+                {m.daysOnSite}<span className="ml-1.5 text-[11px] font-medium text-white/40">Days</span>
               </p>
             </div>
             <div className="px-4 py-1">
               <p className="text-[12px] text-white/50">Days left</p>
               <p className="mt-1 text-[15px] font-bold text-white">
-                {m.daysLeft} <span className="text-[11px] font-medium text-white/40">Days</span>
+                {m.daysLeft}<span className="ml-1.5 text-[11px] font-medium text-white/40">Days</span>
               </p>
             </div>
           </div>
@@ -217,16 +242,16 @@ export default function OverviewTab({
       </div>
 
       <section className="overflow-hidden rounded-2xl border border-[#C9A24D]/40 bg-[#0D0C0B] shadow-[0_0_22px_-6px_rgba(201,162,77,0.20)]">
-        <header className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <h2 className="font-[Canela,serif] text-[15px] font-bold text-white!">People &amp; Roles</h2>
-          <div className="flex items-center gap-2.5">
+        <header className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center">
+          <h2 className="font-[Canela,serif] text-[15px] font-bold text-white! shrink-0">People &amp; Roles</h2>
+          <div className="flex shrink-0 items-center gap-2.5 sm:ml-auto">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 size-3.5 -translate-y-1/2 text-white/35" />
               <input
                 value={peopleQuery}
                 onChange={(e) => setPeopleQuery(e.target.value)}
-                placeholder="Search projects by name, properties"
-                className="h-10 w-[260px] rounded-full border border-white/[0.09] bg-[#161514] pl-10 pr-4 text-[12.5px] text-white outline-none transition-colors placeholder:text-white/40 focus:border-[#C9A24D]/50"
+                placeholder="Search by name, phone number or email"
+                className="h-10 w-[330px] rounded-full border border-white/[0.09] bg-[#161514] pl-10 pr-4 text-[12.5px] text-white outline-none transition-colors placeholder:text-white/40 focus:border-[#C9A24D]/50"
               />
             </div>
             {/* Inviting POSTs to /projects/:projectId/members, so it needs the
@@ -242,75 +267,15 @@ export default function OverviewTab({
         {/* The full team always renders; the page scrolls rather than the table,
             so no row sits hidden behind an inner scrollbar. x-only overflow
             keeps the narrow-viewport horizontal scroll for min-w-[720px]. */}
-        <div className="no-scrollbar overflow-x-auto px-4 pb-4">
-          <table className="w-full min-w-[720px] border-separate border-spacing-0 text-left">
-            <thead>
-              <tr className="text-[12px] font-semibold text-[#C9A24D]">
-                <Th className="rounded-l-xl pl-5">Role name</Th>
-                <Th>Name</Th>
-                <Th>Email</Th>
-                <Th>Phone number</Th>
-                <Th className="rounded-r-xl pr-5 text-center">Actions</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {loadingPeople ? (
-                <tr>
-                  <td colSpan={5} className="py-12 text-center text-[13px] text-white/45">
-                    <span className="inline-flex items-center gap-2">
-                      <Loader2 className="size-4 animate-spin" /> Loading team…
-                    </span>
-                  </td>
-                </tr>
-              ) : peopleError ? (
-                <tr>
-                  <td colSpan={5} className="py-12 text-center text-[13px]">
-                    <span className="text-[#F87171]">{peopleError}</span>
-                    <button
-                      type="button"
-                      onClick={() => void loadMembers()}
-                      className="ml-3 font-semibold text-[#C9A24D] underline-offset-2 hover:underline cursor-pointer"
-                    >
-                      Retry
-                    </button>
-                  </td>
-                </tr>
-              ) : visiblePeople.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="py-12 text-center text-[13px] text-white/45">
-                    {/* Distinguish "search found nothing" from "no members yet". */}
-                    {people.length === 0
-                      ? "No team members assigned to this project yet."
-                      : "No people match your search."}
-                  </td>
-                </tr>
-              ) : (
-                visiblePeople.map((person, i) => {
-                  const cell = rowCell(i);
-                  // userId is unique per project assignment, so it keys the rows.
-                  return (
-                    <tr key={person.userId} className="group text-[12.5px]">
-                      <Td className={`${cell} pl-5 font-medium text-white`}>{person.role}</Td>
-                      <Td className={`${cell} text-white/85`}>{person.name}</Td>
-                      <Td className={`${cell} text-white/70`}>{person.email}</Td>
-                      <Td className={`${cell} text-white/85`}>{person.phone}</Td>
-                      <Td className={`${cell} pr-5`}>
-                        <PersonActions
-                          name={person.name}
-                          // PATCH takes only the six assignable ids, so a role
-                          // outside them (the client/homeowner) can't be changed.
-                          canEdit={isAssignableRole(person.roleId)}
-                          onEdit={() => setEditing(person)}
-                          onRemove={() => { setRemoveError(null); setRemoving(person); }}
-                        />
-                      </Td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+        <PeopleTable
+          loading={loadingPeople}
+          error={peopleError}
+          onRetry={loadMembers}
+          people={people}
+          visiblePeople={visiblePeople}
+          onEdit={setEditing}
+          onRemove={handleRemovePerson}
+        />
       </section>
 
       <AddUserModal
@@ -382,19 +347,12 @@ function ProjectIdRow({ value }: { value: string }) {
 }
 
 // Progress rail with the status bubble pinned above the fill's leading edge.
-function ProgressMeter({ percent, status }: { percent: number; status: string }) {
+function ProgressMeter({ percent }: { percent: number }) {
   const pct = Math.min(100, Math.max(0, percent));
   return (
-    <div className="relative min-w-0 flex-1 pt-7">
-      <span
-        className="absolute top-0 -translate-x-1/2 whitespace-nowrap rounded-lg bg-[#1F1E1C] px-2.5 py-1 text-[10.5px] font-semibold text-white shadow-[0_6px_16px_-6px_rgba(0,0,0,0.9)] ring-1 ring-white/[0.09]"
-        style={{ left: `${pct}%` }}
-      >
-        <span className="mr-1 inline-block size-1.5 rounded-full bg-[#22C55E] align-middle" />
-        {status}
-      </span>
+    <div className="min-w-0 flex-1">
       <span className="block h-2 overflow-hidden rounded-full bg-white/[0.09]">
-        <span className="block h-full rounded-full bg-[#F97316]" style={{ width: `${pct}%` }} />
+        <span className="block h-full rounded-full bg-[#FACC15]" style={{ width: `${pct}%` }} />
       </span>
     </div>
   );
@@ -402,6 +360,14 @@ function ProgressMeter({ percent, status }: { percent: number; status: string })
 
 // No rules between rows — the zebra stripe alone separates them. It sits on the
 // cells: border-separate won't paint a background set on <tr>.
+// min-height floor so filtering can't shrink the section; the box still grows
+// if rows are taller, so nothing is clipped.
+const ROW_H = 62;
+const HEAD_H = 46;
+function tableHeight(rowCount: number): number {
+  return HEAD_H + Math.max(rowCount, 3) * ROW_H;
+}
+
 function rowCell(i: number) {
   return `transition-colors group-hover:bg-white/[0.05] ${i % 2 === 1 ? "bg-white/[0.025]" : ""}`;
 }
@@ -479,8 +445,113 @@ function Rupee() {
 
 // Sticky so the column labels survive the table area's internal scroll.
 function Th({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <th className={`sticky top-0 z-10 bg-[#191817] px-3 py-3.5 font-semibold ${className}`}>{children}</th>;
+  return <th className={`bg-[#191817] px-3 py-3.5 font-semibold ${className}`}>{children}</th>;
 }
 function Td({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return <td className={`px-3 py-5 align-middle ${className}`}>{children}</td>;
 }
+
+
+// Memoised so a keystroke in the search re-renders only these rows, leaving the
+// section header untouched.
+const PeopleTable = memo(function PeopleTable({
+  loading, error, onRetry, people, visiblePeople, onEdit, onRemove,
+}: {
+  loading: boolean;
+  error: string | null;
+  onRetry: () => void;
+  people: PersonRow[];
+  visiblePeople: PersonRow[];
+  onEdit: (person: PersonRow) => void;
+  onRemove: (person: PersonRow) => void;
+}) {
+  return (
+    <div
+      className="no-scrollbar overflow-x-auto px-4 pb-4"
+      style={{ minHeight: tableHeight(people.length) }}
+    >
+      <table className="w-full min-w-[720px] table-fixed border-separate border-spacing-0 text-left">
+        <colgroup>
+          <col className="w-[22%]" />
+          <col className="w-[20%]" />
+          <col className="w-[30%]" />
+          <col className="w-[18%]" />
+          <col className="w-[10%]" />
+        </colgroup>
+        <thead>
+          <tr className="text-[12px] font-semibold text-[#C9A24D]">
+            <Th className="rounded-l-xl pl-5">Role name</Th>
+            <Th>Name</Th>
+            <Th>Email</Th>
+            <Th>Phone number</Th>
+            <Th className="rounded-r-xl pr-5 text-center">Actions</Th>
+          </tr>
+        </thead>
+        <tbody>
+          {loading ? (
+            <tr>
+              <td colSpan={5} className="py-12 text-center text-[13px] text-white/45">
+                <span className="inline-flex items-center gap-2">
+                  <Loader2 className="size-4 animate-spin" /> Loading team…
+                </span>
+              </td>
+            </tr>
+          ) : error ? (
+            <tr>
+              <td colSpan={5} className="py-12 text-center text-[13px]">
+                <span className="text-[#F87171]">{error}</span>
+                <button
+                  type="button"
+                  onClick={onRetry}
+                  className="ml-3 font-semibold text-[#C9A24D] underline-offset-2 hover:underline cursor-pointer"
+                >
+                  Retry
+                </button>
+              </td>
+            </tr>
+          ) : visiblePeople.length === 0 ? (
+            <tr>
+              <td colSpan={5} className="py-12 text-center text-[13px] text-white/45">
+                {/* Distinguish "search found nothing" from "no members yet". */}
+                {people.length === 0
+                  ? "No team members assigned to this project yet."
+                  : "No people match your search."}
+              </td>
+            </tr>
+          ) : (
+            visiblePeople.map((person, i) => {
+              const cell = rowCell(i);
+              // userId is unique per project assignment, so it keys the rows.
+              return (
+                <tr key={person.userId} className="group text-[12.5px]">
+                  <Td className={`${cell} pl-5 font-medium text-white`}>
+                    <span className="block truncate" title={person.role}>{person.role}</span>
+                  </Td>
+                  <Td className={`${cell} text-white/85`}>
+                    <span className="block truncate" title={person.name}>{person.name}</span>
+                  </Td>
+                  <Td className={`${cell} text-white/70`}>
+                    <span className="block truncate" title={person.email}>{person.email}</span>
+                  </Td>
+                  <Td className={`${cell} text-white/85`}>
+                    <span className="block truncate" title={person.phone}>{person.phone}</span>
+                  </Td>
+                  <Td className={`${cell} pr-5`}>
+                    <PersonActions
+                      name={person.name}
+                      // PATCH takes only the six assignable ids, so a role
+                      // outside them (the client/homeowner) can't be changed.
+                      canEdit={isAssignableRole(person.roleId)}
+                      onEdit={() => onEdit(person)}
+                      onRemove={() => onRemove(person)}
+                    />
+                  </Td>
+                </tr>
+              );
+            })
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+});

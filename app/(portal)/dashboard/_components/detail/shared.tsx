@@ -36,8 +36,10 @@ export function SectionHeading({ title, icon }: { title: string; icon?: React.Re
 }
 
 // Omitted entirely when the backend sent nothing — no placeholder dashes.
-export function InfoRow({ label, value, icon, wrap }: { label: string; value: string | null; strong?: boolean; icon?: React.ReactNode; wrap?: boolean }) {
-  if (value === null) return null;
+// ReactNode, not string: the Status row renders a badge. The Canela/bold
+// styling applies only to a string.
+export function InfoRow({ label, value, icon, wrap, muted }: { label: string; value: React.ReactNode; strong?: boolean; icon?: React.ReactNode; wrap?: boolean; muted?: boolean }) {
+  if (value === null || value === undefined) return null;
 
   // Top-aligned rather than centred: a wrapping value would otherwise pull its
   // icon out of line with the neighbouring rows.
@@ -50,7 +52,10 @@ export function InfoRow({ label, value, icon, wrap }: { label: string; value: st
       )}
       <span className="min-w-0 flex-1 leading-tight">
         <dt className="text-[13px] text-white/50">{label}</dt>
-        <dd className={`mt-1.5 font-[Canela,serif] text-[15px] font-bold text-white! ${wrap ? "" : "truncate"}`}>{value}</dd>
+        {/* muted marks a placeholder ("Not set") so it doesn't read as data. */}
+        <dd className={typeof value === "string"
+          ? `mt-1.5 font-[Canela,serif] text-[15px] font-bold ${muted ? "text-white/35!" : "text-white!"} ${wrap ? "" : "truncate"}`
+          : "mt-1.5 flex min-w-0"}>{value}</dd>
       </span>
     </div>
   );
@@ -75,25 +80,30 @@ export function MetricRow({ label, children }: { label: string; children: React.
   );
 }
 
-export function StatusBadge({ status }: { status: string | null }) {
+export function StatusBadge({ status, dot = false, bold = false }: {
+  status: string | null;
+  /** Leading colour dot. Off by default — the colour alone carries the state. */
+  dot?: boolean;
+  /** Matches the Canela bold weight of the InfoRow values around it. */
+  bold?: boolean;
+}) {
   if (!status) return null;
   const key = status.toLowerCase();
-  const styles =
-    key.includes("hold") ? "bg-[#FB923C]/15 text-[#FDBA74] ring-[#FB923C]/40"
-    : key.includes("delay") || key.includes("risk") ? "bg-[#F04438]/15 text-[#FCA5A5] ring-[#F04438]/40"
-    : key.includes("complete") || key.includes("done") ? "bg-white/[0.06] text-white/60 ring-white/[0.12]"
-    : "bg-[#9333EA]/25 text-[#E9D5FF] ring-[#A855F7]/50";
-  const dot =
-    key.includes("hold") ? "bg-[#FB923C]"
-    : key.includes("delay") || key.includes("risk") ? "bg-[#F04438]"
-    : key.includes("complete") || key.includes("done") ? "bg-white/50"
-    : "bg-[#D8B4FE]";
+  // "track" first: a broader rule would otherwise claim it.
+  const color =
+    key.includes("track") || key.includes("schedule") ? "text-[#22C55E]"
+    : key.includes("delay") || key.includes("risk") ? "text-[#F04438]"
+    : key.includes("complete") || key.includes("done") ? "text-[#94A3B8]"
+    : key.includes("hold") || key.includes("pause") ? "text-[#FB923C]"
+    : "text-[#FACC15]";
   return (
     <span
       title={status}
-      className={`inline-flex max-w-full min-w-0 shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ring-1 ring-inset ${styles}`}
+      className={`inline-flex max-w-full min-w-0 shrink-0 items-center gap-1.5 ${
+        bold ? "font-[Canela,serif] text-[15px] font-bold" : "text-[13px] font-medium"
+      } ${color}`}
     >
-      <span className={`size-1.5 shrink-0 rounded-full ${dot}`} />
+      {dot && <span className="size-1 shrink-0 rounded-full bg-current" />}
       <span className="min-w-0 truncate">{status}</span>
     </span>
   );
@@ -119,6 +129,7 @@ export function HeroStat({
   label,
   value,
   unit,
+  note,
   danger,
   compact,
   image,
@@ -128,6 +139,8 @@ export function HeroStat({
   label: string;
   value: string | null;
   unit?: string;
+  /** Small line under the figure — e.g. a large amount spelled out. */
+  note?: string | null;
   /** Red figure, for figures that need a warning read. Default is gold. */
   danger?: boolean;
   /** Smaller type for long INR strings so they stay inside the card. */
@@ -144,7 +157,7 @@ export function HeroStat({
   return (
     <div className={heroShell}>
       <span className="text-[12px] font-medium text-zinc-400 truncate">{label}</span>
-      <div className="relative z-10 flex items-end justify-between gap-2">
+      <div className="relative z-10 flex min-w-0 flex-col gap-0.5">
         <span className="flex min-w-0 items-baseline gap-1">
           <span
             className={`min-w-0 truncate font-extrabold leading-none tabular-nums ${
@@ -155,6 +168,9 @@ export function HeroStat({
           </span>
           {unit && <span className="shrink-0 text-[10px] font-medium text-zinc-500">{unit}</span>}
         </span>
+        {note && (
+          <span className="truncate text-[10.5px] font-medium text-zinc-500">{note}</span>
+        )}
       </div>
       {image ? (
         <img

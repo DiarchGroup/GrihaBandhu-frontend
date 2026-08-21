@@ -31,18 +31,22 @@ export function Panel({ children, className = "" }: { children: React.ReactNode;
 }
 
 export function InfoRow({ label, value, icon, wrap }: {
-  label: string; value: string; icon?: React.ReactNode; wrap?: boolean;
+  // ReactNode, not string: Status renders a badge. The Canela/bold styling
+  // below applies only to a string.
+  label: string; value: React.ReactNode; icon?: React.ReactNode; wrap?: boolean;
 }) {
   return (
     <div className="flex items-center gap-3 px-4 py-3.5">
       {icon && (
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/[0.05] text-[#C9A24D]">
+        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white/[0.05] text-[#C9A24D]">
           {icon}
         </span>
       )}
       <span className="min-w-0 flex-1 leading-tight">
         <dt className="text-[12px] text-white/50">{label}</dt>
-        <dd className={`mt-1 font-[Canela,serif] text-[14px] font-bold text-white! ${wrap ? "" : "truncate"}`}>{value}</dd>
+        <dd className={typeof value === "string"
+          ? `mt-1 font-[Canela,serif] text-[14px] font-bold text-white! ${wrap ? "" : "truncate"}`
+          : "mt-1.5 flex min-w-0"}>{value}</dd>
       </span>
     </div>
   );
@@ -57,27 +61,37 @@ export function MetricRow({ label, children }: { label: string; children: React.
   );
 }
 
-export function StatusBadge({ status }: { status: string }) {
+export function StatusBadge({ status, bold = false }: {
+  status: string;
+  /** Matches the Canela bold weight of the InfoRow values around it. */
+  bold?: boolean;
+}) {
   const key = status.toLowerCase();
-  const styles =
-    key.includes("hold") ? "bg-[#FB923C]/10 text-[#FB923C] ring-[#FB923C]/30"
-    : key.includes("delay") || key.includes("risk") ? "bg-[#F04438]/10 text-[#F04438] ring-[#F04438]/30"
-    : key.includes("complete") || key.includes("done") ? "bg-white/[0.06] text-white/60 ring-white/[0.12]"
-    : "bg-[#22C55E]/10 text-[#22C55E] ring-[#22C55E]/30";
-  const dot =
-    key.includes("hold") ? "bg-[#FB923C]"
-    : key.includes("delay") || key.includes("risk") ? "bg-[#F04438]"
-    : key.includes("complete") || key.includes("done") ? "bg-white/50"
-    : "bg-[#22C55E]";
+  // "track" first: a broader rule would otherwise claim it.
+  const color =
+    key.includes("track") || key.includes("schedule") ? "text-[#22C55E]"
+    : key.includes("approve") ? "text-[#22C55E]"
+    : key.includes("delay") || key.includes("risk") || key.includes("reject") ? "text-[#F04438]"
+    : key.includes("complete") || key.includes("done") ? "text-[#94A3B8]"
+    : key.includes("draft") ? "text-white/55"
+    : key.includes("hold") || key.includes("pause") ? "text-[#FB923C]"
+    : "text-[#FACC15]";
   return (
-    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold ring-1 ring-inset ${styles}`}>
-      <span className={`size-1.5 rounded-full ${dot}`} /> {status}
+    <span
+      className={`inline-flex shrink-0 items-center ${
+        bold ? "font-[Canela,serif] text-[14px] font-bold" : "text-[12px] font-semibold"
+      } ${color}`}
+    >
+      {status}
     </span>
   );
 }
 
-export function HeroStat({ label, value, unit, icon }: {
-  label: string; value: string; unit?: string; icon?: React.ReactNode;
+export function HeroStat({ label, value, unit, note, icon }: {
+  label: string; value: string; unit?: string;
+  /** Small line under the figure — e.g. a large amount spelled out. */
+  note?: string | null;
+  icon?: React.ReactNode;
 }) {
   return (
     <div className={`${heroShell} px-4 py-3.5`}>
@@ -87,6 +101,7 @@ export function HeroStat({ label, value, unit, icon }: {
         {value}
         {unit && <span className="ml-1 text-[11px] font-medium text-white/40">{unit}</span>}
       </p>
+      {note && <p className="mt-1 truncate text-[11px] font-medium text-white/40">{note}</p>}
     </div>
   );
 }

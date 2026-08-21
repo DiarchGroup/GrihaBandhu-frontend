@@ -1,19 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { 
-  ClipboardCheck, 
-  Plus, 
-  AlertCircle, 
-  Loader2, 
-  Check, 
-  Clock, 
-  ShieldCheck, 
-  HardHat, 
-  Truck, 
-  FileText, 
-  UserCheck 
-} from "lucide-react";
+import { ClipboardCheck, Plus, AlertCircle, Loader2, Check, Clock, ShieldCheck, HardHat, Truck, FileText, UserCheck } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
 type InspectionLog = {

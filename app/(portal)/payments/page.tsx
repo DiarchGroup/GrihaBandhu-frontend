@@ -5,6 +5,7 @@ import { CheckCircle2, Clock, Landmark, Coins, Briefcase, Activity, ShieldCheck,
 import { PageHeader, PageHeaderMeta } from "@/components/ui/page-header";
 import { HeroStat } from "@/app/(portal)/dashboard/_components/detail/shared";
 import { cn } from "@/lib/utils";
+import { formatLastUpdated, newestTimestamp } from "@/lib/format-timestamp";
 import { useProjectAccess } from "@/lib/client/project-access-context";
 import { useQuery } from "@tanstack/react-query";
 import { fetchProjectResource, isForbidden } from "@/lib/client/project-data";
@@ -47,26 +48,6 @@ function inr(n: number): string {
   return `₹${n.toLocaleString("en-IN")}`;
 }
 
-// "Today, 09:41" for recent edits, an absolute date beyond that. Null when the
-// value is missing or unparseable, so the caller can drop the field.
-function formatLastUpdated(value?: unknown): string | null {
-  if (typeof value !== "string" || value.trim() === "") return null;
-  // Postgres timestamps arrive space-separated ("2026-08-03 13:57:51+05:30").
-  const d = new Date(value.replace(" ", "T"));
-  if (Number.isNaN(d.getTime())) return null;
-
-  const time = d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
-  const midnight = new Date();
-  midnight.setHours(0, 0, 0, 0);
-  const dayDiff = Math.round(
-    (midnight.getTime() - new Date(d).setHours(0, 0, 0, 0)) / 86_400_000
-  );
-
-  if (dayDiff === 0) return `Today, ${time}`;
-  if (dayDiff === 1) return `Yesterday, ${time}`;
-  return d.toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" });
-}
-
 // The backend sends snake_case (amount_inr / date_label / certification_note);
 // the local repository shape is camelCase. Read both.
 function msAmount(m: any): number | null {
@@ -91,21 +72,13 @@ const trustFeatures = [
   { icon: Zap, label: "Instant RTGS Settlement" }
 ];
 
-// Status pill: a coloured dot leads the label. "Locked" reads as "Upcoming" —
-// nothing is barred, it simply isn't its turn yet.
 function StatusPill({ paid, due }: { paid: boolean; due: boolean }) {
+  const color = paid ? "#4ADE80" : due ? "#FACC15" : "#60A5FA";
   return (
     <span
-      className={cn(
-        "inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium",
-        paid
-          ? "bg-[#22C55E]/15 text-[#4ADE80]"
-          : due
-            ? "bg-[#4F46E5]/30 text-[#C7D2FE]"
-            : "bg-white/[0.07] text-white/45"
-      )}
+      className="inline-flex shrink-0 items-center whitespace-nowrap text-[15px] font-semibold"
+      style={{ color }}
     >
-      <span className="text-[9px] leading-none">●</span>
       {paid ? "Paid" : due ? "Due now" : "Upcoming"}
     </span>
   );
@@ -172,9 +145,9 @@ function MilestoneRow({
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          className="w-full text-left p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A24D]/30"
+          className="relative w-full text-left p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A24D]/30"
         >
-          <div className="flex-1 min-w-0">
+          <div className="min-w-0 flex-1 sm:max-w-[42%]">
             <p className="text-[12.5px] text-white/70 mb-1">
               Payment {(index + 1).toString().padStart(2, "0")}
               {ms?.label ? ` - ${ms.label}` : ""}
@@ -188,9 +161,15 @@ function MilestoneRow({
             </h4>
           </div>
 
-          {/* Pill, amount and chevron share one baseline row. */}
-          <div className="flex items-center gap-4 shrink-0">
+          {/* Absolute, so the label block's width can't shift it off-centre. */}
+          <span className="pointer-events-none absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 sm:flex">
             <StatusPill paid={paid} due={due} />
+          </span>
+          <span className="flex sm:hidden">
+            <StatusPill paid={paid} due={due} />
+          </span>
+
+          <div className="flex items-center gap-4 shrink-0">
             {amount !== null && (
               <p className="font-serif text-[19px] leading-none tabular-nums" style={{ color: "#E5C158" }}>
                 {inr(amount)}
@@ -255,13 +234,10 @@ export default function PaymentsEscrowPage() {
 
   const projectName = project && !isForbidden(project) ? (project.project?.projectName ?? project.project?.project_name ?? project.project?.name ?? project.projectName ?? project.project_name ?? project.name ?? "Loading...") : "Loading...";
 
-  // Nothing in the payments payload is dated, so the project record's own
-  // timestamp is the only honest source. Dropped when it has none — a fixed
-  // time here reads as fact.
+  // The project record's own timestamp, plus anything the payments payload
+  // dates — whichever is newest is when this page last actually changed.
+  // Dropped when nothing carries a date: a fixed time here reads as fact.
   const projectRoot = project && !isForbidden(project) ? ((project as any).project ?? project) : null;
-  const lastUpdated = formatLastUpdated(
-    projectRoot?.lastUpdatedAt ?? projectRoot?.last_updated_at ?? projectRoot?.updated_at
-  );
 
   // The backend returns these flat: { milestones, paidTotal, scheduleTotal,
   // dueMilestone }. `summary` is the local-repository shape, kept as a fallback.
@@ -277,7 +253,7 @@ export default function PaymentsEscrowPage() {
     summary.scheduleTotalLabel ?? (scheduleTotal === null ? "--" : inr(scheduleTotal));
   const paidLabel = summary.paidTotalLabel ?? (paidTotal === null ? "--" : inr(paidTotal));
 
-  // Escrow balance is the unreleased remainder; only meaningful with both totals.
+  // The unreleased remainder — what's still due. Only meaningful with both totals.
   const escrowBalance =
     scheduleTotal !== null && paidTotal !== null ? scheduleTotal - paidTotal : null;
   const releasedPct =
@@ -292,12 +268,23 @@ export default function PaymentsEscrowPage() {
   const paidCount = milestones.filter((m) => m?.status === "Paid").length;
   const dueCount = milestones.filter((m) => m?.status === "Due").length;
 
+  // Newest of the project stamp and any milestone's own updated/paid date.
+  const lastUpdated = formatLastUpdated(
+    newestTimestamp(
+      projectRoot?.lastUpdatedAt ?? projectRoot?.last_updated_at ?? projectRoot?.updated_at,
+      ...milestones.flatMap((m) => [
+        m?.updatedAt ?? m?.updated_at,
+        m?.paidAt ?? m?.paid_at,
+      ])
+    )
+  );
+
   // The one milestone the customer can act on next.
   const dueMilestone = payRoot?.dueMilestone ?? milestones.find((m) => m?.status === "Due") ?? null;
   const dueAmount = num(msAmount(dueMilestone));
   const duePctOfSchedule =
     dueAmount !== null && scheduleTotal && scheduleTotal > 0
-      ? Math.round((dueAmount / scheduleTotal) * 100)
+      ? (dueAmount / scheduleTotal) * 100
       : null;
 
   const [activeTab, setActiveTab] = useState("Escrow");
@@ -326,19 +313,9 @@ export default function PaymentsEscrowPage() {
             title="Payments & Escrow"
             metadata={
               <>
-                <PageHeaderMeta dark label="Project Name" value={projectName} />
-                <PageHeaderMeta dark label="Contract Type" value="Turnkey Built" />
-                <PageHeaderMeta
-                  dark
-                  label="Escrow Status"
-                  value={<><CheckCircle2 className="size-3.5 inline mr-1 text-[#4ADE80]" /> Secured</>}
-                />
+                <PageHeaderMeta dark label="Project Name" value={projectName} icon={Briefcase} labelIcon />
                 {lastUpdated ? (
-                  <PageHeaderMeta
-                    dark
-                    label="Last Updated"
-                    value={<><Clock className="size-3.5 text-[#C9A24D] inline mr-1" />{lastUpdated}</>}
-                  />
+                  <PageHeaderMeta dark label="Last Updated" value={lastUpdated} icon={Clock} labelIcon />
                 ) : null}
               </>
             }
@@ -351,13 +328,13 @@ export default function PaymentsEscrowPage() {
                   image="/customer/card-holder.webp"
                 />
                 <HeroStat
-                  label="Released amount"
+                  label="Paid amount"
                   value={paidTotal === null ? "--" : paidLabel}
                   compact
                   image="/customer/cash-envelope.webp"
                 />
                 <HeroStat
-                  label="Escrow balance"
+                  label="Due amount"
                   value={escrowBalance === null ? "--" : inr(escrowBalance)}
                   compact
                   image="/customer/payment-cards.webp"
@@ -379,20 +356,14 @@ export default function PaymentsEscrowPage() {
           {/* Escrow Vault Visualization. Inset card on the shared shell — the
               gold outline is carried by the shell and the sub-cards. */}
           <div className="lg:col-span-2 bg-[#161617] text-white rounded-[24px] p-7 relative overflow-hidden isolate">
-            <div className="flex justify-between items-start gap-4 relative z-10">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2.5 mb-3">
-                  <Landmark className="size-4 shrink-0 text-[#C9A24D]" strokeWidth={1.75} />
-                  <span className="font-header text-[14px] font-bold text-white/85">Escrow vault account</span>
-                </div>
-                <h2 className="font-serif text-[34px] leading-none tracking-tight" style={{ color: "#E9E7E4" }}>
-                  {escrowBalance === null ? "--" : inr(escrowBalance)}
-                </h2>
+            <div className="flex flex-wrap items-center justify-between gap-4 relative z-10">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <Landmark className="size-4 shrink-0 text-[#C9A24D]" strokeWidth={1.75} />
+                <span className="font-header text-[14px] font-bold text-white/85">Escrow vault account</span>
               </div>
-
-              <span className="inline-flex shrink-0 items-center gap-2 rounded-full border border-[#C9923B]/60 bg-[#1E1A12] px-4 py-2.5 text-[13px] font-medium text-[#C9A24D]">
-                <CheckCircle2 className="size-3.5 shrink-0" /> Fully funded
-              </span>
+              <h2 className="shrink-0 font-serif text-[34px] leading-none tracking-tight" style={{ color: "#E9E7E4" }}>
+                {escrowBalance === null ? "--" : inr(escrowBalance)}
+              </h2>
             </div>
 
             <div className="grid grid-cols-3 gap-4 relative z-10 mt-7">
@@ -400,7 +371,15 @@ export default function PaymentsEscrowPage() {
                 <p className="font-header text-[12.5px] font-bold text-white/70 mb-2">Upcoming release</p>
                 <p className="font-serif text-[22px] leading-none text-white">{dueAmount === null ? "--" : inr(dueAmount)}</p>
                 <div className="w-full h-1.5 bg-white/[0.10] rounded-full mt-4 overflow-hidden">
-                  <div className="h-full bg-[#22C55E] rounded-full" style={{ width: `${duePctOfSchedule ?? 0}%` }} />
+                  <div
+                    className="h-full rounded-full bg-[#FACC15]"
+                    style={{
+                      width:
+                        duePctOfSchedule === null || duePctOfSchedule <= 0
+                          ? "0%"
+                          : `max(3%, ${Math.min(100, duePctOfSchedule)}%)`,
+                    }}
+                  />
                 </div>
                 <p className="text-[10.5px] text-white/45 mt-2.5">
                   {dueMilestone?.label ?? "Nothing due right now"}
@@ -595,13 +574,13 @@ export default function PaymentsEscrowPage() {
                 already frames the list. */}
             <div className="flex-1">
               {[
-                { id: "INV-2026-089", vendor: "UltraTech Cement", amt: "--", status: "Paid", color: "text-[#6EE7B7] bg-[#4ADE80]/10" },
-                { id: "INV-2026-090", vendor: "Studio Axis", amt: "--", status: "Paid", color: "text-[#6EE7B7] bg-[#4ADE80]/10" },
-                { id: "INV-2026-091", vendor: "Tata Tiscon", amt: "--", status: "Pending", color: "text-[#C9A24D] bg-[#C9923B]/12" },
-                { id: "INV-2026-092", vendor: "Ranchi Mining", amt: "--", status: "Processing", color: "text-[#C9A24D] bg-[#C9923B]/12" }
+                { id: "INV-2026-089", vendor: "UltraTech Cement", amt: "--", status: "Paid", color: "text-[#4ADE80]" },
+                { id: "INV-2026-090", vendor: "Studio Axis", amt: "--", status: "Paid", color: "text-[#4ADE80]" },
+                { id: "INV-2026-091", vendor: "Tata Tiscon", amt: "--", status: "Pending", color: "text-[#C9A24D]" },
+                { id: "INV-2026-092", vendor: "Ranchi Mining", amt: "--", status: "Processing", color: "text-[#C9A24D]" }
               ].map((inv, i) => (
                 // Three columns on one centred baseline: identity, status,
-                // amount. The pill is its own column so it reads down the list
+                // amount. Status is its own column so it reads down the list
                 // rather than hanging off each vendor block.
                 <div key={i} className="flex items-center gap-4 py-5 border-b border-white/[0.08] last:border-0 cursor-pointer group">
                   <div className="size-10 shrink-0 rounded-[12px] bg-white/[0.05] border border-[#C9923B]/40 grid place-items-center text-[#C9A24D] group-hover:bg-[#C9923B]/15 transition-colors">
@@ -614,20 +593,15 @@ export default function PaymentsEscrowPage() {
                   </div>
 
                   {/* Status column: identity block and this wrapper both flex-1,
-                      so they split the free space evenly. The pill sits at the
-                      column's left edge, giving every row the same status
-                      start-line whatever the vendor name's length. */}
+                      so every row shares the same status start-line whatever
+                      the vendor name's length. */}
                   <div className="flex-1 flex justify-start">
-                    {/* Dot as a sized box, not a glyph — `●` sits high in its
-                        line box and pulls the pill off centre. The -0.1em right
-                        pad offsets `tracking-widest`'s trailing letter-space. */}
                     <span
                       className={cn(
-                        "inline-flex shrink-0 items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest leading-none py-1.5 pl-2.5 pr-[calc(0.625rem-0.1em)] rounded-md",
+                        "inline-flex shrink-0 items-center whitespace-nowrap text-[15px] font-semibold",
                         inv.color
                       )}
                     >
-                      <span className="size-1 shrink-0 rounded-full bg-current" />
                       {inv.status}
                     </span>
                   </div>

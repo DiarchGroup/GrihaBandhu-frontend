@@ -9,6 +9,8 @@ import {
   Contact,
   Users,
   Sparkles,
+  User,
+  Activity,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { PERMISSIONS } from "@/lib/permissions";
@@ -23,6 +25,7 @@ import MilestonesTab from "./detail/MilestonesTab";
 import TeamTab from "./detail/TeamTab";
 import { PageHeader, PageHeaderMeta } from "@/components/ui/page-header";
 import { Tabs } from "@/components/ui/tabs";
+import { inrInWords } from "@/lib/format-inr-words";
 
 type DashboardPayload = Record<string, unknown>;
 
@@ -97,9 +100,9 @@ export default function OwnerDashboard({
         }
         metadata={
           <>
-            <PageHeaderMeta dark label="Client" value={m.customer} />
-            <PageHeaderMeta dark label="Current Stage" value={<StatusBadge status={m.status} />} />
-            <PageHeaderMeta dark label="Location" value={m.location} icon={MapPin} />
+            <PageHeaderMeta dark label="Client" value={m.customer} icon={User} labelIcon />
+            <PageHeaderMeta dark label="Current Stage" value={<StatusBadge status={m.status} />} icon={Activity} labelIcon />
+            <PageHeaderMeta dark label="Location" value={m.location} icon={MapPin} labelIcon />
           </>
         }
         kpis={
@@ -115,12 +118,14 @@ export default function OwnerDashboard({
                 <HeroStat
                   label="Amount Paid"
                   value={m.amountPaid === null ? null : inr(m.amountPaid)}
+                  note={inrInWords(m.amountPaid)}
                   compact
                   image="/customer/material-rate.webp"
                 />
                 <HeroStat
                   label="Total Budget"
                   value={m.totalBudget === null ? null : inr(m.totalBudget)}
+                  note={inrInWords(m.totalBudget)}
                   compact
                   image="/customer/payment-wallet-alert.webp"
                 />

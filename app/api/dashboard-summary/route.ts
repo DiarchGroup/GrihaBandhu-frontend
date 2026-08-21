@@ -1,6 +1,7 @@
 import { backendGet } from "@/lib/server/backend";
 import { getAuthenticatedUser } from "@/lib/server/auth";
 import { ok, handleApiError } from "@/lib/server/http";
+import { derivedDays, totalDurationDays } from "@/lib/schedule";
 
 // Hardcoded; swap for the authenticated user's project id once the backend exposes it on /me.
 const PROJECT_ID = "project_grihabandhu_test";
@@ -18,6 +19,10 @@ type ProjectSummary = {
     totalBudgetInr: number;
     lastUpdatedAt: string;
     alertText: string;
+    // Present once the project has a schedule; null when it has none.
+    startDate: string | null;
+    endDate: string | null;
+    totalDurationDays: number | null;
   };
   milestones: Array<{ title: string; date: string; status: string }>;
   team: Array<{ id: string; initials: string; name: string; role: string; phone: string }>;
@@ -36,6 +41,18 @@ function pick(obj: any, keys: string[], fallback: any = undefined) {
     if (obj[k] !== undefined && obj[k] !== null) return obj[k];
   }
   return fallback;
+}
+
+function nullableStr(v: any): string | null {
+  if (typeof v !== "string") return null;
+  const t = v.trim();
+  return t === "" ? null : t;
+}
+
+function nullableNum(v: any): number | null {
+  if (v === undefined || v === null || v === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
 }
 
 function num(v: any, fallback = 0): number {
@@ -59,8 +76,17 @@ function toProjectSummary(raw: any, fallbackName: string): ProjectSummary {
   const proj = root.project ?? root;
 
   const progressPercent = num(pick(proj, ["progressPercent", "progress_percent", "progress"]), 0);
-  const daysOnSite = num(pick(proj, ["daysOnSite", "days_on_site", "elapsedDays"]), 0);
-  const daysRemaining = num(pick(proj, ["daysRemaining", "days_remaining", "remainingDays"]), 0);
+  const startDate = nullableStr(pick(proj, ["startDate", "start_date"]));
+  const endDate = nullableStr(pick(proj, ["endDate", "end_date"]));
+  // Recomputed as a fallback for a payload carrying dates but stale counts;
+  // without a schedule the stored values stand.
+  const live = derivedDays(startDate ?? undefined, endDate ?? undefined);
+  const daysOnSite = live
+    ? live.daysOnSite
+    : num(pick(proj, ["daysOnSite", "days_on_site", "elapsedDays"]), 0);
+  const daysRemaining = live
+    ? live.daysRemaining
+    : num(pick(proj, ["daysRemaining", "days_remaining", "remainingDays"]), 0);
   const amountPaidInr = num(pick(proj, ["amountPaidInr", "amount_paid_inr", "amountPaid", "disbursed"]), 0);
   const totalBudgetInr = num(pick(proj, ["totalBudgetInr", "total_budget_inr", "totalBudget", "budget"]), 0);
 
@@ -82,6 +108,12 @@ function toProjectSummary(raw: any, fallbackName: string): ProjectSummary {
       totalBudgetInr,
       lastUpdatedAt: String(pick(proj, ["lastUpdatedAt", "last_updated_at", "updatedAt"], "")),
       alertText: String(pick(proj, ["alertText", "alert_text", "alert"], "")),
+      startDate,
+      endDate,
+      // Recomputed as a fallback if only the dates come through.
+      totalDurationDays:
+        nullableNum(pick(proj, ["totalDurationDays", "total_duration_days"])) ??
+        totalDurationDays(startDate ?? undefined, endDate ?? undefined),
     },
     milestones: rawMilestones.map((m) => ({
       title: String(pick(m, ["title", "name", "label"], "")),

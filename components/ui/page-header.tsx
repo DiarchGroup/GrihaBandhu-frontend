@@ -76,7 +76,11 @@ export function PageHeader({ badge, title, metadata, chips, kpis, className, dar
   );
 }
 
-export function PageHeaderMeta({ label, value, icon: Icon, dark }: { label: string; value: React.ReactNode; icon?: any; dark?: boolean }) {
+export function PageHeaderMeta({ label, value, icon: Icon, dark, labelIcon }: {
+  label: string; value: React.ReactNode; icon?: any; dark?: boolean;
+  /** Renders `icon` beside the label instead of the value. */
+  labelIcon?: boolean;
+}) {
   const title = typeof value === "string" ? value : undefined;
   return (
     // min-w-0 lets the cell shrink inside the flex row; without it a long value
@@ -84,16 +88,23 @@ export function PageHeaderMeta({ label, value, icon: Icon, dark }: { label: stri
     <div className="flex flex-col gap-1.5 min-w-0">
       <p
         className={cn(
-          "text-[12px]",
+          "flex items-center gap-1.5 text-[12px]",
           dark
             ? "font-[Canela,serif] font-bold text-white/70"
             : "font-semibold uppercase tracking-widest text-[#8F8A94]"
         )}
       >
+        {Icon && labelIcon && <Icon className="size-3.5 text-[#D4A34A] shrink-0" />}
         {label}
       </p>
-      <div className={cn("flex items-center gap-1.5 text-[14px] font-medium min-w-0", dark ? "text-white" : "text-[#0D0B0E]")}>
-        {Icon && <Icon className="size-3.5 text-[#D4A34A] shrink-0" />}
+      <div
+        className={cn(
+          "flex items-center gap-1.5 text-[14px] font-medium min-w-0",
+          Icon && labelIcon && "pl-5",
+          dark ? "text-white" : "text-[#0D0B0E]"
+        )}
+      >
+        {Icon && !labelIcon && <Icon className="size-3.5 text-[#D4A34A] shrink-0" />}
         {/* Capped rather than sm:max-w-none: the full value stays available as a
             tooltip instead of expanding the header. */}
         <span className="truncate max-w-[200px] sm:max-w-[280px] lg:max-w-[320px]" title={title}>

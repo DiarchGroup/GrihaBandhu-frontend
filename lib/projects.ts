@@ -1,5 +1,6 @@
 import { loginUrl } from "./login";
 import { PROJECT_MANAGER_ROLE_ID } from "./project-roles";
+import type { ProjectStatus } from "./project-status";
 
 export type Project = {
   id: string;
@@ -15,6 +16,10 @@ export type Project = {
   amountPaidInr?: number;
   totalBudgetInr?: number;
   lastUpdatedAt?: string;
+  // Optional schedule. Sent together or not at all; when both are set the
+  // backend derives daysOnSite/daysRemaining and ignores manual values.
+  startDate?: string;
+  endDate?: string;
   // Sent by the API (alert_text) and editable via PATCH, so it has to be read
   // back — otherwise the edit form can't prefill it and a save would clear it.
   alertText?: string;
@@ -121,6 +126,8 @@ function toProjects(raw: any): Project[] {
         amountPaidInr: num(pick(p, "amount_paid_inr", "amountPaidInr", "amount_paid")),
         totalBudgetInr: num(pick(p, "total_budget_inr", "totalBudgetInr", "total_budget", "budget")),
         lastUpdatedAt: str(pick(p, "last_updated_at", "lastUpdatedAt", "updated_at")),
+        startDate: str(pick(p, "start_date", "startDate")),
+        endDate: str(pick(p, "end_date", "endDate")),
         alertText: str(pick(p, "alert_text", "alertText")),
         status: str(pick(p, "status", "project_status")),
       };
@@ -192,8 +199,7 @@ export async function fetchProjects(): Promise<Project[]> {
 // Exactly UpdateProjectDto (PATCH /projects/:projectId), a PartialType of the
 // create DTO. camelCase to match the backend whitelist (it rejects snake_case).
 // No organizationId — the DTO has no such field, so a project can't be moved
-// between orgs here. No status either: it isn't part of the DTO and is tracked
-// frontend-side (lib/project-status-store).
+// between orgs here.
 export type UpdateProjectPayload = {
   customerName?: string;
   clientEmail?: string;
@@ -206,6 +212,12 @@ export type UpdateProjectPayload = {
   amountPaidInr?: number;
   totalBudgetInr?: number;
   alertText?: string;
+  // Schedule: both or neither — sending one alone is a 400. ISO date strings
+  // ("2026-01-15").
+  startDate?: string;
+  endDate?: string;
+  // Manual, not derived. Must be one of PROJECT_STATUSES or the backend 400s.
+  status?: ProjectStatus;
 };
 
 // camelCase to match the backend create DTO whitelist (same rules as PATCH).
@@ -222,6 +234,11 @@ export type NewProjectPayload = {
   daysRemaining?: number;
   amountPaidInr?: number;
   alertText?: string;
+  // Both or neither, as above.
+  startDate?: string;
+  endDate?: string;
+  // Defaults to "In Progress" server-side when omitted.
+  status?: ProjectStatus;
 };
 
 // On a 401, sync the rotated cookie once and retry before surfacing the failure.

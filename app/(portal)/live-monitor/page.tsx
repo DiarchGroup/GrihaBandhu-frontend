@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import {
   Video, ShieldCheck, Activity, Truck, AlertTriangle, CloudRain,
   Wifi, Camera, Maximize2, Crosshair, HardHat, Clock, CheckCircle2,
-  Sparkles
+  Sparkles, Briefcase
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
@@ -13,6 +13,7 @@ import { useProjectAccess } from "@/lib/client/project-access-context";
 import { fetchProjectResource, isForbidden } from "@/lib/client/project-data";
 import PermissionGate from "@/components/dashboard/PermissionGate";
 import { PageHeader, PageHeaderMeta } from "@/components/ui/page-header";
+import { formatLastUpdated, newestTimestamp } from "@/lib/format-timestamp";
 import { HeroStat } from "@/app/(portal)/dashboard/_components/detail/shared";
 
 // Camera feeds. Shared by the main viewport and the thumbnail rail so selecting
@@ -51,6 +52,21 @@ export default function LiveMonitorPage() {
     retry: false,
   });
 
+  // The project record backs the header name and its last-updated stamp.
+  const { data: project } = useQuery({
+    queryKey: ["project", projectId],
+    queryFn: () => fetchProjectResource<any>(projectId, ""),
+    enabled: !!projectId,
+    retry: false,
+  });
+  const projectRoot =
+    project && !isForbidden(project) ? ((project as any).project ?? project) : null;
+  const projectName =
+    projectRoot?.projectName ??
+    projectRoot?.project_name ??
+    projectRoot?.name ??
+    "—";
+
   // Two KPIs read the backend; the rest of this page is still static.
   // FORBIDDEN/loading both fall through to null, which renders as "—".
   const monitor =
@@ -73,6 +89,24 @@ export default function LiveMonitorPage() {
   const activeViewers = cameras.reduce(
     (sum, c) => sum + (Number.isFinite(Number(c?.activeViewers)) ? Number(c.activeViewers) : 0),
     0
+  );
+
+  // Newest of the camera, log and project timestamps. Was hardcoded
+  // "20 min ago"; dropped when nothing is dated.
+  const lastUpdated = formatLastUpdated(
+    newestTimestamp(
+      root?.lastUpdatedAt ?? root?.last_updated_at ?? root?.updatedAt ?? root?.updated_at,
+      projectRoot?.lastUpdatedAt ?? projectRoot?.last_updated_at ?? projectRoot?.updated_at,
+      ...cameras.flatMap((c) => [
+        c?.lastSyncAt ?? c?.last_sync_at,
+        c?.updatedAt ?? c?.updated_at,
+      ]),
+      ...logs.flatMap((l) => [
+        l?.createdAt ?? l?.created_at,
+        l?.occurredAt ?? l?.occurred_at,
+        l?.timestamp,
+      ])
+    )
   );
 
   // AI-attributed entries in the activity log drive the detection card.
@@ -129,27 +163,17 @@ export default function LiveMonitorPage() {
             // it to the hero's right edge, level with the meta.
             metadata={
               <>
-                <PageHeaderMeta dark label="Project Name" value="Villa Patna Phase 1" />
-                <PageHeaderMeta
-                  dark
-                  label="Camera"
-                  value={
-                    !root
-                      ? "—"
-                      : cameras.length === 0
-                        ? "No active camera"
-                        : `${cameras.length} Active Stream${cameras.length === 1 ? "" : "s"}`
-                  }
-                  icon={Camera}
-                />
+                <PageHeaderMeta dark label="Project Name" value={projectName} icon={Briefcase} labelIcon />
                 <PageHeaderMeta
                   dark
                   label="AI Status"
-                  value={<><Sparkles className="size-3.5 inline mr-1 text-[#D4A34A]" /> AI Monitoring available</>}
+                  value="AI Monitoring available"
+                  icon={Sparkles}
+                  labelIcon
                 />
-                <div className="ml-auto self-start">
-                  <PageHeaderMeta dark label="Last Sync" value="20 min ago" icon={Clock} />
-                </div>
+                {lastUpdated ? (
+                  <PageHeaderMeta dark label="Last Updated" value={lastUpdated} icon={Clock} labelIcon />
+                ) : null}
               </>
             }
             kpis={

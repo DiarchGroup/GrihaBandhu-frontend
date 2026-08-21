@@ -15,6 +15,7 @@ import { useProjectAccess } from "@/lib/client/project-access-context";
 import { fetchProjectResource, isForbidden } from "@/lib/client/project-data";
 import { fetchProjectEstimates, fetchEstimate, type EstimateDetail } from "@/lib/projects";
 import { fetchMaterials } from "@/lib/client/materials";
+import { formatLastUpdated, newestTimestamp } from "@/lib/format-timestamp";
 import { fetchSuppliers } from "@/app/(superadmin)/admin-materials/_components/suppliers-data";
 import { EstimateApproval } from "./estimate-approval";
 
@@ -280,6 +281,12 @@ export function BoqPanel() {
   // replacement for the figures.
   const hasPendingDraft = !!draft && draft.items.length > 0;
 
+  // Newest of the approval and creation stamps on the estimate these figures
+  // came from. Dropped when neither is dated.
+  const lastUpdated = formatLastUpdated(
+    newestTimestamp(current?.approvedAt, current?.createdAt)
+  );
+
   const { data: project } = useQuery({
     queryKey: ["project", projectId],
     queryFn: () => fetchProjectResource<any>(projectId, ""),
@@ -398,7 +405,6 @@ export function BoqPanel() {
           title={projectName}
           metadata={
             <>
-              <PageHeaderMeta dark label="Phase" value="Procurement" />
               {/* The figures below are the approved BOQ. A pending draft is
                   flagged here so the client knows a revision is in play — its
                   detail sits in the estimator section further down. */}
@@ -409,9 +415,9 @@ export function BoqPanel() {
                   value={current?.version ? `Draft · version ${current.version}` : "Draft"}
                 />
               )}
-              <div className="ml-auto self-start">
-                <PageHeaderMeta dark label="Last Synced" value="2m ago" icon={Clock} />
-              </div>
+              {lastUpdated ? (
+                <PageHeaderMeta dark label="Last Updated" value={lastUpdated} icon={Clock} labelIcon />
+              ) : null}
             </>
           }
           kpis={

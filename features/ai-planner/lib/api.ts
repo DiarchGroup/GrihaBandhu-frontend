@@ -40,7 +40,7 @@ export type PlannerHistoryEntry = {
   createdAt: string;
 };
 
-type PlannerSessionSummary = {
+export type PlannerSessionSummary = {
   id: string;
   createdAt: string;
   summary: string;
@@ -49,7 +49,7 @@ type PlannerSessionSummary = {
   messageCount: number;
 };
 
-type PlannerSessionDetail = {
+export type PlannerSessionDetail = {
   sessionId: string;
   plan: PlannerPlan | null;
   messages: PlannerHistoryEntry[];

@@ -38,7 +38,7 @@ export function InfoRow({ label, value, icon, wrap }: {
   return (
     <div className="flex items-center gap-3 px-4 py-3.5">
       {icon && (
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/[0.05] text-[#C9A24D]">
+        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white/[0.05] text-[#C9A24D]">
           {icon}
         </span>
       )}
@@ -61,7 +61,11 @@ export function MetricRow({ label, children }: { label: string; children: React.
   );
 }
 
-export function StatusBadge({ status }: { status: string }) {
+export function StatusBadge({ status, bold = false }: {
+  status: string;
+  /** Matches the Canela bold weight of the InfoRow values around it. */
+  bold?: boolean;
+}) {
   const key = status.toLowerCase();
   // "track" first: a broader rule would otherwise claim it.
   const color =
@@ -73,14 +77,21 @@ export function StatusBadge({ status }: { status: string }) {
     : key.includes("hold") || key.includes("pause") ? "text-[#FB923C]"
     : "text-[#FACC15]";
   return (
-    <span className={`inline-flex shrink-0 items-center text-[12px] font-semibold ${color}`}>
+    <span
+      className={`inline-flex shrink-0 items-center ${
+        bold ? "font-[Canela,serif] text-[14px] font-bold" : "text-[12px] font-semibold"
+      } ${color}`}
+    >
       {status}
     </span>
   );
 }
 
-export function HeroStat({ label, value, unit, icon }: {
-  label: string; value: string; unit?: string; icon?: React.ReactNode;
+export function HeroStat({ label, value, unit, note, icon }: {
+  label: string; value: string; unit?: string;
+  /** Small line under the figure — e.g. a large amount spelled out. */
+  note?: string | null;
+  icon?: React.ReactNode;
 }) {
   return (
     <div className={`${heroShell} px-4 py-3.5`}>
@@ -90,6 +101,7 @@ export function HeroStat({ label, value, unit, icon }: {
         {value}
         {unit && <span className="ml-1 text-[11px] font-medium text-white/40">{unit}</span>}
       </p>
+      {note && <p className="mt-1 truncate text-[11px] font-medium text-white/40">{note}</p>}
     </div>
   );
 }

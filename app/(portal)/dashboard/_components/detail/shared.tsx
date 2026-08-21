@@ -129,6 +129,7 @@ export function HeroStat({
   label,
   value,
   unit,
+  note,
   danger,
   compact,
   image,
@@ -138,6 +139,8 @@ export function HeroStat({
   label: string;
   value: string | null;
   unit?: string;
+  /** Small line under the figure — e.g. a large amount spelled out. */
+  note?: string | null;
   /** Red figure, for figures that need a warning read. Default is gold. */
   danger?: boolean;
   /** Smaller type for long INR strings so they stay inside the card. */
@@ -154,7 +157,7 @@ export function HeroStat({
   return (
     <div className={heroShell}>
       <span className="text-[12px] font-medium text-zinc-400 truncate">{label}</span>
-      <div className="relative z-10 flex items-end justify-between gap-2">
+      <div className="relative z-10 flex min-w-0 flex-col gap-0.5">
         <span className="flex min-w-0 items-baseline gap-1">
           <span
             className={`min-w-0 truncate font-extrabold leading-none tabular-nums ${
@@ -165,6 +168,9 @@ export function HeroStat({
           </span>
           {unit && <span className="shrink-0 text-[10px] font-medium text-zinc-500">{unit}</span>}
         </span>
+        {note && (
+          <span className="truncate text-[10.5px] font-medium text-zinc-500">{note}</span>
+        )}
       </div>
       {image ? (
         <img

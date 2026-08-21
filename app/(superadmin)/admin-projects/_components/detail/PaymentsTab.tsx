@@ -376,8 +376,8 @@ function ViewButton({ onClick }: { onClick?: () => void }) {
 function PaymentBadge({ status }: { status: PaymentInstallment["status"] }) {
   const map = {
     paid: { text: "Paid", cls: "bg-[#22C55E]/10 text-[#22C55E] ring-[#22C55E]/25", dot: "bg-[#22C55E]" },
-    due: { text: "Due now", cls: "bg-[#3B82F6]/10 text-[#60A5FA] ring-[#3B82F6]/30", dot: "bg-[#60A5FA]" },
-    upcoming: { text: "Upcoming", cls: "bg-white/[0.05] text-white/45 ring-white/[0.10]", dot: "bg-white/40" },
+    due: { text: "Due now", cls: "bg-[#FACC15]/10 text-[#FACC15] ring-[#FACC15]/30", dot: "bg-[#FACC15]" },
+    upcoming: { text: "Upcoming", cls: "bg-[#3B82F6]/10 text-[#60A5FA] ring-[#3B82F6]/30", dot: "bg-[#60A5FA]" },
   }[status];
   return (
     <span className={`inline-flex items-center gap-1.5 rounded-sm px-3 py-1 text-[11.5px] font-semibold ring-1 ring-inset ${map.cls}`}>

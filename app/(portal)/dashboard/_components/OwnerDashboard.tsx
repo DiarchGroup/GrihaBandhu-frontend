@@ -25,6 +25,7 @@ import MilestonesTab from "./detail/MilestonesTab";
 import TeamTab from "./detail/TeamTab";
 import { PageHeader, PageHeaderMeta } from "@/components/ui/page-header";
 import { Tabs } from "@/components/ui/tabs";
+import { inrInWords } from "@/lib/format-inr-words";
 
 type DashboardPayload = Record<string, unknown>;
 
@@ -117,12 +118,14 @@ export default function OwnerDashboard({
                 <HeroStat
                   label="Amount Paid"
                   value={m.amountPaid === null ? null : inr(m.amountPaid)}
+                  note={inrInWords(m.amountPaid)}
                   compact
                   image="/customer/material-rate.webp"
                 />
                 <HeroStat
                   label="Total Budget"
                   value={m.totalBudget === null ? null : inr(m.totalBudget)}
+                  note={inrInWords(m.totalBudget)}
                   compact
                   image="/customer/payment-wallet-alert.webp"
                 />

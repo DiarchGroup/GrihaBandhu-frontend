@@ -529,11 +529,17 @@ function RowActions({ p, onOpen, onEdit, onDeleted }: { p: Project; onOpen?: () 
           body={
             <>
               <span className="font-medium text-white/85">{p.name}</span> and everything
-              linked to it will be permanently deleted — this includes all payments,
-              receipts, estimates, BOQ lines, milestones, design documents, site logs,
-              and team entries. This action cannot be undone.
+              linked to it will be permanently deleted. This action cannot be undone.
             </>
           }
+          details={[
+            "All payments and receipts",
+            "Estimates and BOQ lines",
+            "Milestones and schedule",
+            "Design documents and floor plans",
+            "Site logs and photos",
+            "Team members and role assignments",
+          ]}
           error={error}
           busy={deleting}
           onCancel={() => setConfirmDelete(false)}

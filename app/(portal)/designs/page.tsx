@@ -42,7 +42,8 @@ import {
   CheckCircle2,
   AlertCircle,
   Sparkles,
-  Maximize2
+  Maximize2,
+  Briefcase
 } from "lucide-react";
 import DrawingAddRow from "@/features/ai-planner/components/drawing-add-row";
 import DrawingDetailModal, {
@@ -748,19 +749,15 @@ export default function DesignsPage() {
             title="Design Library"
             metadata={
               <>
-                <PageHeaderMeta dark label="Project Name" value={projectName} />
-                <PageHeaderMeta dark label="Client" value={clientName} icon={User} />
+                <PageHeaderMeta dark label="Project Name" value={projectName} icon={Briefcase} labelIcon />
+                <PageHeaderMeta dark label="Client" value={clientName} icon={User} labelIcon />
                 <PageHeaderMeta dark label="Location" value={projectLocation} icon={MapPin} labelIcon />
                 {/* Dropped entirely when nothing in the payload dates the library —
                     a placeholder time here reads as fact. */}
                 {isLoading ? (
-                  <PageHeaderMeta dark label="Last Updated" value="…" />
+                  <PageHeaderMeta dark label="Last Updated" value="…" icon={Clock} labelIcon />
                 ) : lastUpdated ? (
-                  <PageHeaderMeta
-                    dark
-                    label="Last Updated"
-                    value={<><Clock className="size-3.5 text-[#C9A24D] inline mr-1" />{lastUpdated}</>}
-                  />
+                  <PageHeaderMeta dark label="Last Updated" value={lastUpdated} icon={Clock} labelIcon />
                 ) : null}
               </>
             }

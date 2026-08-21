@@ -139,7 +139,7 @@ export default function OverviewTab({
               <InfoRow label="Organization" value={m.organization} icon={<Building2 className="size-4" strokeWidth={1.75} />} />
               <InfoRow
                 label="Status"
-                value={<StatusBadge status={m.status} />}
+                value={<StatusBadge status={m.status} bold />}
                 icon={<Activity className="size-4" strokeWidth={1.75} />}
               />
             </dl>
@@ -147,12 +147,12 @@ export default function OverviewTab({
 
             {/* Location spans the full width and carries the map thumbnail. */}
             <div className="flex items-center gap-3 px-4 py-3.5">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white/[0.05] text-[#C9A24D]">
+                <MapPin className="size-4" strokeWidth={1.75} />
+              </span>
               <span className="min-w-0 flex-1 leading-tight">
-                <dt className="flex items-center gap-1.5 text-[12px] text-white/50">
-                  <MapPin className="size-3.5 shrink-0 text-[#C9A24D]" strokeWidth={1.75} />
-                  Location
-                </dt>
-                <dd className="mt-1 pl-5 font-[Canela,serif] text-[14px] font-bold text-white!">{m.location}</dd>
+                <dt className="text-[12px] text-white/50">Location</dt>
+                <dd className="mt-1 font-[Canela,serif] text-[14px] font-bold text-white!">{m.location}</dd>
               </span>
               <img
                 src={mapThumbnail(m.location)}
@@ -207,13 +207,13 @@ export default function OverviewTab({
             <div className="px-4 py-1">
               <p className="text-[12px] text-white/50">Days on site</p>
               <p className="mt-1 text-[15px] font-bold text-white">
-                {m.daysOnSite} <span className="text-[11px] font-medium text-white/40">Days</span>
+                {m.daysOnSite}<span className="ml-1.5 text-[11px] font-medium text-white/40">Days</span>
               </p>
             </div>
             <div className="px-4 py-1">
               <p className="text-[12px] text-white/50">Days left</p>
               <p className="mt-1 text-[15px] font-bold text-white">
-                {m.daysLeft} <span className="text-[11px] font-medium text-white/40">Days</span>
+                {m.daysLeft}<span className="ml-1.5 text-[11px] font-medium text-white/40">Days</span>
               </p>
             </div>
           </div>
@@ -352,7 +352,7 @@ function ProgressMeter({ percent }: { percent: number }) {
   return (
     <div className="min-w-0 flex-1">
       <span className="block h-2 overflow-hidden rounded-full bg-white/[0.09]">
-        <span className="block h-full rounded-full bg-[#F97316]" style={{ width: `${pct}%` }} />
+        <span className="block h-full rounded-full bg-[#FACC15]" style={{ width: `${pct}%` }} />
       </span>
     </div>
   );

@@ -9,6 +9,7 @@ import { Trash2, X, Loader2 } from "lucide-react";
 export function ConfirmDeleteModal({
   title = "Sure you want to delete this project?",
   body,
+  details,
   eyebrow,
   confirmLabel = "Delete",
   cancelLabel = "Cancel",
@@ -19,6 +20,8 @@ export function ConfirmDeleteModal({
 }: {
   title?: string;
   body: React.ReactNode;
+  /** Itemised list of what the delete removes, shown in a panel below body. */
+  details?: string[];
   eyebrow?: string;
   confirmLabel?: string;
   cancelLabel?: string;
@@ -51,7 +54,7 @@ export function ConfirmDeleteModal({
       aria-modal="true"
       aria-label={title}
     >
-      <div className="relative w-full max-w-[440px] rounded-[18px] border border-[#C9A24D]/40 bg-[#131211] px-6 pb-6 pt-7 text-center shadow-[0_24px_60px_-18px_rgba(0,0,0,0.9),0_0_24px_-12px_rgba(201,162,77,0.35)] animate-[popIn_0.14s_cubic-bezier(0.16,1,0.3,1)]">
+      <div className="relative w-full max-w-[560px] rounded-[20px] border border-[#C9A24D]/40 bg-[#131211] px-6 pb-6 pt-7 text-center shadow-[0_24px_60px_-18px_rgba(0,0,0,0.9),0_0_24px_-12px_rgba(201,162,77,0.35)] animate-[popIn_0.14s_cubic-bezier(0.16,1,0.3,1)]">
         <button
           type="button"
           onClick={onCancel}
@@ -70,8 +73,25 @@ export function ConfirmDeleteModal({
           <Trash2 className="size-5 text-[#F04438]" strokeWidth={1.75} />
         </span>
 
-        <h3 className="mt-4 font-[Canela,serif] text-[16px] font-bold leading-snug text-white!">{title}</h3>
-        <p className="mx-auto mt-2 max-w-[380px] text-[12.5px] leading-relaxed text-white/55">{body}</p>
+        <h3 className="mt-4 font-[Canela,serif] text-[17px] font-bold leading-snug text-white!">{title}</h3>
+        <p className="mx-auto mt-2.5 max-w-[460px] text-[13px] leading-relaxed text-white/55">{body}</p>
+
+        {/* Itemised so the scope is scannable rather than buried in a sentence. */}
+        {details && details.length > 0 && (
+          <div className="mt-4 rounded-xl border border-[#F04438]/20 bg-[#F04438]/[0.05] px-4 py-3.5 text-left">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#F87171]/80">
+              This will also delete
+            </p>
+            <ul className="mt-2.5 grid gap-x-5 gap-y-1.5 sm:grid-cols-2">
+              {details.map((item) => (
+                <li key={item} className="flex items-start gap-2 text-[12.5px] leading-snug text-white/65">
+                  <span className="mt-[6px] size-1 shrink-0 rounded-full bg-[#F87171]/70" />
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {error && <p className="mt-3 text-[12.5px] font-medium text-[#F04438]">{error}</p>}
 

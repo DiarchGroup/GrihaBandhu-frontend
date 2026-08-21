@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import {
   Video, ShieldCheck, Activity, Truck, AlertTriangle, CloudRain,
   Wifi, Camera, Maximize2, Crosshair, HardHat, Clock, CheckCircle2,
-  Sparkles
+  Sparkles, Briefcase
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
@@ -93,7 +93,7 @@ export default function LiveMonitorPage() {
 
   // Newest of the camera, log and project timestamps. Was hardcoded
   // "20 min ago"; dropped when nothing is dated.
-  const lastSync = formatLastUpdated(
+  const lastUpdated = formatLastUpdated(
     newestTimestamp(
       root?.lastUpdatedAt ?? root?.last_updated_at ?? root?.updatedAt ?? root?.updated_at,
       projectRoot?.lastUpdatedAt ?? projectRoot?.last_updated_at ?? projectRoot?.updated_at,
@@ -163,28 +163,16 @@ export default function LiveMonitorPage() {
             // it to the hero's right edge, level with the meta.
             metadata={
               <>
-                <PageHeaderMeta dark label="Project Name" value={projectName} />
-                <PageHeaderMeta
-                  dark
-                  label="Camera"
-                  value={
-                    !root
-                      ? "—"
-                      : cameras.length === 0
-                        ? "No active camera"
-                        : `${cameras.length} Active Stream${cameras.length === 1 ? "" : "s"}`
-                  }
-                  icon={Camera}
-                />
+                <PageHeaderMeta dark label="Project Name" value={projectName} icon={Briefcase} labelIcon />
                 <PageHeaderMeta
                   dark
                   label="AI Status"
-                  value={<><Sparkles className="size-3.5 inline mr-1 text-[#D4A34A]" /> AI Monitoring available</>}
+                  value="AI Monitoring available"
+                  icon={Sparkles}
+                  labelIcon
                 />
-                {lastSync ? (
-                  <div className="ml-auto self-start">
-                    <PageHeaderMeta dark label="Last Sync" value={lastSync} icon={Clock} />
-                  </div>
+                {lastUpdated ? (
+                  <PageHeaderMeta dark label="Last Updated" value={lastUpdated} icon={Clock} labelIcon />
                 ) : null}
               </>
             }

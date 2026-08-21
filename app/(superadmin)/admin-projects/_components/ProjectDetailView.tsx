@@ -18,6 +18,7 @@ import DocumentsTab from "./detail/DocumentsTab";
 import PhotosTab from "./detail/PhotosTab";
 import UpdatesTab from "./detail/UpdatesTab";
 import ActivityLogTab from "./detail/ActivityLogTab";
+import { inrInWords } from "@/lib/format-inr-words";
 
 export default function ProjectDetailView({
   project, onSaved,
@@ -80,8 +81,8 @@ export default function ProjectDetailView({
           <HeroProgressCard percent={m.progress} note="On Schedule" />
           <HeroStat label="Days on site" value={String(m.daysOnSite)} icon={<Home className="size-4" strokeWidth={1.75} />} />
           <HeroStat label="Days left" value={String(m.daysLeft)} icon={<CalendarDays className="size-4" strokeWidth={1.75} />} />
-          <HeroStat label="Amount paid" value={inr(m.amountPaid)} icon={<CircleDollarSign className="size-4" strokeWidth={1.75} />} />
-          <HeroStat label="Total budget" value={inr(m.totalBudget)} icon={<CircleDollarSign className="size-4" strokeWidth={1.75} />} />
+          <HeroStat label="Amount paid" value={inr(m.amountPaid)} note={inrInWords(m.amountPaid)} icon={<CircleDollarSign className="size-4" strokeWidth={1.75} />} />
+          <HeroStat label="Total budget" value={inr(m.totalBudget)} note={inrInWords(m.totalBudget)} icon={<CircleDollarSign className="size-4" strokeWidth={1.75} />} />
         </div>
       </div>
 
@@ -116,7 +117,7 @@ export default function ProjectDetailView({
         : tab === "ai-planner" ? <AiPlannerTab />
         : tab === "materials" ? <MaterialsTab />
         : tab === "boq" ? <BoqTab projectId={project.id} />
-        : tab === "floor-plans" ? <FloorPlansTab />
+        : tab === "floor-plans" ? <FloorPlansTab projectId={project.id} />
         : tab === "documents" ? <DocumentsTab />
         : tab === "photos" ? <PhotosTab />
         : tab === "updates" ? <UpdatesTab />

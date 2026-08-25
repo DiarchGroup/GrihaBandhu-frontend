@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Home, Milestone, CreditCard, FileText, Image as ImageIcon, MessageSquare, ScrollText, Sparkles, Package, Ruler, ClipboardList } from "lucide-react";
+import { Home, Milestone, CreditCard, FileText, Image as ImageIcon, MessageSquare, Camera, Sparkles, Package, Ruler, ClipboardList } from "lucide-react";
 import { orgLabel, type Project } from "@/lib/projects";
 import { derivedDays, formatScheduleDate, totalDurationDays } from "@/lib/schedule";
 
@@ -39,8 +39,8 @@ export const TABS = [
   { key: "floor-plans", label: "Floor Plans", icon: Ruler },
   { key: "documents", label: "Documents", icon: FileText },
   { key: "photos", label: "Photos", icon: ImageIcon },
+  { key: "camera", label: "Camera", icon: Camera },
   { key: "updates", label: "Updates", icon: MessageSquare },
-  { key: "activity", label: "Activity Log", icon: ScrollText },
 ];
 
 export type ProjectModel = ReturnType<typeof buildModel>;

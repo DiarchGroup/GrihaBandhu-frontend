@@ -1,5 +1,5 @@
 import { getAuthenticatedUser } from "@/lib/server/auth";
-import { homeRouteForUser } from "@/lib/roles";
+import { resolveHomeRoute } from "@/lib/server/pm-access";
 import { redirect } from "next/navigation";
 import WelcomeClient from "./WelcomeClient";
 
@@ -11,5 +11,7 @@ export default async function WelcomePage() {
     redirect("/login");
   }
 
-  return <WelcomeClient user={user} destination={homeRouteForUser(user)} />;
+  // Async: a project manager is "member" at the org level, so the destination
+  // can only be settled after the project-role lookup.
+  return <WelcomeClient user={user} destination={await resolveHomeRoute(user)} />;
 }

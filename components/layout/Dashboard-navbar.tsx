@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { SessionUser } from "@/lib/server/auth";
 import { logout } from "@/lib/logout";
+import AccountRow from "./AccountRow";
 import { getRoleFromUser } from "@/lib/roles";
 import { useProjectAccess } from "@/lib/client/project-access-context";
 import { fetchProjectResource, isForbidden } from "@/lib/client/project-data";
@@ -19,26 +20,6 @@ function GoldBellIcon({ className = "size-4" }: { className?: string }) {
       <path d="M8 15.5C8.5 16.7 9.2 17 10 17C10.8 17 11.5 16.7 12 15.5" stroke="#E5C158" strokeWidth="1.5" strokeLinecap="round" />
       <circle cx="10" cy="13.5" r="1" fill="#9D4EDD" />
     </svg>
-  );
-}
-
-// Account dropdown row: serif label, lighter value, truncated on overflow.
-function AccountRow({
-  icon,
-  label,
-  value,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-}) {
-  return (
-    <div className="flex items-center gap-2 min-h-[37px] px-2 w-full rounded-lg text-white/90 text-[10px] font-extrabold tracking-[0.04em] hover:bg-white/10 transition-colors">
-      {icon}
-      <span className="truncate" title={`${label}: ${value}`}>
-        {label}: <span className="font-medium text-white/70">{value}</span>
-      </span>
-    </div>
   );
 }
 

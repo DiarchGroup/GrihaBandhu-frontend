@@ -6,15 +6,19 @@ import { ArrowLeft, Loader2 } from "lucide-react";
 import { fetchOrganizations, fetchProject, type Project } from "@/lib/projects";
 import ProjectDetailView from "./ProjectDetailView";
 
-export default function ProjectDetailLoader({ projectId }: { projectId: string }) {
+export default function ProjectDetailLoader({
+  projectId,
+  backHref = "/admin-projects",
+}: {
+  projectId: string;
+  // The project-manager section reuses this loader under /pm-projects.
+  backHref?: string;
+}) {
   const router = useRouter();
   const [project, setProject] = useState<Project | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Organizations are fetched alongside: orgLabel() resolves an org id to its
-  // real name from a map that only fetching them populates. Without this the
-  // detail page can only show "Org 01KY9P14". Both are cached, and a failure
-  // here just leaves that fallback in place.
+  // Orgs are fetched alongside: they populate the map orgLabel() reads.
   const load = useCallback(async () => {
     const [p] = await Promise.all([fetchProject(projectId), fetchOrganizations()]);
     setProject(p);
@@ -40,7 +44,7 @@ export default function ProjectDetailLoader({ projectId }: { projectId: string }
         <p className="text-[13px] text-white/55">This project may have been removed or you don&apos;t have access.</p>
         <button
           type="button"
-          onClick={() => router.push("/admin-projects")}
+          onClick={() => router.push(backHref)}
           className="mt-1 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#C9A24D] hover:underline cursor-pointer"
         >
           <ArrowLeft className="size-4" /> Back to Projects
@@ -49,5 +53,5 @@ export default function ProjectDetailLoader({ projectId }: { projectId: string }
     );
   }
 
-  return <ProjectDetailView project={project} onSaved={load} />;
+  return <ProjectDetailView project={project} onSaved={load} backHref={backHref} />;
 }

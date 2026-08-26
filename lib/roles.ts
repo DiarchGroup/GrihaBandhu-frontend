@@ -65,3 +65,18 @@ export function isProjectManagerAccess(
     ) === true
   );
 }
+
+// Project role id from /projects/:id/me — never present in /auth/me.
+export const SITE_SUPERVISOR_ROLE = "role_site_supervisor";
+
+// Like a PM, a supervisor is "member" at the org level, so the project role is
+// the only thing that identifies them.
+export function isSiteSupervisorAccess(
+  access: { project?: { roles?: Array<{ id: string; name: string }> } } | null | undefined
+): boolean {
+  return (
+    access?.project?.roles?.some(
+      (r) => r.id === SITE_SUPERVISOR_ROLE || r.name?.toLowerCase().trim() === "site supervisor"
+    ) === true
+  );
+}

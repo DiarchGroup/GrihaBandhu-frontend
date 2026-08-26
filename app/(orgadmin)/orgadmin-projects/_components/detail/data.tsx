@@ -1,5 +1,7 @@
 import { useMemo } from "react";
 import { Home, Milestone, CreditCard, FileText, Image as ImageIcon, MessageSquare, Camera, Sparkles, Package, Ruler, ClipboardList } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { PERMISSIONS, type Permission } from "@/lib/permissions";
 import { orgLabel, type Project } from "@/lib/projects";
 import { derivedDays, formatScheduleDate, totalDurationDays } from "@/lib/schedule";
 
@@ -29,17 +31,31 @@ export function mapThumbnail(location: string): string {
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 
-export const TABS = [
-  { key: "overview", label: "Overview", icon: Home },
+// `permission` gates the tab when the caller's project permissions are known
+// (see ProjectAccessProvider). Nothing here is keyed to a role name — the
+// backend owns role→permission mapping.
+//
+// Milestones, AI Planner, Materials, Documents, Photos and Updates carry no
+// permission because the backend defines none for them, so they stay visible to
+// anyone who can open the project. Add one here the moment the API grows it —
+// inventing a client-side rule would diverge from the server's answer. (Several
+// are "coming soon" placeholders today.)
+export const TABS: Array<{
+  key: string;
+  label: string;
+  icon: LucideIcon;
+  permission?: Permission;
+}> = [
+  { key: "overview", label: "Overview", icon: Home, permission: PERMISSIONS.dashboardView },
   { key: "milestones", label: "Milestones", icon: Milestone },
-  { key: "payments", label: "Payments", icon: CreditCard },
+  { key: "payments", label: "Payments", icon: CreditCard, permission: PERMISSIONS.paymentView },
   { key: "ai-planner", label: "AI Planner", icon: Sparkles },
   { key: "materials", label: "Materials", icon: Package },
-  { key: "boq", label: "BOQ", icon: ClipboardList },
-  { key: "floor-plans", label: "Floor Plans", icon: Ruler },
+  { key: "boq", label: "BOQ", icon: ClipboardList, permission: PERMISSIONS.boqView },
+  { key: "floor-plans", label: "Floor Plans", icon: Ruler, permission: PERMISSIONS.drawingView },
   { key: "documents", label: "Documents", icon: FileText },
   { key: "photos", label: "Photos", icon: ImageIcon },
-  { key: "camera", label: "Camera", icon: Camera },
+  { key: "camera", label: "Camera", icon: Camera, permission: PERMISSIONS.cameraView },
   { key: "updates", label: "Updates", icon: MessageSquare },
 ];
 

@@ -19,19 +19,40 @@ import PhotosTab from "./detail/PhotosTab";
 import UpdatesTab from "./detail/UpdatesTab";
 import CameraTab from "./detail/CameraTab";
 import { inrInWords } from "@/lib/format-inr-words";
+import { useOptionalProjectAccess } from "@/lib/client/project-access-context";
+import { PERMISSIONS } from "@/lib/permissions";
 
 export default function ProjectDetailView({
-  project, onSaved, backHref = "/orgadmin-projects",
+  project, onSaved, backHref = "/orgadmin-projects", initialTab,
 }: {
   project: Project;
   // Refetches the project after an edit so the header and stats update.
   onSaved?: () => Promise<void> | void;
   // Breadcrumb target — the PM section reuses this view under /pm-projects.
   backHref?: string;
+  // Tab to open on mount, for deep links like ?tab=camera. Unknown keys fall
+  // back to overview rather than rendering the Camera catch-all below.
+  initialTab?: string;
 }) {
   const router = useRouter();
   const m = useProjectModel(project);
-  const [tab, setTab] = useState("overview");
+
+  // Null outside a ProjectAccessProvider — the org-admin section renders this
+  // view without one, and an admin is not permission-gated here. Only sections
+  // that provide access (PM, site supervisor) get their tabs filtered.
+  const access = useOptionalProjectAccess();
+  const visibleTabs = access
+    ? TABS.filter((t) => !t.permission || access.can(t.permission))
+    : TABS;
+  // Editing the project itself is never in a supervisor's set.
+  const canEdit = !access || access.can(PERMISSIONS.projectEdit);
+
+  const [tab, setTab] = useState(() => {
+    const allowed = (key: string) => visibleTabs.some((t) => t.key === key);
+    if (initialTab && allowed(initialTab)) return initialTab;
+    // Overview is gated on dashboard:view, so it can be absent too.
+    return allowed("overview") ? "overview" : (visibleTabs[0]?.key ?? "overview");
+  });
   const [editOpen, setEditOpen] = useState(false);
 
   return (
@@ -55,9 +76,11 @@ export default function ProjectDetailView({
               {m.name}
             </h1>
           </div>
-          <GoldButton onClick={() => setEditOpen(true)}>
-            <Pencil className="size-3.5" strokeWidth={2} /> Edit Project
-          </GoldButton>
+          {canEdit && (
+            <GoldButton onClick={() => setEditOpen(true)}>
+              <Pencil className="size-3.5" strokeWidth={2} /> Edit Project
+            </GoldButton>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
@@ -88,7 +111,7 @@ export default function ProjectDetailView({
       <div className="rounded-full border border-[#C9A24D]/40 bg-[#0F0E0D] p-1.5 shadow-[0_0_26px_-8px_rgba(201,162,77,0.35)]">
         {/* Wraps below 1360px, where 11 equal tabs stop fitting "Floor Plans". */}
         <nav className="flex flex-wrap items-center gap-1 min-[1360px]:flex-nowrap">
-          {TABS.map((t) => {
+          {visibleTabs.map((t) => {
             const Icon = t.icon;
             const active = tab === t.key;
             return (
@@ -121,7 +144,10 @@ export default function ProjectDetailView({
         : tab === "documents" ? <DocumentsTab />
         : tab === "photos" ? <PhotosTab />
         : tab === "updates" ? <UpdatesTab />
-        : <CameraTab projectId={project.id} />}
+        // Explicit rather than a catch-all: with tabs filtered by permission, an
+        // unmatched key must render nothing instead of falling through to Camera.
+        : tab === "camera" ? <CameraTab projectId={project.id} />
+        : null}
 
       <AddProjectModal
         open={editOpen}

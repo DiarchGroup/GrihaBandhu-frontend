@@ -4,6 +4,7 @@ import type { SessionUser } from "./auth";
 import { fetchProjectAccess } from "./project-access";
 import { resolveProjectId } from "./current-project";
 import { isPlatformAdmin } from "./platform-admin";
+import { isSiteSupervisor } from "./supervisor-access";
 
 // A PM is "member" at the org level, so only the project role separates them
 // from a customer. Cached per request: the layout and the page both ask.
@@ -20,5 +21,8 @@ export async function resolveHomeRoute(user: SessionUser | null | undefined): Pr
   // would otherwise land on the orgadmin dashboard.
   if (await isPlatformAdmin()) return "/platformadmin-overview";
   if (isOrgAdminUser(user)) return "/orgadmin-dashboard";
-  return (await isProjectManager()) ? "/pm-dashboard" : "/dashboard";
+  if (await isProjectManager()) return "/pm-dashboard";
+  // PM before supervisor: someone holding both roles gets the wider section.
+  if (await isSiteSupervisor()) return "/sitesv-dashboard";
+  return "/dashboard";
 }

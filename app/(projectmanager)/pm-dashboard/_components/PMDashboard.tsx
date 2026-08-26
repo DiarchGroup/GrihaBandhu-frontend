@@ -40,13 +40,7 @@ function isInProgress(p: Project) {
   return (p.status ?? "").toLowerCase().includes("progress");
 }
 
-export default function PMDashboard({
-  managerName,
-  orgName,
-}: {
-  managerName: string;
-  orgName?: string;
-}) {
+export default function PMDashboard({ managerName }: { managerName: string }) {
   const router = useRouter();
 
   // /projects/mine, not /projects: only the PM's assigned projects.
@@ -92,6 +86,7 @@ export default function PMDashboard({
     return Math.round(sum / known.length);
   }, [projects]);
 
+
   return (
     <div className="flex flex-1 flex-col gap-6">
       <div className="flex items-center justify-between gap-4">
@@ -117,7 +112,7 @@ export default function PMDashboard({
             <span className="text-[#E5C158] font-serif font-bold">{managerName}</span>
           </h2>
           <p className="text-xs sm:text-sm text-zinc-400 mt-1.5 font-medium">
-            {orgName && orgName !== "—" ? `${orgName} — ` : ""}the projects you manage
+            Project Manager — here&apos;s what&apos;s happening across your projects
           </p>
         </div>
 

@@ -80,7 +80,7 @@ export default function OrganizationsTable({
             <span className="text-[#E5C158] font-serif font-bold">{adminName}</span>
           </h2>
           <p className="text-xs sm:text-sm text-zinc-400 mt-1.5 font-medium">
-            Every organization on the platform
+            Platform Admin — here&apos;s what&apos;s happening across every organization
           </p>
         </div>
 

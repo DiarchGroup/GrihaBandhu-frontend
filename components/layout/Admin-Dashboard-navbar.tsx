@@ -37,11 +37,12 @@ function GoldBellIcon({ className = "size-4" }: { className?: string }) {
 }
 
 export type NavItem = { label: string; href: string; isOverview?: boolean };
-type Variant = "orgadmin" | "projectmanager" | "platformadmin";
+type Variant = "orgadmin" | "projectmanager" | "platformadmin" | "sitesupervisor";
 
 // Everything that differs between sections. Only orgadmin gets notifications
 // and a profile page; projectmanager lacks orgadmin-owned Materials/Settings,
-// and platformadmin is deliberately one page (the org list).
+// platformadmin is deliberately one page (the org list), and sitesupervisor is
+// read-plus-log on its assigned sites.
 const VARIANTS: Record<Variant, { items: NavItem[]; roleLabel: string; roleValue?: string; initials: string; extras: boolean }> = {
   orgadmin: {
     items: [
@@ -76,6 +77,17 @@ const VARIANTS: Record<Variant, { items: NavItem[]; roleLabel: string; roleValue
     initials: "PA",
     extras: false,
   },
+  sitesupervisor: {
+    items: [
+      { label: "Overview", href: "/sitesv-dashboard", isOverview: true },
+      { label: "Sites", href: "/sitesv-sites" },
+    ],
+    // Same reason as the PM: the org role reads "member", not the project role.
+    roleLabel: "Project Role",
+    roleValue: "Site Supervisor",
+    initials: "SS",
+    extras: false,
+  },
 };
 
 const PILL_BASE = "flex items-center gap-2.5 px-4 py-2 rounded-full text-xs font-semibold tracking-wide transition-all duration-200 select-none";
@@ -84,7 +96,7 @@ const PILL_OFF = "text-zinc-300 hover:text-white hover:bg-white/5 border border-
 const ROW_BASE = "flex items-center gap-2 min-h-[37px] px-2 rounded-lg text-[11px] font-bold tracking-[0.02em] transition-colors";
 const AVATAR = "size-10 rounded-full bg-gradient-to-br from-[#2B123C] to-[#3D1A52] text-white text-xs font-bold ring-2 ring-[#9A7D43]/60 flex items-center justify-center shadow-md overflow-hidden";
 
-// Serves all three sections; they differ only in links and a few hrefs.
+// Serves every section; they differ only in links and a few hrefs.
 function AdminDashboardNavbar({ user, variant = "orgadmin" }: { user: SessionUser; variant?: Variant }) {
   const pathname = usePathname();
   const { items, roleLabel, roleValue, initials: fallbackInitials, extras } = VARIANTS[variant];

@@ -12,6 +12,10 @@ export const PERMISSIONS = {
   drawingView: "drawing:view",
   drawingUploadRevision: "drawing:upload_revision",
   paymentView: "payment:view",
+  // Site-supervisor set: log progress, tick milestones, draft a BOQ estimate.
+  boqCreateEstimate: "boq:create_estimate",
+  milestoneEdit: "milestone:edit",
+  logCreate: "log:create",
 } as const;
 
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];

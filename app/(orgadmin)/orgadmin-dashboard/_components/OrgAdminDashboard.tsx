@@ -177,8 +177,7 @@ export default function OrgAdminDashboard({
             </span>
           </h2>
           <p className="text-xs sm:text-sm text-zinc-400 mt-1.5 font-medium">
-
-            Project overview across your organization
+            Org Admin — here&apos;s what&apos;s happening across your organization
           </p>
         </div>
 

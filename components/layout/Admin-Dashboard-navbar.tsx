@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, LogOut, Mail, Building2, UserRound } from "lucide-react";
+import { ChevronDown, LogOut, Mail, Building2, UserRound, ShieldCheck } from "lucide-react";
 import type { SessionUser } from "@/lib/server/auth";
 import { logout } from "@/lib/logout";
 import { getRoleFromUser } from "@/lib/roles";
@@ -37,59 +37,73 @@ function GoldBellIcon({ className = "size-4" }: { className?: string }) {
 }
 
 export type NavItem = { label: string; href: string; isOverview?: boolean };
+type Variant = "orgadmin" | "projectmanager" | "platformadmin";
 
-const adminNavItems: NavItem[] = [
-  { label: "Overview", href: "/admin-dashboard", isOverview: true },
-  { label: "Projects", href: "/admin-projects" },
-  { label: "Materials", href: "/admin-materials" },
-  { label: "Payment", href: "/admin-payments" },
-  { label: "Document", href: "/admin-documents" },
-  { label: "Teams", href: "/admin-team" },
-  { label: "Settings", href: "/admin-settings" },
-];
+// Everything that differs between sections. Only orgadmin gets notifications
+// and a profile page; projectmanager lacks orgadmin-owned Materials/Settings,
+// and platformadmin is deliberately one page (the org list).
+const VARIANTS: Record<Variant, { items: NavItem[]; roleLabel: string; roleValue?: string; initials: string; extras: boolean }> = {
+  orgadmin: {
+    items: [
+      { label: "Overview", href: "/orgadmin-dashboard", isOverview: true },
+      { label: "Projects", href: "/orgadmin-projects" },
+      { label: "Materials", href: "/orgadmin-materials" },
+      { label: "Payment", href: "/orgadmin-payments" },
+      { label: "Document", href: "/orgadmin-documents" },
+      { label: "Teams", href: "/orgadmin-team" },
+      { label: "Settings", href: "/orgadmin-settings" },
+    ],
+    // Resolved per-user; the others are fixed strings.
+    roleLabel: "Access Role",
+    initials: "AD",
+    extras: true,
+  },
+  projectmanager: {
+    items: [
+      { label: "Overview", href: "/pm-dashboard", isOverview: true },
+      { label: "Projects", href: "/pm-projects" },
+    ],
+    // getRoleFromUser would read "member" for a PM, not their project role.
+    roleLabel: "Project Role",
+    roleValue: "Project Manager",
+    initials: "PM",
+    extras: false,
+  },
+  platformadmin: {
+    items: [{ label: "Overview", href: "/platformadmin-overview", isOverview: true }],
+    roleLabel: "Access Role",
+    roleValue: "Platform Admin",
+    initials: "PA",
+    extras: false,
+  },
+};
 
-// Materials/Settings are admin-owned; not in the PM permission set.
-const pmNavItems: NavItem[] = [
-  { label: "Overview", href: "/pm-dashboard", isOverview: true },
-  { label: "Projects", href: "/pm-projects" },
-];
+const PILL_BASE = "flex items-center gap-2.5 px-4 py-2 rounded-full text-xs font-semibold tracking-wide transition-all duration-200 select-none";
+const PILL_ON = "bg-[#24211A] text-white border border-[#9A7D43] shadow-[0_0_15px_rgba(201,162,77,0.30)]";
+const PILL_OFF = "text-zinc-300 hover:text-white hover:bg-white/5 border border-transparent";
+const ROW_BASE = "flex items-center gap-2 min-h-[37px] px-2 rounded-lg text-[11px] font-bold tracking-[0.02em] transition-colors";
+const AVATAR = "size-10 rounded-full bg-gradient-to-br from-[#2B123C] to-[#3D1A52] text-white text-xs font-bold ring-2 ring-[#9A7D43]/60 flex items-center justify-center shadow-md overflow-hidden";
 
-// Serves both sections; they differ only in links and a few hrefs.
-function AdminDashboardNavbar({
-  user,
-  variant = "admin",
-}: {
-  user: SessionUser;
-  variant?: "admin" | "pm";
-}) {
+// Serves all three sections; they differ only in links and a few hrefs.
+function AdminDashboardNavbar({ user, variant = "orgadmin" }: { user: SessionUser; variant?: Variant }) {
   const pathname = usePathname();
-  const isPm = variant === "pm";
-
-  const navItems = isPm ? pmNavItems : adminNavItems;
-  const homeHref = isPm ? "/pm-dashboard" : "/admin-dashboard";
-  // PM has no profile page of its own.
-  const profileHref = isPm ? "/settings" : "/admin-profile";
-  // getRoleFromUser would read "member" for a PM, not their project role.
-  const roleRowLabel = isPm ? "Project Role" : "Access Role";
-  const roleRowValue = isPm ? "Project Manager" : getRoleFromUser(user);
+  const { items, roleLabel, roleValue, initials: fallbackInitials, extras } = VARIANTS[variant];
+  const homeHref = items[0].href;
+  const profileHref = "/orgadmin-profile";
 
   const initials =
-    user?.name?.trim().split(/\s+/).map((n) => n[0]).join("").toUpperCase().slice(0, 2) ||
-    (isPm ? "PM" : "AD");
+    user?.name?.trim().split(/\s+/).map((n) => n[0]).join("").toUpperCase().slice(0, 2) || fallbackInitials;
 
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
-
-  const onNotifications = pathname.startsWith("/admin-notifications");
+  const onNotifications = pathname.startsWith("/orgadmin-notifications");
 
   useEffect(() => {
     if (!menuOpen) return;
     const onDown = (e: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
     };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMenuOpen(false);
-    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false);
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
     return () => {
@@ -98,50 +112,40 @@ function AdminDashboardNavbar({
     };
   }, [menuOpen]);
 
-  // Admin overview also owns "/"; the PM section has no such route.
-  const isActiveItem = (item: NavItem) =>
+  // Orgadmin overview also owns "/"; the other sections have no such route.
+  const isActive = (item: NavItem) =>
     item.href === homeHref
-      ? pathname === homeHref || (!isPm && pathname === "/")
+      ? pathname === homeHref || (extras && pathname === "/")
       : pathname.startsWith(item.href);
+
+  // Same icon pair in the pill bar and the mobile menu, at different sizes.
+  const navIcon = (item: NavItem, on: boolean, size: string) =>
+    item.isOverview ? (
+      <OverviewHomeIcon className={`${size} shrink-0 ${on ? "text-white" : "text-zinc-400"}`} />
+    ) : (
+      <ChartLineIcon className={`${size} shrink-0 ${on ? "text-[#E5C158]" : "text-zinc-400"}`} />
+    );
+
+  const avatar = <div className={AVATAR}>{initials}</div>;
 
   return (
     <header className="sticky top-0 z-50 w-full bg-[#070707] text-white border-b border-neutral-900/80">
       <div className="mx-auto max-w-[1440px] h-[76px] px-4 sm:px-6 lg:px-8 flex items-center justify-between relative">
-
         <div className="flex items-center gap-3 shrink-0">
           <Link href={homeHref} className="flex items-center gap-2 select-none hover:opacity-90 transition-opacity">
-            <img
-              src="/grihabandhu-blue-gold-logo.webp"
-              alt="GrihaBandhu"
-              className="h-8 sm:h-9 w-auto object-contain"
-            />
+            <img src="/grihabandhu-blue-gold-logo.webp" alt="GrihaBandhu" className="h-8 sm:h-9 w-auto object-contain" />
           </Link>
         </div>
 
         <div className="flex items-center gap-3 sm:gap-4 shrink-0 ml-auto">
           <div className="hidden lg:flex items-center justify-center relative">
             <div className="absolute inset-0 bg-[#C9A24D]/20 blur-2xl rounded-full pointer-events-none" />
-
             <nav className="relative flex items-center gap-1.5 p-1.5 rounded-full bg-[#141416] border border-[#3E3423]/90 shadow-[0_0_40px_rgba(201,162,77,0.22)]">
-              {navItems.map((item) => {
-                const isActive = isActiveItem(item);
-
+              {items.map((item) => {
+                const on = isActive(item);
                 return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    prefetch={false}
-                    className={`flex items-center gap-2.5 px-4 py-2 rounded-full text-xs font-semibold tracking-wide transition-all duration-200 select-none ${
-                      isActive
-                        ? "bg-[#24211A] text-white border border-[#9A7D43] shadow-[0_0_15px_rgba(201,162,77,0.30)]"
-                        : "text-zinc-300 hover:text-white hover:bg-white/5 border border-transparent"
-                    }`}
-                  >
-                    {item.isOverview ? (
-                      <OverviewHomeIcon className={`size-3.5 shrink-0 ${isActive ? "text-white" : "text-zinc-400"}`} />
-                    ) : (
-                      <ChartLineIcon className={`size-3.5 shrink-0 ${isActive ? "text-[#E5C158]" : "text-zinc-400"}`} />
-                    )}
+                  <Link key={item.href} href={item.href} prefetch={false} className={`${PILL_BASE} ${on ? PILL_ON : PILL_OFF}`}>
+                    {navIcon(item, on, "size-3.5")}
                     <span className="leading-none">{item.label}</span>
                   </Link>
                 );
@@ -149,9 +153,9 @@ function AdminDashboardNavbar({
             </nav>
           </div>
 
-          {!isPm && (
+          {extras && (
             <Link
-              href="/admin-notifications"
+              href="/orgadmin-notifications"
               prefetch={false}
               aria-label="Notifications"
               title="Notifications"
@@ -162,23 +166,19 @@ function AdminDashboardNavbar({
             >
               <GoldBellIcon className="size-4" />
               {/* Unread dot is noise while reading the list. */}
-              {!onNotifications && (
-                <span className="absolute top-2 right-2 size-2 bg-[#EF4444] rounded-full ring-2 ring-[#141416]" />
-              )}
+              {!onNotifications && <span className="absolute top-2 right-2 size-2 bg-[#EF4444] rounded-full ring-2 ring-[#141416]" />}
             </Link>
           )}
 
           <div ref={menuRef} className="relative flex items-center gap-0.5">
-            <Link
-              href={profileHref}
-              prefetch={false}
-              aria-label="Your profile"
-              className="rounded-full p-1 hover:bg-white/5 transition-colors cursor-pointer"
-            >
-              <div className="size-10 rounded-full bg-gradient-to-br from-[#2B123C] to-[#3D1A52] text-white text-xs font-bold ring-2 ring-[#9A7D43]/60 flex items-center justify-center shadow-md overflow-hidden">
-                {initials}
-              </div>
-            </Link>
+            {/* Only orgadmin has a profile page; elsewhere the avatar is a plain badge. */}
+            {extras ? (
+              <Link href={profileHref} prefetch={false} aria-label="Your profile" className="rounded-full p-1 hover:bg-white/5 transition-colors cursor-pointer">
+                {avatar}
+              </Link>
+            ) : (
+              <div className="rounded-full p-1">{avatar}</div>
+            )}
             <button
               type="button"
               aria-haspopup="menu"
@@ -196,13 +196,16 @@ function AdminDashboardNavbar({
                 className="absolute right-0 top-full mt-2.5 w-[276px] rounded-[14px] border border-[#D8C08D]/30 bg-[#180F1E]/97 p-2 grid gap-[3px] shadow-[0_18px_45px_rgba(0,0,0,0.25)] z-50 animate-fadeIn text-left backdrop-blur-sm"
               >
                 <AccountRow icon={<Mail size={15} className="shrink-0" />} label="User ID" value={user.email} />
-                <AccountRow icon={<Building2 size={15} className="shrink-0" />} label={roleRowLabel} value={roleRowValue} />
+                <AccountRow
+                  icon={variant === "platformadmin" ? <ShieldCheck size={15} className="shrink-0" /> : <Building2 size={15} className="shrink-0" />}
+                  label={roleLabel}
+                  value={roleValue ?? getRoleFromUser(user)}
+                />
 
                 {/* Below lg the pill bar is hidden, so links live here. */}
                 <div className="lg:hidden grid gap-[3px]">
-                  {navItems.map((item) => {
-                    const isActive = isActiveItem(item);
-
+                  {items.map((item) => {
+                    const on = isActive(item);
                     return (
                       <Link
                         key={item.href}
@@ -210,30 +213,20 @@ function AdminDashboardNavbar({
                         prefetch={false}
                         role="menuitem"
                         onClick={() => setMenuOpen(false)}
-                        className={`flex items-center gap-2 min-h-[37px] px-2 rounded-lg text-[11px] font-bold tracking-[0.02em] transition-colors ${
-                          isActive ? "bg-white/10 text-white" : "text-white/90 hover:bg-white/10"
-                        }`}
+                        className={`${ROW_BASE} ${on ? "bg-white/10 text-white" : "text-white/90 hover:bg-white/10"}`}
                       >
-                        {item.isOverview ? (
-                          <OverviewHomeIcon className={`size-4 shrink-0 ${isActive ? "text-[#E5C158]" : ""}`} />
-                        ) : (
-                          <ChartLineIcon className={`size-4 shrink-0 ${isActive ? "text-[#E5C158]" : ""}`} />
-                        )}
+                        {navIcon(item, on, "size-4")}
                         <span className="truncate">{item.label}</span>
                       </Link>
                     );
                   })}
                 </div>
 
-                <Link
-                  href={profileHref}
-                  prefetch={false}
-                  role="menuitem"
-                  onClick={() => setMenuOpen(false)}
-                  className="flex items-center gap-2 min-h-[37px] px-2 rounded-lg text-[11px] font-bold tracking-[0.02em] text-white/90 hover:bg-white/10 transition-colors"
-                >
-                  <UserRound size={15} className="shrink-0" /> Your profile
-                </Link>
+                {extras && (
+                  <Link href={profileHref} prefetch={false} role="menuitem" onClick={() => setMenuOpen(false)} className={`${ROW_BASE} text-white/90 hover:bg-white/10`}>
+                    <UserRound size={15} className="shrink-0" /> Your profile
+                  </Link>
+                )}
 
                 <button
                   type="button"
@@ -246,7 +239,6 @@ function AdminDashboardNavbar({
               </div>
             )}
           </div>
-
         </div>
       </div>
     </header>

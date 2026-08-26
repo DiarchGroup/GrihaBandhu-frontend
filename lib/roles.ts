@@ -1,3 +1,5 @@
+import { PLATFORM_ADMIN_EMAIL } from "./platform-admin-email";
+
 // Raw org-role from /auth/me, verbatim. "superadmin" is the one synthetic value.
 export type Role = string;
 
@@ -7,20 +9,22 @@ type RoleContext = {
   isPlatformAdmin?: boolean;
 };
 
-const SUPERADMIN_ROLE = "superadmin";
+// Wire value from /auth/me — the backend owns this string, do not rename it.
+const PLATFORM_ADMIN_ROLE = "superadmin";
 
-// Roles that get /admin-dashboard; everyone else stays on the portal.
-const ADMIN_ROLES: readonly string[] = [SUPERADMIN_ROLE, "admin", "owner", "manager"];
+// Backend org-role values that get the orgadmin section; everyone else is a
+// customer on the portal. Wire values — not ours to rename.
+const ORG_ADMIN_ROLES: readonly string[] = [PLATFORM_ADMIN_ROLE, "admin", "owner", "manager"];
 
-export function isAdminUser(user: RoleContext | null | undefined): boolean {
-  return ADMIN_ROLES.includes(getRoleFromUser(user));
+export function isOrgAdminUser(user: RoleContext | null | undefined): boolean {
+  return ORG_ADMIN_ROLES.includes(getRoleFromUser(user));
 }
 
 // Platform admin wins, then the first org role, then an email fallback.
 export function getRoleFromUser(user: RoleContext | null | undefined): Role {
   if (!user) return "";
 
-  if (user.isPlatformAdmin === true) return SUPERADMIN_ROLE;
+  if (user.isPlatformAdmin === true) return PLATFORM_ADMIN_ROLE;
 
   const orgRole = user.orgRoles?.find((r) => typeof r === "string" && r.trim() !== "");
   if (orgRole) return orgRole.trim().toLowerCase();
@@ -28,23 +32,24 @@ export function getRoleFromUser(user: RoleContext | null | undefined): Role {
   return getRole(user.email);
 }
 
-const ADMIN_EMAIL = "info@grihabandhu.com";
-
 // Only reached when the caller has no org roles at all.
 function getRole(email: string | null | undefined): Role {
   const e = email?.toLowerCase().trim();
   if (!e) return "";
-  if (e === ADMIN_EMAIL) return SUPERADMIN_ROLE;
+  if (e === PLATFORM_ADMIN_EMAIL) return PLATFORM_ADMIN_ROLE;
   return "";
 }
 
-export function isSuperAdminUser(user: RoleContext | null | undefined): boolean {
-  return getRoleFromUser(user) === SUPERADMIN_ROLE;
+export function isPlatformAdminUser(user: RoleContext | null | undefined): boolean {
+  return getRoleFromUser(user) === PLATFORM_ADMIN_ROLE;
 }
 
 // Sync landing route. A PM needs resolveHomeRoute() — see lib/server/pm-access.
 export function homeRouteForUser(user: RoleContext | null | undefined): string {
-  return isAdminUser(user) ? "/admin-dashboard" : "/dashboard";
+  // Before isOrgAdminUser: a platform admin satisfies that too, and would
+  // otherwise be sent to the orgadmin dashboard.
+  if (isPlatformAdminUser(user)) return "/platformadmin-overview";
+  return isOrgAdminUser(user) ? "/orgadmin-dashboard" : "/dashboard";
 }
 
 // Project role id from /projects/:id/me — never present in /auth/me.

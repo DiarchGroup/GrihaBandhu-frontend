@@ -1,4 +1,4 @@
-// Identity row in a navbar's account dropdown. Shared by all three navbars.
+// Identity row in a navbar's account dropdown.
 export default function AccountRow({
   icon,
   label,

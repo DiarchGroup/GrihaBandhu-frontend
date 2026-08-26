@@ -6,7 +6,7 @@ import AdminDashboardNavbar from "@/components/layout/Admin-Dashboard-navbar";
 import { ScopeProvider } from "@/lib/scope";
 import SessionSync from "@/components/auth/SessionSync";
 import ExternalRedirect from "@/components/auth/ExternalRedirect";
-import { isAdminUser } from "@/lib/roles";
+import { isOrgAdminUser } from "@/lib/roles";
 
 export const dynamic = "force-dynamic";
 
@@ -17,24 +17,23 @@ export default async function ProjectManagerLayout({ children }: { children: Rea
     return <ExternalRedirect loginRedirect />;
   }
 
-  // Admins have their own section; sending them here would strip capabilities.
-  if (isAdminUser(user)) {
-    redirect("/admin-dashboard");
+  // Admins have their own section.
+  if (isOrgAdminUser(user)) {
+    redirect("/orgadmin-dashboard");
   }
 
-  // PM is a project role, not an org role, so this is a backend lookup rather
-  // than a check on the session. Anyone else is a customer → portal.
+  // PM is a project role, not an org role — backend lookup, not a session check.
   if (!(await isProjectManager())) {
     redirect("/dashboard");
   }
 
   return (
     <ScopeProvider>
-      {/* no overflow clipping/scroll container here — the document scrolls so the navbar's sticky top-0 works */}
+      {/* no scroll container — the document scrolls so the navbar's sticky top-0 works */}
       <div className="flex flex-col min-h-screen bg-black text-white font-sans dashboard-portal">
         <SessionSync />
-        {/* Same navbar as the admin section, in its project-manager variant. */}
-        <AdminDashboardNavbar user={user} variant="pm" />
+        {/* Admin navbar, pm variant. */}
+        <AdminDashboardNavbar user={user} variant="projectmanager" />
         <main className="flex-1 bg-black">
           <div className="flex min-h-full flex-col w-full max-w-full px-3 sm:px-6 lg:px-8 pt-4 pb-12 bg-black">
             {children}

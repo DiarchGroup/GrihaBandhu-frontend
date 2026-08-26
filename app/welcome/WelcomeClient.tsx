@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Sparkles } from "lucide-react";
 import type { SessionUser } from "@/lib/server/auth";
 
 interface WelcomeClientProps {
@@ -12,15 +12,22 @@ interface WelcomeClientProps {
 
 export default function WelcomeClient({ user, destination }: WelcomeClientProps) {
   const router = useRouter();
-  const [isLoaded, setIsLoaded] = useState(false);
-  useEffect(() => {
-    setIsLoaded(true);
-  }, []);
+  const [isMounted, setIsMounted] = useState(false);
+  const [mousePosition, setMousePosition] = useState({ x: 50, y: 50 });
 
-  // Warm the destination's RSC payload while the user reads this page, so the
-  // click doesn't wait on the portal layout's backend calls.
   useEffect(() => {
+    setIsMounted(true);
     router.prefetch(destination);
+    router.prefetch("/ai-planner");
+
+    const handleMouseMove = (e: MouseEvent) => {
+      const x = (e.clientX / window.innerWidth) * 100;
+      const y = (e.clientY / window.innerHeight) * 100;
+      setMousePosition({ x, y });
+    };
+
+    window.addEventListener("mousemove", handleMouseMove);
+    return () => window.removeEventListener("mousemove", handleMouseMove);
   }, [router, destination]);
 
   const isNewUser = !user.orgRoles || user.orgRoles.length === 0;
@@ -29,396 +36,171 @@ export default function WelcomeClient({ user, destination }: WelcomeClientProps)
     router.push(isNewUser ? "/ai-planner" : destination);
   };
 
-  const styleMarkup = `
-    @keyframes fadeInUp {
-      from {
-        opacity: 0;
-        transform: translateY(12px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-    @keyframes fadeIn {
-      from {
-        opacity: 0;
-      }
-      to {
-        opacity: 1;
-      }
-    }
-    @keyframes kenBurns {
-      from { transform: scale(1.0); }
-      to { transform: scale(1.02); }
-    }
-    @keyframes slowPulse {
-      0%, 100% { opacity: 0.3; transform: scale(0.95); }
-      50% { opacity: 0.8; transform: scale(1.05); }
-    }
-    @keyframes floatParticles {
-      from { background-position: 0 0; }
-      to { background-position: 0 -200%; }
-    }
-    @keyframes scaleReveal {
-      from {
-        opacity: 0;
-        transform: scale(1.06);
-      }
-      to {
-        opacity: 1;
-        transform: scale(1.02);
-      }
-    }
-    @keyframes ambientGlowOne {
-      0%, 100% {
-        transform: translate(0, 0) scale(1);
-      }
-      50% {
-        transform: translate(4%, 6%) scale(1.1);
-      }
-    }
-    @keyframes ambientGlowTwo {
-      0%, 100% {
-        transform: translate(0, 0) scale(1.1);
-      }
-      50% {
-        transform: translate(-6%, -3%) scale(0.98);
-      }
-    }
-    @keyframes textShimmer {
-      0%, 100% {
-        background-position: 0% 50%;
-      }
-      50% {
-        background-position: 100% 50%;
-      }
-    }
-    @keyframes pulseGlow {
-      0%, 100% {
-        opacity: 0.4;
-      }
-      50% {
-        opacity: 0.8;
-      }
-    }
-
-    .animate-fade-in-up {
-      animation: fadeInUp 600ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-    .animate-fade-in {
-      animation: fadeIn 800ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-    .animate-ken-burns {
-      animation: kenBurns 20s ease-out forwards;
-    }
-    .floating-particles {
-      background-image: radial-gradient(#ffffff 1px, transparent 1px);
-      background-size: 50px 50px;
-      opacity: 0.02;
-      animation: floatParticles 120s linear infinite;
-    }
-
-    .animation-delay-100 { animation-delay: 100ms; }
-    .animation-delay-200 { animation-delay: 200ms; }
-    .animation-delay-300 { animation-delay: 300ms; }
-    .animation-delay-400 { animation-delay: 400ms; }
-    .animation-delay-500 { animation-delay: 500ms; }
-    .animation-delay-600 { animation-delay: 600ms; }
-    .animation-delay-700 { animation-delay: 700ms; }
-    .animation-delay-800 { animation-delay: 800ms; }
-
-    .gold-gradient-text {
-      background: linear-gradient(135deg, #FFFFFF 15%, #C9A24D 60%, #D7B96E 100%);
-      background-size: 200% auto;
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      animation: textShimmer 8s ease infinite;
-    }
-
-    .welcome-bg-grid {
-      background-image:
-        linear-gradient(to right, rgba(255, 255, 255, 0.012) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255, 255, 255, 0.012) 1px, transparent 1px);
-      background-size: 60px 60px;
-    }
-    .premium-cta-shine {
-      position: relative;
-      overflow: hidden;
-    }
-    .premium-cta-shine::after {
-      content: '';
-      position: absolute;
-      top: 0;
-      left: -150%;
-      width: 50%;
-      height: 100%;
-      background: linear-gradient(
-        to right,
-        rgba(255, 255, 255, 0) 0%,
-        rgba(255, 255, 255, 0.12) 50%,
-        rgba(255, 255, 255, 0) 100%
-      );
-      transform: skewX(-20deg);
-      transition: left 0.7s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-    .premium-cta-shine:hover::after {
-      left: 150%;
-    }
-
-    /* Transition exit animations using cubic-bezier(0.22, 1, 0.36, 1) */
-    .is-transitioning .heading-welcome {
-      transform: translateY(-40px) !important;
-      opacity: 0 !important;
-      filter: blur(8px) !important;
-      transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1), opacity 500ms cubic-bezier(0.22, 1, 0.36, 1), filter 500ms cubic-bezier(0.22, 1, 0.36, 1) !important;
-      transition-delay: 40ms !important;
-    }
-    .is-transitioning .heading-user {
-      transform: translateY(-40px) !important;
-      opacity: 0 !important;
-      filter: blur(8px) !important;
-      transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1), opacity 500ms cubic-bezier(0.22, 1, 0.36, 1), filter 500ms cubic-bezier(0.22, 1, 0.36, 1) !important;
-      transition-delay: 80ms !important;
-    }
-    .is-transitioning .tagline-welcome {
-      transform: translateY(-40px) !important;
-      opacity: 0 !important;
-      filter: blur(8px) !important;
-      transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1), opacity 500ms cubic-bezier(0.22, 1, 0.36, 1), filter 500ms cubic-bezier(0.22, 1, 0.36, 1) !important;
-      transition-delay: 120ms !important;
-    }
-    .is-transitioning .button-welcome {
-      transform: translateY(-40px) !important;
-      opacity: 0 !important;
-      filter: blur(8px) !important;
-      transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1), opacity 500ms cubic-bezier(0.22, 1, 0.36, 1), filter 500ms cubic-bezier(0.22, 1, 0.36, 1) !important;
-      transition-delay: 160ms !important;
-    }
-    .is-transitioning .bg-image-welcome {
-      transform: scale(1.08) !important;
-      transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1) !important;
-    }
-    .is-transitioning .bg-overlay-welcome {
-      opacity: 0.9 !important;
-      transition: opacity 700ms cubic-bezier(0.22, 1, 0.36, 1) !important;
-    }
-    .is-transitioning .bg-luxury-overlay-welcome {
-      opacity: 0.95 !important;
-    }
-    .is-transitioning .logo-welcome {
-      opacity: 0 !important;
-      transform: scale(0.92) !important;
-      transition: opacity 300ms cubic-bezier(0.22, 1, 0.36, 1), transform 300ms cubic-bezier(0.22, 1, 0.36, 1) !important;
-      transition-delay: 500ms !important;
-    }
-    .is-transitioning .header-welcome {
-      opacity: 0 !important;
-      transition: opacity 300ms cubic-bezier(0.22, 1, 0.36, 1) !important;
-      transition-delay: 500ms !important;
-    }
-    .is-transitioning .footer-welcome {
-      opacity: 0 !important;
-      transition: opacity 300ms cubic-bezier(0.22, 1, 0.36, 1) !important;
-      transition-delay: 400ms !important;
-    }
-    @keyframes lightSweepTransition {
-      0% {
-        background-position: -150% -150%;
-        opacity: 0;
-      }
-      15% {
-        opacity: 1;
-      }
-      85% {
-        opacity: 1;
-      }
-      100% {
-        background-position: 150% 150%;
-        opacity: 0;
-      }
-    }
-    .bg-light-sweep-welcome {
-      background: linear-gradient(135deg, transparent 40%, rgba(216, 180, 90, 0.08) 50%, transparent 60%);
-      background-size: 250% 250%;
-      background-position: -150% -150%;
-      opacity: 0;
-      pointer-events: none;
-    }
-    .is-transitioning .bg-light-sweep-welcome {
-      animation: lightSweepTransition 600ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .is-transitioning .heading-welcome,
-      .is-transitioning .heading-user,
-      .is-transitioning .tagline-welcome,
-      .is-transitioning .button-welcome,
-      .is-transitioning .header-welcome,
-      .is-transitioning .logo-welcome,
-      .is-transitioning .footer-welcome {
-        transform: none !important;
-        filter: none !important;
-        opacity: 0 !important;
-        transition: opacity 400ms linear !important;
-        transition-delay: 0ms !important;
-      }
-      .is-transitioning .bg-image-welcome {
-        transform: none !important;
-        transition: none !important;
-      }
-      .is-transitioning .bg-light-sweep-welcome {
-        animation: none !important;
-  `;
-
   return (
-    <div className={`relative min-h-screen w-full overflow-hidden bg-black font-sans flex flex-col`}>
-      <style dangerouslySetInnerHTML={{ __html: styleMarkup }} />
-
-      {}
-      <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" className="absolute inset-0 w-full h-full opacity-[0.018] pointer-events-none z-[1] mix-blend-overlay">
-        <filter id="noiseFilter">
-          <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" stitchTiles="stitch" />
-        </filter>
-        <rect width="100%" height="100%" filter="url(#noiseFilter)" />
-      </svg>
-
-      {}
-      <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden bg-[#05020a]">
-        <div className="absolute inset-0 floating-particles z-10 mix-blend-overlay" />
-        <img
-          src="/images/luxury_villa_landscape.webp"
-          alt=""
-          className={`w-full h-full object-cover select-none filter blur-[4px] contrast-[1.05] saturate-[0.88] brightness-[0.4] opacity-80 bg-image-welcome ${isLoaded ? "animate-ken-burns" : "scale-[1.02]"}`}
-        />
-        {/* Blending overlays and vignette */}
-        <div className="absolute inset-0 bg-[#0a0510]/60 mix-blend-multiply transition-opacity duration-[2000ms] ease-out bg-overlay-welcome" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#05020a] via-[#05020a]/40 to-[#05020a]/70 transition-opacity duration-[2000ms] ease-out bg-overlay-welcome" />
-
-        {/* Premium Luxury dark overlay */}
-        <div className="absolute inset-0 bg-[#000000] opacity-0 pointer-events-none transition-opacity duration-1000 ease-out z-[9] bg-luxury-overlay-welcome" />
-
-        {/* Golden light sweep overlay */}
-        <div className="absolute inset-0 z-[8] pointer-events-none overflow-hidden bg-light-sweep-welcome" />
-      </div>
-
-      {/* AMBIENT BACKGROUND GLOWS & FINE GRID */}
+    <main className="min-h-screen w-full flex flex-col items-center justify-between bg-black relative overflow-hidden font-sans selection:bg-primary/30 selection:text-primary">
+      
+      {/* Background Layers */}
       <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden">
-        {/* Glow 1 (Emerald spotlight) */}
-        <div
-          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[650px] h-[650px] rounded-full bg-[#47205D]/22 blur-[120px]"
-          style={{ animation: "ambientGlowOne 20s ease-in-out infinite" }}
-        />
-        {/* Glow 2 (Gold spotlight behind centered text) */}
-        <div
-          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[550px] h-[550px] rounded-full bg-[#D7B96E]/4 blur-[130px]"
-          style={{ animation: "ambientGlowTwo 25s ease-in-out infinite" }}
-        />
-
-        {/* Ambient atmospheric blur directly behind text */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[400px] bg-black/10 blur-[80px] rounded-[100%]" />
-
-        {/* Vignette overlay */}
-        <div className="absolute inset-0 pointer-events-none mix-blend-multiply opacity-90" style={{ background: "radial-gradient(circle at center, transparent 35%, #000 100%)" }} />
-      </div>
-
-      {/* GENERAL CONTAINER */}
-      <div className="relative z-10 min-h-screen w-full flex flex-col justify-between max-w-7xl mx-auto px-8 sm:px-16 lg:px-20 py-10 sm:py-16">
-
-        {/* TOP HEADER */}
-        <header className="w-full flex justify-between items-center">
-          <div className="flex items-center gap-2 opacity-0 animate-fade-in animation-delay-100 header-welcome">
-            <img src="/grihabandhu-blue-gold-logo.webp" alt="GrihaBandhu Logo" className="h-9 sm:h-11 w-auto object-contain logo-welcome" />
-          </div>
-          <div className="flex items-center gap-4 opacity-0 animate-fade-in animation-delay-200">
-            <span className="relative flex h-1.5 w-1.5 sm:h-2 sm:w-2 items-center justify-center">
-              <span className="absolute inline-flex h-2.5 w-2.5 sm:h-3 sm:w-3 rounded-full bg-[#C9A24D]" style={{ animation: 'slowPulse 3s infinite ease-in-out' }}></span>
-              <span className="relative inline-flex rounded-full h-1 w-1 sm:h-1.5 sm:w-1.5 bg-[#C9A24D]"></span>
-            </span>
-            <span className="font-mono text-[9px] sm:text-[10px] tracking-[0.4em] font-medium text-[#F7F5F2]/40 mt-0.5">SECURE SESSION</span>
-          </div>
-        </header>
-
-        {/* MIDDLE CONTENT AREA */}
-        <div className="flex-1 flex items-center justify-center w-full my-16 relative z-10">
-
-          {/* CENTERED HERO TEXT */}
-          <div className="flex flex-col justify-center items-center text-center max-w-4xl w-full mx-auto">
-
-            {/* Main Heading Group */}
-            <div className="flex flex-col items-center">
-              <div className="opacity-0 animate-fade-in-up animation-delay-300 heading-welcome mb-6 sm:mb-8">
-                <span
-                  className="font-light italic text-[17px] sm:text-[19px] tracking-[0.18em] text-[#F7F5F2]/80"
-                  style={{ fontFamily: '"Playfair Display", Georgia, serif' }}
-                >
-                  Welcome to
-                </span>
-              </div>
-
-              <div
-                className="opacity-0 animate-fade-in-up animation-delay-400 text-6xl sm:text-7xl lg:text-[100px] leading-[1] text-[#F7F5F2] heading-welcome"
-                style={{
-                  fontFamily: '"Bodoni 72", Didot, "Bodoni MT", "Times New Roman", serif',
-                  fontWeight: 400,
-                  letterSpacing: "-0.035em",
-                  textShadow: "0 8px 30px rgba(0,0,0,0.4), 0 0 40px rgba(255,255,255,0.05)"
-                }}
-              >
-                GrihaBandhu
-              </div>
-
-              <div className="opacity-0 animate-fade-in-up animation-delay-500 heading-user mt-10 sm:mt-12">
-                <span
-                  className="font-medium text-5xl sm:text-7xl lg:text-[84px] tracking-[0.02em] leading-[1.2] text-[#C9A24D]"
-                  style={{ 
-                    fontFamily: '"Hello Paris Script", "Hello Paris Signature", "Hello Paris", "Snell Roundhand", "Apple Chancery", cursive',
-                    textShadow: "0 4px 20px rgba(201,162,77,0.15)"
-                  }}
-                >
-                  {user.name}
-                </span>
-              </div>
-            </div>
-
-            {/* Tagline */}
-            <p
-              className="opacity-0 animate-fade-in-up animation-delay-600 text-[15px] sm:text-[17px] text-[#F7F5F2]/70 font-serif font-light italic tracking-[0.06em] leading-[2] max-w-[480px] mt-16 mb-10 text-center mx-auto tagline-welcome"
-              style={{ fontFamily: '"Canela", "Playfair Display", Georgia, serif' }}
-            >
-              Your journey to smarter property management starts here.
-            </p>
-
-            {/* CTA Button */}
-            <div className="opacity-0 animate-fade-in-up animation-delay-700 flex flex-col items-center w-full button-welcome">
-              <button
-                onClick={handleExplore}
-                className={`premium-cta-shine group relative flex flex-row flex-nowrap items-center justify-center gap-3 bg-white/10 backdrop-blur-md hover:bg-white/20 border border-white/20 hover:border-white/40 px-8 sm:px-10 py-3 sm:py-3.5 rounded-[40px] cursor-pointer shadow-[0_8px_32px_rgba(0,0,0,0.25)] transition-all duration-300 ease-out transform active:translate-y-0 w-auto min-w-[200px] whitespace-nowrap hover:-translate-y-[2px]`}
-                style={{
-                  fontFamily: '"Butler", "Playfair Display", "Canela", Georgia, serif'
-                }}
-              >
-                <span className="text-white text-[15px] sm:text-[16px] font-medium tracking-wide">
-                  {isNewUser ? "Explore AI Planner" : "Explore Dashboard"}
-                </span>
-                <ArrowRight
-                  className={`size-4 stroke-[1.2] text-white transition-transform duration-300 ease-out transform group-hover:translate-x-1`}
-                />
-              </button>
-            </div>
-
-          </div>
-
+        {/* Subtle Cinematic Background Image */}
+        <div className={`absolute inset-0 transition-transform duration-[20s] ease-out ${isMounted ? 'scale-105' : 'scale-100'}`}>
+          <img
+            src="/images/hero-villa-construction.webp"
+            alt=""
+            className="w-full h-full object-cover opacity-40 filter blur-[2px] saturate-50 contrast-125"
+          />
         </div>
 
-        {/* BOTTOM FOOTER */}
-        <footer className="w-full flex flex-col items-center justify-center gap-3 text-[8px] sm:text-[9px] font-mono font-bold text-[#F7F5F2]/30 tracking-[0.4em] uppercase opacity-0 animate-fade-in animation-delay-800 footer-welcome">
-          <div>© 2026 GRIHABANDHU. ALL RIGHTS RESERVED.</div>
-          <div className="opacity-70">
-            RERA REGISTERED · GRB-BIHAR-2026
-          </div>
-        </footer>
+        {/* Vignette & Gradient Overlays to keep it predominantly black */}
+        <div className="absolute inset-0 bg-black/40" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/80 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-transparent to-transparent" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_transparent_0%,_black_100%)] opacity-80" />
 
+        {/* Soft Noise Texture */}
+        <div 
+          className="absolute inset-0 opacity-[0.03] mix-blend-screen"
+          style={{ backgroundImage: 'url("/images/noise.png")', backgroundRepeat: 'repeat' }} 
+        />
+        
+        {/* Subtle Architectural Lines (Optional faint grid) */}
+        <div className="absolute inset-0 opacity-[0.02]"
+             style={{ 
+               backgroundImage: 'linear-gradient(to right, #C9A45C 1px, transparent 1px), linear-gradient(to bottom, #C9A45C 1px, transparent 1px)', 
+               backgroundSize: '120px 120px' 
+             }} 
+        />
+
+        {/* Ambient Gold/Amber Lighting with Subtle Parallax */}
+        <div 
+          className="absolute w-[500px] h-[500px] rounded-full blur-[60px] mix-blend-screen transition-transform duration-1000 ease-out pointer-events-none"
+          style={{
+            background: 'radial-gradient(circle, rgba(201,164,92,0.2) 0%, rgba(201,164,92,0) 60%)',
+            left: `${mousePosition.x}%`,
+            top: `${mousePosition.y}%`,
+            transform: 'translate(-50%, -50%)',
+          }}
+        />
+        
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-[600px] bg-[radial-gradient(ellipse_at_top,_rgba(201,164,92,0.06),_transparent_60%)]" />
+        <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-full h-[600px] bg-[radial-gradient(ellipse_at_bottom,_rgba(201,164,92,0.04),_transparent_60%)]" />
       </div>
-    </div>
+
+      {/* Header */}
+      <header className="w-full flex justify-between items-center px-8 sm:px-12 lg:px-20 py-10 relative z-10 transition-opacity duration-1000 delay-300">
+        <div className="flex items-center">
+          <img 
+            src="/grihabandhu-blue-gold-logo.webp" 
+            alt="GrihaBandhu" 
+            className="h-9 sm:h-10 w-auto object-contain opacity-90 hover:opacity-100 transition-opacity" 
+          />
+        </div>
+        
+        <div className="flex items-center gap-3 bg-white/[0.02] border border-white/[0.05] px-4 py-2 rounded-full backdrop-blur-sm">
+          <span className="relative flex h-2 w-2 items-center justify-center">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-50"></span>
+            <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-primary"></span>
+          </span>
+          <span className="font-mono text-[10px] tracking-[0.25em] font-medium text-muted-foreground uppercase pt-0.5">
+            Secure Session
+          </span>
+        </div>
+      </header>
+
+      {/* Hero Content */}
+      <div className="flex-1 flex flex-col items-center justify-center text-center px-6 relative z-10 w-full max-w-5xl">
+        
+        {/* Animated Staggered Group */}
+        <div className={`flex flex-col items-center transition-all duration-1000 ease-out transform ${isMounted ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'}`}>
+          <span 
+            className="italic text-xl sm:text-2xl text-muted-foreground/80 mb-6 font-light tracking-wide"
+            style={{ fontFamily: '"Canela", "Playfair Display", Georgia, serif' }}
+          >
+            Welcome to
+          </span>
+          
+          <h1 
+            className="text-6xl sm:text-7xl lg:text-[110px] leading-[0.95] text-foreground tracking-[-0.03em] mb-12 drop-shadow-lg"
+            style={{ fontFamily: '"Bodoni 72", Didot, "Bodoni MT", "Times New Roman", serif' }}
+          >
+            GrihaBandhu
+          </h1>
+        </div>
+
+        <div className={`flex flex-col items-center transition-all duration-1000 delay-150 ease-out transform ${isMounted ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'}`}>
+          <span 
+            className="text-5xl sm:text-6xl lg:text-7xl text-primary font-medium tracking-tight mb-8"
+            style={{ fontFamily: '"Hello Paris Script", "Hello Paris Signature", "Hello Paris", "Snell Roundhand", "Apple Chancery", cursive', textShadow: "0 4px 20px rgba(201,162,77,0.15)" }}
+          >
+            {user.name}
+          </span>
+          
+          <p 
+            className="text-base sm:text-lg text-muted-foreground/90 max-w-md mx-auto mb-16 leading-relaxed font-light tracking-wide"
+            style={{ fontFamily: '"Canela", "Playfair Display", Georgia, serif' }}
+          >
+            Your journey to smarter property management starts here.
+          </p>
+        </div>
+
+        <div className={`transition-all duration-1000 delay-300 ease-out transform ${isMounted ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'}`}>
+          <div className="group relative rounded-full p-[1px] w-[280px] sm:w-[300px] h-[50px] sm:h-[54px] shadow-[0_0_15px_rgba(0,0,0,0.5)] hover:shadow-[0_0_25px_rgba(201,164,92,0.12)] hover:-translate-y-[1px] transition-all duration-300 ease-out overflow-hidden">
+            {/* Animated Gradient Border */}
+            <div 
+              className="absolute inset-0 z-0 bg-[linear-gradient(90deg,rgba(201,164,92,0.1)_0%,rgba(201,164,92,0.4)_50%,rgba(201,164,92,0.1)_100%)] bg-[length:200%_auto] group-hover:opacity-100 opacity-70 transition-opacity duration-300"
+              style={{ animation: 'borderFlow 4s linear infinite' }}
+            />
+            
+            <button
+              onClick={handleExplore}
+              className="relative z-10 w-full h-full bg-[#0a0a0a] rounded-full flex items-center justify-between px-6 overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+            >
+              {/* Continuous Luxury Shine */}
+              <div 
+                className="absolute top-0 -left-[50%] w-[100%] h-full bg-gradient-to-r from-transparent via-[#C9A45C]/[0.07] to-transparent group-hover:via-[#C9A45C]/[0.1]"
+                style={{ animation: 'luxuryShine 5s cubic-bezier(0.4, 0, 0.2, 1) infinite' }}
+              />
+
+              {/* Sparkle Icon */}
+              <div className="flex items-center justify-center w-5">
+                <Sparkles className="w-4 h-4 text-primary opacity-80 group-hover:opacity-100 group-hover:brightness-110 transition-all duration-300" />
+              </div>
+              
+              {/* Text */}
+              <span className="font-sans text-[11px] sm:text-[12px] font-medium tracking-[0.18em] text-[#F5F1E8] uppercase flex-1 text-center mt-[1px]">
+                {isNewUser ? "Explore AI Planner" : "Explore Dashboard"}
+              </span>
+              
+              {/* Arrow */}
+              <div className="flex items-center justify-center w-5">
+                <ArrowRight className="w-4 h-4 text-primary transition-transform duration-300 ease-out group-hover:translate-x-1" />
+              </div>
+            </button>
+          </div>
+          
+          <style dangerouslySetInnerHTML={{__html: `
+            @keyframes borderFlow {
+              0% { background-position: 0% 50%; }
+              50% { background-position: 100% 50%; }
+              100% { background-position: 0% 50%; }
+            }
+            @keyframes luxuryShine {
+              0% { transform: translateX(-100%) skewX(-15deg); }
+              20% { transform: translateX(200%) skewX(-15deg); }
+              100% { transform: translateX(200%) skewX(-15deg); }
+            }
+          `}} />
+        </div>
+      </div>
+
+      {/* Footer */}
+      <footer className={`w-full flex flex-col sm:flex-row items-center justify-between px-8 sm:px-12 lg:px-20 pb-10 relative z-10 transition-all duration-1000 delay-500 ease-out transform ${isMounted ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'}`}>
+        <div className="font-mono text-[9px] sm:text-[10px] text-muted-foreground/50 tracking-[0.2em] uppercase mb-2 sm:mb-0">
+          © {new Date().getFullYear()} GRIHABANDHU. ALL RIGHTS RESERVED.
+        </div>
+        <div className="font-mono text-[9px] sm:text-[10px] text-muted-foreground/40 tracking-[0.2em] uppercase">
+          RERA REGISTERED · GRB-BIHAR-2026
+        </div>
+      </footer>
+    </main>
   );
 }

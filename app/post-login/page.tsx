@@ -11,5 +11,12 @@ export default async function PostLoginPage() {
     return <ExternalRedirect loginRedirect />;
   }
 
-  redirect("/welcome");
+  // A new user won't belong to any organization yet.
+  const isNewUser = !user.organizationId;
+  
+  if (isNewUser) {
+    redirect("/welcome");
+  } else {
+    redirect("/dashboard");
+  }
 }

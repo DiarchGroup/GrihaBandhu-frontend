@@ -16,6 +16,7 @@ import {
 import PostLoginRedirect from "@/components/auth/PostLoginRedirect";
 import ReviewsSlider from "@/components/marketing/ReviewsSlider";
 import PortfolioSlider from "@/components/marketing/PortfolioSlider";
+import AmbientGlow from "@/components/marketing/AmbientGlow";
 
 
 
@@ -29,6 +30,7 @@ const capabilities = [
 export default function MarketingPage() {
   return (
     <main className="royal-site">
+      <AmbientGlow />
       <PostLoginRedirect />
 
       <section className="royal-hero">

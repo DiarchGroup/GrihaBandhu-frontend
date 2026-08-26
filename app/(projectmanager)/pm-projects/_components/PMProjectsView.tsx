@@ -11,6 +11,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { fetchMyProjects, updateProject, type Project } from "@/lib/projects";
 import { PROJECT_STATUSES, toProjectStatus } from "@/lib/project-status";
+import { useProjectsAccess } from "@/lib/client/use-projects-access";
+import { PERMISSIONS, hasPermission, type ProjectAccess } from "@/lib/permissions";
 
 const PAGE_SIZE = 8;
 
@@ -51,6 +53,12 @@ export default function PMProjectsView({ orgName }: { orgName: string }) {
     })();
     return () => { active = false; };
   }, []);
+
+  // Per-project permissions from /projects/:id/me — /projects/mine says which
+  // projects, not what may be done on each. The status dropdown is a real write,
+  // so it gates on project:edit rather than on being a PM.
+  const projectIds = useMemo(() => projects.map((p) => p.id), [projects]);
+  const { accessById } = useProjectsAccess(projectIds);
 
   // Optimistic, rolling back on failure. Carries the name so the row is clear.
   const [statusError, setStatusError] = useState<{ name: string; message: string } | null>(null);
@@ -216,7 +224,13 @@ export default function PMProjectsView({ orgName }: { orgName: string }) {
                   </td></tr>
                 ) : (
                   pageRows.map((p, i) => (
-                    <Row key={p.id} p={p} index={i} onStatusChange={handleStatusChange} />
+                    <Row
+                      key={p.id}
+                      p={p}
+                      index={i}
+                      access={accessById[p.id]}
+                      onStatusChange={handleStatusChange}
+                    />
                   ))
                 )}
               </tbody>
@@ -274,8 +288,22 @@ export default function PMProjectsView({ orgName }: { orgName: string }) {
   );
 }
 
-function Row({ p, index, onStatusChange }: { p: Project; index: number; onStatusChange: (id: string, status: string) => void }) {
+function Row({
+  p,
+  index,
+  access,
+  onStatusChange,
+}: {
+  p: Project;
+  index: number;
+  access?: ProjectAccess;
+  onStatusChange: (id: string, status: string) => void;
+}) {
   const router = useRouter();
+  // Appearing in /projects/mine already means this PM is assigned here, so the
+  // detail page is always reachable. Only the status write needs /me, and it
+  // gates closed while access is still loading or /me refused.
+  const canEdit = hasPermission(access, PERMISSIONS.projectEdit);
   // Stripe sits on the cells: border-separate ignores a <tr> background.
   const cell = `transition-colors group-hover:bg-white/[0.05] ${index % 2 === 1 ? "bg-white/[0.022]" : ""}`;
   const href = `/pm-projects/${encodeURIComponent(p.id)}`;
@@ -310,9 +338,15 @@ function Row({ p, index, onStatusChange }: { p: Project; index: number; onStatus
       <Td className={cell}><ProgressBar value={p.progressPercent} /></Td>
       <Td className={`${cell} font-semibold text-[#F97316]`}>{formatInr(p.amountPaidInr)}</Td>
       <Td className={`${cell} text-white`}>{formatInr(p.totalBudgetInr)}</Td>
-      <Td className={cell}><StatusSelect status={p.status} onChange={(s) => onStatusChange(p.id, s)} /></Td>
+      <Td className={cell}>
+        {canEdit ? (
+          <StatusSelect status={p.status} onChange={(s) => onStatusChange(p.id, s)} />
+        ) : (
+          <span className="text-white/70">{p.status ?? "—"}</span>
+        )}
+      </Td>
       <Td className={`${cell} pr-5 text-center`}>
-        {/* View only — deleting isn't in the PM permission set. */}
+        {/* Gated on this project's /me. Deleting isn't in the PM set at all. */}
         <div className="flex items-center justify-center">
           <Link
             href={href}

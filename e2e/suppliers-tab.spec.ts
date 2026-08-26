@@ -4,12 +4,12 @@ const SHOT = process.env.SHOT_DIR ?? "test-results";
 
 test("materials page tabs switch between materials and suppliers", async ({ page }, info) => {
   test.setTimeout(90000);
-  await page.goto("/admin-materials");
+  await page.goto("/orgadmin-materials");
 
   // The mock Playwright user is a portal member unless PLAYWRIGHT_TEST_ADMIN is
   // set (see lib/server/auth.ts), and /admin-* redirects anyone else away. Skip
   // rather than fail when the suite runs without that opt-in.
-  if (!new URL(page.url()).pathname.startsWith("/admin-materials")) {
+  if (!new URL(page.url()).pathname.startsWith("/orgadmin-materials")) {
     test.skip(true, "Set PLAYWRIGHT_TEST_ADMIN=true on the dev server to run the admin specs.");
   }
 

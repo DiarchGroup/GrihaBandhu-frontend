@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import type { DocFile } from "@/app/(superadmin)/admin-documents/_components/documents-data";
+import type { DocFile } from "@/app/(orgadmin)/orgadmin-documents/_components/documents-data";
 
 // Frontend-only store for per-project document edits made in the UI (add /
 // edit / delete). There's no documents API yet, so these live in localStorage

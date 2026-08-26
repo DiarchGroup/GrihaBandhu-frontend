@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { Loader2, Search, ChevronLeft, ChevronRight, Eye, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { fetchMyProjects, type Project } from "@/lib/projects";
+import { useProjectsAccess } from "@/lib/client/use-projects-access";
+import { PERMISSIONS, hasPermission, type ProjectAccess } from "@/lib/permissions";
 
 const PAGE_SIZE = 8;
 
@@ -60,6 +62,12 @@ export default function PMDashboard({
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
+
+  // Per-project permissions: /projects/mine says which projects, /me says what
+  // this PM may do on each. Actions below gate on it rather than assuming a PM
+  // can edit every project they are listed on.
+  const projectIds = useMemo(() => projects.map((p) => p.id), [projects]);
+  const { accessById } = useProjectsAccess(projectIds);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -250,6 +258,7 @@ export default function PMDashboard({
                     key={p.id}
                     p={p}
                     rowIndex={idx}
+                    access={accessById[p.id]}
                     onOpen={() => router.push(`/pm-projects/${encodeURIComponent(p.id)}`)}
                   />
                 ))
@@ -296,7 +305,21 @@ export default function PMDashboard({
   );
 }
 
-function Row({ p, rowIndex = 0, onOpen }: { p: Project; rowIndex?: number; onOpen?: () => void }) {
+function Row({
+  p,
+  rowIndex = 0,
+  access,
+  onOpen,
+}: {
+  p: Project;
+  rowIndex?: number;
+  access?: ProjectAccess;
+  onOpen?: () => void;
+}) {
+  // Appearing in /projects/mine already means this PM is assigned here, so the
+  // detail page is always reachable. Only edit needs /me, and it gates closed
+  // while access is still loading or /me refused.
+  const canEdit = hasPermission(access, PERMISSIONS.projectEdit);
   const progressVal = p.progressPercent;
   const hasProgress = progressVal !== undefined;
   const progressColor = !hasProgress ? "bg-zinc-700"
@@ -350,7 +373,7 @@ function Row({ p, rowIndex = 0, onOpen }: { p: Project; rowIndex?: number; onOpe
       <Td className="text-white font-extrabold py-4">{formatInr(p.amountPaidInr)}</Td>
       <Td className="py-4"><StatusPill status={p.status} index={rowIndex} /></Td>
       <Td className="px-4 text-center py-4">
-        {/* View and edit only — deleting a project isn't in the PM permission set. */}
+        {/* Gated on this project's /me. Deleting isn't in the PM set at all. */}
         <div className="flex items-center justify-center gap-2 shrink-0">
           <button
             type="button"
@@ -361,14 +384,18 @@ function Row({ p, rowIndex = 0, onOpen }: { p: Project; rowIndex?: number; onOpe
           >
             <Eye className="size-4" />
           </button>
-          <Link
-            href={`/pm-projects/${encodeURIComponent(p.id)}`}
-            title="Edit project"
-            aria-label="Edit project"
-            className="p-1 text-[#22C55E] hover:text-[#4ADE80] transition-colors cursor-pointer"
-          >
-            <Pencil className="size-4" />
-          </Link>
+          {canEdit && (
+            <Link
+              href={`/pm-projects/${encodeURIComponent(p.id)}`}
+              title="Edit project"
+              aria-label="Edit project"
+              className="group/edit p-1 transition-colors cursor-pointer"
+            >
+              {/* Colour on the icon: global `a { color: inherit }` outranks a
+                  text-* utility on the anchor itself. */}
+              <Pencil className="size-4 text-[#22C55E] group-hover/edit:text-[#4ADE80] transition-colors" />
+            </Link>
+          )}
         </div>
       </Td>
     </tr>

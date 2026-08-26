@@ -1,13 +1,35 @@
-import ProjectDetailLoader from "../../../(superadmin)/admin-projects/_components/ProjectDetailLoader";
+import { getAuthenticatedUser } from "@/lib/server/auth";
+import { loadProjectContext } from "@/lib/server/project-access";
+import { ProjectAccessProvider } from "@/lib/client/project-access-context";
+import ExternalRedirect from "@/components/auth/ExternalRedirect";
+import NoProjectAccess from "@/components/dashboard/NoProjectAccess";
+import ProjectDetailLoader from "../../../(orgadmin)/orgadmin-projects/_components/ProjectDetailLoader";
 
 export const dynamic = "force-dynamic";
 
 // Shared with the admin section; the backend gates what a PM can do on it.
+//
+// Access is resolved for the project in the route, not the session's default
+// project: a PM on project B opening project A must be gated on A. The layout's
+// isProjectManager() only proves they manage *some* project.
 export default async function PMProjectDetailPage({
   params,
 }: {
   params: Promise<{ projectId: string }>;
 }) {
-  const { projectId } = await params;
-  return <ProjectDetailLoader projectId={projectId} backHref="/pm-projects" />;
+  const [user, { projectId }] = await Promise.all([getAuthenticatedUser(), params]);
+  if (!user) return <ExternalRedirect loginRedirect />;
+
+  const result = await loadProjectContext(projectId);
+
+  if (!result.ok) {
+    if (result.failure === "unauthenticated") return <ExternalRedirect loginRedirect />;
+    return <NoProjectAccess projectId={projectId} reason={result.failure} />;
+  }
+
+  return (
+    <ProjectAccessProvider projectId={projectId} access={result.data.access}>
+      <ProjectDetailLoader projectId={projectId} backHref="/pm-projects" />
+    </ProjectAccessProvider>
+  );
 }

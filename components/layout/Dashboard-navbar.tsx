@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { SessionUser } from "@/lib/server/auth";
 import { logout } from "@/lib/logout";
+import AccountRow from "./AccountRow";
 import { getRoleFromUser } from "@/lib/roles";
 import { useProjectAccess } from "@/lib/client/project-access-context";
 import { fetchProjectResource, isForbidden } from "@/lib/client/project-data";
@@ -19,26 +20,6 @@ function GoldBellIcon({ className = "size-4" }: { className?: string }) {
       <path d="M8 15.5C8.5 16.7 9.2 17 10 17C10.8 17 11.5 16.7 12 15.5" stroke="#E5C158" strokeWidth="1.5" strokeLinecap="round" />
       <circle cx="10" cy="13.5" r="1" fill="#9D4EDD" />
     </svg>
-  );
-}
-
-// Account dropdown row: serif label, lighter value, truncated on overflow.
-function AccountRow({
-  icon,
-  label,
-  value,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-}) {
-  return (
-    <div className="flex items-center gap-2 min-h-[37px] px-2 w-full rounded-lg text-white/90 text-[10px] font-extrabold tracking-[0.04em] hover:bg-white/10 transition-colors">
-      {icon}
-      <span className="truncate" title={`${label}: ${value}`}>
-        {label}: <span className="font-medium text-white/70">{value}</span>
-      </span>
-    </div>
   );
 }
 
@@ -192,7 +173,7 @@ export default function DashboardNavbar({ user }: { user: SessionUser }) {
             {menuOpen && (
               <div
                 role="menu"
-                className="absolute right-0 top-full mt-2.5 w-[276px] rounded-[14px] border border-[#D8C08D]/30 bg-[#180F1E]/97 p-2 grid gap-[3px] shadow-[0_18px_45px_rgba(0,0,0,0.25)] z-50 animate-fadeIn text-left backdrop-blur-sm"
+                className="absolute right-0 top-full mt-2.5 w-[276px] rounded-[14px] border border-[#C9A45C]/20 bg-[#0a0a0a]/95 p-2 grid gap-[3px] shadow-[0_18px_45px_rgba(0,0,0,0.5)] z-50 animate-fadeIn text-left backdrop-blur-md"
               >
                 <AccountRow icon={<Mail size={15} className="shrink-0" />} label="User ID" value={user.email} />
                 <AccountRow icon={<Building2 size={15} className="shrink-0" />} label="Access Role" value={roleLabel} />
@@ -231,8 +212,8 @@ export default function DashboardNavbar({ user }: { user: SessionUser }) {
                         onClick={() => setMenuOpen(false)}
                         className={`flex items-center gap-2 min-h-[37px] px-2 rounded-lg text-[11px] font-bold tracking-[0.02em] transition-colors ${
                           isActive
-                            ? "bg-white/10 text-white"
-                            : "text-white/90 hover:bg-white/10"
+                            ? "bg-[#C9A45C]/10 text-white"
+                            : "text-white/90 hover:bg-[#C9A45C]/10"
                         }`}
                       >
                         <Icon size={16} className={`shrink-0 ${isActive ? "text-[#E5C158]" : ""}`} />
@@ -246,7 +227,7 @@ export default function DashboardNavbar({ user }: { user: SessionUser }) {
                   type="button"
                   role="menuitem"
                   onClick={() => logout()}
-                  className="w-full flex items-center gap-2 min-h-[37px] px-2 rounded-lg text-[10px] font-extrabold tracking-[0.04em] text-[#F2B5AD] hover:bg-white/10 transition-colors cursor-pointer"
+                  className="w-full flex items-center gap-2 min-h-[37px] px-2 rounded-lg text-[10px] font-extrabold tracking-[0.04em] text-white/80 hover:bg-[#C9A45C]/10 hover:text-white transition-colors cursor-pointer"
                 >
                   <LogOut size={15} className="shrink-0" /> Sign out
                 </button>

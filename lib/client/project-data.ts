@@ -40,7 +40,7 @@ function isProxiedRead(resource: string): boolean {
 }
 
 // Passthrough reads call the backend directly (rewritten by next.config.ts) —
-// the same convention the admin/superadmin screens use, so they show up as
+// the same convention the orgadmin/platformadmin screens use, so they show up as
 // /api/v1/... in the network tab.
 function readUrl(projectId: string, resource: string): string {
   const id = encodeURIComponent(projectId);

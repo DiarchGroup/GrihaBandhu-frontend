@@ -7,8 +7,8 @@ Last verified: 2026-08-05
 GrihaBandhu is a Next.js 16 application with three user-facing surfaces:
 
 - Public marketing pages under `app/(marketing)`.
-- Authenticated homeowner/project pages under `app/(portal)`.
-- Role-gated platform administration under `app/(superadmin)`.
+- Authenticated homeowner/project pages under `app/(client-portal)`.
+- Role-gated platform administration under `app/(orgadmin)`.
 
 The frontend currently has two data paths:
 
@@ -34,11 +34,11 @@ require `isAdminUser()`.
 
 ## Project authorization
 
-Everything inside `app/(portal)` gates on **permissions**, never on a role name. The backend owns
+Everything inside `app/(client-portal)` gates on **permissions**, never on a role name. The backend owns
 the role→permission mapping, so adding a role needs no frontend change.
 
 ```text
-(portal)/layout.tsx
+(client-portal)/layout.tsx
   -> resolveProjectId()                     GET /api/v1/projects/mine
   -> fetchProjectAccess(projectId)          GET /api/v1/projects/:id/me
   -> <ProjectAccessProvider>                lib/client/project-access-context.tsx

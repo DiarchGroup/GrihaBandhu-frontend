@@ -138,15 +138,40 @@ export default function PortfolioSlider() {
       </div>
 
       <div className="royal-projects-cta flex justify-center items-center mt-12 mb-4">
-        <Link
-          href="/portfolio"
-          className="group relative inline-flex h-14 items-center justify-center gap-3 px-8 rounded-full bg-[#C9A45C] hover:bg-[#b89552] text-[#160e19] text-[13px] font-bold tracking-[0.1em] uppercase no-underline shadow-[0_8px_20px_rgba(201,164,92,0.15)] hover:shadow-[0_12px_24px_rgba(201,164,92,0.25)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300"
-        >
-          <span className="relative z-10 text-[#160e19]">VIEW ALL PROJECTS</span>
-          <i className="relative z-10 flex items-center justify-center transition-transform duration-300 group-hover:translate-x-1">
-            <ArrowRight size={16} className="text-[#160e19]" />
-          </i>
-        </Link>
+        <div className="group relative rounded-full p-[1px] inline-flex overflow-hidden transition-all duration-300 shadow-[0_0_15px_rgba(0,0,0,0.4)] hover:shadow-[0_0_30px_rgba(201,164,92,0.15)] hover:-translate-y-[1px]">
+          {/* Subtle Champagne-Gold Border Gradient */}
+          <div className="absolute inset-0 bg-gradient-to-r from-[#DFB973]/20 via-[#C9A45C]/60 to-[#9F7E3B]/20 opacity-70 group-hover:opacity-100 transition-opacity duration-300" />
+          
+          <Link
+            href="/portfolio"
+            className="relative z-10 h-12 bg-[#0a0a0a] rounded-full flex items-center justify-center px-8 gap-3 overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A45C]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+          >
+            {/* Alternative Hover Treatment: Left-to-right warm gold fill */}
+            <div className="absolute top-0 -left-[100%] w-[100%] h-full bg-gradient-to-r from-transparent to-[#C9A45C]/10 group-hover:left-0 transition-all duration-500 ease-out" />
+
+            {/* Luxury Metallic Light Sweep */}
+            <div 
+              className="absolute top-0 -left-[50%] w-[100%] h-full bg-gradient-to-r from-transparent via-[#C9A45C]/[0.05] to-transparent group-hover:via-[#C9A45C]/[0.1]"
+              style={{ animation: 'metallicShine 6s cubic-bezier(0.4, 0, 0.2, 1) infinite' }}
+            />
+
+            <span className="relative z-10 font-sans text-[12px] font-medium tracking-[0.2em] text-[#F5F1E8]/90 group-hover:text-white uppercase transition-colors pt-[2px]">
+              VIEW ALL PROJECTS
+            </span>
+            
+            <i className="relative z-10 flex items-center justify-center transition-transform duration-300 ease-out group-hover:translate-x-1.5">
+              <ArrowRight size={14} className="text-[#C9A45C] opacity-90 group-hover:opacity-100 transition-opacity" />
+            </i>
+          </Link>
+        </div>
+
+        <style dangerouslySetInnerHTML={{__html: `
+          @keyframes metallicShine {
+            0% { transform: translateX(-100%) skewX(-15deg); }
+            20% { transform: translateX(200%) skewX(-15deg); }
+            100% { transform: translateX(200%) skewX(-15deg); }
+          }
+        `}} />
       </div>
     </section>
   );

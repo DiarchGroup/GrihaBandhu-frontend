@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { backendGet } from "./backend";
+import { isPlatformAdmin } from "./platform-admin";
 import { orgLabel } from "@/lib/projects";
 
 // Resolve an org's human name from the backend. Uses the list endpoint
@@ -21,10 +22,14 @@ export const resolveOrgName = cache(async function resolveOrgName(organizationId
       }
     }
   } catch {
-    /* fall through to superadmin list endpoint */
+    /* fall through to platform-admin list endpoint */
   }
 
-  // Fall back to the platform list endpoint (GET /api/v1/organizations)
+  // Fall back to the platform list endpoint (GET /api/v1/organizations). It is
+  // platform-admin-only: an org admin or PM gets a 403, so skip the call for
+  // them and use the derived label instead of firing a request that must fail.
+  if (!(await isPlatformAdmin())) return fallback;
+
   try {
     const raw = await backendGet<any>(`/api/v1/organizations`);
     const list: any[] = Array.isArray(raw)

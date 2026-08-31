@@ -21,19 +21,36 @@ describe("PostLoginPage", () => {
     mocks.redirect.mockReset();
   });
 
-  it("shows the welcome page after successful authentication", async () => {
+  it("shows the welcome page after successful authentication for a new user without an organization", async () => {
     mocks.getAuthenticatedUser.mockResolvedValue({
       id: "user-1",
       name: "Ranjan Ojha",
       email: "ranjan@example.com",
       phone: null,
-      project_id: "project-1",
+      project_id: "",
+      // No organizationId means new user
     });
 
     await PostLoginPage();
 
     expect(mocks.redirect).toHaveBeenCalledOnce();
     expect(mocks.redirect).toHaveBeenCalledWith("/welcome");
+  });
+
+  it("shows the dashboard after successful authentication for a user with an organization", async () => {
+    mocks.getAuthenticatedUser.mockResolvedValue({
+      id: "user-1",
+      name: "Ranjan Ojha",
+      email: "ranjan@example.com",
+      phone: null,
+      project_id: "",
+      organizationId: "org-1", // Has organization means existing user
+    });
+
+    await PostLoginPage();
+
+    expect(mocks.redirect).toHaveBeenCalledOnce();
+    expect(mocks.redirect).toHaveBeenCalledWith("/dashboard");
   });
 
   it("restarts sign-in when no authenticated session is available", async () => {

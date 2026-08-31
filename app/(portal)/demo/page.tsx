@@ -1,117 +1,125 @@
 "use client";
 
-import React, { useState } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
+import { ArrowLeft, Check, Loader2, Sparkles } from "lucide-react";
 import Link from "next/link";
-import Image from "next/image";
-import { Copy, Check, ArrowLeft, Sparkles, Bell } from "lucide-react";
+import { useRouter } from "next/navigation";
 
-const ADMIN_EMAIL = "info@grihabandhu.com";
+type Phase = "details" | "verify";
 
-export default function DemoComingSoonPage() {
-  const [copied, setCopied] = useState(false);
-  const [notified, setNotified] = useState(false);
+const inputClassName = "h-11 w-full rounded-xl border border-white/10 bg-white/5 px-3 text-sm text-white outline-none placeholder:text-white/30 focus:border-[#C9A24D]/60 focus:ring-2 focus:ring-[#C9A24D]/20";
 
-  const copyEmail = async () => {
+async function post(path: string, body: unknown) {
+  const response = await fetch(path, {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(data?.error ?? `Request failed (${response.status})`);
+  return data;
+}
+
+export default function DemoProjectPage() {
+  const router = useRouter();
+  const [phase, setPhase] = useState<Phase>("details");
+  const [phone, setPhone] = useState("+91");
+  const [projectName, setProjectName] = useState("My Demo Home");
+  const [location, setLocation] = useState("");
+  const [code, setCode] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function sendCode(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError(null);
     try {
-      await navigator.clipboard.writeText(ADMIN_EMAIL);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
-    } catch {
-      setCopied(false);
+      await post("/api/demo-project/otp", { phone, projectName, location });
+      setPhase("verify");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not send the verification code.");
+    } finally {
+      setBusy(false);
     }
-  };
+  }
+
+  async function createProject(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const data = await post("/api/demo-project/otp/verify", { phone, code });
+      if (typeof data?.projectId !== "string") throw new Error("The demo project was created without an id.");
+      router.replace(`/dashboard?project=${encodeURIComponent(data.projectId)}`);
+      router.refresh();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not create the demo project.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
-    <section
-      className="relative isolate flex min-h-[calc(100dvh-92px)] flex-1 items-center justify-center overflow-hidden rounded-[26px] bg-[#1B0D22] px-4 py-7 font-sans sm:px-6"
-    >
-      <Image
-        src="/images/hero-villa-construction.webp"
-        alt=""
-        fill
-        className="pointer-events-none -z-30 object-cover object-center opacity-[0.55]"
-        priority
-      />
+    <section className="relative isolate flex min-h-[calc(100dvh-92px)] flex-1 items-center justify-center overflow-hidden rounded-[26px] bg-[#1B0D22] px-4 py-7 font-sans sm:px-6">
       <div className="pointer-events-none absolute inset-0 -z-20 bg-[linear-gradient(180deg,rgba(32,13,42,0.12)_0%,rgba(25,12,31,0.35)_48%,rgba(14,7,18,0.68)_100%)]" aria-hidden="true" />
       <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_50%_40%,rgba(255,247,232,0.28),transparent_42%)]" aria-hidden="true" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-28 bg-gradient-to-t from-[#130817]/55 to-transparent" aria-hidden="true" />
 
-      <div className="w-full max-w-[600px] rounded-[24px] border border-white/10 bg-[#0a0a0a]/70 px-6 py-9 text-left shadow-[0_18px_50px_rgba(0,0,0,0.5)] backdrop-blur-md sm:px-12 sm:py-10">
+      <div className="w-full max-w-[600px] rounded-[24px] border border-white/10 bg-[#0a0a0a]/80 px-6 py-9 text-left shadow-[0_18px_50px_rgba(0,0,0,0.5)] backdrop-blur-md sm:px-12 sm:py-10">
         <div className="grid size-12 place-items-center rounded-full bg-[#C9A24D]/10 text-[#C9A24D]" aria-hidden="true">
           <Sparkles className="size-[22px]" strokeWidth={1.5} />
         </div>
-
-        <h1
-          className="mt-6 text-[30px] font-medium leading-[1.12] tracking-[-0.035em] text-white sm:text-[36px]"
-        >
-          Coming Soon
+        <h1 className="mt-6 text-[30px] font-medium leading-[1.12] tracking-[-0.035em] text-white sm:text-[36px]">
+          Create your demo project
         </h1>
-
-        <p className="mt-4 max-w-[460px] text-[13px] leading-6 text-white/60 sm:text-sm">
-          We're currently building out interactive demo environments that will let you experience the full power of GrihaBandhu's project management, AI planning, and material procurement tools with rich, simulated data.
+        <p className="mt-4 max-w-[470px] text-[13px] leading-6 text-white/60 sm:text-sm">
+          Create a private project for trying the dashboard, AI Planner, and BOQ estimator. We verify your phone before adding you as the project homeowner.
         </p>
 
-        <div className="mt-8 border-y border-white/10 py-5">
-          <p className="mb-4 text-[11px] font-medium uppercase tracking-[0.14em] text-[#C9A24D]/80">
-            Have questions?
-          </p>
-          <div className="group flex min-w-0 items-end gap-3">
-            <a
-              href={`mailto:${ADMIN_EMAIL}`}
-              className="min-w-0 flex-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A24D]/50"
-            >
-              <span className="block text-[11px] text-white/40">Email</span>
-              <span className="mt-1 block truncate text-[13px] font-medium text-white/90 sm:text-sm">
-                {ADMIN_EMAIL}
-              </span>
-            </a>
-            <button
-              type="button"
-              onClick={copyEmail}
-              aria-label="Copy email address"
-              className="grid size-8 shrink-0 place-items-center rounded-[8px] text-white/40 transition-[color,background-color] duration-200 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A24D]/50"
-            >
-              {copied ? (
-                <Check className="size-3.5 text-[#28815A]" aria-hidden="true" />
-              ) : (
-                <Copy className="size-3.5" aria-hidden="true" />
-              )}
-            </button>
-            <span className="sr-only" aria-live="polite">{copied ? "Email copied" : ""}</span>
-          </div>
-        </div>
+        {phase === "details" ? (
+          <form className="mt-8 space-y-4" onSubmit={sendCode}>
+            <Field label="Project name">
+              <input value={projectName} onChange={(event) => setProjectName(event.target.value)} maxLength={120} required className={inputClassName} />
+            </Field>
+            <Field label="Location">
+              <input value={location} onChange={(event) => setLocation(event.target.value)} maxLength={160} required placeholder="Pune, Maharashtra" className={inputClassName} />
+            </Field>
+            <Field label="Indian mobile number">
+              <input value={phone} onChange={(event) => setPhone(event.target.value.replace(/[^+\d]/g, ""))} inputMode="tel" placeholder="+919876543210" required className={inputClassName} />
+            </Field>
+            <Action error={error} busy={busy} label="Send verification code" />
+          </form>
+        ) : (
+          <form className="mt-8 space-y-4" onSubmit={createProject}>
+            <Field label={`Verification code sent to ${phone}`}>
+              <input value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="123456" required className={`${inputClassName} tracking-[0.35em]`} />
+            </Field>
+            <p className="text-xs leading-5 text-white/45">For local development, the code is printed in the backend terminal. A production deployment requires a configured SMS provider.</p>
+            <Action error={error} busy={busy} label="Create demo project" />
+            <button type="button" onClick={() => { setPhase("details"); setError(null); }} className="w-full text-xs text-[#C9A24D] hover:text-[#e5c66f]">Edit project details</button>
+          </form>
+        )}
 
-        <p className="mt-6 max-w-[490px] text-[12px] leading-5 text-white/60 sm:text-[13px]">
-          We will notify you automatically once the interactive demo environments are rolled out.
-        </p>
-
-        <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <button
-            type="button"
-            onClick={() => setNotified(true)}
-            disabled={notified}
-            className="inline-flex h-12 items-center justify-center gap-2 rounded-[13px] border border-white/10 bg-white/5 px-5 text-[13px] font-medium text-white shadow-[0_1px_2px_rgba(0,0,0,0.2)] transition-[border-color,background-color,box-shadow,transform] duration-200 hover:scale-[1.01] hover:border-white/20 hover:bg-white/10 hover:shadow-[0_4px_10px_rgba(0,0,0,0.3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A24D]/50 disabled:cursor-default disabled:opacity-60"
-          >
-            {notified ? (
-              <Check className="size-4 text-[#28815A]" strokeWidth={1.8} aria-hidden="true" />
-            ) : (
-              <Bell className="size-4" strokeWidth={1.8} aria-hidden="true" />
-            )}
-            {notified ? "You're on the list" : "Notify Me"}
-          </button>
-          <Link
-            href="/dashboard"
-            className="inline-flex h-12 items-center justify-center gap-2 rounded-[13px] border border-[#C9A24D]/30 bg-[#C9A24D]/10 px-5 text-[13px] font-medium text-[#C9A24D] shadow-[0_2px_5px_rgba(0,0,0,0.2)] transition-[background-color,box-shadow,transform] duration-200 hover:scale-[1.01] hover:bg-[#C9A24D]/20 hover:shadow-[0_5px_12px_rgba(0,0,0,0.3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A24D]/50"
-          >
-            <ArrowLeft className="size-4 text-[#C9A24D]" strokeWidth={1.8} aria-hidden="true" />
-            Back to Dashboard
-          </Link>
-        </div>
-
-        <p className="mt-8 text-center text-[9px] font-medium uppercase tracking-[0.2em] text-white/30">
-          Secure <span className="mx-1.5">•</span> Reliable <span className="mx-1.5">•</span> Built for Construction
-        </p>
+        <Link href="/dashboard" className="mt-7 inline-flex items-center gap-2 text-[13px] text-white/55 hover:text-white">
+          <ArrowLeft className="size-4" aria-hidden="true" /> Back to dashboard
+        </Link>
       </div>
     </section>
   );
+}
+
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return <label className="block text-[12px] font-medium text-white/75"><span className="mb-2 block">{label}</span>{children}</label>;
+}
+
+function Action({ error, busy, label }: { error: string | null; busy: boolean; label: string }) {
+  return <>
+    {error && <p role="alert" className="rounded-xl border border-red-400/30 bg-red-400/10 px-3 py-2 text-xs text-red-200">{error}</p>}
+    <button type="submit" disabled={busy} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-[13px] bg-[#C9A24D] px-5 text-[13px] font-semibold text-black transition hover:bg-[#d9b556] disabled:cursor-not-allowed disabled:opacity-60">
+      {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Check className="size-4" aria-hidden="true" />}
+      {busy ? "Please wait…" : label}
+    </button>
+  </>;
 }

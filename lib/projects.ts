@@ -16,12 +16,10 @@ export type Project = {
   amountPaidInr?: number;
   totalBudgetInr?: number;
   lastUpdatedAt?: string;
-  // Optional schedule. Sent together or not at all; when both are set the
-  // backend derives daysOnSite/daysRemaining and ignores manual values.
+  // Optional schedule; both or neither. Set, the backend derives the day counts.
   startDate?: string;
   endDate?: string;
-  // Sent by the API (alert_text) and editable via PATCH, so it has to be read
-  // back — otherwise the edit form can't prefill it and a save would clear it.
+  // Read back so the edit form can prefill it — a save would otherwise clear it.
   alertText?: string;
   status?: string;
 };
@@ -31,10 +29,7 @@ export type Organization = {
   label: string;
 };
 
-// A row of GET /projects/:projectId/members. userId/roleId are the only fields
-// the API contract pins down (they mirror AddProjectMemberDto); the response
-// schema isn't published, so name/email/phone are optional and the reader below
-// accepts both flat and nested (user/role object) shapes.
+// A row of GET /projects/:projectId/members; only userId/roleId are contractual.
 export type ProjectMember = {
   userId: string;
   roleId: string;
@@ -44,25 +39,21 @@ export type ProjectMember = {
   phone?: string;
 };
 
-// A row of GET /users. id/email are required by the backend's user DTO; name is
-// optional there, and phone isn't part of it at all — both stay optional here.
+// A row of GET /users. Only id/email are guaranteed by the backend DTO.
 export type DirectoryUser = {
   id: string;
   email?: string;
   name?: string;
   phone?: string;
-  // Org-level role (e.g. role_organization_admin), when the source sends one.
   // /users has no role; /organizations/me/members rows may carry one.
   roleId?: string;
   roleName?: string;
 };
 
-// Org id -> real name, populated whenever orgs are fetched. Lets orgLabel()
-// return the human name anywhere, without threading it through every caller.
+// Org id -> real name, so orgLabel() works without threading it through callers.
 const orgNames = new Map<string, string>();
 
-// Prefer the registered name; fall back to a readable id, e.g.
-// "org_01KWMVQ4H1WXDWM1VHKF938QM7" -> "Org 01KWMVQ4".
+// Registered name, else a readable id: "org_01KWMVQ..." -> "Org 01KWMVQ4".
 export function orgLabel(id: string): string {
   const known = orgNames.get(id);
   if (known) return known;
@@ -158,9 +149,7 @@ export function invalidateProjectCache(): void {
   myOrgFetchPromise = null;
 }
 
-// Separate from the project cache: project edits don't change the directory.
-// Clears the org-members list too — it's the same population, and the invite
-// picker reads it.
+// Separate from the project cache; also clears org members, the same population.
 export function invalidateUserCache(): void {
   usersCache = null;
   usersFetchPromise = null;
@@ -196,10 +185,7 @@ export async function fetchProjects(): Promise<Project[]> {
   return projectsFetchPromise;
 }
 
-// Exactly UpdateProjectDto (PATCH /projects/:projectId), a PartialType of the
-// create DTO. camelCase to match the backend whitelist (it rejects snake_case).
-// No organizationId — the DTO has no such field, so a project can't be moved
-// between orgs here.
+// Exactly UpdateProjectDto. camelCase — the backend whitelist rejects snake_case.
 export type UpdateProjectPayload = {
   customerName?: string;
   clientEmail?: string;
@@ -212,8 +198,7 @@ export type UpdateProjectPayload = {
   amountPaidInr?: number;
   totalBudgetInr?: number;
   alertText?: string;
-  // Schedule: both or neither — sending one alone is a 400. ISO date strings
-  // ("2026-01-15").
+  // Both or neither — one alone is a 400. ISO dates ("2026-01-15").
   startDate?: string;
   endDate?: string;
   // Manual, not derived. Must be one of PROJECT_STATUSES or the backend 400s.
@@ -273,9 +258,7 @@ export async function updateProject(
   projectId: string,
   payload: UpdateProjectPayload
 ): Promise<Project> {
-  // Drop undefined keys: JSON.stringify omits them anyway, but building the
-  // object explicitly keeps an accidental `null` (which fails the DTO's
-  // minLength/min validators) from reaching the wire.
+  // Explicit build keeps an accidental `null` (which fails the DTO) off the wire.
   const patch = Object.fromEntries(
     Object.entries(payload).filter(([, v]) => v !== undefined && v !== null)
   );
@@ -368,8 +351,7 @@ export async function fetchOrganizations(): Promise<Organization[]> {
       /* fall through to /api/v1/organizations/me */
     }
 
-    // Non-superadmins (org admins) do not have access to GET /api/v1/organizations.
-    // Fall back to fetching their own organization from /api/v1/organizations/me.
+    // Org admins can't read GET /organizations; fall back to their own org.
     const myOrg = await fetchMyOrganization();
     const result = myOrg ? [myOrg] : [];
     orgsCache = { data: result, timestamp: Date.now() };
@@ -378,8 +360,7 @@ export async function fetchOrganizations(): Promise<Organization[]> {
   return orgsFetchPromise;
 }
 
-// The caller's own organization, from GET /api/v1/organizations/me. Used by the
-// org-admin views to resolve their org name without listing every org.
+// The caller's own org — resolves its name without listing every org.
 export async function fetchMyOrganization(): Promise<Organization | null> {
   if (myOrgCache && Date.now() - myOrgCache.timestamp < CACHE_TTL_MS) {
     return myOrgCache.data;
@@ -431,9 +412,24 @@ export async function fetchProjectsForOrg(organizationId: string): Promise<Proje
   }
 }
 
-// Tries GET /api/v1/projects/{id}, then falls back to the org-scoped project
-// list (GET /projects) — which any org member can read. Avoids the platform-
-// admin-only per-org endpoints so org-admins can open a project detail.
+// GET /projects/mine — the caller's assigned projects, not the whole org.
+export async function fetchMyProjects(): Promise<Project[]> {
+  try {
+    const res = await fetchWithSessionRetry("/api/v1/projects/mine", {
+      method: "GET",
+      credentials: "include",
+      headers: { accept: "application/json" },
+      cache: "no-store",
+    });
+    if (!res.ok) return [];
+    const body = await res.json().catch(() => null);
+    return toProjects(body);
+  } catch {
+    return [];
+  }
+}
+
+// Falls back to the org-scoped list, which any org member can read.
 function toProjectMembers(raw: any): ProjectMember[] {
   const list = Array.isArray(raw)
     ? raw
@@ -490,8 +486,7 @@ export async function fetchProjectMembers(projectId: string): Promise<ProjectMem
   return toProjectMembers(body);
 }
 
-// One row of the payment schedule. `status` is normalised to the three states
-// the UI renders; the backend's "Locked" is an upcoming installment.
+// One installment. The backend's "Locked" normalises to "upcoming".
 export type PaymentInstallment = {
   id?: string;
   title: string;
@@ -507,8 +502,7 @@ function toPaymentStatus(raw: unknown): PaymentInstallment["status"] {
   return "upcoming";
 }
 
-// The schedule arrives under `milestones`, and every field has both a camelCase
-// (local repository) and snake_case (backend) spelling. Read either.
+// Arrives under `milestones`; every field has both spellings. Read either.
 function toPaymentInstallments(raw: any): PaymentInstallment[] {
   const root = raw?.data ?? raw;
   const list = Array.isArray(root) ? root : root?.milestones ?? root?.installments ?? [];
@@ -530,9 +524,7 @@ function toPaymentInstallments(raw: any): PaymentInstallment[] {
     .filter((p): p is PaymentInstallment => p !== null);
 }
 
-// GET /projects/:projectId/payments — the project's installment schedule.
-// Returns [] rather than throwing on a 403: payments are permission-gated, and
-// the tab renders its empty state instead of an error.
+// Returns [] on a 403 — payments are gated, and the tab shows its empty state.
 export async function fetchProjectPayments(projectId: string): Promise<PaymentInstallment[]> {
   if (!projectId) return [];
   const res = await fetchWithSessionRetry(
@@ -550,11 +542,7 @@ export async function fetchProjectPayments(projectId: string): Promise<PaymentIn
   return toPaymentInstallments(body);
 }
 
-// One BOQ line. `supplier` and `gstInr` have no field in the response — tax is
-// only split at the document level — so they stay optional and render "—".
-// The amount fields come from the line's rate snapshot, which shows how the
-// taxable value was reached: base → +margin → −discount, over a quantity the
-// wastage percent has already inflated (`effectiveQuantity`).
+// One BOQ line. Per-line tax is absent — the split is document-level only.
 export type BoqLine = {
   id?: string;
   projectId?: string;
@@ -599,9 +587,7 @@ export type BoqLine = {
   updatedAt?: string;
 };
 
-// `gst` is the total tax; cgst/sgst/igst are its split. Intra-state supply
-// fills cgst+sgst and leaves igst 0, inter-state the reverse — so a 0 here is a
-// real value, not a missing one.
+// `gst` is the total; cgst/sgst/igst are its split, so a 0 is a real value.
 export type BoqTotals = {
   subtotal: number;
   cgst: number;
@@ -633,14 +619,7 @@ function boqStr(...candidates: unknown[]): string | undefined {
   return undefined;
 }
 
-// Lines arrive under `lines`; the totals sit alongside them at the root, not
-// in a nested object. Field names are read in both camelCase (local repository)
-// and snake_case (backend) spellings.
-//
-// The backend sends no per-line tax or total: `taxable_amount_inr` is the line's
-// pre-tax value, and the tax split exists only at the document level. So the
-// line total is the taxable amount (falling back to qty × rate), and per-line
-// GST stays undefined — the table renders "—" rather than inventing a share.
+// No per-line tax: the line total is the taxable amount, GST stays undefined.
 function toProjectBoq(raw: any): ProjectBoq {
   const root = raw?.data ?? raw;
   const list = Array.isArray(root) ? root : root?.lines ?? root?.items ?? [];
@@ -702,9 +681,7 @@ function toProjectBoq(raw: any): ProjectBoq {
     })
     .filter((l): l is BoqLine => l !== null);
 
-  // Totals are root-level keys; `totals`/`summary` are tolerated in case the
-  // shape changes. A figure the payload omits is derived from the lines so the
-  // summary still adds up rather than disappearing.
+  // Totals are root-level keys; a missing figure is derived from the lines.
   const t = root?.totals ?? root?.summary ?? root;
   const subtotal = boqNum(t?.subtotal, t?.sub_total, t?.subTotal)
     ?? lines.reduce((sum, l) => sum + l.totalInr, 0);
@@ -728,9 +705,7 @@ function toProjectBoq(raw: any): ProjectBoq {
   return { lines, totals };
 }
 
-// GET /projects/:projectId/boq — the project's BOQ estimate.
-// Returns an empty BOQ rather than throwing on a 403: the tab is gated by
-// boq:view, and it renders its empty state instead of an error.
+// Returns an empty BOQ on a 403 — the tab is gated by boq:view.
 export async function fetchProjectBoq(projectId: string): Promise<ProjectBoq> {
   if (!projectId) return EMPTY_BOQ;
   const res = await fetchWithSessionRetry(
@@ -748,9 +723,7 @@ export async function fetchProjectBoq(projectId: string): Promise<ProjectBoq> {
   return toProjectBoq(body);
 }
 
-// Exactly CreateBoqLineDto. Rate and totals are resolved server-side from the
-// material, so they aren't sent. The three percents are optional and each
-// bounded 0–100; omitting one lets the backend apply its own default.
+// Exactly CreateBoqLineDto. Rate/totals resolve server-side; percents are 0–100.
 export type NewBoqLinePayload = {
   materialId: string;
   quantity: number;
@@ -808,8 +781,7 @@ export type EstimateSummary = {
   exclusions?: string[];
 };
 
-// An estimate plus the draft items the detail endpoint returns. Items reuse
-// BoqLine: the two payloads carry the same per-line fields.
+// An estimate with its draft items, which reuse BoqLine (same per-line fields).
 export type EstimateDetail = EstimateSummary & {
   items: BoqLine[];
   totals: BoqTotals | null;
@@ -867,9 +839,7 @@ function sortEstimates(list: EstimateSummary[]): EstimateSummary[] {
   return [...list].sort((a, b) => (b.version ?? 0) - (a.version ?? 0));
 }
 
-// GET /projects/:projectId/estimates — the project's estimates.
-// Returns [] rather than throwing on a 403, matching fetchProjectBoq: the BOQ
-// tab is gated by boq:view and renders its empty state instead of an error.
+// Returns [] on a 403, matching fetchProjectBoq — the tab is gated by boq:view.
 export async function fetchProjectEstimates(projectId: string): Promise<EstimateSummary[]> {
   if (!projectId) return [];
   const res = await fetchWithSessionRetry(
@@ -892,9 +862,7 @@ export async function fetchProjectEstimates(projectId: string): Promise<Estimate
   );
 }
 
-// GET /projects/:projectId/estimates/:estimateId — one estimate and its draft
-// items. The items carry the same per-line fields as the BOQ, so toProjectBoq
-// normalises them and derives the totals when the envelope omits them.
+// One estimate and its items, which carry the BOQ shape (so toProjectBoq reads them).
 export async function fetchEstimate(
   projectId: string,
   estimateId: string
@@ -915,10 +883,7 @@ export async function fetchEstimate(
   return normalizeEstimateDetail(body?.data ?? body, estimateId, projectId);
 }
 
-// The estimate carries its items nested under `items`, with the totals as
-// root-level siblings (subtotal, cgst, sgst, igst, gst, grandTotal) — exactly
-// the BOQ shape, so toProjectBoq normalises both halves. Shared by the GET and
-// by the mutations that return the estimate again.
+// Items nest under `items`, totals sit at the root — the BOQ shape either way.
 function normalizeEstimateDetail(
   root: any,
   estimateId: string,
@@ -932,8 +897,7 @@ function normalizeEstimateDetail(
     Array.isArray(container) ? { ...root, lines: container } : root
   );
 
-  // `sort_order` is the estimate's own ordering; the array arrives in it, but
-  // the field exists precisely so the client doesn't have to trust that.
+  // `sort_order` is authoritative; the array order is not guaranteed.
   lines.sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
 
   return {
@@ -948,10 +912,7 @@ function normalizeEstimateDetail(
   };
 }
 
-// Exactly AddEstimateItemDto. `materialId` names a catalogue row; the `custom*`
-// fields override what that row would otherwise supply, and stand alone for a
-// one-off item that isn't in the catalogue. Percents are bounded 0–100 and
-// omitting one lets the backend apply its own default.
+// Exactly AddEstimateItemDto. `custom*` overrides the catalogue row, or stands alone.
 export type AddEstimateItemPayload = {
   materialId?: string;
   customLabel?: string;
@@ -965,8 +926,7 @@ export type AddEstimateItemPayload = {
   discountPercent?: number;
 };
 
-// POST /projects/:projectId/estimates/:estimateId/items — adds a catalogue
-// material or a free-text custom item to a draft estimate.
+// POST …/items — adds a catalogue material or a custom item to a draft.
 export async function addEstimateItem(
   projectId: string,
   estimateId: string,
@@ -981,16 +941,14 @@ export async function addEstimateItem(
       body: JSON.stringify(payload),
     }
   );
-  // 409 means the estimate left DRAFT — it was approved, most likely by someone
-  // else since this list was loaded. Said plainly rather than as a conflict.
+  // 409 means the estimate left DRAFT — approved by someone else since load.
   if (res.status === 409) {
     throw new Error("This estimate is no longer a draft, so items can't be added to it.");
   }
   if (!res.ok) throw await mutationError(res, "Couldn't add estimate item");
 }
 
-// Shared shape for the estimate mutations that return the estimate again with
-// its items and totals revised.
+// Shared by the mutations that return the estimate with revised items and totals.
 async function estimateResult(
   res: Response,
   projectId: string,
@@ -1019,8 +977,7 @@ export async function startEstimate(projectId: string): Promise<EstimateSummary 
   return toEstimateSummary(body?.data ?? body);
 }
 
-// DELETE /projects/:projectId/estimates/:estimateId/items/:lineId — removes one
-// item. Returns the estimate with its items and totals updated.
+// DELETE …/items/:lineId — returns the estimate with its totals updated.
 export async function removeEstimateItem(
   projectId: string,
   estimateId: string,
@@ -1040,8 +997,7 @@ export async function removeEstimateItem(
   return estimateResult(res, projectId, estimateId, "Couldn't remove the item");
 }
 
-// One saved snapshot of an estimate. `itemsSnapshot` is the frozen item list,
-// normalised to the same line shape the live items use.
+// A frozen snapshot; `itemsSnapshot` reuses the live item shape.
 export type EstimateVersion = {
   id: string;
   snapshotVersion: number;
@@ -1067,8 +1023,7 @@ function toEstimateVersion(row: any): EstimateVersion | null {
   };
 }
 
-// POST /projects/:projectId/estimates/:estimateId/versions — freezes the
-// current items and totals as an immutable snapshot. No body.
+// POST …/versions — freezes the current items and totals. No body.
 export async function saveEstimateVersion(
   projectId: string,
   estimateId: string
@@ -1086,8 +1041,7 @@ export async function saveEstimateVersion(
   return toEstimateVersion(body?.data ?? body);
 }
 
-// GET /projects/:projectId/estimates/:estimateId/versions — saved snapshots,
-// newest first.
+// GET …/versions — saved snapshots, newest first.
 export async function fetchEstimateVersions(
   projectId: string,
   estimateId: string
@@ -1114,8 +1068,7 @@ export async function fetchEstimateVersions(
     .sort((a, b) => b.snapshotVersion - a.snapshotVersion);
 }
 
-// What changed between two snapshots. `changedFields` names the fields that
-// differ on an item present in both.
+// A diff of two snapshots; `changedFields` names what differs on a shared item.
 export type EstimateComparison = {
   versionA: number;
   versionB: number;
@@ -1167,8 +1120,7 @@ export async function compareEstimateVersions(
   };
 }
 
-// A client's request for changes on an estimate. Only one may be OPEN at a
-// time, and an open one blocks approval.
+// Only one may be OPEN at a time, and an open one blocks approval.
 export type EstimateChangeRequest = {
   id: string;
   estimateId?: string;
@@ -1240,8 +1192,7 @@ export async function requestEstimateChanges(
   if (res.status === 409) {
     throw new Error("A change request is already open on this estimate.");
   }
-  // The raw body names both ids, which means nothing to a client. It happens
-  // when the estimate has been deleted or the page is holding a stale one.
+  // The raw 404 names both ids; it means the estimate is gone or stale.
   if (res.status === 404) {
     throw new Error("This estimate is no longer available. Refresh and try again.");
   }
@@ -1250,8 +1201,7 @@ export async function requestEstimateChanges(
   return toChangeRequest(body?.data ?? body);
 }
 
-// POST …/change-requests/:crId/resolve — clears the banner and unblocks the
-// client's approve action. The note is optional.
+// POST …/resolve — unblocks the client's approve action. Note optional.
 export async function resolveChangeRequest(
   projectId: string,
   estimateId: string,
@@ -1274,9 +1224,7 @@ export async function resolveChangeRequest(
   if (!res.ok) throw await mutationError(res, "Couldn't resolve the change request");
 }
 
-// POST /projects/:projectId/estimates/:estimateId/approve — locks the estimate.
-// Its items then also appear in the project's BOQ. Optionally raises one
-// payment request for the full amount.
+// POST …/approve — locks it and copies its items into the BOQ.
 export async function approveEstimate(
   projectId: string,
   estimateId: string,
@@ -1303,8 +1251,7 @@ export async function approveEstimate(
   return estimateResult(res, projectId, estimateId, "Couldn't approve the estimate");
 }
 
-// Exactly UpdateBoqLineDto. Unlike the create DTO, `quantity` is required here
-// even when it hasn't changed — the percents stay optional and bounded 0–100.
+// Exactly UpdateBoqLineDto — `quantity` is required even when unchanged.
 export type UpdateBoqLinePayload = {
   quantity: number;
   wastagePercent?: number;
@@ -1343,9 +1290,7 @@ export async function removeBoqLine(projectId: string, lineId: string): Promise<
   if (!res.ok) throw await mutationError(res, "Couldn't remove BOQ line");
 }
 
-// Exactly CreatePaymentMilestoneDto. `status` has no "Paid" — the enum is
-// Due | Locked, since a milestone is only settled by confirming a payment
-// against it, never at creation.
+// Exactly CreatePaymentMilestoneDto. No "Paid": that needs a confirmed payment.
 export type NewPaymentMilestonePayload = {
   label: string;
   dateLabel: string;
@@ -1355,9 +1300,7 @@ export type NewPaymentMilestonePayload = {
   sortOrder?: number;
 };
 
-// POST /projects/:projectId/payments/milestones — adds one installment.
-// Optional fields are omitted rather than sent blank: the DTO defaults status to
-// Locked and sortOrder to the next free position, and "" fails validation.
+// Blank optional fields are omitted — "" fails validation, and the DTO defaults.
 export async function createPaymentMilestone(
   projectId: string,
   payload: NewPaymentMilestonePayload
@@ -1374,14 +1317,10 @@ export async function createPaymentMilestone(
   if (!res.ok) throw await mutationError(res, "Couldn't create milestone");
 }
 
-// Exactly UpdatePaymentMilestoneDto — every field optional, since PATCH is
-// partial. Same Due | Locked enum as create: "Paid" is reached by confirming a
-// payment, not by editing.
+// Exactly UpdatePaymentMilestoneDto — all optional, same Due | Locked enum.
 export type UpdatePaymentMilestonePayload = Partial<NewPaymentMilestonePayload>;
 
-// PATCH /projects/:projectId/payments/milestones/:milestoneId — edits one
-// installment. Only the keys passed are sent, so untouched fields keep their
-// stored values.
+// PATCH one installment; untouched fields keep their stored values.
 export async function updatePaymentMilestone(
   projectId: string,
   milestoneId: string,
@@ -1400,8 +1339,7 @@ export async function updatePaymentMilestone(
   if (!res.ok) throw await mutationError(res, "Couldn't update milestone");
 }
 
-// Exactly CreatePaymentIntentDto. `milestoneId` is optional — omitting it lets
-// the backend target whichever milestone is currently due.
+// Exactly CreatePaymentIntentDto. Omitting `milestoneId` targets the due one.
 export type PaymentMethod = "upi" | "neft" | "emi" | "cash";
 
 export type NewPaymentIntentPayload = {
@@ -1409,8 +1347,7 @@ export type NewPaymentIntentPayload = {
   milestoneId?: string;
 };
 
-// The raised request, as read back from the create response. `id` is what the
-// confirm endpoint is keyed on, so a response without one can't be settled.
+// The raised request. `id` is what the confirm endpoint is keyed on.
 export type PaymentIntent = {
   id?: string;
   milestoneId?: string;
@@ -1436,8 +1373,7 @@ function toPaymentIntent(raw: any): PaymentIntent {
   };
 }
 
-// POST /projects/:projectId/payments/intents — raises a payment request and
-// returns the created intent, whose id the confirm endpoint needs.
+// POST …/intents — raises a request and returns it, id included.
 export async function createPaymentIntent(
   projectId: string,
   payload: NewPaymentIntentPayload
@@ -1456,8 +1392,7 @@ export async function createPaymentIntent(
   return toPaymentIntent(body);
 }
 
-// POST /projects/:projectId/payments/intents/:intentId/confirm — settles a
-// raised request. No body; the intent already carries the milestone and amount.
+// POST …/confirm — settles it. No body; the intent carries the amount.
 export async function confirmPaymentIntent(
   projectId: string,
   intentId: string
@@ -1490,8 +1425,7 @@ function toDirectoryUsers(raw: any): DirectoryUser[] {
 
   return list
     .map((row: any): DirectoryUser | null => {
-      // An org-membership row may wrap the person rather than being one, so
-      // fields are read from the row first, then the nested user.
+      // A membership row may wrap the person, so read the row before the nested user.
       const u = row?.user ?? row?.member ?? {};
       const id = pick(row?.userId, row?.user_id, row?.id, u?.id);
       if (!id) return null;
@@ -1522,8 +1456,7 @@ function toDirectoryUsers(raw: any): DirectoryUser[] {
     .filter((u): u is DirectoryUser => u !== null);
 }
 
-// GET /users — the full user directory. Members only carry userId/roleId, so
-// this is what resolves an assignment into a real name, email and phone.
+// GET /users — resolves a member assignment into a real name, email and phone.
 export async function fetchUsers(): Promise<DirectoryUser[]> {
   if (usersCache && Date.now() - usersCache.timestamp < CACHE_TTL_MS) {
     return usersCache.data;
@@ -1538,8 +1471,7 @@ export async function fetchUsers(): Promise<DirectoryUser[]> {
         headers: { accept: "application/json" },
         cache: "no-store",
       });
-      // Listing users is admin-only; a 403 here shouldn't fail the caller, it
-      // just means names can't be enriched.
+      // Listing users is admin-only; a 403 just means names can't be enriched.
       if (!res.ok) return [];
       const body = await res.json().catch(() => null);
       const data = toDirectoryUsers(body);
@@ -1554,19 +1486,13 @@ export async function fetchUsers(): Promise<DirectoryUser[]> {
   return usersFetchPromise;
 }
 
-// GET /projects/:id doesn't return client_email or project_manager_user_id, so
-// the edit form can't prefill them from the project alone. Both are recoverable
-// from the role assignments: the manager is whoever holds the project-manager
-// role, and the client email is the client/homeowner's. Returns undefined for a
-// field it can't determine, so the caller can leave that input blank rather than
-// filling it with a guess.
+// GET /projects/:id omits both, so they're recovered from the role assignments.
 export async function fetchProjectContacts(
   projectId: string
 ): Promise<{
   projectManagerUserId?: string;
   clientEmail?: string;
-  // GET /projects carries customer_name but no phone, so the client's number
-  // only exists on their member record.
+  // GET /projects has no phone; the client's is on their member record.
   clientName?: string;
   clientPhone?: string;
 }> {
@@ -1575,8 +1501,7 @@ export async function fetchProjectContacts(
     const members = await fetchProjectMembersWithUsers(projectId);
 
     const pm = members.find((m) => m.roleId === PROJECT_MANAGER_ROLE_ID);
-    // The client's role id isn't in the assignable six (it comes with the
-    // project), so match on either the id or the name the API sends.
+    // The client's role isn't in the assignable six — match on id or name.
     const client = members.find(
       (m) =>
         /client|homeowner/i.test(m.roleId ?? "") || /client|homeowner/i.test(m.roleName ?? "")
@@ -1596,9 +1521,7 @@ export async function fetchProjectContacts(
 let orgMembersCache: { data: DirectoryUser[]; timestamp: number } | null = null;
 let orgMembersFetchPromise: Promise<DirectoryUser[]> | null = null;
 
-// GET /organizations/me/members — the caller's org's active members. Preferred
-// over /users for the invite picker: a project member must already belong to the
-// organization, and this needs no platform-admin permission.
+// Preferred over /users for the invite picker: no platform-admin permission needed.
 export async function fetchOrgMembers(): Promise<DirectoryUser[]> {
   if (orgMembersCache && Date.now() - orgMembersCache.timestamp < CACHE_TTL_MS) {
     return orgMembersCache.data;
@@ -1628,8 +1551,7 @@ export async function fetchOrgMembers(): Promise<DirectoryUser[]> {
   return orgMembersFetchPromise;
 }
 
-// PATCH /users/:id — UpdateUserDto accepts name and email. Only the keys the
-// caller passes are sent, so a blank field means "leave unchanged".
+// PATCH /users/:id — only the keys passed are sent; blank means unchanged.
 export async function updateUser(
   userId: string,
   payload: { name?: string; email?: string }
@@ -1660,11 +1582,7 @@ export async function deleteUser(userId: string): Promise<void> {
   invalidateUserCache();
 }
 
-// Members joined to their identity. Two directories are consulted:
-// /organizations/me/members (org-scoped, readable by any member) and /users
-// (admin-only). The member's own fields win, then the org list, then /users —
-// so a caller who can't list users still gets real names, and whichever source
-// carries a phone number supplies it.
+// Members joined to identity: the member wins, then org members, then /users.
 export async function fetchProjectMembersWithUsers(projectId: string): Promise<ProjectMember[]> {
   const [members, orgMembers, users] = await Promise.all([
     fetchProjectMembers(projectId),
@@ -1753,10 +1671,7 @@ export async function fetchProject(projectId: string): Promise<Project | null> {
     );
     if (res.ok) {
       const body = await res.json().catch(() => null);
-      // The endpoint returns one project, but the envelope varies: a bare
-      // object, {data: object}, or {data: [object]}. Normalise to an array
-      // first — handing toProjects a non-array `data` yields no rows, which
-      // would silently fall through to the list scan below.
+      // The envelope varies; normalise to an array or toProjects yields no rows.
       const row = body?.data ?? body;
       const [project] = toProjects({ data: Array.isArray(row) ? row : [row] });
       if (project?.id) return project;

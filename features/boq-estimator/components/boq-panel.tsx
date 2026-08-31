@@ -7,7 +7,7 @@ import {
   Package, Search, ArrowDownRight, Clock, Calculator
 } from "lucide-react";
 import { PageHeader, PageHeaderMeta } from "@/components/ui/page-header";
-import { HeroStat } from "@/app/(portal)/dashboard/_components/detail/shared";
+import { HeroStat } from "@/app/(client-portal)/dashboard/_components/detail/shared";
 import { Tabs } from "@/components/ui/tabs";
 import { ToolbarContainer, ToolbarActions, ToolbarSearch } from "@/components/ui/toolbar";
 import { Select } from "@/components/ui/select";
@@ -16,7 +16,7 @@ import { fetchProjectResource, isForbidden } from "@/lib/client/project-data";
 import { fetchProjectEstimates, fetchEstimate, type EstimateDetail } from "@/lib/projects";
 import { fetchMaterials } from "@/lib/client/materials";
 import { formatLastUpdated, newestTimestamp } from "@/lib/format-timestamp";
-import { fetchSuppliers } from "@/app/(superadmin)/admin-materials/_components/suppliers-data";
+import { fetchSuppliers } from "@/app/(orgadmin)/orgadmin-materials/_components/suppliers-data";
 import { EstimateApproval } from "./estimate-approval";
 
 type BoqLine = {
@@ -405,326 +405,326 @@ export function BoqPanel() {
       {/* One constrained column so the hero and workspace share an edge. */}
       <div className="max-w-[1400px] mx-auto w-full">
 
-      {/* ── 1. EXECUTIVE DASHBOARD HERO ───────────────────────────────────── */}
-      {/* Gold-bordered panel wrapping the title + KPI row, matching the
+        {/* ── 1. EXECUTIVE DASHBOARD HERO ───────────────────────────────────── */}
+        {/* Gold-bordered panel wrapping the title + KPI row, matching the
           material hub / live monitor heroes. */}
-      <div className="relative rounded-3xl border border-[#C9923B]/80 bg-[#121214] p-4 pt-4 sm:p-6 sm:pt-5 md:p-8 md:pt-6 shadow-[0_0_38px_-1px_rgba(201,146,59,0.30),inset_0_0_60px_-14px_rgba(201,146,59,0.38)]">
-        <PageHeader
-          dark
-          className="pb-0 mb-0 border-b-0"
-          title={projectName}
-          metadata={
-            <>
-              {/* The figures below are the approved BOQ. A pending draft is
+        <div className="relative rounded-3xl border border-[#C9923B]/80 bg-[#121214] p-4 pt-4 sm:p-6 sm:pt-5 md:p-8 md:pt-6 shadow-[0_0_38px_-1px_rgba(201,146,59,0.30),inset_0_0_60px_-14px_rgba(201,146,59,0.38)]">
+          <PageHeader
+            dark
+            className="pb-0 mb-0 border-b-0"
+            title={projectName}
+            metadata={
+              <>
+                {/* The figures below are the approved BOQ. A pending draft is
                   flagged here so the client knows a revision is in play — its
                   detail sits in the estimator section further down. */}
-              {hasPendingDraft && (
-                <PageHeaderMeta
-                  dark
-                  label="Pending"
-                  value={current?.version ? `Draft · version ${current.version}` : "Draft"}
-                />
-              )}
-              {lastUpdated ? (
-                <PageHeaderMeta dark label="Last Updated" value={lastUpdated} icon={Clock} labelIcon />
-              ) : null}
-            </>
-          }
-          kpis={
-            <>
-              {/* Values as the backend reports them; "--" only while loading.
+                {hasPendingDraft && (
+                  <PageHeaderMeta
+                    dark
+                    label="Pending"
+                    value={current?.version ? `Draft · version ${current.version}` : "Draft"}
+                  />
+                )}
+                {lastUpdated ? (
+                  <PageHeaderMeta dark label="Last Updated" value={lastUpdated} icon={Clock} labelIcon />
+                ) : null}
+              </>
+            }
+            kpis={
+              <>
+                {/* Values as the backend reports them; "--" only while loading.
                   Ordered as the estimate builds up — count, then base, then tax,
                   landing on the grand total. */}
-              <HeroStat label="Lines" value={hasTotals ? String(lines.length) : "--"} image="/customer/boq-lines.webp" />
-              <HeroStat label="Sub total" value={hasTotals ? inr(subtotal) : "--"} compact image="/customer/boq-subtotal.webp" />
-              <HeroStat
-                label="GST"
-                value={hasTotals ? inr(gst) : "--"}
-                // Rate only shown when the payload gives us one to show.
-                unit={gstRate > 0 ? `${Math.round(gstRate * 100)}%` : undefined}
-                compact
-                image="/customer/boq-gst.webp"
-              />
-              <HeroStat label="Grand total" value={hasTotals ? inr(grandTotal) : "--"} compact image="/customer/boq-grand-total.webp" />
-            </>
-          }
-        />
-      </div>
+                <HeroStat label="Lines" value={hasTotals ? String(lines.length) : "--"} image="/customer/boq-lines.webp" />
+                <HeroStat label="Sub total" value={hasTotals ? inr(subtotal) : "--"} compact image="/customer/boq-subtotal.webp" />
+                <HeroStat
+                  label="GST"
+                  value={hasTotals ? inr(gst) : "--"}
+                  // Rate only shown when the payload gives us one to show.
+                  unit={gstRate > 0 ? `${Math.round(gstRate * 100)}%` : undefined}
+                  compact
+                  image="/customer/boq-gst.webp"
+                />
+                <HeroStat label="Grand total" value={hasTotals ? inr(grandTotal) : "--"} compact image="/customer/boq-grand-total.webp" />
+              </>
+            }
+          />
+        </div>
 
-      <div className="py-8 flex flex-col lg:flex-row gap-8 items-start">
+        <div className="py-8 flex flex-col lg:flex-row gap-8 items-start">
 
-        {/* ── 2. MAIN WORKSPACE (LEFT) ────────────────────────────────────── */}
-        <div className="flex-1 min-w-0 space-y-6">
+          {/* ── 2. MAIN WORKSPACE (LEFT) ────────────────────────────────────── */}
+          <div className="flex-1 min-w-0 space-y-6">
 
-          {/* Command Bar (Search & Filters) */}
-          {/* The toolbar primitives ship light-only and are shared, so the dark
+            {/* Command Bar (Search & Filters) */}
+            {/* The toolbar primitives ship light-only and are shared, so the dark
               skin is passed in rather than forking them. */}
-          <ToolbarContainer className="gap-3">
-            <ToolbarSearch
-              placeholder="Ask AI to find material, suppliers or insights"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              containerClassName="max-w-xl [&>svg]:size-4.5 [&>svg]:text-white/40 [&>svg]:left-5"
-              className={darkField}
-            />
+            <ToolbarContainer className="gap-3">
+              <ToolbarSearch
+                placeholder="Ask AI to find material, suppliers or insights"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                containerClassName="max-w-xl [&>svg]:size-4.5 [&>svg]:text-white/40 [&>svg]:left-5"
+                className={darkField}
+              />
 
-            {/* overflow-visible undoes ToolbarActions' default overflow-x-auto,
+              {/* overflow-visible undoes ToolbarActions' default overflow-x-auto,
                 which is a clipping context — it cropped the open dropdown to the
                 row's height. The panels are absolutely positioned, so no z-index
                 can escape it. */}
-            <ToolbarActions className="lg:w-auto gap-3 overflow-visible">
-              <Select
-                dark
-                options={departmentOptions}
-                value={department}
-                onChange={setDepartment}
-                aria-label="Department"
-                className="w-auto shrink-0"
-                buttonClassName="h-14 w-auto rounded-2xl px-5 bg-[#141414] border-transparent text-[15px] font-medium text-white"
-                listClassName="w-max min-w-full"
-                optionClassName="whitespace-nowrap"
-              />
-              <Select
-                dark
-                options={supplierOptions}
-                value={supplier}
-                onChange={setSupplier}
-                aria-label="Supplier"
-                className="w-auto shrink-0"
-                buttonClassName="h-14 w-auto rounded-2xl px-5 bg-[#141414] border-transparent text-[15px] font-medium text-white"
-                listClassName="w-max min-w-full"
-                optionClassName="whitespace-nowrap"
-              />
-            </ToolbarActions>
-          </ToolbarContainer>
+              <ToolbarActions className="lg:w-auto gap-3 overflow-visible">
+                <Select
+                  dark
+                  options={departmentOptions}
+                  value={department}
+                  onChange={setDepartment}
+                  aria-label="Department"
+                  className="w-auto shrink-0"
+                  buttonClassName="h-14 w-auto rounded-2xl px-5 bg-[#141414] border-transparent text-[15px] font-medium text-white"
+                  listClassName="w-max min-w-full"
+                  optionClassName="whitespace-nowrap"
+                />
+                <Select
+                  dark
+                  options={supplierOptions}
+                  value={supplier}
+                  onChange={setSupplier}
+                  aria-label="Supplier"
+                  className="w-auto shrink-0"
+                  buttonClassName="h-14 w-auto rounded-2xl px-5 bg-[#141414] border-transparent text-[15px] font-medium text-white"
+                  listClassName="w-max min-w-full"
+                  optionClassName="whitespace-nowrap"
+                />
+              </ToolbarActions>
+            </ToolbarContainer>
 
-          {/* Segmented Navigation Tabs */}
-          <Tabs
-            dark
-            tabs={tabs.map(t => ({ id: t, label: t }))}
-            activeTab={activeTab}
-            onChange={(id) => setActiveTab(id)}
-          />
+            {/* Segmented Navigation Tabs */}
+            <Tabs
+              dark
+              tabs={tabs.map(t => ({ id: t, label: t }))}
+              activeTab={activeTab}
+              onChange={(id) => setActiveTab(id)}
+            />
 
-          {/* Line items. A table rather than cards: every line carries the same
+            {/* Line items. A table rather than cards: every line carries the same
               eight figures, and columns let them be compared down the page. */}
-          {visibleLines.length === 0 ? (
-            <div className="h-64 flex flex-col items-center justify-center bg-[#121214] rounded-[24px] border border-dashed border-[#C9923B]/40">
-              <Search className="size-8 text-white/25 mb-3" />
-              <p className="text-[15px] font-bold text-white/50">No materials found.</p>
-              <p className="text-[13px] text-white/45">Ask the AI Copilot to suggest alternatives.</p>
-            </div>
-          ) : (
-            <div className="bg-[#121214] rounded-[24px] border border-[#C9923B]/45 overflow-hidden">
-              <h2 className="px-6 pt-6 pb-4 font-[Canela,serif] text-[19px] font-bold text-white!">
-                Bill of quantities
-              </h2>
-              <div className="overflow-x-auto px-3 pb-3">
-                <table className="w-full min-w-[880px] border-separate border-spacing-0">
-                  <thead>
-                    {/* Inset band with rounded ends, sitting inside the card
-                        rather than spanning edge to edge. */}
-                    <tr className="bg-[#1A1917] [&>th:first-child]:rounded-l-2xl [&>th:last-child]:rounded-r-2xl">
-                      <Th className="pl-6">Material</Th>
-                      <Th>Category</Th>
-                      <Th align="right">QTY</Th>
-                      <Th>Unit</Th>
-                      <Th align="right">Rate</Th>
-                      <Th align="right">Taxable</Th>
-                      <Th align="right">GST</Th>
-                      <Th align="right" className="pr-6">Total</Th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {visibleLines.map((line) => (
-                      <tr
-                        key={line.id}
-                        // Separator sits on the cells: with border-separate a
-                        // border on <tr> itself wouldn't paint.
-                        className="transition-colors hover:bg-white/[0.03] [&>td]:border-b [&>td]:border-white/[0.06] last:[&>td]:border-0"
-                      >
-                        <td className="py-5 pl-6 pr-4 text-[13.5px] font-medium text-white">
-                          <span className="block truncate">{line.label}</span>
-                        </td>
-                        <td className="py-5 px-4 text-[13.5px] capitalize text-[#C9A24D]">
-                          {line.category || "—"}
-                        </td>
-                        {/* Read-only: the backend exposes GET only here, so
-                            there's nothing to persist an edit to yet. */}
-                        <Td className="text-[#4ADE80]">{qty(line.quantity)}</Td>
-                        <td className="py-5 px-4 text-[13.5px] text-white/75">{line.unit || "—"}</td>
-                        <Td className="text-white/85">{inr(line.unitRate)}</Td>
-                        <Td className="text-white/85">{inr(line.taxable)}</Td>
-                        <Td className="text-white/85">{inr(line.gst)}</Td>
-                        <Td className="pr-6 font-semibold text-white">{inr(line.total)}</Td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+            {visibleLines.length === 0 ? (
+              <div className="h-64 flex flex-col items-center justify-center bg-[#121214] rounded-[24px] border border-dashed border-[#C9923B]/40">
+                <Search className="size-8 text-white/25 mb-3" />
+                <p className="text-[15px] font-bold text-white/50">No materials found.</p>
+                <p className="text-[13px] text-white/45">Ask the AI Copilot to suggest alternatives.</p>
               </div>
-            </div>
-          )}
-        </div>
-
-        {/* ── 3. EXECUTIVE FINANCIAL SIDEBAR (RIGHT) ──────────────────────── */}
-        <div className="w-full lg:w-[400px] shrink-0 space-y-6 sticky top-[130px]">
-
-          {/* Main Financial Breakdown Card */}
-          <div className="bg-[#121214] border border-[#C9923B]/80 rounded-[32px] p-7 text-white shadow-[0_0_38px_-1px_rgba(201,146,59,0.30),inset_0_0_60px_-14px_rgba(201,146,59,0.38)] relative overflow-hidden">
-            {/* Ambient background glow */}
-            <div className="absolute -top-20 -right-20 size-64 bg-[#C9923B] rounded-full blur-[80px] opacity-20 pointer-events-none" />
-            <div className="absolute -bottom-20 -left-20 size-64 bg-[#D4A34A] rounded-full blur-[80px] opacity-10 pointer-events-none" />
-
-            <div className="relative z-10">
-              <div className="mb-6">
-                <p className="text-[34px] font-serif font-medium leading-none tracking-tight mb-3 text-[#E3C077]">
-                  {inr(grandTotal)}
-                </p>
-                <div className="flex items-center justify-between gap-3">
-                  <span className="bg-[#241E12] border border-[#C9923B]/50 text-[#C9A24D] text-[12px] px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 shrink-0">
-                    <ArrowDownRight className="size-3" /> {inr(gst)} GST
-                  </span>
-                  <span className="text-[12px] text-white/50 text-right">
-                    {lines.length === 0 ? "No lines item yet" : `${lines.length} line items`}
-                  </span>
+            ) : (
+              <div className="bg-[#121214] rounded-[24px] border border-[#C9923B]/45 overflow-hidden">
+                <h2 className="px-6 pt-6 pb-4 font-[Canela,serif] text-[19px] font-bold text-white!">
+                  Bill of quantities
+                </h2>
+                <div className="overflow-x-auto px-3 pb-3">
+                  <table className="w-full min-w-[880px] border-separate border-spacing-0">
+                    <thead>
+                      {/* Inset band with rounded ends, sitting inside the card
+                        rather than spanning edge to edge. */}
+                      <tr className="bg-[#1A1917] [&>th:first-child]:rounded-l-2xl [&>th:last-child]:rounded-r-2xl">
+                        <Th className="pl-6">Material</Th>
+                        <Th>Category</Th>
+                        <Th align="right">QTY</Th>
+                        <Th>Unit</Th>
+                        <Th align="right">Rate</Th>
+                        <Th align="right">Taxable</Th>
+                        <Th align="right">GST</Th>
+                        <Th align="right" className="pr-6">Total</Th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {visibleLines.map((line) => (
+                        <tr
+                          key={line.id}
+                          // Separator sits on the cells: with border-separate a
+                          // border on <tr> itself wouldn't paint.
+                          className="transition-colors hover:bg-white/[0.03] [&>td]:border-b [&>td]:border-white/[0.06] last:[&>td]:border-0"
+                        >
+                          <td className="py-5 pl-6 pr-4 text-[13.5px] font-medium text-white">
+                            <span className="block truncate">{line.label}</span>
+                          </td>
+                          <td className="py-5 px-4 text-[13.5px] capitalize text-[#C9A24D]">
+                            {line.category || "—"}
+                          </td>
+                          {/* Read-only: the backend exposes GET only here, so
+                            there's nothing to persist an edit to yet. */}
+                          <Td className="text-[#4ADE80]">{qty(line.quantity)}</Td>
+                          <td className="py-5 px-4 text-[13.5px] text-white/75">{line.unit || "—"}</td>
+                          <Td className="text-white/85">{inr(line.unitRate)}</Td>
+                          <Td className="text-white/85">{inr(line.taxable)}</Td>
+                          <Td className="text-white/85">{inr(line.gst)}</Td>
+                          <Td className="pr-6 font-semibold text-white">{inr(line.total)}</Td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               </div>
+            )}
+          </div>
 
-              {/* Hairline separates the headline figure from its breakdown.
+          {/* ── 3. EXECUTIVE FINANCIAL SIDEBAR (RIGHT) ──────────────────────── */}
+          <div className="w-full lg:w-[400px] shrink-0 space-y-6 sticky top-[130px]">
+
+            {/* Main Financial Breakdown Card */}
+            <div className="bg-[#121214] border border-[#C9923B]/80 rounded-[32px] p-7 text-white shadow-[0_0_38px_-1px_rgba(201,146,59,0.30),inset_0_0_60px_-14px_rgba(201,146,59,0.38)] relative overflow-hidden">
+              {/* Ambient background glow */}
+              <div className="absolute -top-20 -right-20 size-64 bg-[#C9923B] rounded-full blur-[80px] opacity-20 pointer-events-none" />
+              <div className="absolute -bottom-20 -left-20 size-64 bg-[#D4A34A] rounded-full blur-[80px] opacity-10 pointer-events-none" />
+
+              <div className="relative z-10">
+                <div className="mb-6">
+                  <p className="text-[34px] font-serif font-medium leading-none tracking-tight mb-3 text-[#E3C077]">
+                    {inr(grandTotal)}
+                  </p>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="bg-[#241E12] border border-[#C9923B]/50 text-[#C9A24D] text-[12px] px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 shrink-0">
+                      <ArrowDownRight className="size-3" /> {inr(gst)} GST
+                    </span>
+                    <span className="text-[12px] text-white/50 text-right">
+                      {lines.length === 0 ? "No lines item yet" : `${lines.length} line items`}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Hairline separates the headline figure from its breakdown.
                   Only fields the payload actually reports: the subtotal and the
                   three GST components. CGST/SGST and IGST are mutually exclusive
                   in practice, so each row is hidden when its value is zero. */}
-              <div className="border-t border-white/[0.07] pt-5 space-y-5 mb-6">
-                <BreakdownRow label="Base material" value={inr(subtotal)} />
-                {cgst > 0 && <BreakdownRow label="CGST" value={inr(cgst)} />}
-                {sgst > 0 && <BreakdownRow label="SGST" value={inr(sgst)} />}
-                {igst > 0 && <BreakdownRow label="IGST" value={inr(igst)} />}
-                <BreakdownRow
-                  label={gstRate > 0 ? `GST (${Math.round(gstRate * 100)}%)` : "GST"}
-                  value={inr(gst)}
-                />
-                <BreakdownRow label="Grand total" value={inr(grandTotal)} />
-              </div>
+                <div className="border-t border-white/[0.07] pt-5 space-y-5 mb-6">
+                  <BreakdownRow label="Base material" value={inr(subtotal)} />
+                  {cgst > 0 && <BreakdownRow label="CGST" value={inr(cgst)} />}
+                  {sgst > 0 && <BreakdownRow label="SGST" value={inr(sgst)} />}
+                  {igst > 0 && <BreakdownRow label="IGST" value={inr(igst)} />}
+                  <BreakdownRow
+                    label={gstRate > 0 ? `GST (${Math.round(gstRate * 100)}%)` : "GST"}
+                    value={inr(gst)}
+                  />
+                  <BreakdownRow label="Grand total" value={inr(grandTotal)} />
+                </div>
 
-              {/* Share of the estimate that is materials, the remainder being
+                {/* Share of the estimate that is materials, the remainder being
                   GST. No budget figure exists upstream, so this reports
                   composition rather than utilisation. */}
-              <div className="border-t border-white/[0.07] pt-5 space-y-2.5">
-                <div className="flex justify-between items-baseline gap-3">
-                  <span className="font-serif text-[14px] text-[#C9A24D]">Material shares</span>
-                  <span className="font-serif text-[14px] text-[#C9A24D]">
-                    {grandTotal > 0
-                      ? `${Math.round((subtotal / grandTotal) * 100)}%`
-                      : "--"}
-                  </span>
-                </div>
-                <div className="h-2 w-full bg-white/10 rounded-full overflow-hidden">
-                  <div
-                    className="h-full rounded-full transition-all duration-1000 bg-gradient-to-r from-[#D4A34A] to-[#FCD34D]"
-                    style={{
-                      width: grandTotal > 0
-                        ? `${Math.min((subtotal / grandTotal) * 100, 100)}%`
-                        : "0%",
-                    }}
-                  />
+                <div className="border-t border-white/[0.07] pt-5 space-y-2.5">
+                  <div className="flex justify-between items-baseline gap-3">
+                    <span className="font-serif text-[14px] text-[#C9A24D]">Material shares</span>
+                    <span className="font-serif text-[14px] text-[#C9A24D]">
+                      {grandTotal > 0
+                        ? `${Math.round((subtotal / grandTotal) * 100)}%`
+                        : "--"}
+                    </span>
+                  </div>
+                  <div className="h-2 w-full bg-white/10 rounded-full overflow-hidden">
+                    <div
+                      className="h-full rounded-full transition-all duration-1000 bg-gradient-to-r from-[#D4A34A] to-[#FCD34D]"
+                      style={{
+                        width: grandTotal > 0
+                          ? `${Math.min((subtotal / grandTotal) * 100, 100)}%`
+                          : "0%",
+                      }}
+                    />
+                  </div>
                 </div>
               </div>
             </div>
+
           </div>
 
         </div>
 
-      </div>
-
-      {/* The newest estimate: what's been proposed, and the two actions the
+        {/* The newest estimate: what's been proposed, and the two actions the
           client can take on it. Same glow and border as the hero card, so it
           reads as a peer section. */}
-      <section className="relative overflow-hidden rounded-3xl border border-[#C9923B]/80 bg-[#121214] p-4 sm:p-6 md:p-8 shadow-[0_0_38px_-1px_rgba(201,146,59,0.30),inset_0_0_60px_-14px_rgba(201,146,59,0.38)]">
-        {/* Ambient corner glows, matching the financial card in the sidebar. */}
-        <div className="pointer-events-none absolute -top-20 -right-20 size-64 rounded-full bg-[#C9923B] opacity-20 blur-[80px]" />
-        <div className="pointer-events-none absolute -bottom-20 -left-20 size-64 rounded-full bg-[#D4A34A] opacity-10 blur-[80px]" />
+        <section className="relative overflow-hidden rounded-3xl border border-[#C9923B]/80 bg-[#121214] p-4 sm:p-6 md:p-8 shadow-[0_0_38px_-1px_rgba(201,146,59,0.30),inset_0_0_60px_-14px_rgba(201,146,59,0.38)]">
+          {/* Ambient corner glows, matching the financial card in the sidebar. */}
+          <div className="pointer-events-none absolute -top-20 -right-20 size-64 rounded-full bg-[#C9923B] opacity-20 blur-[80px]" />
+          <div className="pointer-events-none absolute -bottom-20 -left-20 size-64 rounded-full bg-[#D4A34A] opacity-10 blur-[80px]" />
 
-        <div className="relative z-10">
-          <div className="flex items-center gap-3">
-            <span className="text-[#C9A24D]">
-              <Calculator className="size-[18px]" strokeWidth={1.75} />
-            </span>
-            <h2 className="font-[Canela,serif] text-[19px] font-bold text-white!">
-              BOQ estimator
-            </h2>
-          </div>
+          <div className="relative z-10">
+            <div className="flex items-center gap-3">
+              <span className="text-[#C9A24D]">
+                <Calculator className="size-[18px]" strokeWidth={1.75} />
+              </span>
+              <h2 className="font-[Canela,serif] text-[19px] font-bold text-white!">
+                BOQ estimator
+              </h2>
+            </div>
 
-          {!current ? (
-            <p className="mt-5 text-[13px] text-white/45">
-              No estimate has been prepared for this project yet.
-            </p>
-          ) : (
-            <div className="mt-6 rounded-2xl border border-white/[0.07] bg-[#0D0C0B] p-5">
-              {/* Version and status lead: which estimate this is, and whether
+            {!current ? (
+              <p className="mt-5 text-[13px] text-white/45">
+                No estimate has been prepared for this project yet.
+              </p>
+            ) : (
+              <div className="mt-6 rounded-2xl border border-white/[0.07] bg-[#0D0C0B] p-5">
+                {/* Version and status lead: which estimate this is, and whether
                   it's still under negotiation. */}
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div className="flex items-baseline gap-3">
-                  {/* Inline colour: .dashboard-portal h3 in globals sets a dark
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div className="flex items-baseline gap-3">
+                    {/* Inline colour: .dashboard-portal h3 in globals sets a dark
                       ink that outranks the utility class. */}
-                  <h3
-                    className="font-[Canela,serif] text-[22px] font-bold"
-                    style={{ color: "#FFFFFF" }}
-                  >
-                    {current.version !== undefined ? `Version ${current.version}` : "Latest estimate"}
-                  </h3>
-                  <span className="text-[13px] text-white/40">Latest</span>
-                </div>
+                    <h3
+                      className="font-[Canela,serif] text-[22px] font-bold"
+                      style={{ color: "#FFFFFF" }}
+                    >
+                      {current.version !== undefined ? `Version ${current.version}` : "Latest estimate"}
+                    </h3>
+                    <span className="text-[13px] text-white/40">Latest</span>
+                  </div>
 
-                {/* Approve or send back, right-aligned against the version on
+                  {/* Approve or send back, right-aligned against the version on
                     the left. Renders nothing once approved or without the
                     estimate:approve permission. */}
-                <div className="flex flex-wrap items-center justify-end gap-3">
-                  <EstimateApproval bare estimate={current} />
+                  <div className="flex flex-wrap items-center justify-end gap-3">
+                    <EstimateApproval bare estimate={current} />
+                  </div>
                 </div>
-              </div>
 
-              {/* This estimate's own figures — from its detail payload, then
+                {/* This estimate's own figures — from its detail payload, then
                   its list row. Never the project BOQ behind it: those are a
                   different document, and borrowing them would caption the
                   draft with someone else's totals. */}
-              <dl className="mt-5 flex flex-wrap items-start gap-x-10 gap-y-4 border-t border-white/[0.07] pl-8 pt-5">
-                <SummaryFigure
-                  label="Items"
-                  value={String(draft?.items.length ?? current.itemCount ?? 0)}
-                />
-                <SummaryFigure
-                  label="Sub total"
-                  value={inr(draft?.totals?.subtotal ?? current.subtotal ?? 0)}
-                />
-                {/* CGST/SGST and IGST are mutually exclusive — each shown only
+                <dl className="mt-5 flex flex-wrap items-start gap-x-10 gap-y-4 border-t border-white/[0.07] pl-8 pt-5">
+                  <SummaryFigure
+                    label="Items"
+                    value={String(draft?.items.length ?? current.itemCount ?? 0)}
+                  />
+                  <SummaryFigure
+                    label="Sub total"
+                    value={inr(draft?.totals?.subtotal ?? current.subtotal ?? 0)}
+                  />
+                  {/* CGST/SGST and IGST are mutually exclusive — each shown only
                     when the estimate reports it. */}
-                {!!draft?.totals?.cgst && (
-                  <SummaryFigure label="CGST" value={inr(draft.totals.cgst)} />
-                )}
-                {!!draft?.totals?.sgst && (
-                  <SummaryFigure label="SGST" value={inr(draft.totals.sgst)} />
-                )}
-                {!!draft?.totals?.igst && (
-                  <SummaryFigure label="IGST" value={inr(draft.totals.igst)} />
-                )}
-                <SummaryFigure
-                  label="Total GST"
-                  value={inr(draft?.totals?.gst ?? current.gst ?? 0)}
-                />
-                <SummaryFigure
-                  label="Grand total"
-                  value={inr(
-                    draft?.totals?.grandTotal ?? draft?.grandTotal ?? current.grandTotal ?? 0,
+                  {!!draft?.totals?.cgst && (
+                    <SummaryFigure label="CGST" value={inr(draft.totals.cgst)} />
                   )}
-                  gold
-                />
-                {current.approvedAt && (
-                  <SummaryFigure label="Approved" value={shortDate(current.approvedAt)} />
-                )}
-                {current.createdAt && (
-                  <SummaryFigure label="Created" value={shortDate(current.createdAt)} />
-                )}
-              </dl>
+                  {!!draft?.totals?.sgst && (
+                    <SummaryFigure label="SGST" value={inr(draft.totals.sgst)} />
+                  )}
+                  {!!draft?.totals?.igst && (
+                    <SummaryFigure label="IGST" value={inr(draft.totals.igst)} />
+                  )}
+                  <SummaryFigure
+                    label="Total GST"
+                    value={inr(draft?.totals?.gst ?? current.gst ?? 0)}
+                  />
+                  <SummaryFigure
+                    label="Grand total"
+                    value={inr(
+                      draft?.totals?.grandTotal ?? draft?.grandTotal ?? current.grandTotal ?? 0,
+                    )}
+                    gold
+                  />
+                  {current.approvedAt && (
+                    <SummaryFigure label="Approved" value={shortDate(current.approvedAt)} />
+                  )}
+                  {current.createdAt && (
+                    <SummaryFigure label="Created" value={shortDate(current.createdAt)} />
+                  )}
+                </dl>
 
               {(draft?.sourceType === "PLANNER" || current.sourceType === "PLANNER") && (
                 <div className="mt-5 grid gap-4 border-t border-white/[0.07] pt-5 lg:grid-cols-3">
@@ -765,50 +765,50 @@ export function BoqPanel() {
                   the approval card, not here. The detail endpoint is only
                   queried for a draft, so an approved estimate shows figures
                   alone. */}
-              {draft && draft.items.length > 0 && (
-                <div className="mt-5 border-t border-white/[0.07] pt-5">
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-[900px] border-separate border-spacing-0">
-                      <thead>
-                        <tr className="bg-[#131313] text-left text-[11.5px] text-[#C9A24D] [&>th:first-child]:rounded-tl-xl [&>th:last-child]:rounded-tr-xl">
-                          {["Item", "Category", "Unit", "Qty", "Rate", "Base",
-                            "Wastage", "Margin", "Discount", "Taxable"].map((c) => (
-                            <th key={c} className="px-4 py-3.5 font-semibold whitespace-nowrap">{c}</th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {draft.items.map((item, i) => (
-                          <tr
-                            key={item.id ?? i}
-                            // Fill and separator sit on the cells: with
-                            // border-separate neither paints on the row.
-                            className="text-[12.5px] text-white/75 [&>td]:bg-[#1C1C1C] [&>td]:border-b [&>td]:border-white/[0.05] last:[&>td]:border-0 last:[&>td:first-child]:rounded-bl-xl last:[&>td:last-child]:rounded-br-xl"
-                          >
-                            <td className="px-4 py-3.5 font-medium text-white">{item.material}</td>
-                            <td className="px-4 py-3.5 capitalize whitespace-nowrap">{item.category}</td>
-                            <td className="px-4 py-3.5 whitespace-nowrap">{item.unit}</td>
-                            <td className="px-4 py-3.5 tabular-nums whitespace-nowrap">{qty(item.quantity)}</td>
-                            <td className="px-4 py-3.5 tabular-nums whitespace-nowrap">{inr(item.unitRateInr)}</td>
-                            <td className="px-4 py-3.5 tabular-nums whitespace-nowrap">{inr(item.baseInr)}</td>
-                            <td className="px-4 py-3.5 tabular-nums whitespace-nowrap">{item.wastagePercent}%</td>
-                            <td className="px-4 py-3.5 tabular-nums whitespace-nowrap">{item.marginPercent}%</td>
-                            <td className="px-4 py-3.5 tabular-nums whitespace-nowrap">{item.discountPercent}%</td>
-                            <td className="px-4 py-3.5 font-semibold tabular-nums whitespace-nowrap text-white">
-                              {inr(item.taxableInr ?? item.totalInr)}
-                            </td>
+                {draft && draft.items.length > 0 && (
+                  <div className="mt-5 border-t border-white/[0.07] pt-5">
+                    <div className="overflow-x-auto">
+                      <table className="w-full min-w-[900px] border-separate border-spacing-0">
+                        <thead>
+                          <tr className="bg-[#131313] text-left text-[11.5px] text-[#C9A24D] [&>th:first-child]:rounded-tl-xl [&>th:last-child]:rounded-tr-xl">
+                            {["Item", "Category", "Unit", "Qty", "Rate", "Base",
+                              "Wastage", "Margin", "Discount", "Taxable"].map((c) => (
+                                <th key={c} className="px-4 py-3.5 font-semibold whitespace-nowrap">{c}</th>
+                              ))}
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody>
+                          {draft.items.map((item, i) => (
+                            <tr
+                              key={item.id ?? i}
+                              // Fill and separator sit on the cells: with
+                              // border-separate neither paints on the row.
+                              className="text-[12.5px] text-white/75 [&>td]:bg-[#1C1C1C] [&>td]:border-b [&>td]:border-white/[0.05] last:[&>td]:border-0 last:[&>td:first-child]:rounded-bl-xl last:[&>td:last-child]:rounded-br-xl"
+                            >
+                              <td className="px-4 py-3.5 font-medium text-white">{item.material}</td>
+                              <td className="px-4 py-3.5 capitalize whitespace-nowrap">{item.category}</td>
+                              <td className="px-4 py-3.5 whitespace-nowrap">{item.unit}</td>
+                              <td className="px-4 py-3.5 tabular-nums whitespace-nowrap">{qty(item.quantity)}</td>
+                              <td className="px-4 py-3.5 tabular-nums whitespace-nowrap">{inr(item.unitRateInr)}</td>
+                              <td className="px-4 py-3.5 tabular-nums whitespace-nowrap">{inr(item.baseInr)}</td>
+                              <td className="px-4 py-3.5 tabular-nums whitespace-nowrap">{item.wastagePercent}%</td>
+                              <td className="px-4 py-3.5 tabular-nums whitespace-nowrap">{item.marginPercent}%</td>
+                              <td className="px-4 py-3.5 tabular-nums whitespace-nowrap">{item.discountPercent}%</td>
+                              <td className="px-4 py-3.5 font-semibold tabular-nums whitespace-nowrap text-white">
+                                {inr(item.taxableInr ?? item.totalInr)}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
 
-            </div>
-          )}
-        </div>
-      </section>
+              </div>
+            )}
+          </div>
+        </section>
 
       </div>
 
@@ -844,9 +844,8 @@ function Th({ children, align, className = "" }: {
 }) {
   return (
     <th
-      className={`py-3.5 px-4 text-[11px] font-bold uppercase tracking-widest text-[#C9A24D] ${
-        align === "right" ? "text-right" : "text-left"
-      } ${className}`}
+      className={`py-3.5 px-4 text-[11px] font-bold uppercase tracking-widest text-[#C9A24D] ${align === "right" ? "text-right" : "text-left"
+        } ${className}`}
     >
       {children}
     </th>

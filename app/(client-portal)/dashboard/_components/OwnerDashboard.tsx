@@ -1,0 +1,220 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import {
+  MapPin,
+  Pencil,
+  Home,
+  Map,
+  Contact,
+  Users,
+  Sparkles,
+  User,
+  Activity,
+} from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { PERMISSIONS } from "@/lib/permissions";
+import { useProjectAccess } from "@/lib/client/project-access-context";
+import { fetchProjectResource, isForbidden, type Forbidden } from "@/lib/client/project-data";
+
+import { inr, useProjectModel } from "./detail/data";
+import { StatusBadge, HeroStat, HeroProgressCard } from "./detail/shared";
+import OverviewTab from "./detail/OverviewTab";
+import MembersTab from "./detail/MembersTab";
+import MilestonesTab from "./detail/MilestonesTab";
+import TeamTab from "./detail/TeamTab";
+import { PageHeader, PageHeaderMeta } from "@/components/ui/page-header";
+import { Tabs } from "@/components/ui/tabs";
+import { inrInWords } from "@/lib/format-inr-words";
+
+type DashboardPayload = Record<string, unknown>;
+
+export default function OwnerDashboard({
+  projectId,
+  project,
+}: {
+  projectId: string;
+  project: Record<string, unknown>;
+}) {
+  const { can } = useProjectAccess();
+  const canViewPayments = can(PERMISSIONS.paymentView);
+  const [tab, setTab] = useState("overview");
+
+  const TABS = [
+    { key: "overview", label: "Overview", icon: Home },
+    { key: "milestones", label: "Milestones", icon: Map },
+    { key: "team", label: "Team", icon: Users },
+    { key: "members", label: "Members", icon: Contact },
+  ];
+
+  // Richer dashboard telemetry, only when dashboard:view is held. A 403 resolves
+  // to FORBIDDEN and we simply fall back to the project detail we already have.
+  const { data: dashboard } = useQuery<DashboardPayload | Forbidden>({
+    queryKey: ["project-dashboard", projectId],
+    queryFn: () => fetchProjectResource<DashboardPayload>(projectId, "dashboard"),
+    enabled: can(PERMISSIONS.dashboardView),
+    retry: false,
+  });
+
+  // Siblings sit beside `project` in the envelope, not inside it — read them
+  // explicitly so spreading `root` can't shadow them.
+  const merged = useMemo(() => {
+    if (!dashboard || isForbidden(dashboard)) return project;
+    const d: any = dashboard;
+    const root: any = d.project ?? d;
+    const prev: any = project;
+    return {
+      ...root,
+      ...prev,
+      progress: prev.progress_percent ?? prev.progress ?? prev.progressPercent ?? 0,
+      progressPercent: prev.progress_percent ?? prev.progress ?? prev.progressPercent ?? 0,
+      progress_percent: prev.progress_percent ?? prev.progress ?? prev.progressPercent ?? 0,
+      milestones: d.milestones ?? prev.milestones,
+      team: d.team ?? prev.team,
+      liveCameraCount: d.liveCameraCount ?? prev.liveCameraCount,
+      materialsCatalogCount: d.materialsCatalogCount ?? prev.materialsCatalogCount,
+    };
+  }, [project, dashboard]);
+
+  const m = useProjectModel(merged);
+
+  // Negative margins cancel the portal layout's gutter (px-4 sm:px-8 pt-6
+  // pb-12) so the dark surface runs edge to edge under the navbar.
+  return (
+    <div className="-mx-4 -mt-6 -mb-12 min-h-screen sm:-mx-8 bg-black p-3 sm:p-5 font-sans text-white selection:bg-[#C9A24D] selection:text-black relative z-0">
+      {/* One constrained column so the hero, tabs and content share an edge. */}
+      <div className="max-w-[1400px] mx-auto w-full space-y-5 sm:space-y-8">
+      {/* Hero container: gold border with a soft glow spread evenly on all four
+          sides. Wraps the title + KPI row only — the tabs and tab content sit on
+          the plain black page below it. */}
+      <div className="relative rounded-3xl border border-[#C9923B]/80 bg-[#121214] p-4 pt-4 sm:p-6 sm:pt-5 md:p-8 md:pt-6 shadow-[0_0_38px_-1px_rgba(201,146,59,0.30),inset_0_0_60px_-14px_rgba(201,146,59,0.38)]">
+      <div className="relative z-10">
+      <PageHeader
+        dark
+        className="pb-0 mb-0 border-b-0"
+        title={
+          <div className="flex items-center gap-3 flex-wrap">
+            <span className="text-[#C9923B]" >{m.name}</span>
+            <EditProjectAction projectId={projectId} />
+          </div>
+        }
+        metadata={
+          <>
+            <PageHeaderMeta dark label="Client" value={m.customer} icon={User} labelIcon />
+            <PageHeaderMeta dark label="Current Stage" value={<StatusBadge status={m.status} />} icon={Activity} labelIcon />
+            <PageHeaderMeta dark label="Location" value={m.location} icon={MapPin} labelIcon />
+          </>
+        }
+        kpis={
+          <>
+            <HeroProgressCard percent={m.progress} />
+            <HeroStat
+              label="Days Left"
+              value={m.daysLeft === null ? null : String(m.daysLeft)}
+              image="/customer/project-timeline.webp"
+            />
+            {canViewPayments ? (
+              <>
+                <HeroStat
+                  label="Amount Paid"
+                  value={m.amountPaid === null ? null : inr(m.amountPaid)}
+                  note={inrInWords(m.amountPaid)}
+                  compact
+                  image="/customer/material-rate.webp"
+                />
+                <HeroStat
+                  label="Total Budget"
+                  value={m.totalBudget === null ? null : inr(m.totalBudget)}
+                  note={inrInWords(m.totalBudget)}
+                  compact
+                  image="/customer/payment-wallet-alert.webp"
+                />
+              </>
+            ) : (
+              <>
+                <HeroStat
+                  label="Days on Site"
+                  value={m.daysOnSite === null ? null : String(m.daysOnSite)}
+                  image="/customer/dash-projects-created.webp"
+                />
+              </>
+            )}
+          </>
+        }
+      />
+      </div>
+      </div>
+
+      {/* Navigation Tabs. The capsule sizes to its labels, so it needs a
+          full-width row to align with the content grid below. */}
+      <div className="w-full">
+        <Tabs
+          dark
+          tabs={TABS.map(t => ({ id: t.key, label: t.label, icon: t.icon }))}
+          activeTab={tab}
+          onChange={setTab}
+        />
+      </div>
+
+      <div className="w-full grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-8">
+        <div className="lg:col-span-2 space-y-5 sm:space-y-8">
+          {tab === "overview" && <OverviewTab m={m} />}
+          {tab === "team" && <TeamTab team={m.team} />}
+          {tab === "members" && <MembersTab projectId={projectId} />}
+          {tab === "milestones" && <MilestonesTab milestones={m.milestones} />}
+        </div>
+
+        {/* Analytics Sidebar */}
+        <div className="lg:col-span-1 flex flex-col">
+          <div className="flex-1 overflow-hidden rounded-3xl border border-[#C9923B]/80 bg-[#121214] shadow-[0_0_38px_-1px_rgba(201,146,59,0.30),inset_0_0_60px_-14px_rgba(201,146,59,0.38)] flex flex-col p-5">
+            <div className="flex items-center gap-3 mb-6">
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/[0.06] text-[#C9A24D]">
+                <Sparkles className="size-4" strokeWidth={1.75} />
+              </span>
+              <h3 className="font-[Canela,serif] text-[15px] font-bold text-white!">AI Project Insights</h3>
+            </div>
+
+            <div className="space-y-4 flex-1">
+              <div className="rounded-xl border border-[#C9923B]/30 bg-[#17161A] p-4">
+                <p className="font-[Canela,serif] text-[15px] font-bold text-white/55 mb-1.5">Timeline Risk</p>
+                <p className="text-[13px] text-white/75 font-medium leading-relaxed">Project recently created. No timeline risks detected yet.</p>
+              </div>
+              <div className="rounded-xl border border-[#C9923B]/30 bg-[#17161A] p-4">
+                <p className="font-[Canela,serif] text-[15px] font-bold text-white/55 mb-1.5">Material Delays</p>
+                <p className="text-[13px] text-white/75 font-medium leading-relaxed">No material orders placed. Supply chain is currently inactive.</p>
+              </div>
+              <div className="rounded-xl border border-[#C9923B]/30 bg-[#17161A] p-4">
+                <p className="font-[Canela,serif] text-[15px] font-bold text-white/55 mb-1.5">Labour Efficiency</p>
+                <p className="text-[13px] text-white/75 font-medium leading-relaxed">Labour tracking will begin once site work commences. Quality score is 0%.</p>
+              </div>
+            </div>
+
+            <button className="w-full h-12 mt-8 rounded-full border border-[#C9923B]/70 bg-transparent text-[#C9A24D] text-[14px] font-semibold transition-all hover:bg-[#C9923B]/10 cursor-pointer">
+              Generate full report
+            </button>
+          </div>
+        </div>
+      </div>
+      </div>
+    </div>
+  );
+}
+
+// Only rendered with project:edit — the permission, not a role name.
+// Kept outside the h1 so header/serif styles never cascade onto the control.
+function EditProjectAction({ projectId }: { projectId: string }) {
+  const { can } = useProjectAccess();
+  if (!can(PERMISSIONS.projectEdit)) return null;
+
+  return (
+    <a
+      href={`/orgadmin-projects/${encodeURIComponent(projectId)}`}
+      // Inline color: portal styles override text-* on anchors in some routes.
+      style={{ color: "#FFFFFF", fontFamily: "inherit" }}
+      className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-[#F5C77E]/40 bg-gradient-to-r from-[#C8953C] via-[#D4A345] to-[#B8852C] px-4 font-sans text-[12.5px] font-bold tracking-normal no-underline shadow-[0_4px_16px_rgba(200,149,60,0.30)] transition-all hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A24D]/40"
+    >
+      <Pencil className="size-3.5 shrink-0" strokeWidth={1.8} aria-hidden="true" />
+      <span className="whitespace-nowrap">Edit Project</span>
+    </a>
+  );
+}

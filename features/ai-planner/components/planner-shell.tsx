@@ -17,9 +17,11 @@ import { QuickReplies } from "./quick-replies";
 import { ProjectBrief } from "./project-brief";
 import { FIELD_LABELS, PLANNER_STEPS } from "../lib/planner-steps";
 import { PageHeaderMeta } from "@/components/ui/page-header";
+import { PERMISSIONS } from "@/lib/permissions";
+import { EstimateGenerator } from "@/features/boq-estimator/components/estimate-generator";
 
 export function PlannerShell() {
-  const { projectId } = useProjectAccess();
+  const { projectId, can } = useProjectAccess();
   const [toastText, setToastText] = useState<string | null>(null);
   const showToast = (message: string) => {
     setToastText(message);
@@ -62,6 +64,10 @@ export function PlannerShell() {
         project.project_name ??
         project.name ??
         "")
+      : "";
+  const projectLocation =
+    project && !isForbidden(project)
+      ? (project.project?.location ?? project.project?.site_location ?? project.location ?? "")
       : "";
 
   const isGenerating = state.phase === "generating";
@@ -239,6 +245,16 @@ export function PlannerShell() {
             <RotateCcw className="size-4" />
             Regenerate Plan
           </button>
+          {can(PERMISSIONS.estimateGenerate) && (
+            <EstimateGenerator
+              projectId={projectId}
+              sessionId={state.sessionId}
+              plan={plan}
+              answers={state.answers}
+              projectLocation={projectLocation}
+              onMessage={showToast}
+            />
+          )}
           <button
             onClick={handleDownload}
             disabled={isDownloading}

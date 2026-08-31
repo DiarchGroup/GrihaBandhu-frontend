@@ -68,6 +68,50 @@ export const plannerChatSchema = z.object({
   message: z.string().min(1),
 });
 
+const estimateRoomSchema = z.object({
+  name: z.string().min(1).max(100),
+  length: z.number().min(0.1).max(1000),
+  width: z.number().min(0.1).max(1000),
+});
+
+const estimateFloorSchema = z.object({
+  label: z.string().min(1).max(100),
+  builtUpArea: z.number().min(1).max(1_000_000).optional(),
+  rooms: z.array(estimateRoomSchema).optional(),
+}).refine((floor) => floor.builtUpArea !== undefined || floor.rooms?.length, {
+  message: "Provide built-up area or room dimensions",
+});
+
+export const plannerEstimateSchema = z.object({
+  plannerSessionId: z.string().min(1),
+  designRevision: z.string().min(1).max(100),
+  dimensionUnit: z.enum(["ft", "m"]),
+  plotWidth: z.number().min(1).max(10_000),
+  plotDepth: z.number().min(1).max(10_000),
+  projectLocation: z.string().min(2).max(200),
+  floorHeightM: z.number().min(2.4).max(6),
+  structuralSystem: z.enum(["RCC_FRAME", "LOAD_BEARING"]),
+  externalWallMaterial: z.string().min(2).max(100),
+  externalWallThicknessMm: z.number().min(75).max(500),
+  internalWallMaterial: z.string().min(2).max(100),
+  internalWallThicknessMm: z.number().min(75).max(500),
+  finishTier: z.enum(["ECONOMY", "STANDARD", "PREMIUM"]),
+  floors: z.array(estimateFloorSchema).min(1).max(5),
+});
+
+export const recalculateEstimateSchema = plannerEstimateSchema.partial();
+
+export const updateEstimateItemSchema = z.object({
+  quantity: z.number().min(0).optional(),
+  unitRateInr: z.number().min(0).optional(),
+  wastagePercent: z.number().int().min(0).max(100).optional(),
+  marginPercent: z.number().int().min(0).max(100).optional(),
+  discountPercent: z.number().int().min(0).max(100).optional(),
+  overrideReason: z.string().min(3).max(500),
+});
+
+export const emptyBodySchema = z.object({});
+
 export const contactSchema = z.object({
   name: z.string().min(1),
   phone: z.string().min(6),

@@ -7,6 +7,8 @@ export const PERMISSIONS = {
   dashboardView: "dashboard:view",
   cameraView: "camera:view",
   boqView: "boq:view",
+  boqCreateEstimate: "boq:create_estimate",
+  estimateGenerate: "estimate:generate",
   // Gates the client's approve / request-changes actions on an estimate.
   estimateApprove: "estimate:approve",
   drawingView: "drawing:view",

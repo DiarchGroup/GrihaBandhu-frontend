@@ -584,6 +584,17 @@ export type BoqLine = {
   // Position in the BOQ, and which pricing revision produced the snapshot.
   sortOrder?: number;
   calculationVersion?: number;
+  rawQuantity?: number;
+  storedEffectiveQuantity?: number;
+  assemblyCode?: string;
+  sourceCategory?: string;
+  confidenceClass?: "DIRECT" | "PARAMETRIC" | "PROVISIONAL" | string;
+  lineSource?: "GENERATED" | "MANUAL" | "OVERRIDDEN" | string;
+  formulaVersion?: number;
+  calculationInputs?: Record<string, unknown>;
+  isProvisional?: boolean;
+  overrideReason?: string;
+  rateProvenance?: Record<string, unknown>;
   createdAt?: string;
   updatedAt?: string;
 };
@@ -669,6 +680,22 @@ function toProjectBoq(raw: any): ProjectBoq {
         estimateId: boqStr(row.estimateId, row.estimate_id),
         sortOrder: boqNum(row.sortOrder, row.sort_order),
         calculationVersion: boqNum(snap.calculationVersion, row.calculation_version),
+        rawQuantity: boqNum(row.rawQuantity, row.raw_quantity),
+        storedEffectiveQuantity: boqNum(
+          row.effectiveQuantity,
+          row.effective_quantity,
+        ),
+        assemblyCode: boqStr(row.assemblyCode, row.assembly_code),
+        sourceCategory: boqStr(row.sourceCategory, row.source_category),
+        confidenceClass: boqStr(row.confidenceClass, row.confidence_class),
+        lineSource: boqStr(row.lineSource, row.line_source),
+        formulaVersion: boqNum(row.formulaVersion, row.formula_version),
+        calculationInputs:
+          row.calculationInputsJson ?? row.calculation_inputs_json ?? undefined,
+        isProvisional:
+          row.isProvisional === true || row.is_provisional === true,
+        overrideReason: boqStr(row.overrideReason, row.override_reason),
+        rateProvenance: snap,
         createdAt: boqStr(row.createdAt, row.created_at),
         updatedAt: boqStr(row.updatedAt, row.updated_at),
       };
@@ -749,8 +776,8 @@ export async function addBoqLine(
   if (!res.ok) throw await mutationError(res, "Couldn't add BOQ line");
 }
 
-// One row of GET /projects/:projectId/estimates. The list endpoint returns the
-// envelope only — `items` is filled in by the detail endpoint.
+// One row of GET /projects/:projectId/estimates. The list endpoint includes a
+// line count; `items` is filled in by the detail endpoint.
 export type EstimateSummary = {
   id: string;
   projectId?: string;
@@ -759,13 +786,26 @@ export type EstimateSummary = {
   status: string;
   approvedBy?: string;
   approvedAt?: string;
-  // Absent from the list endpoint; present once the detail items are counted.
   subtotal?: number;
   gst?: number;
   grandTotal?: number;
   itemCount?: number;
   createdAt?: string;
   updatedAt?: string;
+  sourceType?: string;
+  plannerSessionId?: string;
+  designRevision?: string;
+  estimateLevel?: string;
+  publishedBy?: string;
+  publishedAt?: string;
+  rateBookVersion?: string;
+  calculationVersion?: number;
+  costLowInr?: number;
+  costHighInr?: number;
+  generatedAt?: string;
+  assumptions?: Record<string, unknown>;
+  confidenceSummary?: Record<string, unknown>;
+  exclusions?: string[];
 };
 
 // An estimate plus the draft items the detail endpoint returns. Items reuse
@@ -790,15 +830,40 @@ function toEstimateSummary(row: any): EstimateSummary | null {
     subtotal: boqNum(row.subtotal, row.sub_total),
     gst: boqNum(row.gst, row.totalGst, row.total_gst),
     grandTotal: boqNum(row.grandTotal, row.grand_total),
-    // Absent on the list endpoint; the detail endpoint's items are counted below.
-    itemCount: boqNum(row.itemCount, row.item_count, row.itemsCount, row.lineCount),
+    itemCount: boqNum(
+      row.itemCount,
+      row.item_count,
+      row.itemsCount,
+      row.lineCount,
+      row._count?.boq_lines,
+    ),
     createdAt: boqStr(row.createdAt, row.created_at),
     updatedAt: boqStr(row.updatedAt, row.updated_at),
+    sourceType: boqStr(row.sourceType, row.source_type),
+    plannerSessionId: boqStr(row.plannerSessionId, row.planner_session_id),
+    designRevision: boqStr(row.designRevision, row.design_revision),
+    estimateLevel: boqStr(row.estimateLevel, row.estimate_level),
+    publishedBy: boqStr(row.publishedBy, row.published_by),
+    publishedAt: boqStr(row.publishedAt, row.published_at),
+    rateBookVersion: boqStr(row.rateBookVersion, row.rate_book_version),
+    calculationVersion: boqNum(row.calculationVersion, row.calculation_version),
+    costLowInr: boqNum(row.costLowInr, row.cost_low_inr),
+    costHighInr: boqNum(row.costHighInr, row.cost_high_inr),
+    generatedAt: boqStr(row.generatedAt, row.generated_at),
+    assumptions:
+      row.assumptionsJson ?? row.assumptions_json ?? undefined,
+    confidenceSummary:
+      row.confidenceSummaryJson ?? row.confidence_summary_json ?? undefined,
+    exclusions: Array.isArray(row.exclusionsJson ?? row.exclusions_json)
+      ? (row.exclusionsJson ?? row.exclusions_json).filter(
+          (value: unknown): value is string => typeof value === "string",
+        )
+      : undefined,
   };
 }
 
 // Newest first — the list arrives in that order, but nothing guarantees it.
-export function sortEstimates(list: EstimateSummary[]): EstimateSummary[] {
+function sortEstimates(list: EstimateSummary[]): EstimateSummary[] {
   return [...list].sort((a, b) => (b.version ?? 0) - (a.version ?? 0));
 }
 

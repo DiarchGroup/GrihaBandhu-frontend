@@ -168,12 +168,17 @@ export function TabSection({ title, icon, action, children }: {
 }
 
 // Gold pill button used for the primary action in tab headers.
-export function GoldButton({ children, onClick }: { children: React.ReactNode; onClick?: () => void }) {
+export function GoldButton({ children, onClick, disabled = false }: {
+  children: React.ReactNode;
+  onClick?: () => void;
+  disabled?: boolean;
+}) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-[#F5C77E]/40 bg-gradient-to-r from-[#C8953C] via-[#D4A345] to-[#B8852C] px-4 text-[12.5px] font-bold text-white shadow-[0_4px_16px_rgba(200,149,60,0.30)] transition-all hover:brightness-110 cursor-pointer"
+      disabled={disabled}
+      className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-[#F5C77E]/40 bg-gradient-to-r from-[#C8953C] via-[#D4A345] to-[#B8852C] px-4 text-[12.5px] font-bold text-white shadow-[0_4px_16px_rgba(200,149,60,0.30)] transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
     >
       {children}
     </button>

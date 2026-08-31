@@ -252,9 +252,9 @@ export function BoqPanel() {
     retry: false,
   });
 
-  // The newest estimate is the one under negotiation. While it's still a draft
-  // the project BOQ holds nothing yet — its lines only land there on approval —
-  // so the draft is what the client needs to see to act on the buttons below.
+  // The newest estimate is normally the one under negotiation. An empty draft
+  // created with "Start estimate" is not useful to the homeowner, though: it
+  // must not hide the previous published estimate while it is awaiting approval.
   const { data: estimates } = useQuery({
     queryKey: ["project-estimates", projectId],
     queryFn: () => fetchProjectEstimates(projectId),
@@ -262,15 +262,25 @@ export function BoqPanel() {
     retry: false,
   });
 
-  const current = estimates?.[0] ?? null;
-  const draftId = current && !/approved/i.test(current.status) ? current.id : "";
-
-  const { data: draft } = useQuery({
-    queryKey: ["estimate", projectId, draftId],
-    queryFn: () => fetchEstimate(projectId, draftId),
-    enabled: !!projectId && !!draftId,
+  const selected = (estimates ?? [])
+    .find(
+      (estimate) =>
+        !/superseded/i.test(estimate.status) && (estimate.itemCount ?? 0) > 0,
+    ) ?? null;
+  const current = selected ?? estimates?.[0] ?? null;
+  const { data: currentDetail } = useQuery({
+    queryKey: ["estimate", projectId, current?.id],
+    queryFn: () => fetchEstimate(projectId, current!.id),
+    enabled:
+      !!projectId &&
+      !!current?.id &&
+      !/approved/i.test(current.status),
     retry: false,
   });
+  const draft =
+    current && !/approved/i.test(current.status)
+      ? currentDetail ?? null
+      : null;
 
   // The hero figures and the material table report the project BOQ — what has
   // actually been approved onto the project. A pending draft is a proposal, not
@@ -669,7 +679,7 @@ export function BoqPanel() {
                     the left. Renders nothing once approved or without the
                     estimate:approve permission. */}
                 <div className="flex flex-wrap items-center justify-end gap-3">
-                  <EstimateApproval bare />
+                  <EstimateApproval bare estimate={current} />
                 </div>
               </div>
 
@@ -715,6 +725,40 @@ export function BoqPanel() {
                   <SummaryFigure label="Created" value={shortDate(current.createdAt)} />
                 )}
               </dl>
+
+              {(draft?.sourceType === "PLANNER" || current.sourceType === "PLANNER") && (
+                <div className="mt-5 grid gap-4 border-t border-white/[0.07] pt-5 lg:grid-cols-3">
+                  <div className="rounded-xl border border-[#C9A24D]/25 bg-[#C9A24D]/[0.05] p-4">
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-[#C9A24D]">Cost range</p>
+                    <p className="mt-2 text-[15px] font-semibold text-white">
+                      {inr(draft?.costLowInr ?? current.costLowInr ?? 0)} – {inr(draft?.costHighInr ?? current.costHighInr ?? 0)}
+                    </p>
+                    <p className="mt-1 text-[11px] text-white/40">Before document-level tax; subject to verification.</p>
+                  </div>
+                  <div className="rounded-xl border border-white/[0.07] bg-black/20 p-4">
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-white/45">Calculation confidence</p>
+                    <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-white/65">
+                      {Object.entries(draft?.confidenceSummary ?? current.confidenceSummary ?? {}).map(([label, count]) => (
+                        <span key={label} className="rounded-full bg-white/[0.06] px-2.5 py-1">{label}: {String(count)}</span>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-white/[0.07] bg-black/20 p-4">
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-white/45">Rate basis</p>
+                    <p className="mt-2 text-[12px] text-white/65">{draft?.rateBookVersion ?? current.rateBookVersion ?? "Provisional rate book"}</p>
+                    <p className="mt-1 text-[11px] text-white/40">Revision {draft?.designRevision ?? current.designRevision ?? "—"}</p>
+                  </div>
+                  <div className="lg:col-span-3 rounded-xl border border-[#FB923C]/25 bg-[#FB923C]/[0.04] p-4">
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-[#FB923C]">Assumptions and exclusions</p>
+                    <p className="mt-2 text-[12px] leading-relaxed text-white/60">
+                      {Object.entries(draft?.assumptions ?? current.assumptions ?? {}).map(([key, value]) => `${key}: ${String(value)}`).join(" · ")}
+                    </p>
+                    <ul className="mt-2 list-disc space-y-1 pl-4 text-[11px] text-white/45">
+                      {(draft?.exclusions ?? current.exclusions ?? []).map((exclusion: string) => <li key={exclusion}>{exclusion}</li>)}
+                    </ul>
+                  </div>
+                </div>
+              )}
 
               {/* The estimate's own lines, with the full rate build-up the
                   summary above only totals. Read-only — the client acts through

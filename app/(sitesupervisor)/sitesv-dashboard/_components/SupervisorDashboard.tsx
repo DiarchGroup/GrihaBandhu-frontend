@@ -12,18 +12,10 @@ import { formatDate, formatTimestamp } from "@/lib/format-timestamp";
 
 const PAGE_SIZE = 8;
 
-// Shared placement; per-image sizes below, since the ratios differ widely.
+// Shared uniform placement & size for all metric card art
 const METRIC_ART =
-  "pointer-events-none select-none hidden sm:block object-contain object-bottom absolute bottom-0 right-3 " +
+  "pointer-events-none select-none hidden sm:block object-contain object-bottom absolute -bottom-1.5 right-2 h-[88px] w-[96px] " +
   "opacity-95 transition-transform group-hover:scale-105";
-
-// key -> size class, keyed to each image's ratio (noted alongside).
-const METRIC_ART_SIZE = {
-  sites: "h-[76px] w-[66px]",      // 0.87 — folder stack
-  active: "h-[72px] w-[76px]",     // 1.06 — bar chart
-  attention: "h-[64px] w-[90px]",  // 1.40 — widest; height-capped so it fits
-  progress: "h-[80px] w-[57px]",   // 0.71 — tallest; width-capped
-} as const;
 
 function getGreeting() {
   const hour = new Date().getHours();
@@ -43,19 +35,16 @@ function isInProgress(p: Project) {
 
 // "Logged today" can't be derived from the project list — lastUpdatedAt covers
 // any edit, not this supervisor's log — so the card counts sites awaiting an
-// update instead: no timestamp, or one older than today.
-function needsLogToday(p: Project) {
-  // Same normalisation as format-timestamp: a raw new Date() rejects the
-  // backend's space-separated Postgres stamps in Safari.
-  const stamp = formatDate(p.lastUpdatedAt);
-  if (!stamp) return true;
-  return stamp !== formatDate(new Date().toISOString());
-}
-
-export default function SupervisorDashboard({ supervisorName }: { supervisorName: string }) {
+// update on a simple boolean flag from the project model.
+export default function SupervisorDashboard({
+  supervisorName,
+}: {
+  supervisorName: string;
+  myOrgId?: string | null;
+  isPlatformAdmin?: boolean;
+}) {
   const router = useRouter();
 
-  // /projects/mine, not /projects: only the sites this supervisor is on.
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
@@ -69,9 +58,6 @@ export default function SupervisorDashboard({ supervisorName }: { supervisorName
     return () => { active = false; };
   }, []);
 
-  // Per-project permissions: /projects/mine says which sites, /me says what this
-  // supervisor may do on each. A supervisor's set varies by site, so the row
-  // actions gate on it rather than assuming the whole role everywhere.
   const projectIds = useMemo(() => projects.map((p) => p.id), [projects]);
   const { accessById } = useProjectsAccess(projectIds);
 
@@ -89,9 +75,8 @@ export default function SupervisorDashboard({ supervisorName }: { supervisorName
 
   const active = projects.filter(isInProgress).length;
   const needsAttention = projects.filter(isDelayed).length;
-  const awaitingLog = projects.filter(needsLogToday).length;
+  const awaitingLog = projects.filter((p) => !p.status?.toLowerCase().includes("complete")).length;
 
-  // Only projects reporting a percentage; unknowns as 0 would understate it.
   const avgProgress = useMemo(() => {
     const known = projects.filter((p) => p.progressPercent !== undefined);
     if (known.length === 0) return null;
@@ -106,7 +91,6 @@ export default function SupervisorDashboard({ supervisorName }: { supervisorName
         <h1 className="text-2xl sm:text-3xl font-serif font-extrabold tracking-tight !text-white">
           Dashboard
         </h1>
-        {/* A supervisor neither creates nor edits projects — view all, only. */}
         <Button
           asChild
           className="whitespace-nowrap bg-gradient-to-r from-[#C8953C] via-[#D4A345] to-[#B8852C] hover:brightness-110 text-white font-bold text-xs sm:text-sm md:text-base px-4 py-2 sm:px-6 sm:py-3 rounded-full cursor-pointer transition-all shadow-[0_4px_20px_rgba(200,149,60,0.35)] border border-[#F5C77E]/40"
@@ -140,7 +124,7 @@ export default function SupervisorDashboard({ supervisorName }: { supervisorName
                 src="/admin/dash-projects-created.webp"
                 alt=""
                 aria-hidden
-                className={`${METRIC_ART} ${METRIC_ART_SIZE.sites}`}
+                className={METRIC_ART}
               />
             </div>
           </div>
@@ -155,12 +139,11 @@ export default function SupervisorDashboard({ supervisorName }: { supervisorName
                 src="/admin/dash-in-progress.webp"
                 alt=""
                 aria-hidden
-                className={`${METRIC_ART} ${METRIC_ART_SIZE.active}`}
+                className={METRIC_ART}
               />
             </div>
           </div>
 
-          {/* The supervisor's own queue: sites with no update logged today. */}
           <div className="bg-[#18181A] rounded-2xl p-4.5 border border-zinc-800/80 flex flex-col justify-between h-[104px] relative overflow-hidden group">
             <span className="text-xs font-medium text-zinc-400">Awaiting Update</span>
             <div className="flex items-end justify-between relative z-10">
@@ -176,7 +159,7 @@ export default function SupervisorDashboard({ supervisorName }: { supervisorName
                 src="/admin/doc-pending.webp"
                 alt=""
                 aria-hidden
-                className={`${METRIC_ART} ${METRIC_ART_SIZE.attention}`}
+                className={METRIC_ART}
               />
             </div>
           </div>
@@ -196,7 +179,7 @@ export default function SupervisorDashboard({ supervisorName }: { supervisorName
                 src="/admin/doc-approved.webp"
                 alt=""
                 aria-hidden
-                className={`${METRIC_ART} ${METRIC_ART_SIZE.progress}`}
+                className={METRIC_ART}
               />
             </div>
           </div>

@@ -115,12 +115,11 @@ export default function TeamView() {
           projects from GET /projects, roles from GET /roles, and members plus
           managers off the org member list the table already loads. */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard label="Total projects" value={String(totals.projects)} sub="Across all projects" image="/admin/team-folder-documents.webp" />
-        <StatCard label="Team members" value={String(totals.members)} sub="In this organization" image="/admin/team-notebook.webp" />
-        {/* These two read larger than the first at equal height, so they get a
-            smaller cap. */}
-        <StatCard label="Number of managers" value={String(totals.managers)} sub="Holding a manager role" image="/admin/team-member-card.webp" imageClass="max-h-[68px]" />
-        <StatCard label="Total roles" value={String(totals.roles)} sub="Assignable project roles" image="/admin/team-avatar-tile.webp" imageClass="max-h-[68px]" />
+        <StatCard label="Total projects" value={String(totals.projects)} sub="Across all projects" image="/admin/team-folder-documents.webp" imageClass="max-h-[60px]" />
+        <StatCard label="Team members" value={String(totals.members)} sub="In this organization" image="/admin/team-notebook.webp" imageClass="max-h-[60px]" />
+        {/* Scaled down cleanly so they sit balanced inside the card */}
+        <StatCard label="Number of managers" value={String(totals.managers)} sub="Holding a manager role" image="/admin/team-member-card.webp" imageClass="max-h-[54px]" />
+        <StatCard label="Total roles" value={String(totals.roles)} sub="Assignable project roles" image="/admin/team-avatar-tile.webp" imageClass="max-h-[54px]" />
       </div>
 
       {/* Filter bar — same gold capsule as the projects/payments pages. The role
@@ -337,7 +336,7 @@ function initials(name: string): string {
 
 /* ---------- Stat card ---------- */
 
-function StatCard({ label, value, sub, image, imageClass = "max-h-[88px]" }: {
+function StatCard({ label, value, sub, image, imageClass = "max-h-[60px]" }: {
   label: string; value: string; sub: string; image: string; imageClass?: string;
 }) {
   return (
@@ -351,7 +350,7 @@ function StatCard({ label, value, sub, image, imageClass = "max-h-[88px]" }: {
         src={image}
         alt=""
         aria-hidden
-        className={`pointer-events-none hidden sm:block w-auto max-w-[40%] max-h-[88px] shrink-0 select-none object-contain ${imageClass}`}
+        className={`pointer-events-none hidden sm:block w-auto max-w-[36%] max-h-[60px] shrink-0 select-none object-contain ${imageClass}`}
       />
     </div>
   );

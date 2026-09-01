@@ -4,20 +4,10 @@ import { useMemo, useState } from "react";
 import { Building2, Search, AlertCircle } from "lucide-react";
 import type { PlatformOrganization } from "@/lib/server/organizations";
 
-// Shared placement; per-image sizes below, since the ratios differ widely.
-// `object-bottom` sits them all on the same baseline so nothing floats.
+// Shared uniform placement & size for all metric card art
 const METRIC_ART =
-  "pointer-events-none select-none hidden sm:block object-contain object-bottom absolute bottom-0 right-3 " +
+  "pointer-events-none select-none hidden sm:block object-contain object-bottom absolute -bottom-1.5 right-2 h-[88px] w-[96px] " +
   "opacity-95 transition-transform group-hover:scale-105";
-
-// key -> size class, keyed to each image's ratio. The two carrying extra empty
-// space below the subject are nudged down to share the others' baseline.
-const METRIC_ART_SIZE = {
-  orgs: "h-20 w-[92px] translate-y-2",
-  projects: "h-24 w-[110px] translate-y-2",
-  inProgress: "h-[72px] w-[76px]",
-  avg: "h-[76px] w-[66px]",
-} as const;
 
 function getGreeting() {
   const hour = new Date().getHours();
@@ -95,7 +85,7 @@ export default function OrganizationsTable({
                 src="/admin/dash-organization.webp"
                 alt=""
                 aria-hidden
-                className={`${METRIC_ART} ${METRIC_ART_SIZE.orgs}`}
+                className={`${METRIC_ART} h-[76px]! w-[78px]! bottom-0`}
               />
             </div>
           </div>
@@ -110,7 +100,7 @@ export default function OrganizationsTable({
                 src="/admin/dash-projects-created.webp"
                 alt=""
                 aria-hidden
-                className={`${METRIC_ART} ${METRIC_ART_SIZE.projects}`}
+                className={METRIC_ART}
               />
             </div>
           </div>
@@ -125,7 +115,7 @@ export default function OrganizationsTable({
                 src="/admin/dash-in-progress.webp"
                 alt=""
                 aria-hidden
-                className={`${METRIC_ART} ${METRIC_ART_SIZE.inProgress}`}
+                className={METRIC_ART}
               />
             </div>
           </div>
@@ -145,7 +135,7 @@ export default function OrganizationsTable({
                 src="/admin/dash-team-members.webp"
                 alt=""
                 aria-hidden
-                className={`${METRIC_ART} ${METRIC_ART_SIZE.avg}`}
+                className={METRIC_ART}
               />
             </div>
           </div>

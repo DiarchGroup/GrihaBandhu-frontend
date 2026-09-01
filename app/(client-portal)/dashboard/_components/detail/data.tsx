@@ -15,48 +15,87 @@ export type TeamMember = {
 
 export type ProjectModel = ReturnType<typeof buildModel>;
 
-// Missing fields stay null so the UI can omit the row rather than invent a value.
 function buildModel(p: any) {
-  const totalBudget = num(p.totalBudgetInr ?? p.totalBudget ?? p.total_budget);
-  const amountPaid = num(p.amountPaidInr ?? p.amountPaid ?? p.amount_paid);
+  const root = p?.project ?? p ?? {};
+  const totalBudget = num(
+    root.totalBudgetInr ??
+    root.totalBudget ??
+    root.total_budget ??
+    root.total_budget_inr ??
+    root.budget ??
+    p?.totalBudgetInr ??
+    p?.totalBudget ??
+    p?.total_budget ??
+    p?.total_budget_inr ??
+    p?.budget
+  );
+  const amountPaid = num(
+    root.amountPaidInr ??
+    root.amountPaid ??
+    root.amount_paid ??
+    root.amount_paid_inr ??
+    root.paidAmount ??
+    root.paid_amount ??
+    p?.amountPaidInr ??
+    p?.amountPaid ??
+    p?.amount_paid ??
+    p?.amount_paid_inr ??
+    p?.paidAmount ??
+    p?.paid_amount ??
+    0
+  );
   const budgetRemaining =
-    num(p.budgetRemainingInr ?? p.budgetRemaining ?? p.budget_remaining) ??
+    num(
+      root.budgetRemainingInr ??
+      root.budgetRemaining ??
+      root.budget_remaining ??
+      p?.budgetRemainingInr ??
+      p?.budgetRemaining ??
+      p?.budget_remaining
+    ) ??
     (totalBudget !== null && amountPaid !== null ? Math.max(0, totalBudget - amountPaid) : null);
 
-  const progress = num(p.progress_percent ?? p.progressPercent ?? p.progress);
+  const progress = num(
+    root.progress_percent ??
+    root.progressPercent ??
+    root.progress ??
+    p?.progress_percent ??
+    p?.progressPercent ??
+    p?.progress
+  );
 
-  const startDate = str(p.startDate ?? p.start_date);
-  const endDate = str(p.endDate ?? p.end_date);
+  const startDate = str(root.startDate ?? root.start_date ?? p?.startDate ?? p?.start_date);
+  const endDate = str(root.endDate ?? root.end_date ?? p?.endDate ?? p?.end_date);
   const derived = derivedDays(startDate ?? undefined, endDate ?? undefined);
 
   return {
-    projectId: str(p.projectId ?? p.project_id ?? p.id),
-    name: str(p.projectName ?? p.name ?? p.project_name),
-    customer: str(p.customerName ?? p.customer ?? p.customer_name),
-    location: str(p.location),
+    projectId: str(root.projectId ?? root.project_id ?? root.id ?? p?.projectId ?? p?.project_id ?? p?.id),
+    name: str(root.projectName ?? root.name ?? root.project_name ?? p?.projectName ?? p?.name ?? p?.project_name),
+    customer: str(root.customerName ?? root.customer ?? root.customer_name ?? p?.customerName ?? p?.customer ?? p?.customer_name),
+    location: str(root.location ?? p?.location),
     // Never fall back to alert_text here — that string is a multi-sentence
     // site note and overflows the hero badge. Alerts render in their own row.
     status:
-      str(p.status ?? p.current_stage ?? p.project_status) ??
+      str(root.status ?? root.current_stage ?? root.project_status ?? p?.status ?? p?.current_stage ?? p?.project_status) ??
       stageFromProgress(progress),
-    alert: str(p.alertText ?? p.alert_text),
-    lastUpdated: formatTimestamp(p.lastUpdatedAt ?? p.last_updated_at ?? p.updated_at),
+    alert: str(root.alertText ?? root.alert_text ?? p?.alertText ?? p?.alert_text),
+    lastUpdated: formatTimestamp(root.lastUpdatedAt ?? root.last_updated_at ?? root.updated_at ?? p?.lastUpdatedAt ?? p?.last_updated_at ?? p?.updated_at),
     progress,
     // Recomputed from the dates so the figure is right for today.
-    daysOnSite: derived?.daysOnSite ?? num(p.daysOnSite ?? p.days_on_site),
-    daysLeft: derived?.daysRemaining ?? num(p.daysRemaining ?? p.daysLeft ?? p.days_remaining),
+    daysOnSite: derived?.daysOnSite ?? num(root.daysOnSite ?? root.days_on_site ?? p?.daysOnSite ?? p?.days_on_site),
+    daysLeft: derived?.daysRemaining ?? num(root.daysRemaining ?? root.daysLeft ?? root.days_remaining ?? p?.daysRemaining ?? p?.daysLeft ?? p?.days_remaining),
     startDate,
     endDate,
     durationDays:
-      num(p.totalDurationDays ?? p.total_duration_days) ??
+      num(root.totalDurationDays ?? root.total_duration_days ?? p?.totalDurationDays ?? p?.total_duration_days) ??
       totalDurationDays(startDate ?? undefined, endDate ?? undefined),
-    totalBudget,
-    amountPaid,
+    totalBudget: totalBudget ?? (amountPaid !== null && amountPaid > 0 ? amountPaid : 0),
+    amountPaid: amountPaid ?? 0,
     budgetRemaining,
-    liveCameraCount: num(p.liveCameraCount ?? p.live_camera_count),
-    materialsCatalogCount: num(p.materialsCatalogCount ?? p.materials_catalog_count),
-    team: (Array.isArray(p.team) ? p.team : []) as TeamMember[],
-    milestones: (Array.isArray(p.milestones) ? p.milestones : []) as Milestone[],
+    liveCameraCount: num(root.liveCameraCount ?? root.live_camera_count ?? p?.liveCameraCount ?? p?.live_camera_count),
+    materialsCatalogCount: num(root.materialsCatalogCount ?? root.materials_catalog_count ?? p?.materialsCatalogCount ?? p?.materials_catalog_count),
+    team: (Array.isArray(root.team) ? root.team : Array.isArray(p?.team) ? p.team : []) as TeamMember[],
+    milestones: (Array.isArray(root.milestones) ? root.milestones : Array.isArray(p?.milestones) ? p.milestones : []) as Milestone[],
   };
 }
 

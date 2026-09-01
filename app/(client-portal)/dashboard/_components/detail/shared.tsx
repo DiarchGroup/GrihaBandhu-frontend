@@ -116,12 +116,10 @@ export function StatusBadge({ status, dot = false, bold = false }: {
 const heroShell =
   "relative flex h-[110px] min-w-0 flex-col justify-between overflow-hidden rounded-xl border border-zinc-800/80 bg-[#18181A] px-3.5 pt-4.5 pb-3 group";
 
-// Split so a tile can swap the size/offset half without the two sets of
-// conflicting utilities fighting for precedence.
 const heroArtBase =
-  "absolute hidden sm:block w-auto shrink-0 object-contain opacity-95 transition-transform group-hover:scale-105";
+  "absolute hidden sm:block shrink-0 object-contain object-bottom opacity-95 transition-transform group-hover:scale-105";
 
-const heroArtSize = "bottom-0 right-2 h-21 max-w-[130px]";
+const heroArtSize = "-bottom-1.5 right-2 h-[88px] w-[96px]";
 
 const heroArt = `${heroArtBase} ${heroArtSize}`;
 
@@ -152,7 +150,7 @@ export function HeroStat({
   /** Inline artwork, for tiles with no matching image asset. */
   art?: React.ReactNode;
 }) {
-  if (value === null) return null;
+  const displayValue = value ?? "—";
 
   return (
     <div className={heroShell}>
@@ -164,7 +162,7 @@ export function HeroStat({
               compact ? "text-2xl" : "text-[26px]"
             } ${danger ? "text-[#EF4444]" : "text-[#E5C158]"}`}
           >
-            {value}
+            {displayValue}
           </span>
           {unit && <span className="shrink-0 text-[10px] font-medium text-zinc-500">{unit}</span>}
         </span>

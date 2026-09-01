@@ -22,14 +22,9 @@ const PAGE_SIZE = 8;
 // Art for the four metric cards: one identical box, identically placed, so the
 // row reads as one set.
 //
-// The four sources have different aspect ratios (0.80, 0.87, 1.06, 1.39), which
-// is what made them look mis-sized before. `object-contain` keeps every image
-// whole — `object-cover` would crop 28% off the width of the widest one — and
-// `object-bottom` sits them all on the same baseline, so the box is identical and
-// nothing floats at its own height. The box is slightly wider than tall, close to
-// the mean ratio, to keep the letterboxing even.
+// Shared uniform placement & size for all metric card art
 const METRIC_ART =
-  "pointer-events-none select-none hidden sm:block h-20 w-[92px] object-contain object-bottom absolute bottom-0 right-3 " +
+  "pointer-events-none select-none hidden sm:block object-contain object-bottom absolute -bottom-1.5 right-2 h-[88px] w-[96px] " +
   "opacity-95 transition-transform group-hover:scale-105";
 
 function getGreeting() {
@@ -134,6 +129,18 @@ export default function OrgAdminDashboard({
   }, [withStatus, query]);
 
   const totalProjects = projects.length;
+  const totalRevenue = useMemo(() => {
+    return projects.reduce((acc, p) => acc + (p.amountPaidInr ?? 0), 0);
+  }, [projects]);
+
+  const totalPending = useMemo(() => {
+    return projects.reduce((acc, p) => {
+      const budget = p.totalBudgetInr ?? 0;
+      const paid = p.amountPaidInr ?? 0;
+      return acc + Math.max(0, budget - paid);
+    }, 0);
+  }, [projects]);
+
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const pageStart = (page - 1) * PAGE_SIZE;
   const pageRows = filtered.slice(pageStart, pageStart + PAGE_SIZE);
@@ -199,9 +206,7 @@ export default function OrgAdminDashboard({
                 src="/admin/dash-organization.webp"
                 alt=""
                 aria-hidden
-                // Nudged down past the shared baseline: this art carries more
-                // empty space below the subject than the other three.
-                className={`${METRIC_ART} translate-y-2`}
+                className={`${METRIC_ART} h-[76px]! w-[78px]! bottom-0`}
               />
             </div>
           </div>
@@ -217,25 +222,20 @@ export default function OrgAdminDashboard({
                 src="/admin/dash-projects-created.webp"
                 alt=""
                 aria-hidden
-                // Larger than the shared box: this art reads smaller than the
-                // others at the same height. Both dimensions are raised, since
-                // object-contain fits inside whichever binds first. translate-y
-                // is capped at 8px — the card clips below that (96px art in a
-                // 104px card, and the card is overflow-hidden).
-                className={`${METRIC_ART} h-24! w-[110px]! translate-y-2`}
+                className={METRIC_ART}
               />
             </div>
           </div>
 
-          {/* Card 3: In Progress */}
+          {/* Card 3: Total Revenue */}
           <div className="bg-[#18181A] rounded-2xl p-4.5 border border-zinc-800/80 flex flex-col justify-between h-[104px] relative overflow-hidden group">
-            <span className="text-xs font-medium text-zinc-400">In Progress</span>
+            <span className="text-xs font-medium text-zinc-400">Total Revenue</span>
             <div className="flex items-end justify-between relative z-10">
-              <span className="text-3xl font-extrabold text-[#E5C158]">
-                {loading ? "—" : String(projects.filter((p) => (p.status ?? "").toLowerCase().includes("progress")).length)}
+              <span className="text-2xl sm:text-[25px] font-extrabold text-[#E5C158] truncate">
+                {loading ? "—" : `₹${Math.round(totalRevenue).toLocaleString("en-IN")}`}
               </span>
               <img
-                src="/admin/dash-in-progress.webp"
+                src="/admin/payment-wallet-cards.webp"
                 alt=""
                 aria-hidden
                 className={METRIC_ART}
@@ -243,23 +243,15 @@ export default function OrgAdminDashboard({
             </div>
           </div>
 
-          {/* Card 4: Team Members */}
+          {/* Card 4: Pending Amount */}
           <div className="bg-[#18181A] rounded-2xl p-4.5 border border-zinc-800/80 flex flex-col justify-between h-[104px] relative overflow-hidden group">
-            <span className="text-xs font-medium text-zinc-400">Team Members</span>
+            <span className="text-xs font-medium text-zinc-400">Pending Amount</span>
             <div className="flex items-end justify-between relative z-10">
-              {/* Same source as the Teams page table: GET /organizations/me/members. */}
-              <div className="min-w-0">
-                <span className="block text-3xl font-extrabold leading-none text-[#E5C158]">
-                  {loadingMembers ? "—" : String(teamMembers)}
-                </span>
-                {/* leading-none above + no top margin: this card stacks three
-                    text rows where the others stack two. */}
-                <span className="block text-[11px] font-medium text-zinc-500">
-                  In your organization
-                </span>
-              </div>
+              <span className="text-2xl sm:text-[25px] font-extrabold text-[#E5C158] truncate">
+                {loading ? "—" : `₹${Math.round(totalPending).toLocaleString("en-IN")}`}
+              </span>
               <img
-                src="/admin/dash-team-members.webp"
+                src="/admin/payment-wallet-alert.webp"
                 alt=""
                 aria-hidden
                 className={METRIC_ART}

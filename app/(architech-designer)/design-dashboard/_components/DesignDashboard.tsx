@@ -12,18 +12,10 @@ import { formatDate, formatTimestamp } from "@/lib/format-timestamp";
 
 const PAGE_SIZE = 8;
 
-// Shared placement; per-image sizes below, since the ratios differ widely.
+// Shared uniform placement & size for all metric card art
 const METRIC_ART =
-  "pointer-events-none select-none hidden sm:block object-contain object-bottom absolute bottom-0 right-3 " +
+  "pointer-events-none select-none hidden sm:block object-contain object-bottom absolute -bottom-1.5 right-2 h-[88px] w-[96px] " +
   "opacity-95 transition-transform group-hover:scale-105";
-
-// key -> size class, keyed to each image's ratio (noted alongside).
-const METRIC_ART_SIZE = {
-  projects: "h-[76px] w-[66px]",  // 0.87 — folder stack
-  active: "h-[72px] w-[76px]",    // 1.06 — bar chart
-  progress: "h-[80px] w-[57px]",  // 0.71 — tallest; width-capped
-  soonest: "h-[64px] w-[90px]",   // 1.40 — widest; height-capped so it fits
-} as const;
 
 function getGreeting() {
   const hour = new Date().getHours();
@@ -132,7 +124,7 @@ export default function DesignDashboard({ designerName }: { designerName: string
                 src="/admin/dash-projects-created.webp"
                 alt=""
                 aria-hidden
-                className={`${METRIC_ART} ${METRIC_ART_SIZE.projects}`}
+                className={METRIC_ART}
               />
             </div>
           </div>
@@ -147,7 +139,7 @@ export default function DesignDashboard({ designerName }: { designerName: string
                 src="/admin/dash-in-progress.webp"
                 alt=""
                 aria-hidden
-                className={`${METRIC_ART} ${METRIC_ART_SIZE.active}`}
+                className={METRIC_ART}
               />
             </div>
           </div>
@@ -167,7 +159,7 @@ export default function DesignDashboard({ designerName }: { designerName: string
                 src="/admin/doc-approved.webp"
                 alt=""
                 aria-hidden
-                className={`${METRIC_ART} ${METRIC_ART_SIZE.progress}`}
+                className={METRIC_ART}
               />
             </div>
           </div>
@@ -188,7 +180,7 @@ export default function DesignDashboard({ designerName }: { designerName: string
                 src="/admin/payment-invoice-clock.webp"
                 alt=""
                 aria-hidden
-                className={`${METRIC_ART} ${METRIC_ART_SIZE.soonest}`}
+                className={METRIC_ART}
               />
             </div>
           </div>

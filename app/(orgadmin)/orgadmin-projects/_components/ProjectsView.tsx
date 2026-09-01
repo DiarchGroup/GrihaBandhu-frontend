@@ -12,7 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
-import { deleteProject, fetchOrganizations, fetchProjects, fetchProjectsForOrg, orgLabel, updateProject, type Organization, type Project } from "@/lib/projects";
+import { deleteProject, fetchOrganizations, fetchProjects, fetchProjectsForOrg, orgLabel, sortProjectsByLastEditedOrAdded, updateProject, type Organization, type Project } from "@/lib/projects";
 import { PROJECT_STATUSES, toProjectStatus } from "@/lib/project-status";
 import AddProjectModal from "./AddProjectModal";
 
@@ -100,11 +100,19 @@ export default function ProjectsView({ myOrgId, orgName, isPlatformAdmin = false
     const project = projects.find((p) => p.id === projectId);
     const previous = project?.status;
     setStatusError(null);
-    setProjects((rows) => rows.map((p) => (p.id === projectId ? { ...p, status: next } : p)));
+    setProjects((rows) =>
+      sortProjectsByLastEditedOrAdded(
+        rows.map((p) => (p.id === projectId ? { ...p, status: next, lastUpdatedAt: new Date().toISOString() } : p))
+      )
+    );
     try {
       await updateProject(projectId, { status: next });
     } catch (e: unknown) {
-      setProjects((rows) => rows.map((p) => (p.id === projectId ? { ...p, status: previous } : p)));
+      setProjects((rows) =>
+        sortProjectsByLastEditedOrAdded(
+          rows.map((p) => (p.id === projectId ? { ...p, status: previous } : p))
+        )
+      );
       setStatusError({
         name: project?.name ?? projectId,
         message: e instanceof Error ? e.message : "Couldn't update the status.",

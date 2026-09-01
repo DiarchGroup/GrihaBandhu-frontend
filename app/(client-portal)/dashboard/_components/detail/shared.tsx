@@ -119,7 +119,7 @@ const heroShell =
 // Split so a tile can swap the size/offset half without the two sets of
 // conflicting utilities fighting for precedence.
 const heroArtBase =
-  "absolute w-auto shrink-0 object-contain opacity-95 transition-transform group-hover:scale-105";
+  "absolute hidden sm:block w-auto shrink-0 object-contain opacity-95 transition-transform group-hover:scale-105";
 
 const heroArtSize = "bottom-0 right-2 h-21 max-w-[130px]";
 

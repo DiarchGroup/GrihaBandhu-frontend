@@ -1,4 +1,4 @@
-export default function ProjectManagerLoading() {
+export default function DashboardSkeleton() {
   return (
     <div className="w-full flex flex-col gap-6 animate-pulse">
       {/* Page header row */}

@@ -1,5 +1,7 @@
 import { useMemo } from "react";
 import { Home, Milestone, CreditCard, FileText, Image as ImageIcon, MessageSquare, Camera, Sparkles, Package, Ruler, ClipboardList } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { PERMISSIONS, type Permission } from "@/lib/permissions";
 import { orgLabel, type Project } from "@/lib/projects";
 import { derivedDays, formatScheduleDate, totalDurationDays } from "@/lib/schedule";
 
@@ -29,18 +31,33 @@ export function mapThumbnail(location: string): string {
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 
-export const TABS = [
-  { key: "overview", label: "Overview", icon: Home },
-  { key: "milestones", label: "Milestones", icon: Milestone },
-  { key: "payments", label: "Payments", icon: CreditCard },
-  { key: "ai-planner", label: "AI Planner", icon: Sparkles },
-  { key: "materials", label: "Materials", icon: Package },
-  { key: "boq", label: "BOQ", icon: ClipboardList },
-  { key: "floor-plans", label: "Floor Plans", icon: Ruler },
-  { key: "documents", label: "Documents", icon: FileText },
-  { key: "photos", label: "Photos", icon: ImageIcon },
-  { key: "camera", label: "Camera", icon: Camera },
-  { key: "updates", label: "Updates", icon: MessageSquare },
+// `permission` gates the tab when the caller's project permissions are known
+// (see ProjectAccessProvider). Nothing here is keyed to a role name — the
+// backend owns role→permission mapping.
+//
+// Each tab maps to the permission that governs its subject: milestones and
+// updates are progress reporting (dashboard:view), materials sit under the BOQ
+// (boq:view), documents and photos are project artefacts (project:view), and
+// the AI planner drafts drawings (drawing:view). Several are "coming soon"
+// placeholders today; gating them keeps a narrow role from seeing tabs it has
+// no claim to.
+export const TABS: Array<{
+  key: string;
+  label: string;
+  icon: LucideIcon;
+  permission?: Permission;
+}> = [
+  { key: "overview", label: "Overview", icon: Home, permission: PERMISSIONS.dashboardView },
+  { key: "milestones", label: "Milestones", icon: Milestone, permission: PERMISSIONS.dashboardView },
+  { key: "payments", label: "Payments", icon: CreditCard, permission: PERMISSIONS.paymentView },
+  { key: "ai-planner", label: "AI Planner", icon: Sparkles, permission: PERMISSIONS.drawingView },
+  { key: "materials", label: "Materials", icon: Package, permission: PERMISSIONS.boqView },
+  { key: "boq", label: "BOQ", icon: ClipboardList, permission: PERMISSIONS.boqView },
+  { key: "floor-plans", label: "Floor Plans", icon: Ruler, permission: PERMISSIONS.drawingView },
+  { key: "documents", label: "Documents", icon: FileText, permission: PERMISSIONS.projectView },
+  { key: "photos", label: "Photos", icon: ImageIcon, permission: PERMISSIONS.projectView },
+  { key: "camera", label: "Camera", icon: Camera, permission: PERMISSIONS.cameraView },
+  { key: "updates", label: "Updates", icon: MessageSquare, permission: PERMISSIONS.dashboardView },
 ];
 
 export type ProjectModel = ReturnType<typeof buildModel>;

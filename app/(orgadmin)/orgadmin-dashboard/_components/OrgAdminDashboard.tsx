@@ -29,7 +29,7 @@ const PAGE_SIZE = 8;
 // nothing floats at its own height. The box is slightly wider than tall, close to
 // the mean ratio, to keep the letterboxing even.
 const METRIC_ART =
-  "pointer-events-none select-none h-20 w-[92px] object-contain object-bottom absolute bottom-0 right-3 " +
+  "pointer-events-none select-none hidden sm:block h-20 w-[92px] object-contain object-bottom absolute bottom-0 right-3 " +
   "opacity-95 transition-transform group-hover:scale-105";
 
 function getGreeting() {
@@ -156,7 +156,7 @@ export default function OrgAdminDashboard({
         <Button
           type="button"
           onClick={() => setIsCreateOpen(true)}
-          className="bg-gradient-to-r from-[#C8953C] via-[#D4A345] to-[#B8852C] hover:brightness-110 text-white font-bold text-sm sm:text-base px-6 py-3 rounded-full cursor-pointer transition-all shadow-[0_4px_20px_rgba(200,149,60,0.35)] border border-[#F5C77E]/40"
+          className="whitespace-nowrap bg-gradient-to-r from-[#C8953C] via-[#D4A345] to-[#B8852C] hover:brightness-110 text-white font-bold text-xs sm:text-sm md:text-base px-4 py-2 sm:px-6 sm:py-3 rounded-full cursor-pointer transition-all shadow-[0_4px_20px_rgba(200,149,60,0.35)] border border-[#F5C77E]/40"
         >
           + Add new project
         </Button>
@@ -177,8 +177,7 @@ export default function OrgAdminDashboard({
             </span>
           </h2>
           <p className="text-xs sm:text-sm text-zinc-400 mt-1.5 font-medium">
-
-            Project overview across your organization
+            Org Admin — here&apos;s what&apos;s happening across your organization
           </p>
         </div>
 

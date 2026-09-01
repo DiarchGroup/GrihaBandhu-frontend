@@ -1,10 +1,15 @@
 import { ReactNode } from "react";
 import { redirect } from "next/navigation";
-import { getAuthenticatedUser } from "@/lib/server/auth";
+import { getAuthenticatedUser, type SessionUser } from "@/lib/server/auth";
 import { isPlatformAdmin } from "@/lib/server/platform-admin";
+import { isProjectManager } from "@/lib/server/pm-access";
+import { isSiteSupervisor } from "@/lib/server/supervisor-access";
+import { isArchitectDesigner } from "@/lib/server/architect-access";
+import { isEngineerConsultant } from "@/lib/server/engineer-access";
 import { resolveProjectId } from "@/lib/server/current-project";
 import { fetchProjectAccess } from "@/lib/server/project-access";
 import { EMPTY_PROJECT_ACCESS } from "@/lib/permissions";
+import { isOrgAdminUser } from "@/lib/roles";
 import { ProjectAccessProvider } from "@/lib/client/project-access-context";
 import DashboardNavbar from "@/components/layout/Dashboard-navbar";
 import SessionSync from "@/components/auth/SessionSync";
@@ -12,28 +17,39 @@ import ExternalRedirect from "@/components/auth/ExternalRedirect";
 
 export const dynamic = "force-dynamic";
 
-// The (client-portal) section resolves the caller's effective permissions on their
-// current project once, here, and provides them to every child. Sections gate on
-// those permissions rather than on a role name, so no per-role branching is
-// needed anywhere below. Callers with no project (or whose /me call is refused)
-// get an empty permission set and see only ungated surfaces.
+// Roles that belong elsewhere, and where to send them. Order matches
+// resolveHomeRoute: each role also satisfies the checks after it, so someone
+// holding several lands in the widest section.
+const OTHER_SECTIONS: ReadonlyArray<
+  [(user: SessionUser) => boolean | Promise<boolean>, string]
+> = [
+  [() => isPlatformAdmin(), "/platformadmin-overview"],
+  [(user) => isOrgAdminUser(user), "/orgadmin-dashboard"],
+  [() => isProjectManager(), "/pm-dashboard"],
+  [() => isSiteSupervisor(), "/sitesv-dashboard"],
+  [() => isArchitectDesigner(), "/design-dashboard"],
+  [() => isEngineerConsultant(), "/engg-dashboard"],
+];
+
+// This is the customer portal. Every other role has its own section, so the
+// guards below send them there; the children then gate on permissions rather
+// than role names.
 export default async function PortalLayout({ children }: { children: ReactNode }) {
-  // /auth/me and /projects/mine both need only the request cookies, so run them
-  // together rather than paying two serial round-trips to a remote backend.
-  const userPromise = getAuthenticatedUser();
-  const projectIdPromise = resolveProjectId();
-  // Settle both before branching: an unawaited rejection would surface as an
-  // unhandled promise when the user check short-circuits below.
-  const [user, projectId] = await Promise.all([userPromise, projectIdPromise]);
+  // Both need only the request cookies, so run them together rather than paying
+  // two serial round-trips. Settled before branching: an unawaited rejection
+  // would surface as an unhandled promise when the user check short-circuits.
+  const [user, projectId] = await Promise.all([
+    getAuthenticatedUser(),
+    resolveProjectId(),
+  ]);
 
   if (!user) {
     return <ExternalRedirect loginRedirect />;
   }
 
-  // The platform admin has no project of their own, so the portal can only ever
-  // show them "No Project Available". Their section is the org list instead.
-  if (await isPlatformAdmin()) {
-    redirect("/platformadmin-overview");
+  // Stop at the first hit: the project-role checks each cost a backend call.
+  for (const [isRole, section] of OTHER_SECTIONS) {
+    if (await isRole(user)) redirect(section);
   }
 
   const result = projectId ? await fetchProjectAccess(projectId) : null;
@@ -43,6 +59,7 @@ export default async function PortalLayout({ children }: { children: ReactNode }
     return <ExternalRedirect loginRedirect />;
   }
 
+  // No project, or /me refused: no permissions, so only ungated surfaces show.
   const access = result?.ok ? result.data : EMPTY_PROJECT_ACCESS;
 
   return (

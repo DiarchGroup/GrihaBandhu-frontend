@@ -13,7 +13,7 @@ const PAGE_SIZE = 8;
 
 // Shared placement; per-image sizes below, since the ratios differ widely.
 const METRIC_ART =
-  "pointer-events-none select-none object-contain object-bottom absolute bottom-0 right-3 " +
+  "pointer-events-none select-none hidden sm:block object-contain object-bottom absolute bottom-0 right-3 " +
   "opacity-95 transition-transform group-hover:scale-105";
 
 // key -> size class, keyed to each image's ratio (noted alongside).
@@ -40,13 +40,7 @@ function isInProgress(p: Project) {
   return (p.status ?? "").toLowerCase().includes("progress");
 }
 
-export default function PMDashboard({
-  managerName,
-  orgName,
-}: {
-  managerName: string;
-  orgName?: string;
-}) {
+export default function PMDashboard({ managerName }: { managerName: string }) {
   const router = useRouter();
 
   // /projects/mine, not /projects: only the PM's assigned projects.
@@ -92,6 +86,7 @@ export default function PMDashboard({
     return Math.round(sum / known.length);
   }, [projects]);
 
+
   return (
     <div className="flex flex-1 flex-col gap-6">
       <div className="flex items-center justify-between gap-4">
@@ -101,7 +96,7 @@ export default function PMDashboard({
         {/* A PM can edit projects but not create them — no "Add new project". */}
         <Button
           asChild
-          className="bg-gradient-to-r from-[#C8953C] via-[#D4A345] to-[#B8852C] hover:brightness-110 text-white font-bold text-sm sm:text-base px-6 py-3 rounded-full cursor-pointer transition-all shadow-[0_4px_20px_rgba(200,149,60,0.35)] border border-[#F5C77E]/40"
+          className="whitespace-nowrap bg-gradient-to-r from-[#C8953C] via-[#D4A345] to-[#B8852C] hover:brightness-110 text-white font-bold text-xs sm:text-sm md:text-base px-4 py-2 sm:px-6 sm:py-3 rounded-full cursor-pointer transition-all shadow-[0_4px_20px_rgba(200,149,60,0.35)] border border-[#F5C77E]/40"
         >
           <Link href="/pm-projects">View all projects</Link>
         </Button>
@@ -117,7 +112,7 @@ export default function PMDashboard({
             <span className="text-[#E5C158] font-serif font-bold">{managerName}</span>
           </h2>
           <p className="text-xs sm:text-sm text-zinc-400 mt-1.5 font-medium">
-            {orgName && orgName !== "—" ? `${orgName} — ` : ""}the projects you manage
+            Project Manager — here&apos;s what&apos;s happening across your projects
           </p>
         </div>
 

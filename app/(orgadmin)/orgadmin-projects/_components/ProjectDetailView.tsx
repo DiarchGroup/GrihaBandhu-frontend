@@ -19,19 +19,40 @@ import PhotosTab from "./detail/PhotosTab";
 import UpdatesTab from "./detail/UpdatesTab";
 import CameraTab from "./detail/CameraTab";
 import { inrInWords } from "@/lib/format-inr-words";
+import { useOptionalProjectAccess } from "@/lib/client/project-access-context";
+import { PERMISSIONS } from "@/lib/permissions";
 
 export default function ProjectDetailView({
-  project, onSaved, backHref = "/orgadmin-projects",
+  project, onSaved, backHref = "/orgadmin-projects", initialTab,
 }: {
   project: Project;
   // Refetches the project after an edit so the header and stats update.
   onSaved?: () => Promise<void> | void;
   // Breadcrumb target — the PM section reuses this view under /pm-projects.
   backHref?: string;
+  // Tab to open on mount, for deep links like ?tab=camera. Unknown keys fall
+  // back to overview rather than rendering the Camera catch-all below.
+  initialTab?: string;
 }) {
   const router = useRouter();
   const m = useProjectModel(project);
-  const [tab, setTab] = useState("overview");
+
+  // Null outside a ProjectAccessProvider — the org-admin section renders this
+  // view without one, and an admin is not permission-gated here. Only sections
+  // that provide access (PM, site supervisor) get their tabs filtered.
+  const access = useOptionalProjectAccess();
+  const visibleTabs = access
+    ? TABS.filter((t) => !t.permission || access.can(t.permission))
+    : TABS;
+  // Editing the project itself is never in a supervisor's set.
+  const canEdit = !access || access.can(PERMISSIONS.projectEdit);
+
+  const [tab, setTab] = useState(() => {
+    const allowed = (key: string) => visibleTabs.some((t) => t.key === key);
+    if (initialTab && allowed(initialTab)) return initialTab;
+    // Overview is gated on dashboard:view, so it can be absent too.
+    return allowed("overview") ? "overview" : (visibleTabs[0]?.key ?? "overview");
+  });
   const [editOpen, setEditOpen] = useState(false);
 
   return (
@@ -55,9 +76,11 @@ export default function ProjectDetailView({
               {m.name}
             </h1>
           </div>
-          <GoldButton onClick={() => setEditOpen(true)}>
-            <Pencil className="size-3.5" strokeWidth={2} /> Edit Project
-          </GoldButton>
+          {canEdit && (
+            <GoldButton onClick={() => setEditOpen(true)}>
+              <Pencil className="size-3.5" strokeWidth={2} /> Edit Project
+            </GoldButton>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
@@ -85,10 +108,10 @@ export default function ProjectDetailView({
       </div>
 
       {/* Gold capsule tab bar, mirroring the dashboard navbar's pill nav. */}
-      <div className="rounded-full border border-[#C9A24D]/40 bg-[#0F0E0D] p-1.5 shadow-[0_0_26px_-8px_rgba(201,162,77,0.35)]">
-        {/* Wraps below 1360px, where 11 equal tabs stop fitting "Floor Plans". */}
-        <nav className="flex flex-wrap items-center gap-1 min-[1360px]:flex-nowrap">
-          {TABS.map((t) => {
+      <div className="rounded-full border border-[#C9A24D]/40 bg-[#0F0E0D] p-1.5 shadow-[0_0_26px_-8px_rgba(201,162,77,0.35)] overflow-hidden">
+        {/* Single-line smooth horizontal scroll on mobile/tablet; equal full-width shares on wide screens. */}
+        <nav className="flex items-center gap-1 overflow-x-auto scrollbar-none flex-nowrap min-[1360px]:flex-wrap">
+          {visibleTabs.map((t) => {
             const Icon = t.icon;
             const active = tab === t.key;
             return (
@@ -96,15 +119,14 @@ export default function ProjectDetailView({
                 key={t.key}
                 type="button"
                 onClick={() => setTab(t.key)}
-                // basis-0 from 1360px = equal shares; the fixed basis sizes wrapped rows.
-                className={`flex min-w-0 flex-1 basis-[7.5rem] select-none items-center justify-center gap-2 rounded-full px-2 py-2 text-[12.5px] transition-colors cursor-pointer min-[1360px]:basis-0 ${
+                className={`flex shrink-0 select-none items-center justify-center gap-2 rounded-full px-3.5 py-2 text-[12.5px] whitespace-nowrap transition-colors cursor-pointer min-[1360px]:flex-1 min-[1360px]:basis-0 ${
                   active
                     ? "bg-[#241E12] text-[#C9A24D] ring-1 ring-inset ring-[#C9A24D]/60"
                     : "text-white/70 hover:bg-white/[0.05] hover:text-white"
                 }`}
               >
                 <Icon className="size-3.5 shrink-0" strokeWidth={1.75} />
-                <span className="truncate">{t.label}</span>
+                <span>{t.label}</span>
               </button>
             );
           })}
@@ -115,13 +137,16 @@ export default function ProjectDetailView({
         : tab === "milestones" ? <MilestonesTab />
         : tab === "payments" ? <PaymentsTab projectId={project.id} />
         : tab === "ai-planner" ? <AiPlannerTab />
-        : tab === "materials" ? <MaterialsTab />
+        : tab === "materials" ? <MaterialsTab projectId={project.id} />
         : tab === "boq" ? <BoqTab projectId={project.id} />
         : tab === "floor-plans" ? <FloorPlansTab projectId={project.id} />
         : tab === "documents" ? <DocumentsTab />
         : tab === "photos" ? <PhotosTab />
         : tab === "updates" ? <UpdatesTab />
-        : <CameraTab projectId={project.id} />}
+        // Explicit rather than a catch-all: with tabs filtered by permission, an
+        // unmatched key must render nothing instead of falling through to Camera.
+        : tab === "camera" ? <CameraTab projectId={project.id} />
+        : null}
 
       <AddProjectModal
         open={editOpen}

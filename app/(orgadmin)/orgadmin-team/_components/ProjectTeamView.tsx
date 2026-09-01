@@ -106,15 +106,15 @@ export default function ProjectTeamView({
       {/* People & Roles */}
       <section className="rounded-2xl border border-[#C9A24D]/50 bg-[#0D0C0B] px-4 pb-4 pt-5 shadow-[0_0_22px_-4px_rgba(201,162,77,0.25)]">
         <header className="flex flex-col gap-3 px-2 pb-4 sm:flex-row sm:items-center sm:justify-between">
-          <h2 className="font-[Canela,serif] text-[16px] font-bold text-white!">People &amp; Roles</h2>
-          <div className="flex items-center gap-2.5">
-            <div className="relative">
+          <h2 className="font-[Canela,serif] text-[16px] font-bold text-white! shrink-0">People &amp; Roles</h2>
+          <div className="flex flex-wrap items-center gap-2.5 sm:ml-auto">
+            <div className="relative min-w-[200px] flex-1 sm:flex-initial">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 size-3.5 -translate-y-1/2 text-white/35" />
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search by name, role or email"
-                className="h-10 w-[260px] rounded-full border border-white/[0.09] bg-[#161514] pl-10 pr-4 text-[12.5px] text-white outline-none transition-colors placeholder:text-white/40 focus:border-[#C9A24D]/50"
+                className="h-10 w-full sm:w-[260px] rounded-full border border-white/[0.09] bg-[#161514] pl-10 pr-4 text-[12.5px] text-white outline-none transition-colors placeholder:text-white/40 focus:border-[#C9A24D]/50"
               />
             </div>
             <GoldButton onClick={() => setInviteOpen(true)}>

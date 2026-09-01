@@ -6,6 +6,8 @@ import { fetchProjectBoq, removeBoqLine, type BoqLine, type BoqTotals } from "@/
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
 import { money, num as qty } from "./boq-form";
 import { TabSection, GoldButton } from "./shared";
+import { useOptionalProjectAccess } from "@/lib/client/project-access-context";
+import { PERMISSIONS } from "@/lib/permissions";
 import AddBoqLineModal from "./AddBoqLineModal";
 import EstimatorSection from "./EstimatorSection";
 import EditBoqLineModal from "./EditBoqLineModal";
@@ -30,6 +32,13 @@ export default function BoqTab({ projectId }: { projectId: string }) {
   const [totals, setTotals] = useState<BoqTotals | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Null outside a ProjectAccessProvider (org-admin section), where the caller
+  // is not permission-gated. A site supervisor holds boq:create_estimate but
+  // not project:edit, so they may add an estimate line and not delete one.
+  const access = useOptionalProjectAccess();
+  const canCreate = !access || access.can(PERMISSIONS.boqCreateEstimate) || access.can(PERMISSIONS.projectEdit);
+  const canModify = !access || access.can(PERMISSIONS.projectEdit);
+
   const [addOpen, setAddOpen] = useState(false);
   // The line being edited / viewed; null when closed.
   const [editing, setEditing] = useState<BoqLine | null>(null);
@@ -82,7 +91,7 @@ export default function BoqTab({ projectId }: { projectId: string }) {
 
       <TabSection
         title="BOQ items"
-        action={<GoldButton onClick={() => setAddOpen(true)}>+ Add BOQ</GoldButton>}
+        action={canCreate ? <GoldButton onClick={() => setAddOpen(true)}>+ Add BOQ</GoldButton> : undefined}
       >
         {/* Underline sub-tabs, flush with the header divider. */}
         <div className="border-b border-white/[0.07] px-5">
@@ -136,8 +145,9 @@ export default function BoqTab({ projectId }: { projectId: string }) {
                       key={line.id ?? i}
                       line={line}
                       onView={() => setViewing(line)}
-                      onEdit={line.id ? () => setEditing(line) : undefined}
-                      onDelete={line.id ? () => setPendingDelete(line) : undefined}
+                      onEdit={line.id && canModify ? () => setEditing(line) : undefined}
+                      onDelete={line.id && canModify ? () => setPendingDelete(line) : undefined}
+                      showWrites={canModify}
                     />
                   ))}
                 </tbody>
@@ -231,8 +241,11 @@ function Kpi({ label, value, icon: Icon }: {
   );
 }
 
-function ItemRow({ line, onView, onEdit, onDelete }: {
+function ItemRow({ line, onView, onEdit, onDelete, showWrites = true }: {
   line: BoqLine;
+  // Absent, not disabled, when the caller lacks the permission — a greyed
+  // control still advertises a feature they cannot use.
+  showWrites?: boolean;
   onView: () => void;
   // Undefined when the line has no id — there'd be no endpoint target.
   onEdit?: () => void;
@@ -258,12 +271,16 @@ function ItemRow({ line, onView, onEdit, onDelete }: {
           <RowAction label="View" onClick={onView} className="text-[#3B82F6] hover:text-[#60A5FA]">
             <Eye className="size-4" strokeWidth={1.75} />
           </RowAction>
-          <RowAction label="Edit" onClick={onEdit} className="text-[#22C55E] hover:text-[#4ADE80]">
-            <Pencil className="size-4" strokeWidth={1.75} />
-          </RowAction>
-          <RowAction label="Delete" onClick={onDelete} className="text-[#F04438] hover:text-[#F87171]">
-            <Trash2 className="size-4" strokeWidth={1.75} />
-          </RowAction>
+          {showWrites && (
+            <>
+              <RowAction label="Edit" onClick={onEdit} className="text-[#22C55E] hover:text-[#4ADE80]">
+                <Pencil className="size-4" strokeWidth={1.75} />
+              </RowAction>
+              <RowAction label="Delete" onClick={onDelete} className="text-[#F04438] hover:text-[#F87171]">
+                <Trash2 className="size-4" strokeWidth={1.75} />
+              </RowAction>
+            </>
+          )}
         </div>
       </td>
     </tr>

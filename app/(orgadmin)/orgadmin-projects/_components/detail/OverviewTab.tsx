@@ -14,6 +14,8 @@ import {
   removeProjectMember, invalidateUserCache, type ProjectMember,
 } from "@/lib/projects";
 import { isAssignableRole, roleLabel } from "@/lib/project-roles";
+import { useOptionalProjectAccess } from "@/lib/client/project-access-context";
+import { isOrgAdminUser } from "@/lib/roles";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
 
 type PersonRow = {
@@ -31,7 +33,7 @@ function toRow(m: ProjectMember): PersonRow {
     roleId: m.roleId,
     // Prefer the backend's own role name; fall back to labelling the id.
     role: m.roleName || roleLabel(m.roleId),
-    name: m.name || m.userId,
+    name: m.name || (m.email && m.email !== "—" ? m.email.split("@")[0] : "") || m.roleName || "Team Member",
     email: m.email || "—",
     phone: m.phone || "—",
   };
@@ -79,7 +81,7 @@ export default function OverviewTab({
     setLoadingPeople(true);
     setPeopleError(null);
     try {
-      const members = await fetchProjectMembersWithUsers(projectId);
+      const members = await fetchProjectMembersWithUsers(projectId, { enrich: true });
       setPeople(sortPeople(members.map(toRow)));
     } catch (err) {
       setPeopleError(err instanceof Error ? err.message : "Couldn't load team members.");
@@ -158,7 +160,7 @@ export default function OverviewTab({
                 src={mapThumbnail(m.location)}
                 alt=""
                 aria-hidden
-                className="h-12 w-24 shrink-0 rounded-lg border border-white/[0.08] object-cover"
+                className="hidden sm:block h-12 w-24 shrink-0 rounded-lg border border-white/[0.08] object-cover"
               />
             </div>
 
@@ -242,16 +244,16 @@ export default function OverviewTab({
       </div>
 
       <section className="overflow-hidden rounded-2xl border border-[#C9A24D]/40 bg-[#0D0C0B] shadow-[0_0_22px_-6px_rgba(201,162,77,0.20)]">
-        <header className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center">
+        <header className="flex flex-col gap-3 px-4 py-3.5 sm:px-5 sm:py-4 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="font-[Canela,serif] text-[15px] font-bold text-white! shrink-0">People &amp; Roles</h2>
-          <div className="flex shrink-0 items-center gap-2.5 sm:ml-auto">
-            <div className="relative">
+          <div className="flex flex-wrap items-center gap-2.5 sm:ml-auto">
+            <div className="relative min-w-[200px] flex-1 sm:flex-initial">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 size-3.5 -translate-y-1/2 text-white/35" />
               <input
                 value={peopleQuery}
                 onChange={(e) => setPeopleQuery(e.target.value)}
                 placeholder="Search by name, phone number or email"
-                className="h-10 w-[330px] rounded-full border border-white/[0.09] bg-[#161514] pl-10 pr-4 text-[12.5px] text-white outline-none transition-colors placeholder:text-white/40 focus:border-[#C9A24D]/50"
+                className="h-10 w-full sm:w-[280px] lg:w-[330px] rounded-full border border-white/[0.09] bg-[#161514] pl-10 pr-4 text-[12.5px] text-white outline-none transition-colors placeholder:text-white/40 focus:border-[#C9A24D]/50"
               />
             </div>
             {/* Inviting POSTs to /projects/:projectId/members, so it needs the

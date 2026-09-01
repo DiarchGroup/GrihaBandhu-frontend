@@ -6,6 +6,8 @@ import { ScopeProvider } from "@/lib/scope";
 import SessionSync from "@/components/auth/SessionSync";
 import ExternalRedirect from "@/components/auth/ExternalRedirect";
 import { isOrgAdminUser } from "@/lib/roles";
+import { isPlatformAdmin } from "@/lib/server/platform-admin";
+import { resolveHomeRoute } from "@/lib/server/pm-access";
 
 export const dynamic = "force-dynamic";
 
@@ -16,8 +18,11 @@ export default async function OrgAdminLayout({ children }: { children: ReactNode
     return <ExternalRedirect loginRedirect />;
   }
 
-  if (!isOrgAdminUser(user)) {
-    redirect("/dashboard");
+  // A platform admin satisfies isOrgAdminUser too, so they are excluded here
+  // rather than rendering this section. resolveHomeRoute sends every reject to
+  // their own home in one hop instead of bouncing through the portal.
+  if (await isPlatformAdmin() || !isOrgAdminUser(user)) {
+    redirect(await resolveHomeRoute(user));
   }
 
   return (

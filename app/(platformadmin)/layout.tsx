@@ -2,6 +2,7 @@ import { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { getAuthenticatedUser } from "@/lib/server/auth";
 import { isPlatformAdmin } from "@/lib/server/platform-admin";
+import { resolveHomeRoute } from "@/lib/server/pm-access";
 import AdminDashboardNavbar from "@/components/layout/Admin-Dashboard-navbar";
 import { ScopeProvider } from "@/lib/scope";
 import SessionSync from "@/components/auth/SessionSync";
@@ -16,10 +17,9 @@ export default async function PlatformAdminLayout({ children }: { children: Reac
     return <ExternalRedirect loginRedirect />;
   }
 
-  // Platform admin only — an org admin here would see cross-org data. Sending
-  // them to /orgadmin-dashboard rather than the portal keeps their own section.
+  // Platform admin only — anyone else here would see cross-org data.
   if (!(await isPlatformAdmin())) {
-    redirect("/orgadmin-dashboard");
+    redirect(await resolveHomeRoute(user));
   }
 
   return (

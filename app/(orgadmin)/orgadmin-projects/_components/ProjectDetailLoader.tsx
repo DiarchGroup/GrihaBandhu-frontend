@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { fetchProject, type Project } from "@/lib/projects";
 import ProjectDetailView from "./ProjectDetailView";
@@ -11,10 +11,14 @@ export default function ProjectDetailLoader({
   backHref = "/orgadmin-projects",
 }: {
   projectId: string;
-  // The project-manager section reuses this loader under /pm-projects.
+  // The project-manager and site-supervisor sections reuse this loader under
+  // /pm-projects and /sitesv-sites.
   backHref?: string;
 }) {
   const router = useRouter();
+  // ?tab= deep-links a specific tab; the row actions in the supervisor tables
+  // use it to land on Camera, Floor Plans or Updates directly.
+  const initialTab = useSearchParams().get("tab") ?? undefined;
   const [project, setProject] = useState<Project | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -55,5 +59,12 @@ export default function ProjectDetailLoader({
     );
   }
 
-  return <ProjectDetailView project={project} onSaved={load} backHref={backHref} />;
+  return (
+    <ProjectDetailView
+      project={project}
+      onSaved={load}
+      backHref={backHref}
+      initialTab={initialTab}
+    />
+  );
 }

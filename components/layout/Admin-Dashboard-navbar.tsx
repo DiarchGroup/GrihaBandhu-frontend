@@ -37,12 +37,27 @@ function GoldBellIcon({ className = "size-4" }: { className?: string }) {
 }
 
 export type NavItem = { label: string; href: string; isOverview?: boolean };
-type Variant = "orgadmin" | "projectmanager" | "platformadmin";
+type Variant =
+  | "platformadmin"       // System-wide superadmin authority
+  | "orgadmin"            // Organization-wide management & configuration
+  | "projectmanager"      // Project-level orchestration & management
+  | "engineerconsultant"  // Technical inspection & approvals sign-off
+  | "architectdesigner"   // Floor plans, 2D/3D drawings & design revisions
+  | "sitesupervisor";     // On-site logging, progress & milestone updates
 
-// Everything that differs between sections. Only orgadmin gets notifications
-// and a profile page; projectmanager lacks orgadmin-owned Materials/Settings,
-// and platformadmin is deliberately one page (the org list).
-const VARIANTS: Record<Variant, { items: NavItem[]; roleLabel: string; roleValue?: string; initials: string; extras: boolean }> = {
+// Defines role-specific navbar configurations, navigation links, and feature access across all portal sections.
+const VARIANTS: Record<
+  Variant,
+  {
+    items: NavItem[];
+    roleLabel: string;
+    roleValue?: string;
+    initials: string;
+    // Notifications bell — org-admin only; the others have no such section.
+    extras: boolean;
+    profileHref: string;
+  }
+> = {
   orgadmin: {
     items: [
       { label: "Overview", href: "/orgadmin-dashboard", isOverview: true },
@@ -57,6 +72,7 @@ const VARIANTS: Record<Variant, { items: NavItem[]; roleLabel: string; roleValue
     roleLabel: "Access Role",
     initials: "AD",
     extras: true,
+    profileHref: "/orgadmin-profile",
   },
   projectmanager: {
     items: [
@@ -68,6 +84,7 @@ const VARIANTS: Record<Variant, { items: NavItem[]; roleLabel: string; roleValue
     roleValue: "Project Manager",
     initials: "PM",
     extras: false,
+    profileHref: "/pm-profile",
   },
   platformadmin: {
     items: [{ label: "Overview", href: "/platformadmin-overview", isOverview: true }],
@@ -75,6 +92,44 @@ const VARIANTS: Record<Variant, { items: NavItem[]; roleLabel: string; roleValue
     roleValue: "Platform Admin",
     initials: "PA",
     extras: false,
+    profileHref: "/platformadmin-profile",
+  },
+  sitesupervisor: {
+    items: [
+      { label: "Overview", href: "/sitesv-dashboard", isOverview: true },
+      { label: "Sites", href: "/sitesv-sites" },
+    ],
+    // Same reason as the PM: the org role reads "member", not the project role.
+    roleLabel: "Project Role",
+    roleValue: "Site Supervisor",
+    initials: "SS",
+    extras: false,
+    profileHref: "/sitesv-profile",
+  },
+  architectdesigner: {
+    // Drawings only — the permission set carries no camera, BOQ or milestones.
+    items: [
+      { label: "Overview", href: "/design-dashboard", isOverview: true },
+      { label: "Drawings", href: "/design-projects" },
+    ],
+    roleLabel: "Project Role",
+    roleValue: "Architect/Designer",
+    // "AD" is the orgadmin fallback; keep the two distinguishable.
+    initials: "AR",
+    extras: false,
+    profileHref: "/design-profile",
+  },
+  engineerconsultant: {
+    // Review-and-approve: drawings and BOQ, with no write to either.
+    items: [
+      { label: "Overview", href: "/engg-dashboard", isOverview: true },
+      { label: "Reviews", href: "/engg-projects" },
+    ],
+    roleLabel: "Project Role",
+    roleValue: "Engineer/Consultant",
+    initials: "EC",
+    extras: false,
+    profileHref: "/engg-profile",
   },
 };
 
@@ -84,12 +139,12 @@ const PILL_OFF = "text-zinc-300 hover:text-white hover:bg-white/5 border border-
 const ROW_BASE = "flex items-center gap-2 min-h-[37px] px-2 rounded-lg text-[11px] font-bold tracking-[0.02em] transition-colors";
 const AVATAR = "size-10 rounded-full bg-gradient-to-br from-[#2B123C] to-[#3D1A52] text-white text-xs font-bold ring-2 ring-[#9A7D43]/60 flex items-center justify-center shadow-md overflow-hidden";
 
-// Serves all three sections; they differ only in links and a few hrefs.
+// Serves every section; they differ only in links and a few hrefs.
 function AdminDashboardNavbar({ user, variant = "orgadmin" }: { user: SessionUser; variant?: Variant }) {
   const pathname = usePathname();
-  const { items, roleLabel, roleValue, initials: fallbackInitials, extras } = VARIANTS[variant];
+  const { items, roleLabel, roleValue, initials: fallbackInitials, extras, profileHref } =
+    VARIANTS[variant];
   const homeHref = items[0].href;
-  const profileHref = "/orgadmin-profile";
 
   const initials =
     user?.name?.trim().split(/\s+/).map((n) => n[0]).join("").toUpperCase().slice(0, 2) || fallbackInitials;
@@ -171,14 +226,9 @@ function AdminDashboardNavbar({ user, variant = "orgadmin" }: { user: SessionUse
           )}
 
           <div ref={menuRef} className="relative flex items-center gap-0.5">
-            {/* Only orgadmin has a profile page; elsewhere the avatar is a plain badge. */}
-            {extras ? (
-              <Link href={profileHref} prefetch={false} aria-label="Your profile" className="rounded-full p-1 hover:bg-white/5 transition-colors cursor-pointer">
-                {avatar}
-              </Link>
-            ) : (
-              <div className="rounded-full p-1">{avatar}</div>
-            )}
+            <Link href={profileHref} prefetch={false} aria-label="Your profile" className="rounded-full p-1 hover:bg-white/5 transition-colors cursor-pointer">
+              {avatar}
+            </Link>
             <button
               type="button"
               aria-haspopup="menu"
@@ -222,11 +272,9 @@ function AdminDashboardNavbar({ user, variant = "orgadmin" }: { user: SessionUse
                   })}
                 </div>
 
-                {extras && (
-                  <Link href={profileHref} prefetch={false} role="menuitem" onClick={() => setMenuOpen(false)} className={`${ROW_BASE} text-white/90 hover:bg-white/10`}>
-                    <UserRound size={15} className="shrink-0" /> Your profile
-                  </Link>
-                )}
+                <Link href={profileHref} prefetch={false} role="menuitem" onClick={() => setMenuOpen(false)} className={`${ROW_BASE} text-white/90 hover:bg-white/10`}>
+                  <UserRound size={15} className="shrink-0" /> Your profile
+                </Link>
 
                 <button
                   type="button"

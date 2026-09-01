@@ -12,6 +12,11 @@ export type EstimateFloorInput = {
   rooms?: EstimateRoomInput[];
 };
 
+export type PlannerMaterialSelection = {
+  assemblyCode: string;
+  materialId: string;
+};
+
 export type PlannerEstimateInput = {
   plannerSessionId: string;
   designRevision: string;
@@ -27,6 +32,32 @@ export type PlannerEstimateInput = {
   internalWallThicknessMm: number;
   finishTier: "ECONOMY" | "STANDARD" | "PREMIUM";
   floors: EstimateFloorInput[];
+  materialSelections?: PlannerMaterialSelection[];
+};
+
+export type PlannerEstimateMaterialOption = {
+  id: string;
+  name: string;
+  category: string;
+  unit: string;
+  rateInr: number;
+};
+
+export type PlannerEstimateRequirement = {
+  assemblyCode: string;
+  label: string;
+  category: string;
+  unit: string;
+  rawQuantity: number;
+  effectiveQuantity: number;
+  wastagePercent: number;
+  confidenceClass: "DIRECT" | "PARAMETRIC" | "PROVISIONAL";
+  requiresMaterialSelection: boolean;
+  materialOptions: PlannerEstimateMaterialOption[];
+};
+
+export type PlannerEstimatePreview = {
+  requirements: PlannerEstimateRequirement[];
 };
 
 type EstimateMutationResult = {
@@ -34,6 +65,17 @@ type EstimateMutationResult = {
   status?: string;
   version?: number;
 };
+
+export function previewPlannerEstimate(
+  projectId: string,
+  input: PlannerEstimateInput,
+) {
+  return writeProjectResource<PlannerEstimatePreview>(
+    projectId,
+    "estimates/from-planner/preview",
+    input,
+  );
+}
 
 export function generatePlannerEstimate(
   projectId: string,

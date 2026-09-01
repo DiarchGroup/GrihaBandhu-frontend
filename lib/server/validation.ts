@@ -97,6 +97,10 @@ export const plannerEstimateSchema = z.object({
   internalWallThicknessMm: z.number().min(75).max(500),
   finishTier: z.enum(["ECONOMY", "STANDARD", "PREMIUM"]),
   floors: z.array(estimateFloorSchema).min(1).max(5),
+  materialSelections: z.array(z.object({
+    assemblyCode: z.string().min(1).max(100),
+    materialId: z.string().min(1).max(200),
+  })).max(20).optional(),
 });
 
 export const recalculateEstimateSchema = plannerEstimateSchema.partial();

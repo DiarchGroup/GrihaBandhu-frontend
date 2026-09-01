@@ -7,7 +7,9 @@ import type { PlannerPlan } from "@/features/ai-planner/lib/api";
 import type { PlannerAnswers } from "@/features/ai-planner/lib/planner-machine";
 import {
   generatePlannerEstimate,
+  previewPlannerEstimate,
   type PlannerEstimateInput,
+  type PlannerEstimatePreview,
 } from "../lib/estimate-api";
 import { plannerDesignRevision } from "../lib/planner-design-revision";
 
@@ -71,6 +73,9 @@ export function EstimateGenerator({
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [preview, setPreview] = useState<PlannerEstimatePreview | null>(null);
+  const [confirmedInput, setConfirmedInput] = useState<PlannerEstimateInput | null>(null);
+  const [selections, setSelections] = useState<Record<string, string>>({});
   const [form, setForm] = useState({
     plotWidth: parsedPlot?.length ?? 0,
     plotDepth: parsedPlot?.width ?? 0,
@@ -90,7 +95,23 @@ export function EstimateGenerator({
     setForm((current) => ({ ...current, [name]: Number(value) }));
   }
 
-  async function submit() {
+  function openDialog() {
+    setPreview(null);
+    setConfirmedInput(null);
+    setSelections({});
+    setError(null);
+    setOpen(true);
+  }
+
+  function backOrClose() {
+    if (!preview) return setOpen(false);
+    setPreview(null);
+    setConfirmedInput(null);
+    setSelections({});
+    setError(null);
+  }
+
+  async function estimateQuantities() {
     if (!sessionId) return setError("This plan has no saved planner session.");
     if (!form.plotWidth || !form.plotDepth || form.floors.some((floor) => !floor.builtUpArea)) {
       return setError("Confirm the plot and a built-up area for every floor.");
@@ -108,9 +129,35 @@ export function EstimateGenerator({
           rooms: floor.rooms.length ? floor.rooms : undefined,
         })),
       };
-      await generatePlannerEstimate(projectId, payload);
+      const result = await previewPlannerEstimate(projectId, payload);
+      setConfirmedInput(payload);
+      setPreview(result);
+      setSelections({});
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Couldn't estimate quantities");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submit() {
+    if (!confirmedInput || !preview) return;
+    const required = preview.requirements.filter((item) => item.requiresMaterialSelection);
+    if (required.some((item) => !selections[item.assemblyCode])) {
+      return setError("Select one relevant material for every estimated quantity.");
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await generatePlannerEstimate(projectId, {
+        ...confirmedInput,
+        materialSelections: required.map((item) => ({
+          assemblyCode: item.assemblyCode,
+          materialId: selections[item.assemblyCode],
+        })),
+      });
       setOpen(false);
-      onMessage("Preliminary estimate generated. It is awaiting admin verification.");
+      onMessage("Materials selected and preliminary estimate created for admin verification.");
       router.push("/boq");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Couldn't generate the estimate");
@@ -123,7 +170,7 @@ export function EstimateGenerator({
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={openDialog}
         className="inline-flex items-center gap-2 rounded-full bg-[#22C55E] px-5 py-2 text-[13px] font-bold text-[#04210F] transition-colors hover:bg-[#16A34A]"
       >
         <Calculator className="size-4" /> Generate material estimate
@@ -134,9 +181,13 @@ export function EstimateGenerator({
           <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-[#C9A24D]/45 bg-[#121214] p-6 shadow-2xl">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h2 className="font-[Canela,serif] text-xl font-bold text-white">Confirm estimate inputs</h2>
+                <h2 className="font-[Canela,serif] text-xl font-bold text-white">
+                  {preview ? "Choose materials for the estimated quantities" : "Confirm quantity inputs"}
+                </h2>
                 <p className="mt-1 text-[13px] text-white/55">
-                  Quantities come from these confirmed measurements—not the rendered image.
+                  {preview
+                    ? "Nothing enters the estimate until every material requirement has a catalogue choice."
+                    : "Quantities come from these confirmed measurements—not the rendered image."}
                 </p>
               </div>
               <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="text-white/50 hover:text-white">
@@ -144,38 +195,79 @@ export function EstimateGenerator({
               </button>
             </div>
 
-            <div className="mt-6 grid gap-4 sm:grid-cols-3">
-              <Field label="Plot width"><input className={inputClass} type="number" min="1" value={form.plotWidth || ""} onChange={(e) => numberField("plotWidth", e.target.value)} /></Field>
-              <Field label="Plot depth"><input className={inputClass} type="number" min="1" value={form.plotDepth || ""} onChange={(e) => numberField("plotDepth", e.target.value)} /></Field>
-              <Field label="Dimension unit"><select className={inputClass} value={form.dimensionUnit} onChange={(e) => setForm((v) => ({ ...v, dimensionUnit: e.target.value as "ft" | "m" }))}><option value="ft">Feet</option><option value="m">Metres</option></select></Field>
-              <Field label="Project location"><input className={inputClass} value={form.projectLocation} onChange={(e) => setForm((v) => ({ ...v, projectLocation: e.target.value }))} /></Field>
-              <Field label="Floor height (m)"><input className={inputClass} type="number" min="2" max="6" step="0.1" value={form.floorHeightM} onChange={(e) => numberField("floorHeightM", e.target.value)} /></Field>
-              <Field label="Structural system"><select className={inputClass} value={form.structuralSystem} onChange={(e) => setForm((v) => ({ ...v, structuralSystem: e.target.value as typeof v.structuralSystem }))}><option value="RCC_FRAME">RCC frame</option><option value="LOAD_BEARING">Load bearing</option></select></Field>
-              <Field label="External wall"><input className={inputClass} value={form.externalWallMaterial} onChange={(e) => setForm((v) => ({ ...v, externalWallMaterial: e.target.value }))} /></Field>
-              <Field label="External thickness (mm)"><input className={inputClass} type="number" min="75" value={form.externalWallThicknessMm} onChange={(e) => numberField("externalWallThicknessMm", e.target.value)} /></Field>
-              <Field label="Internal wall"><input className={inputClass} value={form.internalWallMaterial} onChange={(e) => setForm((v) => ({ ...v, internalWallMaterial: e.target.value }))} /></Field>
-              <Field label="Internal thickness (mm)"><input className={inputClass} type="number" min="75" value={form.internalWallThicknessMm} onChange={(e) => numberField("internalWallThicknessMm", e.target.value)} /></Field>
-              <Field label="Finish tier"><select className={inputClass} value={form.finishTier} onChange={(e) => setForm((v) => ({ ...v, finishTier: e.target.value as typeof v.finishTier }))}><option value="ECONOMY">Economy</option><option value="STANDARD">Standard</option><option value="PREMIUM">Premium</option></select></Field>
-            </div>
+            {!preview ? (
+              <>
+                <div className="mt-6 grid gap-4 sm:grid-cols-3">
+                  <Field label="Plot width"><input className={inputClass} type="number" min="1" value={form.plotWidth || ""} onChange={(e) => numberField("plotWidth", e.target.value)} /></Field>
+                  <Field label="Plot depth"><input className={inputClass} type="number" min="1" value={form.plotDepth || ""} onChange={(e) => numberField("plotDepth", e.target.value)} /></Field>
+                  <Field label="Dimension unit"><select className={inputClass} value={form.dimensionUnit} onChange={(e) => setForm((v) => ({ ...v, dimensionUnit: e.target.value as "ft" | "m" }))}><option value="ft">Feet</option><option value="m">Metres</option></select></Field>
+                  <Field label="Project location"><input className={inputClass} value={form.projectLocation} onChange={(e) => setForm((v) => ({ ...v, projectLocation: e.target.value }))} /></Field>
+                  <Field label="Floor height (m)"><input className={inputClass} type="number" min="2.4" max="6" step="0.1" value={form.floorHeightM} onChange={(e) => numberField("floorHeightM", e.target.value)} /></Field>
+                  <Field label="Structural system"><select className={inputClass} value={form.structuralSystem} onChange={(e) => setForm((v) => ({ ...v, structuralSystem: e.target.value as typeof v.structuralSystem }))}><option value="RCC_FRAME">RCC frame</option><option value="LOAD_BEARING">Load bearing</option></select></Field>
+                  <Field label="External wall"><input className={inputClass} value={form.externalWallMaterial} onChange={(e) => setForm((v) => ({ ...v, externalWallMaterial: e.target.value }))} /></Field>
+                  <Field label="External thickness (mm)"><input className={inputClass} type="number" min="75" value={form.externalWallThicknessMm} onChange={(e) => numberField("externalWallThicknessMm", e.target.value)} /></Field>
+                  <Field label="Internal wall"><input className={inputClass} value={form.internalWallMaterial} onChange={(e) => setForm((v) => ({ ...v, internalWallMaterial: e.target.value }))} /></Field>
+                  <Field label="Internal thickness (mm)"><input className={inputClass} type="number" min="75" value={form.internalWallThicknessMm} onChange={(e) => numberField("internalWallThicknessMm", e.target.value)} /></Field>
+                  <Field label="Finish tier"><select className={inputClass} value={form.finishTier} onChange={(e) => setForm((v) => ({ ...v, finishTier: e.target.value as typeof v.finishTier }))}><option value="ECONOMY">Economy</option><option value="STANDARD">Standard</option><option value="PREMIUM">Premium</option></select></Field>
+                </div>
 
-            <div className="mt-6 space-y-3">
-              <p className="text-[11px] font-bold uppercase tracking-widest text-[#C9A24D]">Built-up area per floor ({form.dimensionUnit}²)</p>
-              {form.floors.map((floor, index) => (
-                <label key={floor.label} className="flex items-center justify-between gap-4 rounded-xl border border-white/8 bg-black/20 px-4 py-3 text-[13px] text-white/70">
-                  <span>{floor.label}</span>
-                  <input className={`${inputClass} w-36`} type="number" min="1" value={floor.builtUpArea || ""} onChange={(e) => setForm((current) => ({ ...current, floors: current.floors.map((item, i) => i === index ? { ...item, builtUpArea: Number(e.target.value) } : item) }))} />
-                </label>
-              ))}
-            </div>
+                <div className="mt-6 space-y-3">
+                  <p className="text-[11px] font-bold uppercase tracking-widest text-[#C9A24D]">Built-up area per floor ({form.dimensionUnit}²)</p>
+                  {form.floors.map((floor, index) => (
+                    <label key={floor.label} className="flex items-center justify-between gap-4 rounded-xl border border-white/8 bg-black/20 px-4 py-3 text-[13px] text-white/70">
+                      <span>{floor.label}</span>
+                      <input className={`${inputClass} w-36`} type="number" min="1" value={floor.builtUpArea || ""} onChange={(e) => setForm((current) => ({ ...current, floors: current.floors.map((item, i) => i === index ? { ...item, builtUpArea: Number(e.target.value) } : item) }))} />
+                    </label>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <div className="mt-6 space-y-3">
+                {preview.requirements.map((requirement) => (
+                  <div key={requirement.assemblyCode} className="rounded-2xl border border-white/8 bg-black/20 p-4">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <p className="text-[13px] font-semibold text-white">{requirement.label}</p>
+                        <p className="mt-1 text-[11px] text-white/45">{requirement.category}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-[13px] font-semibold text-[#E3C077]">{requirement.effectiveQuantity.toLocaleString("en-IN")} {requirement.unit}</p>
+                        <p className="mt-1 text-[10px] text-white/40">Base {requirement.rawQuantity.toLocaleString("en-IN")} + {requirement.wastagePercent}% wastage</p>
+                      </div>
+                    </div>
+                    {requirement.requiresMaterialSelection ? (
+                      requirement.materialOptions.length ? (
+                        <select
+                          className={`${inputClass} mt-3`}
+                          value={selections[requirement.assemblyCode] ?? ""}
+                          onChange={(event) => setSelections((current) => ({ ...current, [requirement.assemblyCode]: event.target.value }))}
+                        >
+                          <option value="">Select a relevant material</option>
+                          {requirement.materialOptions.map((material) => (
+                            <option key={material.id} value={material.id}>
+                              {material.name} — ₹{material.rateInr.toLocaleString("en-IN")} / {material.unit}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <p className="mt-3 text-[12px] text-[#F87171]">No relevant catalogue material is available for this quantity.</p>
+                      )
+                    ) : (
+                      <p className="mt-3 text-[11px] text-white/40">Provisional allowance; no material selection is required.</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
 
             <div className="mt-5 rounded-xl border border-[#FB923C]/30 bg-[#FB923C]/[0.06] px-4 py-3 text-[12px] leading-relaxed text-white/60">
               Foundation, reinforcement detailing, service routing, labour, equipment, preliminaries and external works remain provisional until a QS reviews supporting drawings and local rates.
             </div>
             {error && <p className="mt-4 text-[13px] text-[#F87171]">{error}</p>}
             <div className="mt-6 flex justify-end gap-3">
-              <button type="button" onClick={() => setOpen(false)} disabled={busy} className="rounded-full px-5 py-2 text-[13px] font-semibold text-white/60 hover:text-white">Cancel</button>
-              <button type="button" onClick={submit} disabled={busy} className="inline-flex items-center gap-2 rounded-full bg-[#C9A24D] px-6 py-2 text-[13px] font-bold text-black disabled:opacity-50">
-                {busy && <Loader2 className="size-4 animate-spin" />} Generate preliminary estimate
+              <button type="button" onClick={backOrClose} disabled={busy} className="rounded-full px-5 py-2 text-[13px] font-semibold text-white/60 hover:text-white">{preview ? "Back" : "Cancel"}</button>
+              <button type="button" onClick={preview ? submit : estimateQuantities} disabled={busy || !!preview?.requirements.some((item) => item.requiresMaterialSelection && (!item.materialOptions.length || !selections[item.assemblyCode]))} className="inline-flex items-center gap-2 rounded-full bg-[#C9A24D] px-6 py-2 text-[13px] font-bold text-black disabled:opacity-50">
+                {busy && <Loader2 className="size-4 animate-spin" />} {preview ? "Create preliminary estimate" : "Estimate quantities"}
               </button>
             </div>
           </div>

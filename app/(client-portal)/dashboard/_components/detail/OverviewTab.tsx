@@ -115,7 +115,7 @@ export default function OverviewTab({
                   src={mapThumbnail(m.location)}
                   alt=""
                   aria-hidden
-                  className="hidden min-[420px]:block h-12 w-20 sm:w-24 shrink-0 rounded-lg border border-white/[0.08] object-cover"
+                  className="hidden sm:block h-12 w-20 sm:w-24 shrink-0 rounded-lg border border-white/[0.08] object-cover"
                 />
               </div>
             </>

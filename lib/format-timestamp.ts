@@ -49,6 +49,14 @@ export function formatTimestamp(value?: unknown): string | null {
   });
 }
 
+// "25 Aug 2026" — date only, for table columns where the time is noise. Null
+// when missing or unparseable, so callers can render a dash instead.
+export function formatDate(value?: unknown): string | null {
+  const d = normalize(value);
+  if (!d) return null;
+  return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+}
+
 // Picks the newest of several candidate timestamps. Used where more than one
 // field can date a record and the latest one is the honest answer.
 export function newestTimestamp(...values: unknown[]): string | null {

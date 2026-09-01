@@ -7,7 +7,7 @@ import type { PlatformOrganization } from "@/lib/server/organizations";
 // Shared placement; per-image sizes below, since the ratios differ widely.
 // `object-bottom` sits them all on the same baseline so nothing floats.
 const METRIC_ART =
-  "pointer-events-none select-none object-contain object-bottom absolute bottom-0 right-3 " +
+  "pointer-events-none select-none hidden sm:block object-contain object-bottom absolute bottom-0 right-3 " +
   "opacity-95 transition-transform group-hover:scale-105";
 
 // key -> size class, keyed to each image's ratio. The two carrying extra empty
@@ -80,7 +80,7 @@ export default function OrganizationsTable({
             <span className="text-[#E5C158] font-serif font-bold">{adminName}</span>
           </h2>
           <p className="text-xs sm:text-sm text-zinc-400 mt-1.5 font-medium">
-            Every organization on the platform
+            Platform Admin — here&apos;s what&apos;s happening across every organization
           </p>
         </div>
 

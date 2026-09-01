@@ -14,9 +14,62 @@ export const PERMISSIONS = {
   drawingView: "drawing:view",
   drawingUploadRevision: "drawing:upload_revision",
   paymentView: "payment:view",
+  // Site-supervisor set: log progress and tick milestones.
+  milestoneEdit: "milestone:edit",
+  logCreate: "log:create",
+  // Engineer/consultant sign-off, paired with estimateApprove above.
+  documentApprove: "document:approve",
 } as const;
 
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
+
+// Human labels for the permission list on the profile page, grouped by the area
+// each one governs. Every value in PERMISSIONS appears exactly once — a new
+// permission needs a row here to show up.
+export const PERMISSION_GROUPS: ReadonlyArray<{
+  area: string;
+  items: ReadonlyArray<{ permission: Permission; label: string }>;
+}> = [
+  {
+    area: "Project",
+    items: [
+      { permission: PERMISSIONS.projectView, label: "View project" },
+      { permission: PERMISSIONS.projectEdit, label: "Edit project" },
+      { permission: PERMISSIONS.dashboardView, label: "View dashboard" },
+    ],
+  },
+  {
+    area: "Drawings",
+    items: [
+      { permission: PERMISSIONS.drawingView, label: "View drawings" },
+      { permission: PERMISSIONS.drawingUploadRevision, label: "Upload revisions" },
+    ],
+  },
+  {
+    area: "BOQ & estimates",
+    items: [
+      { permission: PERMISSIONS.boqView, label: "View BOQ" },
+      { permission: PERMISSIONS.boqCreateEstimate, label: "Create estimates" },
+      { permission: PERMISSIONS.estimateGenerate, label: "Generate estimates" },
+      { permission: PERMISSIONS.estimateApprove, label: "Approve estimates" },
+    ],
+  },
+  {
+    area: "Site & progress",
+    items: [
+      { permission: PERMISSIONS.cameraView, label: "View site camera" },
+      { permission: PERMISSIONS.milestoneEdit, label: "Update milestones" },
+      { permission: PERMISSIONS.logCreate, label: "Add site logs" },
+    ],
+  },
+  {
+    area: "Documents & payments",
+    items: [
+      { permission: PERMISSIONS.documentApprove, label: "Approve documents" },
+      { permission: PERMISSIONS.paymentView, label: "View payments" },
+    ],
+  },
+];
 
 // The caller's effective access on one project, as returned by /projects/:id/me.
 export type ProjectAccess = {
@@ -36,6 +89,22 @@ export const EMPTY_PROJECT_ACCESS: ProjectAccess = {
   project: { roles: [] },
   permissions: [],
 };
+
+// Admins are not project members, so /projects/:id/me returns nothing for them
+// — their authority is org-wide (or platform-wide). This grants every permission
+// so the profile renders the same grid as any other role rather than a special
+// case. UI gating still reads real per-project access everywhere else.
+export function fullAccess(scope: { platformAdmin?: boolean; organizationId?: string | null } = {}): ProjectAccess {
+  return {
+    identity: {
+      platformAdmin: scope.platformAdmin === true,
+      organizationId: scope.organizationId ?? null,
+      orgRoles: [],
+    },
+    project: { roles: [] },
+    permissions: Object.values(PERMISSIONS),
+  };
+}
 
 function str(value: unknown): string | null {
   if (typeof value === "string" && value.trim() !== "") return value.trim();

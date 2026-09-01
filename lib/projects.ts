@@ -1583,7 +1583,17 @@ export async function deleteUser(userId: string): Promise<void> {
 }
 
 // Members joined to identity: the member wins, then org members, then /users.
-export async function fetchProjectMembersWithUsers(projectId: string): Promise<ProjectMember[]> {
+//
+// The two directory lookups are org-admin-only — /organizations/me/members 403s
+// with "no organization context" for a project-role holder, and /users is
+// admin-only. Both fail soft, but for a PM or site supervisor they are two
+// guaranteed-wasted round-trips per load, so those callers pass enrich: false.
+export async function fetchProjectMembersWithUsers(
+  projectId: string,
+  { enrich = true }: { enrich?: boolean } = {}
+): Promise<ProjectMember[]> {
+  if (!enrich) return fetchProjectMembers(projectId);
+
   const [members, orgMembers, users] = await Promise.all([
     fetchProjectMembers(projectId),
     fetchOrgMembers(),

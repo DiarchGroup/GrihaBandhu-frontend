@@ -10,6 +10,7 @@ import {
   MapPin, IndianRupee, Wallet, User, AlertCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { FilterSelect } from "@/components/ui/filter-select";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
 import { deleteProject, fetchOrganizations, fetchProjects, fetchProjectsForOrg, orgLabel, updateProject, type Organization, type Project } from "@/lib/projects";
 import { PROJECT_STATUSES, toProjectStatus } from "@/lib/project-status";
@@ -165,7 +166,7 @@ export default function ProjectsView({ myOrgId, orgName, isPlatformAdmin = false
           <Button
             type="button"
             onClick={() => setAddOpen(true)}
-            className="h-[46px] shrink-0 rounded-full border border-[#F5C77E]/40 bg-gradient-to-r from-[#C8953C] via-[#D4A345] to-[#B8852C] px-6 text-sm font-bold text-white shadow-[0_4px_20px_rgba(200,149,60,0.35)] transition-all hover:brightness-110 cursor-pointer"
+            className="h-10 sm:h-[46px] shrink-0 whitespace-nowrap rounded-full border border-[#F5C77E]/40 bg-gradient-to-r from-[#C8953C] via-[#D4A345] to-[#B8852C] px-4 sm:px-6 text-[12.5px] sm:text-sm font-bold text-white shadow-[0_4px_20px_rgba(200,149,60,0.35)] transition-all hover:brightness-110 cursor-pointer"
           >
             + Add new project
           </Button>
@@ -647,59 +648,6 @@ function RowActions({ p, onEdit, onDeleted }: { p: Project; onEdit: () => void; 
 
 // Custom dark-themed toolbar filter chip. Replaces the native select so the
 // panel follows the dark/gold theme; "" (the placeholder) clears the filter.
-function FilterSelect({
-  icon, value, onChange, placeholder, options,
-}: {
-  icon: React.ReactNode; value: string; onChange: (v: string) => void;
-  placeholder: string; options: string[];
-}) {
-  const active = value !== "";
-  const items = ["", ...options];
-  const { open, setOpen, rootRef, activeIndex, setActiveIndex, onKeyDown, panelRef } =
-    useDropdown(items, value, (v) => onChange(v));
-
-  return (
-    <div ref={rootRef} className="relative shrink-0">
-      <button
-        type="button"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-label={placeholder}
-        onClick={() => setOpen((o) => !o)}
-        onKeyDown={onKeyDown}
-        className={`flex h-11 items-center gap-2.5 rounded-full border bg-[#161514] pl-4 pr-3.5 transition-colors cursor-pointer ${active ? "border-[#C9A24D]/45" : "border-white/[0.09] hover:border-white/20"
-          }`}
-      >
-        <span className={active ? "text-[#C9A24D]" : "text-white/70"}>{icon}</span>
-        <span className={`text-[12.5px] font-semibold whitespace-nowrap ${active ? "text-white" : "text-white/70"}`}>
-          {active ? value : placeholder}
-        </span>
-        <ChevronDown className={`size-3.5 shrink-0 text-white/60 transition-transform ${open ? "rotate-180" : ""}`} />
-      </button>
-
-      {open && (
-        <ul
-          ref={panelRef}
-          role="listbox"
-          aria-label={placeholder}
-          className="absolute left-0 top-[calc(100%+6px)] z-[80] min-w-[180px] overflow-hidden rounded-xl border border-white/[0.09] bg-[#1A1918] p-1 shadow-[0_20px_45px_-15px_rgba(0,0,0,0.85)]"
-        >
-          {items.map((opt, i) => (
-            <DropdownOption
-              key={opt || "__all"}
-              label={opt || placeholder}
-              muted={opt === ""}
-              selected={opt === value}
-              highlighted={i === activeIndex}
-              onMouseEnter={() => setActiveIndex(i)}
-              onClick={() => { onChange(opt); setOpen(false); }}
-            />
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
 
 // Shared dropdown behaviour: outside-click/Escape dismiss and keyboard nav.
 function useDropdown(items: string[], value: string, commit: (v: string) => void) {
@@ -752,26 +700,6 @@ function useDropdown(items: string[], value: string, commit: (v: string) => void
   return { open, setOpen, activeIndex, setActiveIndex, rootRef, panelRef, onKeyDown };
 }
 
-function DropdownOption({
-  label, selected, highlighted, muted = false, onClick, onMouseEnter,
-}: {
-  label: string; selected: boolean; highlighted: boolean; muted?: boolean;
-  onClick: () => void; onMouseEnter: () => void;
-}) {
-  return (
-    <li
-      role="option"
-      aria-selected={selected}
-      onMouseEnter={onMouseEnter}
-      onClick={onClick}
-      className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-[12px] font-semibold transition-colors ${selected ? "text-[#C9A24D]" : muted ? "text-white/45" : "text-white/80"
-        } ${highlighted ? "bg-white/[0.07]" : ""}`}
-    >
-      <span className="truncate">{label}</span>
-      {selected && <Check className="size-3.5 shrink-0 text-[#C9A24D]" strokeWidth={2.5} />}
-    </li>
-  );
-}
 
 // Org scope selector (platform admin only). "" = All Organizations.
 function OrgSelect({

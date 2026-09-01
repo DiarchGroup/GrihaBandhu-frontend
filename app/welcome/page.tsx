@@ -1,10 +1,12 @@
 import { getAuthenticatedUser } from "@/lib/server/auth";
 import { resolveHomeRoute } from "@/lib/server/pm-access";
-import { isPlatformAdmin } from "@/lib/server/platform-admin";
 import { redirect } from "next/navigation";
 import WelcomeClient from "./WelcomeClient";
 
 export const dynamic = "force-dynamic";
+
+// The only route resolveHomeRoute returns for a customer.
+const CUSTOMER_HOME = "/dashboard";
 
 export default async function WelcomePage() {
   const user = await getAuthenticatedUser();
@@ -12,19 +14,20 @@ export default async function WelcomePage() {
     return redirect("/login");
   }
 
-  // Before the org test: a platform admin belongs to no single org, so an
-  // organizationId-first check would read them as a new user.
-  if (await isPlatformAdmin()) {
-    return redirect("/platformadmin-overview");
+  // Customers only. resolveHomeRoute returns the portal for a customer and a
+  // dedicated section for every other role, so anything else means this screen
+  // isn't theirs — including a platform admin or project-role holder who has no
+  // organizationId and would otherwise read as a brand-new user.
+  const home = await resolveHomeRoute(user);
+  if (home !== CUSTOMER_HOME) {
+    return redirect(home);
   }
 
-  // This screen is for genuinely new users. Anyone already in an org who lands
-  // here (a typed URL, a stale tab) goes to their own section instead.
+  // A customer already in an org isn't new either; only the portal is left to
+  // send them to.
   if (user.organizationId) {
-    return redirect(await resolveHomeRoute(user));
+    return redirect(home);
   }
 
-  // Async: a project manager is "member" at the org level, so the destination
-  // can only be settled after the project-role lookup.
-  return <WelcomeClient user={user} destination={await resolveHomeRoute(user)} />;
+  return <WelcomeClient user={user} destination={home} />;
 }

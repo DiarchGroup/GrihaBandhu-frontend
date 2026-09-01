@@ -6,19 +6,19 @@ export function Card({ title, subtitle, icon, action, children }: {
 }) {
   return (
     <section className="flex flex-col overflow-hidden rounded-2xl border border-[#C9A24D]/40 bg-[#0D0C0B] shadow-[0_0_22px_-6px_rgba(201,162,77,0.20)]">
-      <header className="flex items-center justify-between gap-3 px-5 py-4">
-        <span className="inline-flex items-center gap-3 min-w-0">
-          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/[0.06] text-[#C9A24D]">
+      <header className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5 sm:py-4">
+        <span className="inline-flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <span className="grid size-8 sm:size-9 shrink-0 place-items-center rounded-xl bg-white/[0.06] text-[#C9A24D]">
             {icon}
           </span>
           <span className="min-w-0 leading-tight">
-            <h2 className="truncate font-[Canela,serif] text-[15px] font-bold text-white!">{title}</h2>
-            {subtitle && <p className="mt-0.5 truncate text-[11.5px] text-white/45">{subtitle}</p>}
+            <h2 className="truncate font-[Canela,serif] text-[14px] sm:text-[15px] font-bold text-white!">{title}</h2>
+            {subtitle && <p className="mt-0.5 truncate text-[11px] sm:text-[11.5px] text-white/45">{subtitle}</p>}
           </span>
         </span>
-        {action}
+        {action && <div className="shrink-0">{action}</div>}
       </header>
-      <div className="px-4 pb-4">{children}</div>
+      <div className="px-3.5 pb-3.5 sm:px-4 sm:pb-4">{children}</div>
     </section>
   );
 }
@@ -155,12 +155,12 @@ export function TabSection({ title, icon, action, children }: {
 }) {
   return (
     <section className="overflow-hidden rounded-2xl border border-[#C9A24D]/40 bg-[#0D0C0B] shadow-[0_0_22px_-6px_rgba(201,162,77,0.20)]">
-      <header className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-        <h2 className="inline-flex items-center gap-2.5 font-[Canela,serif] text-[15px] font-bold text-white!">
-          {icon && <span className="text-[#C9A24D]">{icon}</span>}
-          {title}
+      <header className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5 sm:py-4">
+        <h2 className="inline-flex items-center gap-2.5 font-[Canela,serif] text-[14px] sm:text-[15px] font-bold text-white! truncate">
+          {icon && <span className="text-[#C9A24D] shrink-0">{icon}</span>}
+          <span className="truncate">{title}</span>
         </h2>
-        {action}
+        {action && <div className="shrink-0">{action}</div>}
       </header>
       {children}
     </section>
@@ -178,7 +178,7 @@ export function GoldButton({ children, onClick, disabled = false }: {
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-[#F5C77E]/40 bg-gradient-to-r from-[#C8953C] via-[#D4A345] to-[#B8852C] px-4 text-[12.5px] font-bold text-white shadow-[0_4px_16px_rgba(200,149,60,0.30)] transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
+      className="inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[#F5C77E]/40 bg-gradient-to-r from-[#C8953C] via-[#D4A345] to-[#B8852C] px-3 text-[12px] font-bold text-white shadow-[0_4px_16px_rgba(200,149,60,0.30)] transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45 sm:h-9 sm:gap-2 sm:px-4 sm:text-[12.5px]"
     >
       {children}
     </button>

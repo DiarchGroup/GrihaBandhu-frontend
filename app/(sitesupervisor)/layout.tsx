@@ -2,11 +2,11 @@ import { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { getAuthenticatedUser } from "@/lib/server/auth";
 import { isSiteSupervisor } from "@/lib/server/supervisor-access";
+import { resolveHomeRoute } from "@/lib/server/pm-access";
 import AdminDashboardNavbar from "@/components/layout/Admin-Dashboard-navbar";
 import { ScopeProvider } from "@/lib/scope";
 import SessionSync from "@/components/auth/SessionSync";
 import ExternalRedirect from "@/components/auth/ExternalRedirect";
-import { isOrgAdminUser } from "@/lib/roles";
 
 export const dynamic = "force-dynamic";
 
@@ -17,15 +17,10 @@ export default async function SiteSupervisorLayout({ children }: { children: Rea
     return <ExternalRedirect loginRedirect />;
   }
 
-  // Admins have their own section.
-  if (isOrgAdminUser(user)) {
-    redirect("/orgadmin-dashboard");
-  }
-
   // Supervisor is a project role, not an org role — backend lookup, not a
-  // session check. Anyone else is a customer → portal.
+  // session check. resolveHomeRoute sends rejects to their own home in one hop.
   if (!(await isSiteSupervisor())) {
-    redirect("/dashboard");
+    redirect(await resolveHomeRoute(user));
   }
 
   return (

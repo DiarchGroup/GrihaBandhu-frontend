@@ -152,17 +152,17 @@ function MiniStat({
   tone: keyof typeof TONES; label: string; value: string; sub: string; image: string;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#C9A24D]/30 bg-[linear-gradient(150deg,#191510_0%,#121110_55%,#0F0E0D_100%)] px-4 py-4">
-      <div className="min-w-0">
-        <p className="text-[12px] text-white/60">{label}</p>
-        <p className={`mt-1.5 truncate text-[24px] font-bold leading-none tabular-nums ${TONES[tone]}`}>{value}</p>
-        <p className="mt-2 text-[11px] text-white/40">{sub}</p>
+    <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#C9A24D]/30 bg-[linear-gradient(150deg,#191510_0%,#121110_55%,#0F0E0D_100%)] p-3.5 sm:px-4 sm:py-4">
+      <div className="min-w-0 flex-1">
+        <p className="text-[11.5px] sm:text-[12px] text-white/60 leading-tight">{label}</p>
+        <p className={`mt-1.5 font-[Canela,serif] text-[18px] sm:text-[22px] md:text-[24px] font-bold leading-tight tabular-nums ${TONES[tone]}`}>{value}</p>
+        <p className="mt-1.5 text-[10.5px] sm:text-[11px] text-white/40 leading-tight">{sub}</p>
       </div>
       <img
         src={image}
         alt=""
         aria-hidden
-        className="pointer-events-none max-h-[88px] w-auto max-w-[45%] shrink-0 select-none object-contain"
+        className="pointer-events-none hidden sm:block max-h-[88px] w-auto max-w-[45%] shrink-0 select-none object-contain"
       />
     </div>
   );

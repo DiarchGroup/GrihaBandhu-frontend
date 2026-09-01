@@ -1,12 +1,15 @@
 import { ReactNode } from "react";
 import { redirect } from "next/navigation";
-import { getAuthenticatedUser } from "@/lib/server/auth";
+import { getAuthenticatedUser, type SessionUser } from "@/lib/server/auth";
 import { isPlatformAdmin } from "@/lib/server/platform-admin";
 import { isProjectManager } from "@/lib/server/pm-access";
 import { isSiteSupervisor } from "@/lib/server/supervisor-access";
+import { isArchitectDesigner } from "@/lib/server/architect-access";
+import { isEngineerConsultant } from "@/lib/server/engineer-access";
 import { resolveProjectId } from "@/lib/server/current-project";
 import { fetchProjectAccess } from "@/lib/server/project-access";
 import { EMPTY_PROJECT_ACCESS } from "@/lib/permissions";
+import { isOrgAdminUser } from "@/lib/roles";
 import { ProjectAccessProvider } from "@/lib/client/project-access-context";
 import DashboardNavbar from "@/components/layout/Dashboard-navbar";
 import SessionSync from "@/components/auth/SessionSync";
@@ -14,11 +17,18 @@ import ExternalRedirect from "@/components/auth/ExternalRedirect";
 
 export const dynamic = "force-dynamic";
 
-// Roles that belong elsewhere, and where to send them.
-const OTHER_SECTIONS: ReadonlyArray<[() => Promise<boolean>, string]> = [
-  [isPlatformAdmin, "/platformadmin-overview"],
-  [isProjectManager, "/pm-dashboard"],
-  [isSiteSupervisor, "/sitesv-dashboard"],
+// Roles that belong elsewhere, and where to send them. Order matches
+// resolveHomeRoute: each role also satisfies the checks after it, so someone
+// holding several lands in the widest section.
+const OTHER_SECTIONS: ReadonlyArray<
+  [(user: SessionUser) => boolean | Promise<boolean>, string]
+> = [
+  [() => isPlatformAdmin(), "/platformadmin-overview"],
+  [(user) => isOrgAdminUser(user), "/orgadmin-dashboard"],
+  [() => isProjectManager(), "/pm-dashboard"],
+  [() => isSiteSupervisor(), "/sitesv-dashboard"],
+  [() => isArchitectDesigner(), "/design-dashboard"],
+  [() => isEngineerConsultant(), "/engg-dashboard"],
 ];
 
 // This is the customer portal. Every other role has its own section, so the
@@ -37,10 +47,9 @@ export default async function PortalLayout({ children }: { children: ReactNode }
     return <ExternalRedirect loginRedirect />;
   }
 
-  // Widest-first, matching resolveHomeRoute: someone holding several roles
-  // lands in the widest. Each check is a backend call, so stop at the first hit.
+  // Stop at the first hit: the project-role checks each cost a backend call.
   for (const [isRole, section] of OTHER_SECTIONS) {
-    if (await isRole()) redirect(section);
+    if (await isRole(user)) redirect(section);
   }
 
   const result = projectId ? await fetchProjectAccess(projectId) : null;

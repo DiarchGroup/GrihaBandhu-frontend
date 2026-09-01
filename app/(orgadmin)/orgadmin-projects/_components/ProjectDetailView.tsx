@@ -108,9 +108,9 @@ export default function ProjectDetailView({
       </div>
 
       {/* Gold capsule tab bar, mirroring the dashboard navbar's pill nav. */}
-      <div className="rounded-full border border-[#C9A24D]/40 bg-[#0F0E0D] p-1.5 shadow-[0_0_26px_-8px_rgba(201,162,77,0.35)]">
-        {/* Wraps below 1360px, where 11 equal tabs stop fitting "Floor Plans". */}
-        <nav className="flex flex-wrap items-center gap-1 min-[1360px]:flex-nowrap">
+      <div className="rounded-full border border-[#C9A24D]/40 bg-[#0F0E0D] p-1.5 shadow-[0_0_26px_-8px_rgba(201,162,77,0.35)] overflow-hidden">
+        {/* Single-line smooth horizontal scroll on mobile/tablet; equal full-width shares on wide screens. */}
+        <nav className="flex items-center gap-1 overflow-x-auto scrollbar-none flex-nowrap min-[1360px]:flex-wrap">
           {visibleTabs.map((t) => {
             const Icon = t.icon;
             const active = tab === t.key;
@@ -119,15 +119,14 @@ export default function ProjectDetailView({
                 key={t.key}
                 type="button"
                 onClick={() => setTab(t.key)}
-                // basis-0 from 1360px = equal shares; the fixed basis sizes wrapped rows.
-                className={`flex min-w-0 flex-1 basis-[7.5rem] select-none items-center justify-center gap-2 rounded-full px-2 py-2 text-[12.5px] transition-colors cursor-pointer min-[1360px]:basis-0 ${
+                className={`flex shrink-0 select-none items-center justify-center gap-2 rounded-full px-3.5 py-2 text-[12.5px] whitespace-nowrap transition-colors cursor-pointer min-[1360px]:flex-1 min-[1360px]:basis-0 ${
                   active
                     ? "bg-[#241E12] text-[#C9A24D] ring-1 ring-inset ring-[#C9A24D]/60"
                     : "text-white/70 hover:bg-white/[0.05] hover:text-white"
                 }`}
               >
                 <Icon className="size-3.5 shrink-0" strokeWidth={1.75} />
-                <span className="truncate">{t.label}</span>
+                <span>{t.label}</span>
               </button>
             );
           })}
@@ -138,7 +137,7 @@ export default function ProjectDetailView({
         : tab === "milestones" ? <MilestonesTab />
         : tab === "payments" ? <PaymentsTab projectId={project.id} />
         : tab === "ai-planner" ? <AiPlannerTab />
-        : tab === "materials" ? <MaterialsTab />
+        : tab === "materials" ? <MaterialsTab projectId={project.id} />
         : tab === "boq" ? <BoqTab projectId={project.id} />
         : tab === "floor-plans" ? <FloorPlansTab projectId={project.id} />
         : tab === "documents" ? <DocumentsTab />

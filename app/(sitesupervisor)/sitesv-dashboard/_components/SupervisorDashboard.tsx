@@ -14,7 +14,7 @@ const PAGE_SIZE = 8;
 
 // Shared placement; per-image sizes below, since the ratios differ widely.
 const METRIC_ART =
-  "pointer-events-none select-none object-contain object-bottom absolute bottom-0 right-3 " +
+  "pointer-events-none select-none hidden sm:block object-contain object-bottom absolute bottom-0 right-3 " +
   "opacity-95 transition-transform group-hover:scale-105";
 
 // key -> size class, keyed to each image's ratio (noted alongside).
@@ -109,7 +109,7 @@ export default function SupervisorDashboard({ supervisorName }: { supervisorName
         {/* A supervisor neither creates nor edits projects — view all, only. */}
         <Button
           asChild
-          className="bg-gradient-to-r from-[#C8953C] via-[#D4A345] to-[#B8852C] hover:brightness-110 text-white font-bold text-sm sm:text-base px-6 py-3 rounded-full cursor-pointer transition-all shadow-[0_4px_20px_rgba(200,149,60,0.35)] border border-[#F5C77E]/40"
+          className="whitespace-nowrap bg-gradient-to-r from-[#C8953C] via-[#D4A345] to-[#B8852C] hover:brightness-110 text-white font-bold text-xs sm:text-sm md:text-base px-4 py-2 sm:px-6 sm:py-3 rounded-full cursor-pointer transition-all shadow-[0_4px_20px_rgba(200,149,60,0.35)] border border-[#F5C77E]/40"
         >
           <Link href="/sitesv-sites">View all sites</Link>
         </Button>

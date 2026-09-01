@@ -7,7 +7,7 @@ import type { PlatformOrganization } from "@/lib/server/organizations";
 // Shared placement; per-image sizes below, since the ratios differ widely.
 // `object-bottom` sits them all on the same baseline so nothing floats.
 const METRIC_ART =
-  "pointer-events-none select-none object-contain object-bottom absolute bottom-0 right-3 " +
+  "pointer-events-none select-none hidden sm:block object-contain object-bottom absolute bottom-0 right-3 " +
   "opacity-95 transition-transform group-hover:scale-105";
 
 // key -> size class, keyed to each image's ratio. The two carrying extra empty

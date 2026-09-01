@@ -227,15 +227,18 @@ export type MaterialsRollup = {
   total: number;
   categories: number;
   selected: number;
+  suppliers: number;
   avgRateInr: number;
 };
 
 export function rollup(rows: MaterialRow[]): MaterialsRollup {
   const rates = rows.map((r) => r.rateInr).filter((r) => r > 0);
+  const supplierIds = new Set(rows.map((r) => r.supplierId).filter(Boolean));
   return {
     total: rows.length,
-    categories: new Set(rows.map((r) => r.category)).size,
+    categories: new Set(rows.map((r) => r.category).filter((c) => Boolean(c) && c !== "—")).size,
     selected: rows.filter((r) => r.selected).length,
+    suppliers: supplierIds.size,
     avgRateInr: rates.length
       ? Math.round(rates.reduce((a, b) => a + b, 0) / rates.length)
       : 0,

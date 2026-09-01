@@ -105,7 +105,7 @@ export default function TeamView() {
         <button
           type="button"
           onClick={() => setAddOpen(true)}
-          className="h-11 shrink-0 rounded-full border border-[#F5C77E]/40 bg-gradient-to-r from-[#C8953C] via-[#D4A345] to-[#B8852C] px-6 text-[13px] font-bold text-white shadow-[0_4px_20px_rgba(200,149,60,0.35)] transition-all hover:brightness-110 cursor-pointer"
+          className="h-10 sm:h-11 shrink-0 whitespace-nowrap rounded-full border border-[#F5C77E]/40 bg-gradient-to-r from-[#C8953C] via-[#D4A345] to-[#B8852C] px-4 sm:px-6 text-[12.5px] sm:text-[13px] font-bold text-white shadow-[0_4px_20px_rgba(200,149,60,0.35)] transition-all hover:brightness-110 cursor-pointer"
         >
           + Add new user
         </button>
@@ -341,17 +341,17 @@ function StatCard({ label, value, sub, image, imageClass = "max-h-[88px]" }: {
   label: string; value: string; sub: string; image: string; imageClass?: string;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#C9A24D]/30 bg-[linear-gradient(150deg,#191510_0%,#121110_55%,#0F0E0D_100%)] px-4 py-4">
-      <div className="min-w-0">
-        <p className="text-[12px] text-white/60">{label}</p>
-        <p className="mt-1.5 font-[Canela,serif] text-[26px] font-bold leading-none text-white! tabular-nums">{value}</p>
-        <p className="mt-2 text-[11px] text-white/40">{sub}</p>
+    <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#C9A24D]/30 bg-[linear-gradient(150deg,#191510_0%,#121110_55%,#0F0E0D_100%)] p-3.5 sm:px-4 sm:py-4">
+      <div className="min-w-0 flex-1">
+        <p className="text-[11.5px] sm:text-[12px] text-white/60 leading-tight">{label}</p>
+        <p className="mt-1.5 font-[Canela,serif] text-[18px] sm:text-[22px] md:text-[26px] font-bold leading-tight text-white! tabular-nums">{value}</p>
+        <p className="mt-1.5 text-[10.5px] sm:text-[11px] text-white/40 leading-tight">{sub}</p>
       </div>
       <img
         src={image}
         alt=""
         aria-hidden
-        className={`pointer-events-none w-auto shrink-0 select-none object-contain ${imageClass}`}
+        className={`pointer-events-none hidden sm:block w-auto max-w-[40%] max-h-[88px] shrink-0 select-none object-contain ${imageClass}`}
       />
     </div>
   );

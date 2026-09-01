@@ -99,9 +99,9 @@ export default function SettingsView({ fullName, email, phone, orgName }: Props)
       </div>
 
       {/* min-h keeps the panel from collapsing when the shorter tab is active. */}
-      <section className="min-h-[420px] rounded-2xl border border-[#C9A24D]/50 bg-[#0D0C0B] px-5 pb-6 pt-5 shadow-[0_0_26px_-6px_rgba(201,162,77,0.28)]">
+      <section className="min-h-[420px] rounded-2xl border border-[#C9A24D]/50 bg-[#0D0C0B] px-3.5 py-4 sm:px-5 sm:pb-6 sm:pt-5 shadow-[0_0_26px_-6px_rgba(201,162,77,0.28)]">
         {/* General / Notification tabs — the gold inner-pill idiom. */}
-        <div className="flex w-fit items-center gap-1 rounded-full bg-[#141312] p-1">
+        <div className="flex max-w-full overflow-x-auto scrollbar-none sm:w-fit items-center gap-1 rounded-full bg-[#141312] p-1">
           <TabButton
             active={tab === "general"}
             onClick={() => setTab("general")}
@@ -235,7 +235,7 @@ function TabButton({ active, onClick, icon, label }: {
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`flex h-[34px] shrink-0 items-center gap-2 rounded-full px-3.5 text-[12.5px] transition-colors cursor-pointer ${
+      className={`flex h-[34px] shrink-0 whitespace-nowrap items-center gap-1.5 sm:gap-2 rounded-full px-3 sm:px-3.5 text-[12px] sm:text-[12.5px] transition-colors cursor-pointer ${
         active
           ? "bg-[#241E12] text-[#C9A24D] ring-1 ring-inset ring-[#C9A24D]/60"
           : "text-white hover:bg-white/[0.05]"

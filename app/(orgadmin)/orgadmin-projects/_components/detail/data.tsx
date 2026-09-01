@@ -35,11 +35,12 @@ export function mapThumbnail(location: string): string {
 // (see ProjectAccessProvider). Nothing here is keyed to a role name — the
 // backend owns role→permission mapping.
 //
-// Milestones, AI Planner, Materials, Documents, Photos and Updates carry no
-// permission because the backend defines none for them, so they stay visible to
-// anyone who can open the project. Add one here the moment the API grows it —
-// inventing a client-side rule would diverge from the server's answer. (Several
-// are "coming soon" placeholders today.)
+// Each tab maps to the permission that governs its subject: milestones and
+// updates are progress reporting (dashboard:view), materials sit under the BOQ
+// (boq:view), documents and photos are project artefacts (project:view), and
+// the AI planner drafts drawings (drawing:view). Several are "coming soon"
+// placeholders today; gating them keeps a narrow role from seeing tabs it has
+// no claim to.
 export const TABS: Array<{
   key: string;
   label: string;
@@ -47,16 +48,16 @@ export const TABS: Array<{
   permission?: Permission;
 }> = [
   { key: "overview", label: "Overview", icon: Home, permission: PERMISSIONS.dashboardView },
-  { key: "milestones", label: "Milestones", icon: Milestone },
+  { key: "milestones", label: "Milestones", icon: Milestone, permission: PERMISSIONS.dashboardView },
   { key: "payments", label: "Payments", icon: CreditCard, permission: PERMISSIONS.paymentView },
-  { key: "ai-planner", label: "AI Planner", icon: Sparkles },
-  { key: "materials", label: "Materials", icon: Package },
+  { key: "ai-planner", label: "AI Planner", icon: Sparkles, permission: PERMISSIONS.drawingView },
+  { key: "materials", label: "Materials", icon: Package, permission: PERMISSIONS.boqView },
   { key: "boq", label: "BOQ", icon: ClipboardList, permission: PERMISSIONS.boqView },
   { key: "floor-plans", label: "Floor Plans", icon: Ruler, permission: PERMISSIONS.drawingView },
-  { key: "documents", label: "Documents", icon: FileText },
-  { key: "photos", label: "Photos", icon: ImageIcon },
+  { key: "documents", label: "Documents", icon: FileText, permission: PERMISSIONS.projectView },
+  { key: "photos", label: "Photos", icon: ImageIcon, permission: PERMISSIONS.projectView },
   { key: "camera", label: "Camera", icon: Camera, permission: PERMISSIONS.cameraView },
-  { key: "updates", label: "Updates", icon: MessageSquare },
+  { key: "updates", label: "Updates", icon: MessageSquare, permission: PERMISSIONS.dashboardView },
 ];
 
 export type ProjectModel = ReturnType<typeof buildModel>;

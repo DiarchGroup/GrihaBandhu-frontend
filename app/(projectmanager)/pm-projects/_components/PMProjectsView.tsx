@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FilterSelect } from "@/components/ui/filter-select";
-import { fetchMyProjects, updateProject, type Project } from "@/lib/projects";
+import { fetchMyProjects, sortProjectsByLastEditedOrAdded, updateProject, type Project } from "@/lib/projects";
 import { PROJECT_STATUSES, toProjectStatus } from "@/lib/project-status";
 import { useProjectsAccess } from "@/lib/client/use-projects-access";
 import { PERMISSIONS, hasPermission, type ProjectAccess } from "@/lib/permissions";
@@ -50,7 +50,7 @@ export default function PMProjectsView({ orgName }: { orgName: string }) {
     let active = true;
     (async () => {
       const list = await fetchMyProjects();
-      if (active) { setProjects(list); setLoading(false); }
+      if (active) { setProjects(sortProjectsByLastEditedOrAdded(list)); setLoading(false); }
     })();
     return () => { active = false; };
   }, []);
@@ -69,11 +69,19 @@ export default function PMProjectsView({ orgName }: { orgName: string }) {
     const project = projects.find((p) => p.id === projectId);
     const previous = project?.status;
     setStatusError(null);
-    setProjects((rows) => rows.map((p) => (p.id === projectId ? { ...p, status: next } : p)));
+    setProjects((rows) =>
+      sortProjectsByLastEditedOrAdded(
+        rows.map((p) => (p.id === projectId ? { ...p, status: next, lastUpdatedAt: new Date().toISOString() } : p))
+      )
+    );
     try {
       await updateProject(projectId, { status: next });
     } catch (e: unknown) {
-      setProjects((rows) => rows.map((p) => (p.id === projectId ? { ...p, status: previous } : p)));
+      setProjects((rows) =>
+        sortProjectsByLastEditedOrAdded(
+          rows.map((p) => (p.id === projectId ? { ...p, status: previous } : p))
+        )
+      );
       setStatusError({
         name: project?.name ?? projectId,
         message: e instanceof Error ? e.message : "Couldn't update the status.",

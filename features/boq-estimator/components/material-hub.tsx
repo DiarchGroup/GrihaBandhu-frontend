@@ -690,7 +690,7 @@ export function MaterialHub() {
             placeholder="Search material, supplier, or categories..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            containerClassName="max-w-xl [&>svg]:size-4.5 [&>svg]:text-white/40 [&>svg]:left-5"
+            containerClassName="flex-1 lg:max-w-none [&>svg]:size-4.5 [&>svg]:text-white/40 [&>svg]:left-5"
             className={darkField}
           />
 

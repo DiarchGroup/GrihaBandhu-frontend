@@ -34,8 +34,6 @@ import {
   Layers,
   Zap,
   Droplets,
-  Sofa,
-  TreePine,
   ArrowRight,
   History,
   MapPin,
@@ -359,7 +357,14 @@ function thumbnailFor(doc: DesignDocument): string | null {
   if (doc.fileUrl && /\.(png|jpe?g|webp|gif)(\?|$)/i.test(doc.fileUrl)) {
     return doc.fileUrl;
   }
-  return designImageUrls[doc.title.toLowerCase()] ?? null;
+  const key = `${doc.title} ${doc.drawingType ?? ""}`.toLowerCase();
+  if (key.includes("vastu")) return "/images/vastu_plan.webp";
+  if (key.includes("electric")) return "/images/electrical_layout.webp";
+  if (key.includes("plumb")) return "/images/plumbing_layout.webp";
+  if (key.includes("walkthrough")) return "/images/walkthrough_preview.webp";
+  if (key.includes("elevation") || key.includes("render")) return "/images/villa_render.webp";
+  if (key.includes("floor") || key.includes("2d")) return "/images/floor_plan.webp";
+  return designImageUrls[doc.title.toLowerCase()] ?? "/images/floor_plan.webp";
 }
 
 // Drawing types the toolbar filters on — the four the AI planner offers per floor,
@@ -406,19 +411,13 @@ const SORT_LABELS: Record<Exclude<SortOrder, "">, string> = { az: "A to Z", za: 
 // filter (see matchesCategory), so those drawings stay reachable both ways.
 function categoryFor(doc: DesignDocument): string {
   const t = `${doc.title} ${doc.drawingType ?? ""}`.toLowerCase();
+  if (/vastu/.test(t)) return "Vastu";
   if (/electric/.test(t)) return "Electrical";
   if (/plumb/.test(t)) return "Plumbing";
-  // Elevations sit under Structure, ahead of the structural keywords: the façade
-  // is the built form, and this is tested first so an "elevation" never falls
-  // through to Architecture's default.
-  if (/elevation|fa(c|ç)ade|section/.test(t)) return "Structure";
-  if (/struct|column|beam|slab/.test(t)) return "Structure";
-  if (/interior|furniture|sofa/.test(t)) return "Interior";
-  if (/landscape|garden|terrace/.test(t)) return "Landscape";
-  // Floor plans, and anything unrecognised, are Architecture — the general
-  // drawing set. Elevations are the deliberate exception, routed to Structure
-  // above before they could reach this default.
-  return "Architecture";
+  // Elevations, 3D renders and façade drawings
+  if (/elevation|fa(c|ç)ade|section|render|walkthrough|3d|struct|column|beam|slab/.test(t)) return "Elevation";
+  // Floor plans, and anything unrecognised, are Floor — the general drawing set.
+  return "Floor";
 }
 
 // "AI Studio" cuts across the disciplines rather than sitting beside them: it asks
@@ -468,21 +467,19 @@ const drawingMetadata: Record<string, {
 };
 
 const categoryIcons: Record<string, React.ElementType> = {
-  "All": Layers,
   "AI Studio": Sparkles,
-  "Architecture": Box,
-  "Structure": HardHat,
+  "Floor": Box,
+  "Elevation": Building2,
   "Electrical": Zap,
   "Plumbing": Droplets,
-  "Interior": Sofa,
-  "Landscape": TreePine,
+  "Vastu": Compass,
 };
 
 export default function DesignsPage() {
   const [toastText, setToastText] = useState<string | null>(null);
   const [formData, setFormData] = useState({ drawingType: "2D floor plan", details: "" });
   const [searchQuery, setSearchQuery] = useState("");
-  const [activeCategory, setActiveCategory] = useState("All");
+  const [activeCategory, setActiveCategory] = useState("AI Studio");
   // Filter and sort are independent and both always apply: "" means no type
   // filter, and the order applies to whatever survives filtering.
   const [typeFilter, setTypeFilter] = useState("");
@@ -714,14 +711,12 @@ export default function DesignsPage() {
   };
 
   const categories = [
-    "All",
     "AI Studio",
-    "Architecture",
-    "Structure",
+    "Floor",
+    "Elevation",
     "Electrical",
     "Plumbing",
-    "Interior",
-    "Landscape",
+    "Vastu",
   ];
 
   return (

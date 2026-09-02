@@ -107,25 +107,25 @@ export default function OwnerDashboard({
         }
         kpis={
           <>
-            <HeroProgressCard percent={m.progress} />
+            <HeroProgressCard percent={m.progress ?? 0} />
             <HeroStat
               label="Days Left"
-              value={m.daysLeft === null ? null : String(m.daysLeft)}
+              value={m.daysLeft === null ? "—" : String(m.daysLeft)}
               image="/customer/project-timeline.webp"
             />
             {canViewPayments ? (
               <>
                 <HeroStat
                   label="Amount Paid"
-                  value={m.amountPaid === null ? null : inr(m.amountPaid)}
-                  note={inrInWords(m.amountPaid)}
+                  value={inr(m.amountPaid ?? 0)}
+                  note={inrInWords(m.amountPaid ?? 0)}
                   compact
                   image="/customer/material-rate.webp"
                 />
                 <HeroStat
                   label="Total Budget"
-                  value={m.totalBudget === null ? null : inr(m.totalBudget)}
-                  note={inrInWords(m.totalBudget)}
+                  value={inr(m.totalBudget ?? 0)}
+                  note={inrInWords(m.totalBudget ?? 0)}
                   compact
                   image="/customer/payment-wallet-alert.webp"
                 />
@@ -134,7 +134,7 @@ export default function OwnerDashboard({
               <>
                 <HeroStat
                   label="Days on Site"
-                  value={m.daysOnSite === null ? null : String(m.daysOnSite)}
+                  value={m.daysOnSite === null ? "—" : String(m.daysOnSite)}
                   image="/customer/dash-projects-created.webp"
                 />
               </>

@@ -245,17 +245,19 @@ export default function PaymentsEscrowPage() {
   const payRoot = pay?.data ?? pay;
   const summary = payRoot?.summary ?? payRoot ?? {};
 
-  const scheduleTotal = num(summary.scheduleTotal);
-  const paidTotal = num(summary.paidTotal);
+  const scheduleTotal =
+    num(summary.scheduleTotal ?? summary.totalBudgetInr ?? summary.total_budget ?? projectRoot?.totalBudgetInr ?? projectRoot?.total_budget ?? projectRoot?.totalBudget);
+  const paidTotal =
+    num(summary.paidTotal ?? summary.amountPaidInr ?? summary.amount_paid ?? projectRoot?.amountPaidInr ?? projectRoot?.amount_paid ?? projectRoot?.amountPaid);
   // The *Label fields only exist in the local shape; the backend sends raw
   // integers, so format them as INR rather than printing "4000000".
   const scheduleLabel =
-    summary.scheduleTotalLabel ?? (scheduleTotal === null ? "--" : inr(scheduleTotal));
-  const paidLabel = summary.paidTotalLabel ?? (paidTotal === null ? "--" : inr(paidTotal));
+    summary.scheduleTotalLabel ?? (scheduleTotal === null ? "—" : inr(scheduleTotal));
+  const paidLabel = summary.paidTotalLabel ?? (paidTotal === null ? "—" : inr(paidTotal));
 
   // The unreleased remainder — what's still due. Only meaningful with both totals.
   const escrowBalance =
-    scheduleTotal !== null && paidTotal !== null ? scheduleTotal - paidTotal : null;
+    scheduleTotal !== null && paidTotal !== null ? Math.max(0, scheduleTotal - paidTotal) : null;
   const releasedPct =
     scheduleTotal && scheduleTotal > 0 && paidTotal !== null
       ? Math.round((paidTotal / scheduleTotal) * 100)

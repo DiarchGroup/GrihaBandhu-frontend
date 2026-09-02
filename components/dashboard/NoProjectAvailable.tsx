@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { RefreshCw, Copy, Check, LogOut, Loader2 } from "lucide-react";
+import { RefreshCw, Copy, Check, LogOut, Loader2, ArrowRight } from "lucide-react";
 import { logout } from "@/lib/logout";
 import Image from "next/image";
 import Link from "next/link";
@@ -134,16 +134,19 @@ export default function NoProjectAvailable({
           </p>
         </div>
 
-        <div className="w-full max-w-[300px] shrink-0 rounded-[20px] border border-[#C9A24D]/20 bg-[#0B0B0C]/80 p-5 shadow-[0_20px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl">
+        <div className="w-full max-w-[300px] shrink-0 rounded-[20px] border border-[#C9A24D]/25 bg-[#0B0B0C]/80 p-5 shadow-[0_20px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl transition-all duration-300 hover:border-[#C9A24D]/40 hover:shadow-[0_0_30px_rgba(201,162,77,0.18)]">
           <div className="flex flex-col gap-3">
             <p className="text-[13px] leading-5 text-white/80">
               <strong className="font-medium !text-white">Want to try DiArch?</strong>
             </p>
             <Link
               href="/demo"
-              className="inline-flex h-10 w-full items-center justify-center rounded-xl bg-white/5 border border-white/10 px-5 text-[12px] font-medium tracking-wide !text-white transition-all duration-300 hover:scale-[1.02] hover:bg-white/10 hover:border-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
+              className="group relative inline-flex h-10 w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-white/5 border border-white/10 px-5 text-[12px] font-medium tracking-wide text-white transition-all duration-300 hover:scale-[1.02] hover:bg-[#C9A24D] hover:!text-[#0A0A0B] hover:border-[#C9A24D] hover:font-bold hover:shadow-[0_0_25px_rgba(201,162,77,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A24D]/50 cursor-pointer"
             >
-              Create Demo Project
+              {/* Animated light sheen sweep on hover */}
+              <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full" />
+              <span>Create Your Demo Project</span>
+              <ArrowRight className="size-3.5 shrink-0 text-[#C9A24D] transition-transform duration-300 group-hover:translate-x-1 group-hover:text-[#0A0A0B]" />
             </Link>
           </div>
         </div>

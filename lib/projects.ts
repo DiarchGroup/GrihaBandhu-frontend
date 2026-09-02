@@ -16,6 +16,7 @@ export type Project = {
   amountPaidInr?: number;
   totalBudgetInr?: number;
   lastUpdatedAt?: string;
+  createdAt?: string;
   // Optional schedule; both or neither. Set, the backend derives the day counts.
   startDate?: string;
   endDate?: string;
@@ -81,6 +82,38 @@ function toOrganizations(raw: any): Organization[] {
   return orgs;
 }
 
+export function sortProjectsByLastEditedOrAdded(projects: Project[]): Project[] {
+  return [...projects].sort((a, b) => {
+    const parseTs = (val?: string | null) => {
+      if (!val) return null;
+      const t = Date.parse(val);
+      return isNaN(t) ? null : t;
+    };
+
+    const aUpdated = parseTs(a.lastUpdatedAt);
+    const bUpdated = parseTs(b.lastUpdatedAt);
+    const aCreated = parseTs(a.createdAt);
+    const bCreated = parseTs(b.createdAt);
+
+    const aLatest = Math.max(aUpdated ?? 0, aCreated ?? 0);
+    const bLatest = Math.max(bUpdated ?? 0, bCreated ?? 0);
+
+    if (aLatest > 0 && bLatest > 0 && aLatest !== bLatest) {
+      return bLatest - aLatest;
+    }
+    if (aLatest > 0 && bLatest === 0) return -1;
+    if (aLatest === 0 && bLatest > 0) return 1;
+
+    const aStart = parseTs(a.startDate);
+    const bStart = parseTs(b.startDate);
+    if (aStart !== null && bStart !== null && aStart !== bStart) {
+      return bStart - aStart;
+    }
+
+    return (b.id || "").localeCompare(a.id || "", undefined, { numeric: true });
+  });
+}
+
 function toProjects(raw: any): Project[] {
   const list = Array.isArray(raw)
     ? raw
@@ -94,7 +127,7 @@ function toProjects(raw: any): Project[] {
   const num = (v: unknown) => (v === undefined || v === null || v === "" || isNaN(Number(v)) ? undefined : Number(v));
   const str = (v: unknown) => (v === undefined || v === null || v === "" ? undefined : String(v));
 
-  return list
+  const projects = list
     .map((p: any): Project | null => {
       const id = p?.id ?? p?.projectId ?? p?.project_id;
       if (!id) return null;
@@ -116,7 +149,8 @@ function toProjects(raw: any): Project[] {
         daysRemaining: num(pick(p, "days_remaining", "daysRemaining", "days_left", "daysLeft")),
         amountPaidInr: num(pick(p, "amount_paid_inr", "amountPaidInr", "amount_paid")),
         totalBudgetInr: num(pick(p, "total_budget_inr", "totalBudgetInr", "total_budget", "budget")),
-        lastUpdatedAt: str(pick(p, "last_updated_at", "lastUpdatedAt", "updated_at")),
+        lastUpdatedAt: str(pick(p, "last_updated_at", "lastUpdatedAt", "updated_at", "updatedAt", "modified_at", "modifiedAt")),
+        createdAt: str(pick(p, "created_at", "createdAt", "added_at", "addedAt")),
         startDate: str(pick(p, "start_date", "startDate")),
         endDate: str(pick(p, "end_date", "endDate")),
         alertText: str(pick(p, "alert_text", "alertText")),
@@ -124,6 +158,8 @@ function toProjects(raw: any): Project[] {
       };
     })
     .filter((p): p is Project => p !== null);
+
+  return sortProjectsByLastEditedOrAdded(projects);
 }
 
 let projectsCache: { data: Project[]; timestamp: number } | null = null;

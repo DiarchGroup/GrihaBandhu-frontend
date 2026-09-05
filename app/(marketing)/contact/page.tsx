@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import { ArrowRight, Check, Clock3, Mail, MapPin, Phone } from "lucide-react";
 
 // Contact enquiries go straight to the backend, not through a Next.js route.
@@ -8,9 +9,36 @@ const BACKEND_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(/\/$/,
 
 const initialForm = { name: "", phone: "", email: "", city: "", helpType: "Build a new home", message: "" };
 
-export default function ContactPage() {
+const STUDIOS: Record<string, { address: string, query: string, label: string }> = {
+  patna: {
+    address: "House No. 28, Vasant Vihar Colony (opp. Tapasya Complex, Boring Road) Patna, Bihar - 800001",
+    query: "Vasant Vihar Colony, opp. Tapasya Complex, Boring Road, Patna, Bihar 800001",
+    label: "Patna · Bihar"
+  },
+  ranchi: {
+    address: "Ranchi, Jharkhand",
+    query: "Ranchi, Jharkhand",
+    label: "Ranchi · Jharkhand"
+  },
+  lucknow: {
+    address: "Lucknow, Uttar Pradesh",
+    query: "Lucknow, Uttar Pradesh",
+    label: "Lucknow · Uttar Pradesh"
+  },
+  delhi: {
+    address: "New Delhi, Delhi",
+    query: "New Delhi, Delhi",
+    label: "New Delhi · Delhi"
+  }
+};
+
+function ContactFormContent() {
   const [form, setForm] = useState(initialForm);
   const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
+  const searchParams = useSearchParams();
+  const locationParam = searchParams.get('location')?.toLowerCase() || 'patna';
+  
+  const activeStudio = STUDIOS[locationParam] || STUDIOS.patna;
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -111,7 +139,7 @@ export default function ContactPage() {
           <div>
             <span className="lux-contact-info-number">02</span>
             <p className="lux-kicker">Visit our studio</p>
-            <p><MapPin size={18} /> <span>House No. 28, Vasant Vihar Colony (opp. Tapasya Complex, <br />( Boring Road) Patna, Bihar - 800001</span></p>
+            <p><MapPin size={18} /> <span>{activeStudio.address}</span></p>
             <p><Clock3 size={18} /> <span>Mon–Sat · 9:00 AM–6:00 PM</span></p>
           </div>
         </aside>
@@ -122,20 +150,28 @@ export default function ContactPage() {
           <p className="lux-kicker opacity-90">Our studio</p>
           <h2>A place for plans,<br /><em>possibilities and people.</em></h2>
           <p>Meet our architects and project specialists, share your site and vision, and leave with a clear picture of what comes next.</p>
-          <a href="https://maps.google.com/?q=Vasant+Vihar+Colony+opp+Tapasya+Complex+Boring+Road+Patna+Bihar+800001" target="_blank" rel="noreferrer" className="lux-button">
+          <a href={`https://maps.google.com/?q=${encodeURIComponent(activeStudio.query)}`} target="_blank" rel="noreferrer" className="lux-button">
             Get directions <ArrowRight size={16} />
           </a>
         </div>
         <div className="lux-studio-map">
           <iframe
-            title="GrihaBandhu studio location on Boring Road, Patna"
-            src="https://maps.google.com/maps?q=Vasant%20Vihar%20Colony%2C%20opp.%20Tapasya%20Complex%2C%20Boring%20Road%2C%20Patna%2C%20Bihar%20800001&t=&z=15&ie=UTF8&iwloc=&output=embed"
+            title={`GrihaBandhu studio location in ${activeStudio.label.split('·')[0].trim()}`}
+            src={`https://maps.google.com/maps?q=${encodeURIComponent(activeStudio.query)}&t=&z=15&ie=UTF8&iwloc=&output=embed`}
             loading="lazy"
             referrerPolicy="no-referrer-when-downgrade"
           />
-          <span>Patna · Bihar</span>
+          <span>{activeStudio.label}</span>
         </div>
       </section>
     </main>
+  );
+}
+
+export default function ContactPage() {
+  return (
+    <Suspense fallback={<div className="lux-site lux-inner-page lux-contact-page" style={{ minHeight: '100vh' }}>Loading...</div>}>
+      <ContactFormContent />
+    </Suspense>
   );
 }

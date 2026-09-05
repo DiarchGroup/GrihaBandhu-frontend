@@ -3032,6 +3032,7 @@ h4 *,
 .royal-project-slider-track {
   display: flex !important;
   flex-flow: row nowrap !important;
+  justify-content: flex-start;
   gap: 24px;
   -webkit-overflow-scrolling: touch;
   overflow-x: auto;
@@ -3046,14 +3047,15 @@ h4 *,
 }
 
 .royal-project-card-slide {
-  flex: 0 0 310px !important;
+  flex: 1 1 310px !important;
   min-width: 310px !important;
+  max-width: 600px;
   scroll-snap-align: start;
 }
 
 @media (width >= 1024px) {
   .royal-project-card-slide {
-    flex: 0 0 340px !important;
+    flex: 1 1 340px !important;
     min-width: 340px !important;
   }
 }
@@ -3559,27 +3561,29 @@ h4 *,
 
 /* Royal navigation and shared marketing pages */
 
-/* Lowered, centered floating marketing navigation */
+/* Faded top marketing navigation */
 .marketing-site .lux-nav-shell {
-  left: 50%;
-  right: auto;
-  top: 22px;
-  transform: translateX(-50%);
-  width: min(1380px, calc(100% - 64px));
+  left: 0;
+  right: 0;
+  top: 0;
+  transform: none;
+  width: 100%;
 }
 
 .marketing-site .lux-nav-shell.is-scrolled {
-  top: 12px;
-  width: min(1240px, calc(100% - 36px));
+  top: 0;
+  width: 100%;
 }
 
 .marketing-site .lux-nav {
-  background: rgb(13 9 17 / 68%);
-  border-color: rgb(255 255 255 / 17%);
-  border-radius: 999px;
-  box-shadow: 0 15px 45px rgb(0 0 0 / 24%);
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.4) 60%, transparent 100%);
+  border-color: transparent;
+  border-radius: 0;
+  box-shadow: none;
   color: white;
-  min-height: 60px;
+  min-height: 110px;
+  padding: 0 40px;
+  padding-bottom: 30px;
 }
 
 .marketing-site .lux-brand {
@@ -4855,9 +4859,9 @@ h4 *,
   border: 1px solid rgb(255 255 255 / 52%);
   border-radius: 25px;
   box-shadow: 0 24px 48px rgb(42 20 53 / 15%), 0 8px 18px rgb(42 20 53 / 10%);
-  flex: 0 0 clamp(248px, 20vw, 306px);
+  flex: 1 1 clamp(280px, 30vw, 480px);
+  min-width: clamp(248px, 20vw, 306px);
   height: 448px;
-  min-width: 0;
   overflow: hidden;
   position: relative;
   scroll-snap-align: start;
@@ -5778,9 +5782,12 @@ h4 *,
 
 .marketing-site .lux-nav-shell.is-scrolled .lux-nav {
   backdrop-filter: blur(18px);
-  background: rgb(13 9 17 / 68%);
-  border-color: rgb(255 255 255 / 17%);
+  background: rgba(13, 9, 17, 0.85);
+  border-color: transparent;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
   box-shadow: 0 15px 45px rgb(0 0 0 / 24%);
+  min-height: 80px;
+  padding-bottom: 0;
 }
 
 .marketing-site .lux-nav-shell.is-scrolled .lux-brand {

@@ -38,10 +38,10 @@ export function Footer() {
           <div className="lux-footer-contact">
             <h3>Contact</h3>
             <div>
-              <span>Studio</span>
+              <span>Headquarters</span>
               <p>House No. 28, Vasant Vihar Colony<br />opp. Tapasya Complex, Boring Road<br />Patna, Bihar 800001</p>
             </div>
-            <div>
+            <div style={{ marginTop: '24px' }}>
               <span>Email</span>
               <a href="mailto:info@grihabandhu.com">info@grihabandhu.com</a>
             </div>

@@ -16,8 +16,8 @@ const STUDIOS: Record<string, { address: string, query: string, label: string }>
     label: "Patna · Bihar"
   },
   ranchi: {
-    address: "Ranchi, Jharkhand",
-    query: "Ranchi, Jharkhand",
+    address: "Floor no. 4, Unit No. 4010 & 4011, Skyline Building, Kadru, Ranchi, Jharkhand - 834 002.",
+    query: "Skyline Building, Kadru, Ranchi, Jharkhand 834002",
     label: "Ranchi · Jharkhand"
   },
   lucknow: {
@@ -26,8 +26,8 @@ const STUDIOS: Record<string, { address: string, query: string, label: string }>
     label: "Lucknow · Uttar Pradesh"
   },
   delhi: {
-    address: "New Delhi, Delhi",
-    query: "New Delhi, Delhi",
+    address: "Corporate Office: 3rd Floor, Community Center Commercial Complex Industrial Area, Okhla Phase 1 New Delhi - 110020.",
+    query: "Community Center Commercial Complex Industrial Area, Okhla Phase 1 New Delhi 110020",
     label: "New Delhi · Delhi"
   }
 };

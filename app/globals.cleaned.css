@@ -207,7 +207,11 @@ textarea {
   font: inherit;
 }
 
-button {
+/* Excludes :disabled so a disabled button falls back to the browser default —
+   and so a cursor-* utility can still override this. This file is imported
+   after Tailwind and isn't layered, so an unqualified rule here would beat
+   every utility class regardless of order. */
+button:not(:disabled) {
   cursor: pointer;
 }
 

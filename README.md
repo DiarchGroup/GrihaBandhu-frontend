@@ -6,8 +6,8 @@ role-gated platform admin surface.
 Three user-facing surfaces:
 
 - `app/(marketing)` — public pages
-- `app/(portal)` — authenticated homeowner/project pages
-- `app/(superadmin)` — admin, role-gated
+- `app/(client-portal)` — authenticated homeowner/project pages
+- `app/(orgadmin)` — admin, role-gated
 
 Feature modules: AI planner, BoQ estimator, live monitor (`features/`).
 

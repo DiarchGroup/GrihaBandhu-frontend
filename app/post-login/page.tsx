@@ -12,15 +12,14 @@ export default async function PostLoginPage() {
     return <ExternalRedirect loginRedirect />;
   }
 
-  // Resolve the role first: a platform admin or project-role holder belongs to
-  // no single org, so an organizationId-first check would read them as new.
+  // Resolve the home route for the user
   const home = await resolveHomeRoute(user);
 
-  // Only a customer with no org yet is genuinely new. /welcome guards on the
-  // same rule, so sending anyone else there would just bounce back.
-  if (home === "/dashboard" && !user.organizationId) {
-    return redirect("/welcome");
+  // If user opted to skip landing page, route straight to dashboard/home
+  if (user.skipLandingPage === true) {
+    return redirect(home);
   }
 
-  return redirect(home);
+  // Always show welcome landing page unless skipLandingPage is true
+  return redirect("/welcome");
 }

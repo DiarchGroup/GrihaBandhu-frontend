@@ -13,12 +13,82 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
+import { getAuthenticatedUser } from "@/lib/server/auth";
+import { resolveHomeRoute } from "@/lib/server/pm-access";
+import { redirect } from "next/navigation";
 import PostLoginRedirect from "@/components/auth/PostLoginRedirect";
 import ReviewsSlider from "@/components/marketing/ReviewsSlider";
 import PortfolioSlider from "@/components/marketing/PortfolioSlider";
 import AmbientGlow from "@/components/marketing/AmbientGlow";
+import HeroActions from "@/components/marketing/HeroActions";
+import type { Metadata } from "next";
+import JsonLd from "@/components/seo/JsonLd";
 
+export const dynamic = "force-dynamic";
 
+export const metadata: Metadata = {
+  title: "GrihaBandhu — Live Construction & Homebuilding in India",
+  description: "Build your dream home with India's premier live construction ecosystem. Transparent pricing, 24/7 site cameras, and dedicated architects from plot to handover.",
+  alternates: {
+    canonical: "https://www.grihabandhu.com",
+  },
+  openGraph: {
+    title: "Grihabandhu — India's First Live Construction Ecosystem",
+    description: "India's first live construction ecosystem. Design, manage and monitor your home build on one platform with 24×7 live site cameras.",
+    url: "https://www.grihabandhu.com",
+    siteName: "Grihabandhu.com",
+    type: "website",
+  },
+};
+
+const homeSchema = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://www.grihabandhu.com/#organization",
+      "name": "GrihaBandhu",
+      "url": "https://www.grihabandhu.com",
+      "logo": "https://www.grihabandhu.com/grihabandhu-blue-gold-logo.webp",
+      "description": "India's first live construction ecosystem with 24×7 camera transparency, turnkey execution, and architectural design.",
+      "parentOrganization": {
+        "@type": "Organization",
+        "name": "Diarch Group"
+      },
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "telephone": "+91-9031845736",
+        "contactType": "customer service",
+        "areaServed": "IN",
+        "availableLanguage": ["English", "Hindi"]
+      }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://www.grihabandhu.com/#website",
+      "url": "https://www.grihabandhu.com",
+      "name": "GrihaBandhu",
+      "publisher": { "@id": "https://www.grihabandhu.com/#organization" }
+    },
+    {
+      "@type": "HomeAndConstructionBusiness",
+      "@id": "https://www.grihabandhu.com/#localbusiness",
+      "name": "GrihaBandhu Construction Ecosystem",
+      "url": "https://www.grihabandhu.com",
+      "image": "https://www.grihabandhu.com/images/hero-villa-construction.webp",
+      "telephone": "+919031845736",
+      "priceRange": "₹₹₹₹",
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "House No. 28, Vasant Vihar Colony, opp. Tapasya Complex, Boring Road",
+        "addressLocality": "Patna",
+        "addressRegion": "Bihar",
+        "postalCode": "800001",
+        "addressCountry": "IN"
+      }
+    }
+  ]
+};
 
 const capabilities = [
   { icon: DraftingCompass, label: "Design intelligence", value: "100%", detail: "Vastu-aware" },
@@ -27,9 +97,19 @@ const capabilities = [
   { icon: Bot, label: "AI planning", value: "10×", detail: "Faster decisions" },
 ];
 
-export default function MarketingPage() {
+export default async function MarketingPage() {
+  const user = await getAuthenticatedUser();
+  if (user) {
+    const home = await resolveHomeRoute(user);
+    if (user.skipLandingPage === true) {
+      return redirect(home);
+    }
+    return redirect("/welcome");
+  }
+
   return (
     <main className="royal-site">
+      <JsonLd data={homeSchema} />
       <AmbientGlow />
       <PostLoginRedirect />
 
@@ -53,14 +133,7 @@ export default function MarketingPage() {
           <p>Architecture, construction, payments, and live progress—coordinated through one accountable team.</p>
         </div>
 
-        <div className="royal-hero-actions">
-          <Link href="/contact" className="royal-hero-primary">
-            Start your project <ArrowUpRight size={15} />
-          </Link>
-          <Link href="/portfolio" className="royal-hero-secondary">
-            View projects <ArrowRight size={15} />
-          </Link>
-        </div>
+        <HeroActions />
       </section>
 
       <section className="royal-manifesto">

@@ -3,10 +3,27 @@
 import { Building2, ArrowRight, MapPin, Shield } from "lucide-react";
 import Link from "next/link";
 
+const franchiseSchema = {
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  "@id": "https://www.grihabandhu.com/franchise#webpage",
+  "name": "Construction Franchise & Strategic Partner Network | GrihaBandhu",
+  "description": "Exclusive partnership and territory franchise opportunities with India's premier live construction ecosystem.",
+  "publisher": {
+    "@type": "Organization",
+    "name": "GrihaBandhu",
+    "url": "https://www.grihabandhu.com"
+  }
+};
+
 const Franchise = () => {
   return (
     <main className="text-white overflow-hidden bg-[#0A0A0B] min-h-[calc(100vh-80px)] flex flex-col items-center justify-center relative font-sans">
-      
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(franchiseSchema) }}
+      />
+
       {/* Decorative ambient glows */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-[#C9A24D]/5 blur-[120px] rounded-full pointer-events-none" />
       <div className="absolute -top-40 -right-40 w-96 h-96 bg-[#C9A24D]/10 blur-[100px] rounded-full pointer-events-none" />

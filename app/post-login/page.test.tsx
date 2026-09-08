@@ -21,14 +21,14 @@ describe("PostLoginPage", () => {
     mocks.redirect.mockReset();
   });
 
-  it("shows the welcome page after successful authentication for a new user without an organization", async () => {
+  it("shows the welcome page after successful authentication when skipLandingPage is false or undefined", async () => {
     mocks.getAuthenticatedUser.mockResolvedValue({
       id: "user-1",
       name: "Ranjan Ojha",
       email: "ranjan@example.com",
       phone: null,
       project_id: "",
-      // No organizationId means new user
+      skipLandingPage: false,
     });
 
     await PostLoginPage();
@@ -37,14 +37,14 @@ describe("PostLoginPage", () => {
     expect(mocks.redirect).toHaveBeenCalledWith("/welcome");
   });
 
-  it("shows the dashboard after successful authentication for a user with an organization", async () => {
+  it("shows the dashboard directly when user has skipLandingPage === true", async () => {
     mocks.getAuthenticatedUser.mockResolvedValue({
       id: "user-1",
       name: "Ranjan Ojha",
       email: "ranjan@example.com",
       phone: null,
       project_id: "",
-      organizationId: "org-1", // Has organization means existing user
+      skipLandingPage: true,
     });
 
     await PostLoginPage();

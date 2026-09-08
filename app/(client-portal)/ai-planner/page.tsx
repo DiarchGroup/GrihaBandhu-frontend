@@ -1,9 +1,12 @@
 import { Suspense } from "react";
 import { PlannerShell } from "@/features/ai-planner/components/planner-shell";
 import { Loader2 } from "lucide-react";
+import PermissionGate from "@/components/dashboard/PermissionGate";
+import { PERMISSIONS } from "@/lib/permissions";
+
 export default function AiPlannerPage() {
   return (
-    <>
+    <PermissionGate permission={PERMISSIONS.drawingView} title="AI Planner">
       {/* Negative margins cancel the portal layout's gutter so the planner runs
           full-bleed under the navbar. No horizontal padding here — the shell
           owns its own gutters so the header rule spans the full width. */}
@@ -26,6 +29,6 @@ export default function AiPlannerPage() {
 
         </div>
       </div>
-    </>
+    </PermissionGate>
   );
 }

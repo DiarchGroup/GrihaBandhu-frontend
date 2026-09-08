@@ -19,6 +19,7 @@ export type SessionUser = {
   organizationId?: string;
   orgRoles?: string[];
   isPlatformAdmin?: boolean;
+  skipLandingPage?: boolean;
 };
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
@@ -49,6 +50,11 @@ function toSessionUser(raw: any): SessionUser | null {
       : undefined;
   const isPlatformAdmin =
     user.isPlatformAdmin ?? user.is_platform_admin ?? undefined;
+  const skipLandingPage =
+    user.skipLandingPage ??
+    user.skip_landing_page ??
+    user.preferences?.skipLandingPage ??
+    user.preferences?.skip_landing_page;
 
   return {
     id,
@@ -63,6 +69,7 @@ function toSessionUser(raw: any): SessionUser | null {
     ...(organizationId ? { organizationId: String(organizationId) } : {}),
     ...(orgRoles ? { orgRoles } : {}),
     ...(typeof isPlatformAdmin === "boolean" ? { isPlatformAdmin } : {}),
+    ...(typeof skipLandingPage === "boolean" ? { skipLandingPage } : {}),
   };
 }
 

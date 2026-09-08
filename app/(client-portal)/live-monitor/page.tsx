@@ -12,6 +12,7 @@ import { PERMISSIONS } from "@/lib/permissions";
 import { useProjectAccess } from "@/lib/client/project-access-context";
 import { fetchProjectResource, isForbidden } from "@/lib/client/project-data";
 import PermissionGate from "@/components/dashboard/PermissionGate";
+import DemoRestrictedGate from "@/components/dashboard/DemoRestrictedGate";
 import { PageHeader, PageHeaderMeta } from "@/components/ui/page-header";
 import { formatLastUpdated, newestTimestamp } from "@/lib/format-timestamp";
 import { HeroStat } from "@/app/(client-portal)/dashboard/_components/detail/shared";
@@ -143,6 +144,7 @@ export default function LiveMonitorPage() {
 
   return (
     <PermissionGate permission={PERMISSIONS.projectView} title="Live Monitor">
+      <DemoRestrictedGate title="Live Monitor">
       {/* space-y is generous because the panels' outer glow bleeds past their
           borders — at 32px the gap read as touching. */}
       <div className="-mx-4 -mt-6 -mb-12 min-h-screen sm:-mx-8 bg-black p-3 sm:p-5 md:p-8 space-y-8 sm:space-y-12 lg:space-y-16 font-sans text-white selection:bg-[#C9A24D] selection:text-black animate-fadeIn select-none relative z-0">
@@ -392,87 +394,58 @@ export default function LiveMonitorPage() {
         <div className="grid lg:grid-cols-3 gap-8 relative z-10">
 
           {/* Activity Timeline (Operations Log) */}
-          <div className="bg-[#121214] border border-[#C9923B]/80 rounded-[32px] p-8 shadow-[0_0_38px_-1px_rgba(201,146,59,0.30),inset_0_0_60px_-14px_rgba(201,146,59,0.38)] flex flex-col">
+          <div className="bg-[#121214] border border-[#C9923B]/80 rounded-[32px] p-8 shadow-[0_0_38px_-1px_rgba(201,146,59,0.30),inset_0_0_60px_-14px_rgba(201,146,59,0.38)] flex flex-col justify-between">
             <div className="mb-6">
               <h3 className="font-serif text-[24px] tracking-tight leading-none mb-1.5" style={{ color: "#E9E7E4" }}>Activity Timeline</h3>
               <p className="text-[11px] font-medium text-white/50">Chronological site monitor logs.</p>
             </div>
 
-            <div className="relative border-l-2 border-[#C9923B]/25 ml-4 space-y-8 pb-4">
-              {[
-                { time: "10:32", title: "Concrete Pour Started", type: "engineer", icon: CheckCircle2 },
-                { time: "09:48", title: "Crane Entered Zone", type: "ai", icon: Crosshair },
-                { time: "08:21", title: "Material Delivery Completed", type: "ai", icon: Truck }
-              ].map((log, i) => (
-                <div key={i} className="relative pl-6 group">
-                  <div className="absolute -left-[13px] top-0.5 size-7 rounded-lg border border-[#C9923B]/40 bg-[#0E0E0F] text-[#C9A24D] grid place-items-center z-10 transition-transform group-hover:scale-110">
-                    <log.icon className="size-3.5" />
-                  </div>
-                  <div className="flex justify-between items-start mb-2 gap-3">
-                    <p className="text-[13px] font-bold text-white">{log.title}</p>
-                    <p className="text-[11px] text-white/45 shrink-0">{log.time}</p>
-                  </div>
-                  <span className={cn("inline-flex px-2.5 py-1.5 rounded-lg text-[10px] font-medium bg-white/[0.05] text-white/60", log.type === "ai" && "text-[#C9A24D] bg-[#241E12]")}>
-                    {log.type === "ai" ? "AI Detection" : "Engineer Verified"}
-                  </span>
-                </div>
-              ))}
+            <div className="flex flex-col items-center justify-center py-10 px-4 text-center my-auto min-h-[200px] rounded-[20px] bg-white/[0.02] border border-dashed border-white/10">
+              <div className="size-11 rounded-full bg-white/[0.04] border border-[#C9A24D]/30 grid place-items-center mb-3 text-[#E5C158]">
+                <Clock className="size-5" />
+              </div>
+              <p className="text-[14px] font-semibold text-white/90">No data for now</p>
+              <p className="text-[12px] text-zinc-400 mt-1 max-w-xs leading-snug">
+                Activity timeline entries will be logged here as construction progresses.
+              </p>
             </div>
           </div>
 
           {/* Site Statistics (Enterprise Analytics) */}
-          <div className="bg-[#121214] border border-[#C9923B]/80 rounded-[32px] p-8 shadow-[0_0_38px_-1px_rgba(201,146,59,0.30),inset_0_0_60px_-14px_rgba(201,146,59,0.38)] flex flex-col">
+          <div className="bg-[#121214] border border-[#C9923B]/80 rounded-[32px] p-8 shadow-[0_0_38px_-1px_rgba(201,146,59,0.30),inset_0_0_60px_-14px_rgba(201,146,59,0.38)] flex flex-col justify-between">
             <div className="mb-6">
               <h3 className="font-serif text-[24px] tracking-tight leading-none mb-1.5" style={{ color: "#E9E7E4" }}>Site Statistics</h3>
               <p className="text-[11px] font-medium text-white/50">Key operational metrics verified today.</p>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              {[
-                { label: "Worker on site", value: "12", caption: "Active Crew" },
-                { label: "Equipment Active", value: "12", caption: "Heavy Machinery" },
-                { label: "Safety Compliance", value: "40/100", caption: "AI Safety Rating" },
-                { label: "Today's Progress", value: "45%", caption: "Daily schedule delta" },
-              ].map((stat) => (
-                <div
-                  key={stat.label}
-                  className="p-5 border border-[#C9923B]/45 rounded-[18px] bg-[#0E0E0F] hover:border-[#C9923B]/80 transition-colors"
-                >
-                  <p className="text-[11px] font-medium text-white/70 mb-2">{stat.label}</p>
-                  <p className="font-serif text-[26px] leading-none text-[#C9A24D] mb-1.5">{stat.value}</p>
-                  <p className="text-[11px] font-medium text-white/45">{stat.caption}</p>
-                </div>
-              ))}
+            <div className="flex flex-col items-center justify-center py-10 px-4 text-center my-auto min-h-[200px] rounded-[20px] bg-white/[0.02] border border-dashed border-white/10">
+              <div className="size-11 rounded-full bg-white/[0.04] border border-[#C9A24D]/30 grid place-items-center mb-3 text-[#E5C158]">
+                <Activity className="size-5" />
+              </div>
+              <p className="text-[14px] font-semibold text-white/90">No data for now</p>
+              <p className="text-[12px] text-zinc-400 mt-1 max-w-xs leading-snug">
+                Key operational metrics will be displayed here once site telemetry is active.
+              </p>
             </div>
           </div>
 
           {/* AI Insights (Intelligent Recommendations) */}
-          <div className="bg-[#121214] border border-[#C9923B]/80 rounded-[32px] p-8 shadow-[0_0_38px_-1px_rgba(201,146,59,0.30),inset_0_0_60px_-14px_rgba(201,146,59,0.38)] flex flex-col">
+          <div className="bg-[#121214] border border-[#C9923B]/80 rounded-[32px] p-8 shadow-[0_0_38px_-1px_rgba(201,146,59,0.30),inset_0_0_60px_-14px_rgba(201,146,59,0.38)] flex flex-col justify-between">
             <div className="mb-6 flex items-center gap-3">
               <div>
                 <h3 className="font-serif text-[24px] tracking-tight leading-none mb-1" style={{ color: "#E9E7E4" }}>AI Insights</h3>
                 <p className="text-[9px] font-bold uppercase tracking-widest text-[#C9A24D]">Surveillance Agent</p>
               </div>
             </div>
-            <p className="text-[11px] font-medium text-white/50 mb-6">Real-time computer vision highlights.</p>
 
-            <div className="space-y-3">
-              {[
-                { text: "No Safety Violations Detected On Site.", icon: ShieldCheck, type: "good" },
-                { text: "Tower Crane Idle For Past 12 Minutes.", icon: AlertTriangle, type: "warn" },
-                { text: "Material Stock Verification Delivered Successfully.", icon: CheckCircle2, type: "good" },
-                { text: "Weather Optimal For Outdoor Activity.", icon: CloudRain, type: "good" },
-                { text: "Current Progress Matches Target Schedules.", icon: Activity, type: "good" }
-              ].map((insight, i) => (
-                <div key={i} className="flex items-center gap-3 p-3 rounded-[16px] border border-[#C9923B]/45 bg-[#0E0E0F] hover:border-[#C9923B]/80 hover:-translate-y-0.5 transition-all">
-                  {/* Neutral tile rather than a tinted glyph: the row reads as one
-                      list, with severity carried by the copy. */}
-                  <span className="size-6 shrink-0 rounded-md bg-white/[0.06] border border-white/[0.06] grid place-items-center">
-                    <insight.icon className={cn("size-3.5", insight.type === "warn" ? "text-[#C9A24D]" : "text-white/45")} />
-                  </span>
-                  <p className="text-[12px] font-medium text-white/85">{insight.text}</p>
-                </div>
-              ))}
+            <div className="flex flex-col items-center justify-center py-10 px-4 text-center my-auto min-h-[200px] rounded-[20px] bg-white/[0.02] border border-dashed border-white/10">
+              <div className="size-11 rounded-full bg-white/[0.04] border border-[#C9A24D]/30 grid place-items-center mb-3 text-[#E5C158]">
+                <Sparkles className="size-5" />
+              </div>
+              <p className="text-[14px] font-semibold text-white/90">No data for now</p>
+              <p className="text-[12px] text-zinc-400 mt-1 max-w-xs leading-snug">
+                AI computer vision insights will appear here when live site streams are analyzed.
+              </p>
             </div>
           </div>
         </div>
@@ -501,7 +474,7 @@ export default function LiveMonitorPage() {
           </div>
 
           {/* Equipment Monitoring */}
-          <div className="bg-[#121214] border border-[#C9923B]/80 rounded-[32px] p-8 shadow-[0_0_38px_-1px_rgba(201,146,59,0.30),inset_0_0_60px_-14px_rgba(201,146,59,0.38)]">
+          <div className="bg-[#121214] border border-[#C9923B]/80 rounded-[32px] p-8 shadow-[0_0_38px_-1px_rgba(201,146,59,0.30),inset_0_0_60px_-14px_rgba(201,146,59,0.38)] flex flex-col justify-between">
             <div className="flex justify-between items-center mb-6">
               <div>
                 <h3 className="font-serif text-[24px] tracking-tight leading-none mb-1.5" style={{ color: "#E9E7E4" }}>Equipment telemetry</h3>
@@ -509,29 +482,14 @@ export default function LiveMonitorPage() {
               </div>
             </div>
 
-            <div className="space-y-4">
-              {[
-                { name: "Tower crane alpha", status: "Active" },
-                { name: "Excavator Unit 05", status: "Idle" },
-                { name: "Concrete mixer B", status: "Idle" }
-              ].map((eq, idx) => (
-                <div key={idx} className="p-5 rounded-[18px] border border-[#C9923B]/45 bg-[#0E0E0F] flex flex-wrap items-center justify-between gap-4 hover:border-[#C9923B]/80 transition-colors">
-                  <div className="min-w-0">
-                    <p className="text-[13px] font-medium text-white mb-1 truncate">{eq.name}</p>
-                    <div className="flex items-center gap-1.5">
-                      <span className={cn("text-[11px]", eq.status === "Active" ? "text-[#4ADE80]" : "text-[#F87171]")}>•</span>
-                      <span className={cn("text-[11px] font-medium", eq.status === "Active" ? "text-[#4ADE80]" : "text-[#F87171]")}>{eq.status}</span>
-                    </div>
-                  </div>
-
-                  {/* Column headers, not values — the telemetry figures aren't
-                      wired yet, so the labels stand alone. */}
-                  <div className="flex items-center gap-8 shrink-0">
-                    <p className="text-[11px] font-bold text-white/70">Fuel</p>
-                    <p className="text-[11px] font-bold text-white/70">Runtime</p>
-                  </div>
-                </div>
-              ))}
+            <div className="flex flex-col items-center justify-center py-10 px-4 text-center my-auto min-h-[200px] rounded-[20px] bg-white/[0.02] border border-dashed border-white/10">
+              <div className="size-11 rounded-full bg-white/[0.04] border border-[#C9A24D]/30 grid place-items-center mb-3 text-[#E5C158]">
+                <Truck className="size-5" />
+              </div>
+              <p className="text-[14px] font-semibold text-white/90">No data for now</p>
+              <p className="text-[12px] text-zinc-400 mt-1 max-w-xs leading-snug">
+                Live machinery telemetry and fuel/runtime tracking will appear here.
+              </p>
             </div>
           </div>
 
@@ -539,6 +497,7 @@ export default function LiveMonitorPage() {
 
         </div>
       </div>
+      </DemoRestrictedGate>
     </PermissionGate>
   );
 }

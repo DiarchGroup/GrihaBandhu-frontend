@@ -37,6 +37,28 @@ function StepPreview({ stepId }: { stepId: PlannerFieldId }) {
   }
 }
 
+function formatPlotSizeValue(prevVal: string, newVal: string): string {
+  // If deleting text, do not force auto-insertion of *
+  if (newVal.length < prevVal.length) {
+    return newVal;
+  }
+
+  // 1) When user types a number followed by space/x/X/* (e.g. "80 ", "80x", "80*")
+  if (!prevVal.includes("*")) {
+    const matchFirstNum = newVal.match(/^(\d+)[\s*xX]+$/);
+    if (matchFirstNum) {
+      return `${matchFirstNum[1]} * `;
+    }
+  }
+
+  // 2) If user types 'x' or 'X' anywhere, convert to ' * '
+  if (newVal.includes("x") || newVal.includes("X")) {
+    return newVal.replace(/\s*[xX]\s*/g, " * ");
+  }
+
+  return newVal;
+}
+
 export function QuickReplies({
   step,
   answers,
@@ -144,7 +166,14 @@ export function QuickReplies({
             <div className="relative max-w-sm">
               <input
                 value={text}
-                onChange={(event) => setText(event.target.value)}
+                onChange={(event) => {
+                  const val = event.target.value;
+                  if (step.id === "plotSize") {
+                    setText((prev) => formatPlotSizeValue(prev, val));
+                  } else {
+                    setText(val);
+                  }
+                }}
                 placeholder={step.placeholder}
                 disabled={disabled}
                 onKeyDown={(e) => {

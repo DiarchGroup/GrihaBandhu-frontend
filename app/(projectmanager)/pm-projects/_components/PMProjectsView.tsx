@@ -374,15 +374,9 @@ function Row({
 // Inline progress meter: colour tracks completion, matching the design's rails.
 function ProgressBar({ value }: { value?: number }) {
   if (value === undefined) return <Dash />;
-  const color = value >= 80 ? "bg-[#22C55E]" : value >= 50 ? "bg-[#F97316]" : "bg-[#EF4444]";
   const text = value >= 80 ? "text-[#22C55E]" : value >= 50 ? "text-[#F97316]" : "text-[#EF4444]";
   return (
-    <span className="flex items-center gap-2">
-      <span className="h-1.5 w-[70px] shrink-0 overflow-hidden rounded-full bg-white/[0.09]">
-        <span className={`block h-full rounded-full ${color}`} style={{ width: `${Math.min(100, Math.max(0, value))}%` }} />
-      </span>
-      <span className={`text-[11px] font-semibold tabular-nums ${text}`}>{value}%</span>
-    </span>
+    <span className={`text-xs font-bold tabular-nums !font-sans ${text}`}>{value}%</span>
   );
 }
 

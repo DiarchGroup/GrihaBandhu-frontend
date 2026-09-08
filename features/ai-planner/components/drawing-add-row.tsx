@@ -13,6 +13,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { isDemoProject } from "@/lib/demo";
 import {
   DRAWING_TYPE_LABELS,
   postPlannerDrawing,
@@ -55,6 +56,7 @@ export default function DrawingAddRow({
 }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<DrawingType | null>(null);
+  const isDemo = isDemoProject(projectId);
 
   const generate = useMutation({
     mutationFn: (drawingType: DrawingType) =>
@@ -94,19 +96,21 @@ export default function DrawingAddRow({
         {ON_DEMAND.map(({ type, icon: Icon, hint }) => {
           const done = existing.has(type);
           const busy = pending === type;
-          const dimmed = pending !== null && !busy;
+          const isDisabled = done || pending !== null || isDemo;
+          const dimmed = (pending !== null && !busy) || isDemo;
           return (
             <button
               key={type}
               type="button"
-              // Any in-flight render blocks the rest: each is a full image call
-              // upstream, and firing several at once is what earns a rate limit.
-              disabled={done || pending !== null}
+              // Disabled for done items, pending renders, or demo projects
+              disabled={isDisabled}
               onClick={() => generate.mutate(type)}
               title={
-                done
-                  ? `${DRAWING_TYPE_LABELS[type]} already generated for ${floor}`
-                  : `Generate the ${DRAWING_TYPE_LABELS[type].toLowerCase()} drawing from this floor plan`
+                isDemo
+                  ? "Drawing generation is disabled in Demo Project mode"
+                  : done
+                    ? `${DRAWING_TYPE_LABELS[type]} already generated for ${floor}`
+                    : `Generate the ${DRAWING_TYPE_LABELS[type].toLowerCase()} drawing from this floor plan`
               }
               className={cn(
                 "group/tile relative flex items-center gap-2.5 overflow-hidden rounded-[14px] border px-2.5 py-2 text-left transition-all duration-300",
@@ -115,13 +119,17 @@ export default function DrawingAddRow({
                     ? "border-[#10B981]/25 bg-[#10B981]/[0.08] cursor-default"
                     : busy
                       ? "border-[#C9A24D]/40 bg-[#241E12]"
-                      : "border-white/[0.09] bg-[#17161A] hover:border-[#C9A24D]/45 hover:bg-[#1D1B19] hover:-translate-y-[1px] active:translate-y-0"
+                      : isDemo
+                        ? "border-white/5 bg-white/[0.02] cursor-not-allowed opacity-45"
+                        : "border-white/[0.09] bg-[#17161A] hover:border-[#C9A24D]/45 hover:bg-[#1D1B19] hover:-translate-y-[1px] active:translate-y-0"
                   : done
                     ? "border-[#10B981]/20 bg-[#10B981]/[0.05] cursor-default"
                     : busy
                       ? "border-[#2B0A45]/25 bg-[#2B0A45]/[0.04]"
-                      : "border-[#ECE6DD] bg-[#FCFAF6] hover:border-[#2B0A45]/25 hover:bg-white hover:shadow-[0_6px_16px_rgba(43,10,69,0.07)] hover:-translate-y-[1px] active:translate-y-0",
-                dimmed && "opacity-40 cursor-not-allowed"
+                      : isDemo
+                        ? "border-zinc-200 bg-zinc-100/50 cursor-not-allowed opacity-45"
+                        : "border-[#ECE6DD] bg-[#FCFAF6] hover:border-[#2B0A45]/25 hover:bg-white hover:shadow-[0_6px_16px_rgba(43,10,69,0.07)] hover:-translate-y-[1px] active:translate-y-0",
+                dimmed && "opacity-45 cursor-not-allowed"
               )}
             >
               {/* Soft pulse marks the one tile that's rendering. No custom

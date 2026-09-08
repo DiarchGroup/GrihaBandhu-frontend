@@ -720,7 +720,7 @@ export default function DesignsPage() {
   ];
 
   return (
-    <PermissionGate permission={PERMISSIONS.drawingView} title="Designs & Drawings">
+    <PermissionGate permission={PERMISSIONS.drawingView} title="Designs">
       {/* Negative margins cancel the portal layout's gutter so the dark surface
           runs edge to edge under the navbar, matching the owner dashboard. */}
       <div className="-mx-4 -mt-6 -mb-12 min-h-screen sm:-mx-8 bg-black p-3 sm:p-5 space-y-5 sm:space-y-8 font-sans text-white selection:bg-[#C9A24D] selection:text-black relative z-0">

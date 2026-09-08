@@ -1,5 +1,22 @@
+import type { Metadata } from "next";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
+import JsonLd from "@/components/seo/JsonLd";
+
+export const metadata: Metadata = {
+  title: "Cities We Build In — Patna, Ranchi, Lucknow | GrihaBandhu",
+  description: "Find GrihaBandhu studios and active homebuilding sites across Patna, Ranchi, Lucknow, Bhopal, Varanasi, and Bhubaneswar. Check your location today.",
+  alternates: {
+    canonical: "https://www.grihabandhu.com/locations",
+  },
+  openGraph: {
+    title: "Cities We Build In — Patna, Ranchi, Lucknow | GrihaBandhu",
+    description: "Find GrihaBandhu studios and active homebuilding sites across Patna, Ranchi, Lucknow, Bhopal, Varanasi, and Bhubaneswar. Check your location today.",
+    url: "https://www.grihabandhu.com/locations",
+    siteName: "Grihabandhu.com",
+    type: "website",
+  },
+};
 
 const cities = [
   { name: "Patna", region: "Bihar", status: "Studio + active sites", image: "/images/luxury_villa_daylight.webp" },
@@ -10,9 +27,18 @@ const cities = [
   { name: "Bhubaneswar", region: "Odisha", status: "Consultations open", image: "/images/luxury_courtyard_twilight.webp" },
 ];
 
+const locationsSchema = {
+  "@context": "https://schema.org",
+  "@type": "ItemPage",
+  "@id": "https://www.grihabandhu.com/locations#webpage",
+  "name": "GrihaBandhu Operational Cities & Construction Locations",
+  "description": "Directory of operational cities where GrihaBandhu provides live-camera turnkey construction and architectural services.",
+};
+
 export default function LocationsPage() {
   return (
     <main className="lux-site lux-inner-page">
+      <JsonLd data={locationsSchema} />
       <section className="lux-location-hero">
         <div>
           <p className="lux-kicker">Where we build</p>

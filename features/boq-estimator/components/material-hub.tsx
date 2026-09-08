@@ -1067,8 +1067,8 @@ export function MaterialHub() {
         {/* ── 5. ANALYTICS OVERVIEW & MARKET INTELLIGENCE ───────────────────────── */}
         <div className="pt-6 pb-8 grid grid-cols-1 xl:grid-cols-2 gap-8">
           {/* Analytics Overview — spend bars */}
-          <div className="bg-[#121214] border border-[#C9923B]/45 rounded-[32px] p-8 shadow-[0_0_28px_-6px_rgba(201,146,59,0.20)]">
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-8">
+          <div className="bg-[#121214] border border-[#C9923B]/45 rounded-[32px] p-8 shadow-[0_0_28px_-6px_rgba(201,146,59,0.20)] flex flex-col justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
               <h2 className="font-[Canela,serif] font-bold text-[24px] tracking-[-0.02em] text-white!">Analytics Overview</h2>
               <div className="flex items-center gap-3">
                 <span className="text-[12px] text-white/55">Monthly spend</span>
@@ -1085,56 +1085,35 @@ export function MaterialHub() {
                 />
               </div>
             </div>
-            <div className="relative flex items-end justify-between gap-3 h-52">
-              {/* Guide lines behind the bars. */}
-              <div className="absolute inset-0 flex flex-col justify-between pointer-events-none opacity-[0.07]">
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <div key={i} className="w-full border-t border-dashed border-white/60" />
-                ))}
+
+            <div className="flex flex-col items-center justify-center py-10 px-4 text-center my-auto min-h-[200px] rounded-[20px] bg-white/[0.02] border border-dashed border-white/10">
+              <div className="size-11 rounded-full bg-white/[0.04] border border-[#C9A24D]/30 grid place-items-center mb-3 text-[#E5C158]">
+                <BarChart3 className="size-5" />
               </div>
-              {[40, 65, 45, 80, 55, 90].map((h, i) => (
-                <div key={i} className="flex-1 h-full flex items-end group">
-                  <div
-                    className="w-full rounded-t-xl bg-gradient-to-b from-[#E3C077] to-[#8A5F1E] transition-all duration-500 group-hover:from-[#F0D293] group-hover:to-[#A2731F]"
-                    style={{ height: `${h}%` }}
-                  />
-                </div>
-              ))}
+              <p className="text-[14px] font-semibold text-white/90">No data for now</p>
+              <p className="text-[12px] text-zinc-400 mt-1 max-w-xs leading-snug">
+                Material procurement analytics will appear here once orders are placed.
+              </p>
             </div>
           </div>
 
           {/* Market Intelligence — commodity indices */}
-          <div className="bg-[#121214] border border-[#C9923B]/45 rounded-[32px] p-8 shadow-[0_0_28px_-6px_rgba(201,146,59,0.20)]">
-            <h2 className="font-[Canela,serif] font-bold text-[24px] tracking-[-0.02em] text-white!">Market Intelligence</h2>
-            <p className="text-[13px] text-white/50 mt-2 mb-6 leading-relaxed">
-              Monitor commodity prices, trends, and market movements.
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {[
-                { label: "Cement Index", value: "--", dir: "up" as const, graph: [1, 2, 3, 2, 4, 5] },
-                { label: "Steel Index", value: "--", dir: "down" as const, graph: [5, 4, 3, 4, 2, 1] },
-                { label: "Fuel Index", value: "--", dir: "up" as const, graph: [1, 1, 2, 3, 4, 5] },
-                { label: "Import Duty", value: "--", dir: "up" as const, graph: [2, 3, 2, 4, 3, 5] },
-              ].map((idx) => (
-                <div
-                  key={idx.label}
-                  className="bg-[#18181A] border border-zinc-800/80 rounded-[20px] p-4 transition-colors hover:border-[#C9923B]/40"
-                >
-                  <p className="text-[12px] font-medium text-white/70 mb-3 truncate">{idx.label}</p>
-                  <div className="flex items-center justify-between gap-3">
-                    <p className="text-[15px] font-bold text-[#C9A24D] leading-none shrink-0">{idx.value}</p>
-                    {/* Fixed height so the svg's height="100%" resolves; min-w-0 lets
-                      the graph give way before the value truncates. */}
-                    <div className="h-8 w-[72px] min-w-0 shrink mr-2">
-                      <Sparkline
-                        data={idx.graph}
-                        color={idx.dir === "up" ? "#4ADE80" : "#F87171"}
-                        trend={idx.dir}
-                      />
-                    </div>
-                  </div>
-                </div>
-              ))}
+          <div className="bg-[#121214] border border-[#C9923B]/45 rounded-[32px] p-8 shadow-[0_0_28px_-6px_rgba(201,146,59,0.20)] flex flex-col justify-between">
+            <div className="mb-6">
+              <h2 className="font-[Canela,serif] font-bold text-[24px] tracking-[-0.02em] text-white!">Market Intelligence</h2>
+              <p className="text-[13px] text-white/50 mt-1 leading-relaxed">
+                Monitor commodity prices, trends, and market movements.
+              </p>
+            </div>
+
+            <div className="flex flex-col items-center justify-center py-10 px-4 text-center my-auto min-h-[200px] rounded-[20px] bg-white/[0.02] border border-dashed border-white/10">
+              <div className="size-11 rounded-full bg-white/[0.04] border border-[#C9A24D]/30 grid place-items-center mb-3 text-[#E5C158]">
+                <Tag className="size-5" />
+              </div>
+              <p className="text-[14px] font-semibold text-white/90">No data for now</p>
+              <p className="text-[12px] text-zinc-400 mt-1 max-w-xs leading-snug">
+                Market price intelligence and commodity trends will be displayed here.
+              </p>
             </div>
           </div>
         </div>

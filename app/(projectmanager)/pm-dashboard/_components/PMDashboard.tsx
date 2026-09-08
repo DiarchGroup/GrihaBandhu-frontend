@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Loader2, Search, ChevronLeft, ChevronRight, Eye, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { fetchMyProjects, type Project } from "@/lib/projects";
+import { isDemoProject } from "@/lib/demo";
 import { useProjectsAccess } from "@/lib/client/use-projects-access";
 import { PERMISSIONS, hasPermission, type ProjectAccess } from "@/lib/permissions";
 
@@ -223,6 +224,7 @@ export default function PMDashboard({ managerName }: { managerName: string }) {
                 <th className="sticky top-0 z-10 bg-[#202023] py-4 pl-6 rounded-l-2xl font-semibold">Project</th>
                 <th className="sticky top-0 z-10 bg-[#202023] py-4 px-4 font-semibold">Customer name</th>
                 <th className="sticky top-0 z-10 bg-[#202023] py-4 px-4 font-semibold">Location</th>
+                <th className="sticky top-0 z-10 bg-[#202023] py-4 px-4 font-semibold">Category</th>
                 <th className="sticky top-0 z-10 bg-[#202023] py-4 px-4 font-semibold">Progress</th>
                 <th className="sticky top-0 z-10 bg-[#202023] py-4 px-4 font-semibold">Total Budget</th>
                 <th className="sticky top-0 z-10 bg-[#202023] py-4 px-4 font-semibold">Amount Paid</th>
@@ -232,11 +234,11 @@ export default function PMDashboard({ managerName }: { managerName: string }) {
             </thead>
             <tbody className="divide-y divide-zinc-800/40">
               {loading ? (
-                <tr><td colSpan={8} className="py-14 text-center text-sm text-zinc-400">
+                <tr><td colSpan={9} className="py-14 text-center text-sm text-zinc-400">
                   <span className="inline-flex items-center gap-2"><Loader2 className="size-4 animate-spin text-[#D4A345]" /> Loading projects…</span>
                 </td></tr>
               ) : pageRows.length === 0 ? (
-                <tr><td colSpan={8} className="py-14 text-center text-sm text-zinc-400">
+                <tr><td colSpan={9} className="py-14 text-center text-sm text-zinc-400">
                   {query ? "No projects match your search." : "You have no projects assigned yet."}
                 </td></tr>
               ) : (
@@ -332,29 +334,33 @@ function Row({
       <Td className="pl-6 py-4">
         <Link
           href={`/pm-projects/${encodeURIComponent(p.id)}`}
-          className="font-bold text-white! underline-offset-2 hover:underline"
+          className="font-bold text-white! underline-offset-2 hover:underline capitalize"
         >
-          {p.name}
+          {p.name ? p.name.replace(/\b[a-z]/g, (l) => l.toUpperCase()) : ""}
         </Link>
       </Td>
-      <Td className="font-medium text-zinc-200 py-4">{p.customerName ?? <Dash />}</Td>
+      <Td className="font-medium text-zinc-200 py-4 capitalize">
+        {p.customerName ? p.customerName.replace(/\b[a-z]/g, (l) => l.toUpperCase()) : <Dash />}
+      </Td>
       <Td className="text-zinc-200 py-4">
-        <span className="block max-w-[180px] truncate" title={p.location ?? undefined}>
-          {p.location ?? <Dash />}
+        <span className="block max-w-[180px] truncate capitalize" title={p.location ?? undefined}>
+          {p.location ? p.location.replace(/\b[a-z]/g, (l) => l.toUpperCase()) : <Dash />}
         </span>
       </Td>
+      <Td className="text-zinc-200 py-4">
+        {(() => {
+          const isDemo = isDemoProject(p.id, p) || (p.projectType ?? (p as any).project_type ?? "").toString().toUpperCase() === "DEMO";
+          return (
+            <span className={`text-xs font-semibold !font-sans ${isDemo ? "text-amber-400" : "text-emerald-400"}`}>
+              {isDemo ? "Demo" : "Regular"}
+            </span>
+          );
+        })()}
+      </Td>
       <Td className="py-4">
-        <div className="flex items-center gap-2.5">
-          <div className="w-24 h-1.5 rounded-full bg-zinc-800 overflow-hidden shrink-0">
-            <div
-              className={`h-full rounded-full transition-all duration-300 ${progressColor}`}
-              style={{ width: hasProgress ? `${Math.min(100, Math.max(0, progressVal))}%` : "0%" }}
-            />
-          </div>
-          <span className={`text-xs font-bold tabular-nums ${progressTextColor}`}>
-            {hasProgress ? `${Math.round(progressVal)}%` : "—"}
-          </span>
-        </div>
+        <span className={`text-xs font-bold tabular-nums !font-sans ${progressTextColor}`}>
+          {hasProgress ? `${Math.round(progressVal)}%` : "—"}
+        </span>
       </Td>
       <Td className="text-white font-extrabold py-4">{formatInr(p.totalBudgetInr)}</Td>
       <Td className="text-white font-extrabold py-4">{formatInr(p.amountPaidInr)}</Td>

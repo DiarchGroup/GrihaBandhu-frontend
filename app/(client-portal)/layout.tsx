@@ -14,6 +14,7 @@ import { ProjectAccessProvider } from "@/lib/client/project-access-context";
 import DashboardNavbar from "@/components/layout/Dashboard-navbar";
 import SessionSync from "@/components/auth/SessionSync";
 import ExternalRedirect from "@/components/auth/ExternalRedirect";
+import NavlinksTourStack from "@/components/dashboard/NavlinksTourStack";
 
 export const dynamic = "force-dynamic";
 
@@ -67,6 +68,7 @@ export default async function PortalLayout({ children }: { children: ReactNode }
       <div className="flex flex-col h-screen bg-[var(--lux-paper)] text-[var(--lux-ink)] font-sans overflow-hidden dashboard-portal">
         <SessionSync />
         <DashboardNavbar user={user} />
+        {projectId ? <NavlinksTourStack projectId={projectId} /> : null}
         <main className="flex-1 min-h-0 overflow-y-auto">
           <div className="flex min-h-full flex-col w-full max-w-full px-4 sm:px-8 pt-6 pb-12">
             {children}

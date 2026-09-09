@@ -10,6 +10,7 @@ export type Project = {
   clientEmail?: string;
   projectManagerUserId?: string;
   location?: string;
+  category?: string;
   progressPercent?: number;
   daysOnSite?: number;
   daysRemaining?: number;
@@ -23,6 +24,8 @@ export type Project = {
   // Read back so the edit form can prefill it — a save would otherwise clear it.
   alertText?: string;
   status?: string;
+  // Category / Classification: "DEMO" | "REGULAR" (project_type in raw API payloads)
+  projectType?: "DEMO" | "REGULAR" | string;
 };
 
 export type Organization = {
@@ -155,6 +158,7 @@ function toProjects(raw: any): Project[] {
         endDate: str(pick(p, "end_date", "endDate")),
         alertText: str(pick(p, "alert_text", "alertText")),
         status: str(pick(p, "status", "project_status")),
+        projectType: str(pick(p, "project_type", "projectType")),
       };
     })
     .filter((p): p is Project => p !== null);

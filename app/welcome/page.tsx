@@ -14,18 +14,10 @@ export default async function WelcomePage() {
     return redirect("/login");
   }
 
-  // Customers only. resolveHomeRoute returns the portal for a customer and a
-  // dedicated section for every other role, so anything else means this screen
-  // isn't theirs — including a platform admin or project-role holder who has no
-  // organizationId and would otherwise read as a brand-new user.
   const home = await resolveHomeRoute(user);
-  if (home !== CUSTOMER_HOME) {
-    return redirect(home);
-  }
 
-  // A customer already in an org isn't new either; only the portal is left to
-  // send them to.
-  if (user.organizationId) {
+  // If user has opted to skip landing page, route straight to home/dashboard.
+  if (user.skipLandingPage === true) {
     return redirect(home);
   }
 

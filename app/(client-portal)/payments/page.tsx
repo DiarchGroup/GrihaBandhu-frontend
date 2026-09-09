@@ -11,6 +11,7 @@ import { useQuery } from "@tanstack/react-query";
 import { fetchProjectResource, isForbidden } from "@/lib/client/project-data";
 import { PERMISSIONS } from "@/lib/permissions";
 import PermissionGate from "@/components/dashboard/PermissionGate";
+import DemoRestrictedGate from "@/components/dashboard/DemoRestrictedGate";
 import { Select } from "@/components/ui/select";
 
 const CASH_FLOW_RANGES = [
@@ -300,9 +301,10 @@ export default function PaymentsEscrowPage() {
 
   return (
     <PermissionGate permission={PERMISSIONS.paymentView} title="Payments & Escrow">
-      {/* Negative margins cancel the portal layout's gutter so the dark surface
-          runs edge to edge under the navbar, matching the designs page. */}
-      <div className="-mx-4 -mt-6 -mb-12 min-h-screen sm:-mx-8 bg-black p-3 sm:p-5 space-y-5 sm:space-y-8 font-sans text-white selection:bg-[#C9A24D] selection:text-black animate-fadeIn select-none relative z-0">
+      <DemoRestrictedGate title="Payments">
+        {/* Negative margins cancel the portal layout's gutter so the dark surface
+            runs edge to edge under the navbar, matching the designs page. */}
+        <div className="-mx-4 -mt-6 -mb-12 min-h-screen sm:-mx-8 bg-black p-3 sm:p-5 space-y-5 sm:space-y-8 font-sans text-white selection:bg-[#C9A24D] selection:text-black animate-fadeIn select-none relative z-0">
 
         {/* One constrained column so the hero and content share an edge. */}
         <div className="max-w-[1400px] mx-auto w-full space-y-5 sm:space-y-8">
@@ -513,12 +515,12 @@ export default function PaymentsEscrowPage() {
         </div>
 
         {/* ── 5. CASH FLOW ANALYTICS & INVOICE CENTER ───────────────────────────── */}
-        <div className="grid lg:grid-cols-2 gap-8">
+        <div className="grid lg:grid-cols-2 gap-6 sm:gap-8">
 
           {/* Cash Flow Analytics */}
-          <div className="bg-[#121214] border border-[#C9923B]/80 rounded-[32px] p-8 shadow-[0_0_38px_-1px_rgba(201,146,59,0.30),inset_0_0_60px_-14px_rgba(201,146,59,0.38)]">
-            <div className="flex flex-wrap justify-between items-center gap-3 mb-8">
-              <h3 className="font-serif text-[22px] tracking-tight" style={{ color: "#E9E7E4" }}>Cash Flow</h3>
+          <div className="bg-[#121214] border border-[#C9A24D]/35 rounded-[28px] p-6 sm:p-7 shadow-[0_0_30px_rgba(201,162,77,0.08)] flex flex-col justify-between">
+            <div className="flex items-center justify-between gap-3 mb-4">
+              <h3 className="font-serif text-[22px] sm:text-[24px] font-bold text-white tracking-tight">Cash Flow</h3>
               <Select
                 dark
                 options={CASH_FLOW_RANGES}
@@ -526,91 +528,40 @@ export default function PaymentsEscrowPage() {
                 onChange={setCashFlowRange}
                 aria-label="Cash flow date range"
                 className="w-auto shrink-0"
-                buttonClassName="h-auto w-auto rounded-full px-3 py-1.5 text-[11px] font-bold text-white/70 bg-[#17161A]"
-                // Pill is narrower than its labels, so the panel sizes to content
-                // and hangs from the right edge to stay inside the card.
+                buttonClassName="h-8 rounded-full px-3.5 text-[11.5px] font-semibold text-white/80 bg-white/5 border border-white/10 hover:bg-white/10"
                 listClassName="right-0 w-max min-w-full max-w-[70vw]"
-                optionClassName="px-3 py-2 text-[11px] font-bold whitespace-nowrap"
+                optionClassName="px-3 py-2 text-[11px] font-medium whitespace-nowrap"
               />
             </div>
 
-            <div className="flex items-end justify-between gap-3 h-48 mb-6 relative">
-              {/* Guide lines */}
-              <div className="absolute inset-0 flex flex-col justify-between pointer-events-none opacity-20">
-                <div className="w-full h-px bg-white/40" />
-                <div className="w-full h-px bg-white/40" />
-                <div className="w-full h-px bg-white/40" />
-                <div className="w-full h-px bg-white/40" />
+            <div className="flex flex-col items-center justify-center py-10 px-4 text-center my-auto min-h-[200px] rounded-[20px] bg-white/[0.02] border border-dashed border-white/10">
+              <div className="size-11 rounded-full bg-white/[0.04] border border-[#C9A24D]/30 grid place-items-center mb-3 text-[#E5C158]">
+                <BarChart3 className="size-5" />
               </div>
-
-              {/* Bars */}
-              {[
-                { in: 60, out: 40 },
-                { in: 80, out: 50 },
-                { in: 40, out: 60 },
-                { in: 90, out: 30 },
-                { in: 50, out: 40 },
-                { in: 75, out: 55 }
-              ].map((m, i) => (
-                <div key={i} className="flex-1 flex gap-1 items-end h-full group">
-                  <div className="w-1/2 bg-[#C9923B]/70 rounded-t-lg group-hover:bg-[#C9923B] transition-colors relative" style={{ height: `${m.in}%` }} />
-                  <div className="w-1/2 bg-white/[0.12] rounded-t-lg group-hover:bg-white/20 transition-colors relative" style={{ height: `${m.out}%` }} />
-                </div>
-              ))}
-            </div>
-
-            <div className="flex justify-center gap-6">
-              <div className="flex items-center gap-2 text-[11px] font-bold text-white/45 uppercase tracking-widest"><span className="size-2.5 rounded-sm bg-[#C9923B]/70" /> Inflow</div>
-              <div className="flex items-center gap-2 text-[11px] font-bold text-white/45 uppercase tracking-widest"><span className="size-2.5 rounded-sm bg-white/[0.12]" /> Outflow</div>
+              <p className="text-[14px] font-semibold text-white/90">No data for now</p>
+              <p className="text-[12px] text-zinc-400 mt-1 max-w-xs leading-snug">
+                Cash flow analytics will appear here once payment transactions are recorded.
+              </p>
             </div>
           </div>
 
-          {/* Invoice Center */}
-          <div className="bg-[#121214] border border-[#C9923B]/80 rounded-[32px] p-8 shadow-[0_0_38px_-1px_rgba(201,146,59,0.30),inset_0_0_60px_-14px_rgba(201,146,59,0.38)] overflow-hidden flex flex-col">
-            <div className="flex justify-between items-center mb-6">
-              <h3 className="font-serif text-[22px] tracking-tight" style={{ color: "#E9E7E4" }}>Recent Invoices</h3>
-              <button className="text-[11px] font-bold text-[#C9A24D] uppercase tracking-widest hover:underline cursor-pointer">View All</button>
+          {/* Recent Invoices Center */}
+          <div className="bg-[#121214] border border-[#C9A24D]/35 rounded-[28px] p-6 sm:p-7 shadow-[0_0_30px_rgba(201,162,77,0.08)] flex flex-col justify-between">
+            <div className="flex items-center justify-between gap-3 mb-4">
+              <h3 className="font-serif text-[22px] sm:text-[24px] font-bold text-white tracking-tight">Recent Invoices</h3>
+              <button className="text-[11.5px] font-bold text-[#E5C158] uppercase tracking-widest hover:text-[#EDCF95] transition-colors cursor-pointer">
+                VIEW ALL
+              </button>
             </div>
 
-            {/* Hairline between rows rather than around each — the card border
-                already frames the list. */}
-            <div className="flex-1">
-              {[
-                { id: "INV-2026-089", vendor: "UltraTech Cement", amt: "--", status: "Paid", color: "text-[#4ADE80]" },
-                { id: "INV-2026-090", vendor: "Studio Axis", amt: "--", status: "Paid", color: "text-[#4ADE80]" },
-                { id: "INV-2026-091", vendor: "Tata Tiscon", amt: "--", status: "Pending", color: "text-[#C9A24D]" },
-                { id: "INV-2026-092", vendor: "Ranchi Mining", amt: "--", status: "Processing", color: "text-[#C9A24D]" }
-              ].map((inv, i) => (
-                // Three columns on one centred baseline: identity, status,
-                // amount. Status is its own column so it reads down the list
-                // rather than hanging off each vendor block.
-                <div key={i} className="flex items-center gap-4 py-5 border-b border-white/[0.08] last:border-0 cursor-pointer group">
-                  <div className="size-10 shrink-0 rounded-[12px] bg-white/[0.05] border border-[#C9923B]/40 grid place-items-center text-[#C9A24D] group-hover:bg-[#C9923B]/15 transition-colors">
-                    <Receipt className="size-4" />
-                  </div>
-
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium text-[16px] text-white truncate">{inv.vendor}</p>
-                    <p className="text-[12px] text-white/40 mt-1">{inv.id}</p>
-                  </div>
-
-                  {/* Status column: identity block and this wrapper both flex-1,
-                      so every row shares the same status start-line whatever
-                      the vendor name's length. */}
-                  <div className="flex-1 flex justify-start">
-                    <span
-                      className={cn(
-                        "inline-flex shrink-0 items-center whitespace-nowrap text-[15px] font-semibold",
-                        inv.color
-                      )}
-                    >
-                      {inv.status}
-                    </span>
-                  </div>
-
-                  <p className="font-medium text-[16px] text-white shrink-0 tabular-nums">{inv.amt}</p>
-                </div>
-              ))}
+            <div className="flex flex-col items-center justify-center py-10 px-4 text-center my-auto min-h-[200px] rounded-[20px] bg-white/[0.02] border border-dashed border-white/10">
+              <div className="size-11 rounded-full bg-white/[0.04] border border-[#C9A24D]/30 grid place-items-center mb-3 text-[#E5C158]">
+                <Receipt className="size-5" />
+              </div>
+              <p className="text-[14px] font-semibold text-white/90">No data for now</p>
+              <p className="text-[12px] text-zinc-400 mt-1 max-w-xs leading-snug">
+                Generated invoices and payment receipts will be listed here.
+              </p>
             </div>
           </div>
 
@@ -618,6 +569,7 @@ export default function PaymentsEscrowPage() {
 
         </div>
       </div>
+      </DemoRestrictedGate>
     </PermissionGate>
   );
 }

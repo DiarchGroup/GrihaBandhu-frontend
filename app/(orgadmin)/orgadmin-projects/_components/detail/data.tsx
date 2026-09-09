@@ -4,6 +4,7 @@ import type { LucideIcon } from "lucide-react";
 import { PERMISSIONS, type Permission } from "@/lib/permissions";
 import { orgLabel, type Project } from "@/lib/projects";
 import { derivedDays, formatScheduleDate, totalDurationDays } from "@/lib/schedule";
+import { isDemoProject } from "@/lib/demo";
 
 // FNV-1a hash → non-negative int.
 function seedFrom(s: string): number {
@@ -75,14 +76,19 @@ function buildModel(p: Project) {
   const daysLeft = derived?.daysRemaining ?? p.daysRemaining ?? 0;
   const durationDays = totalDurationDays(p.startDate, p.endDate);
 
+  const rawType = (p.projectType ?? (isDemoProject(p.id, p) ? "DEMO" : "REGULAR")).toString().trim().toUpperCase();
+  const projectType = rawType === "DEMO" ? "DEMO" : "REGULAR";
+
   return {
     name: p.name,
     // The real backend id, not a display code — API calls are keyed on it.
     projectId: p.id || "—",
     customer: p.customerName?.trim() || "—",
+    clientEmail: p.clientEmail?.trim() || "—",
     organization: p.organizationId ? orgLabel(p.organizationId) : "—",
     location: p.location?.trim() || "—",
     status: p.status ?? "Active",
+    projectType,
     // Null when blank so the row drops rather than rendering an empty note.
     alert: p.alertText?.trim() || null,
     startDate: formatScheduleDate(p.startDate) ?? "—",

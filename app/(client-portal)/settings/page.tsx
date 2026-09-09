@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { Settings, User, Bell, ShieldAlert, Check, Calendar, ShieldCheck, Smartphone, Eye, HelpCircle, FileText } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { fetchCurrentUser } from "@/lib/me";
+import { markProjectDetailsFilled } from "@/lib/demo";
 
 type ProjectSettingsData = {
   projectName: string;
@@ -60,8 +61,9 @@ export default function SettingsPage() {
     setSaving(true);
     setTimeout(() => {
       localStorage.setItem("grihabandhu_project_settings", JSON.stringify(settings));
+      markProjectDetailsFilled();
       setSaving(false);
-      showToast("Configuration saved successfully!");
+      showToast("Project Configuration & Details Saved! Demo restriction unlocked.");
     }, 800);
   };
 

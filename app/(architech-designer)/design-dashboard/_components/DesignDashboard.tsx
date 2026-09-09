@@ -349,17 +349,9 @@ function Row({
         </span>
       </Td>
       <Td className="py-4">
-        <div className="flex items-center gap-2.5">
-          <div className="w-24 h-1.5 rounded-full bg-zinc-800 overflow-hidden shrink-0">
-            <div
-              className={`h-full rounded-full transition-all duration-300 ${progressColor}`}
-              style={{ width: hasProgress ? `${Math.min(100, Math.max(0, progressVal))}%` : "0%" }}
-            />
-          </div>
-          <span className={`text-xs font-bold tabular-nums ${progressTextColor}`}>
-            {hasProgress ? `${Math.round(progressVal)}%` : "—"}
-          </span>
-        </div>
+        <span className={`text-xs font-bold tabular-nums !font-sans ${progressTextColor}`}>
+          {hasProgress ? `${Math.round(progressVal)}%` : "—"}
+        </span>
       </Td>
       <Td className="text-zinc-200 py-4 whitespace-nowrap">
         {formatDate(p.lastUpdatedAt) ? (

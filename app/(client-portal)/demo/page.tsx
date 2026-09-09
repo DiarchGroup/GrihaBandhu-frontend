@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { CheckCircle2, ArrowLeft } from "lucide-react";
+import { markCreatedViaDemoForm } from "@/lib/demo";
 
 export default function DemoComingSoonPage() {
   const [projectName, setProjectName] = useState("");
@@ -162,6 +163,9 @@ export default function DemoComingSoonPage() {
 
       if (res.ok) {
         const data = await res.json().catch(() => null);
+        const pid = data?.id || data?.projectId || data?.project?.id || "";
+        markCreatedViaDemoForm(pid);
+
         setIsVerified(true);
         setStatusMessage({
           type: "success",
@@ -169,8 +173,7 @@ export default function DemoComingSoonPage() {
         });
 
         setTimeout(() => {
-          if (data?.id || data?.projectId || data?.project?.id) {
-            const pid = data?.id || data?.projectId || data?.project?.id;
+          if (pid) {
             window.location.href = `/dashboard?projectId=${encodeURIComponent(pid)}`;
           } else {
             window.location.href = "/dashboard";

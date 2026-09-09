@@ -46,7 +46,7 @@ export default function EditorialPage({
       >
         {heroBackground ? (
           <>
-            <img className="lux-page-hero-bg absolute inset-0 w-full h-full object-cover object-[center_54%] z-0" src={heroBackground} alt="" aria-hidden="true" />
+            <img className="lux-page-hero-bg absolute inset-0 w-full h-full object-cover object-[center_54%] z-0" src={heroBackground} alt="GrihaBandhu active construction site" aria-hidden="true" />
             <div className="lux-page-hero-bg-shade absolute inset-0 z-10" aria-hidden="true" />
           </>
         ) : null}

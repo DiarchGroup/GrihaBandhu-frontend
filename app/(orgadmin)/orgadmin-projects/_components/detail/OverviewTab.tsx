@@ -3,7 +3,7 @@
 import { memo, useCallback, useEffect, useState } from "react";
 import {
   Home, Activity, UserPlus, Search, Loader2,
-  Briefcase, Hash, User, Building2, MapPin, CalendarDays, CalendarCheck, AlertCircle, FileText,
+  Briefcase, Hash, User, Building2, MapPin, CalendarDays, CalendarCheck, AlertCircle, FileText, Unlock, Check,
 } from "lucide-react";
 import { inr, mapThumbnail, type ProjectModel } from "./data";
 import { Card, Panel, InfoRow, GoldButton, StatusBadge } from "./shared";
@@ -11,8 +11,9 @@ import AddUserModal from "@/app/(orgadmin)/orgadmin-team/_components/AddUserModa
 import EditRoleModal from "@/app/(orgadmin)/orgadmin-team/_components/EditRoleModal";
 import {
   fetchProjectMembersWithUsers, addProjectMember, updateProjectMemberRole,
-  removeProjectMember, invalidateUserCache, type ProjectMember,
+  removeProjectMember, invalidateUserCache, invalidateProjectCache, type ProjectMember,
 } from "@/lib/projects";
+import { markProjectDetailsFilled, markAdminCreatedProject } from "@/lib/demo";
 import { isAssignableRole, roleLabel } from "@/lib/project-roles";
 import { useOptionalProjectAccess } from "@/lib/client/project-access-context";
 import { isOrgAdminUser } from "@/lib/roles";
@@ -75,6 +76,36 @@ export default function OverviewTab({
   const [removing, setRemoving] = useState<PersonRow | null>(null);
   const [removeBusy, setRemoveBusy] = useState(false);
   const [removeError, setRemoveError] = useState<string | null>(null);
+
+  const [unlocking, setUnlocking] = useState(false);
+  const [unlockedSuccess, setUnlockedSuccess] = useState(false);
+
+  const handleUnlockProject = async () => {
+    const targetId = projectId || m.projectId;
+    if (!targetId || unlocking) return;
+    setUnlocking(true);
+    try {
+      markProjectDetailsFilled(targetId);
+      markAdminCreatedProject(targetId, projectName || m.name);
+      invalidateProjectCache();
+      try {
+        await fetch(`/api/v1/projects/${encodeURIComponent(targetId)}/convert-to-regular`, {
+          method: "POST",
+          credentials: "include",
+        });
+      } catch {
+        // ignore
+      }
+      setUnlockedSuccess(true);
+      setTimeout(() => {
+        window.location.reload();
+      }, 500);
+    } catch {
+      // fallback
+    } finally {
+      setUnlocking(false);
+    }
+  };
 
   const loadMembers = useCallback(async () => {
     if (!projectId) return;

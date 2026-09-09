@@ -1,26 +1,53 @@
-// Indian numbering in words, for a figure that's hard to read at a glance:
-// ₹1,00,00,000 is "1 crore" but the digit groups don't say so.
-//
-// Rounded to two decimals and trimmed, so 1.50 reads "1.5 crore" and 1.00
-// reads "1 crore" rather than carrying a dead ".00".
+// Convert numbers to Title Case words in the Indian numbering system:
+// 100 -> "One Hundred", 1000 -> "One Thousand", 100000 -> "One Lakh", 10000000 -> "One Crore"
 
-const CRORE = 10_000_000;
-const LAKH = 100_000;
-const THOUSAND = 1_000;
+const ONES = [
+  "", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine",
+  "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen",
+  "Seventeen", "Eighteen", "Nineteen",
+];
 
-function trim(n: number): string {
-  return String(Number(n.toFixed(2)));
+const TENS = [
+  "", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety",
+];
+
+function convertBelowThousand(n: number): string {
+  if (n === 0) return "";
+  if (n < 20) return ONES[n];
+  if (n < 100) {
+    const ten = Math.floor(n / 10);
+    const rem = n % 10;
+    return TENS[ten] + (rem > 0 ? " " + ONES[rem] : "");
+  }
+  const hundred = Math.floor(n / 100);
+  const rem = n % 100;
+  return ONES[hundred] + " Hundred" + (rem > 0 ? " " + convertBelowThousand(rem) : "");
 }
 
 export function inrInWords(amount: number | null | undefined): string | null {
   if (amount === null || amount === undefined || !Number.isFinite(amount)) return null;
-  const n = Math.abs(amount);
+
+  let n = Math.floor(Math.abs(amount));
   if (n === 0) return "Zero";
 
-  const sign = amount < 0 ? "-" : "";
-  if (n >= CRORE) return `${sign}${trim(n / CRORE)} crore`;
-  if (n >= LAKH) return `${sign}${trim(n / LAKH)} lakh`;
-  if (n >= THOUSAND) return `${sign}${trim(n / THOUSAND)} thousand`;
-  // Under a thousand the figure is already legible on its own.
-  return `${sign}${trim(n)} rupees`;
+  const parts: string[] = [];
+
+  const crore = Math.floor(n / 10_000_000);
+  n %= 10_000_000;
+
+  const lakh = Math.floor(n / 100_000);
+  n %= 100_000;
+
+  const thousand = Math.floor(n / 1_000);
+  n %= 1_000;
+
+  const remainder = n;
+
+  if (crore > 0) parts.push(convertBelowThousand(crore) + " Crore");
+  if (lakh > 0) parts.push(convertBelowThousand(lakh) + " Lakh");
+  if (thousand > 0) parts.push(convertBelowThousand(thousand) + " Thousand");
+  if (remainder > 0) parts.push(convertBelowThousand(remainder));
+
+  const result = parts.join(" ");
+  return amount < 0 ? `Minus ${result}` : result;
 }

@@ -7,13 +7,14 @@ export const PERMISSIONS = {
   dashboardView: "dashboard:view",
   cameraView: "camera:view",
   boqView: "boq:view",
+  boqCreateEstimate: "boq:create_estimate",
+  estimateGenerate: "estimate:generate",
   // Gates the client's approve / request-changes actions on an estimate.
   estimateApprove: "estimate:approve",
   drawingView: "drawing:view",
   drawingUploadRevision: "drawing:upload_revision",
   paymentView: "payment:view",
-  // Site-supervisor set: log progress, tick milestones, draft a BOQ estimate.
-  boqCreateEstimate: "boq:create_estimate",
+  // Site-supervisor set: log progress and tick milestones.
   milestoneEdit: "milestone:edit",
   logCreate: "log:create",
   // Engineer/consultant sign-off, paired with estimateApprove above.
@@ -49,6 +50,7 @@ export const PERMISSION_GROUPS: ReadonlyArray<{
     items: [
       { permission: PERMISSIONS.boqView, label: "View BOQ" },
       { permission: PERMISSIONS.boqCreateEstimate, label: "Create estimates" },
+      { permission: PERMISSIONS.estimateGenerate, label: "Generate estimates" },
       { permission: PERMISSIONS.estimateApprove, label: "Approve estimates" },
     ],
   },

@@ -17,6 +17,9 @@ Last verified: 2026-08-05
 - Dashboard and analytics.
 - Project schedule, inspections, team, contractors, and live monitoring.
 - Designs, materials, BOQ estimation, payments, and AI planner.
+- Planner-generated BOQ estimates use confirmed dimensions and a deterministic
+  server engine. Homeowners see the preliminary range immediately; only an
+  admin/QS-published verified version can be approved into the project BOQ.
 - The AI planner is backed by the real backend service: it interviews the owner in chat, then
   generates a written plan and architectural drawings that persist across reloads.
 - Account settings.

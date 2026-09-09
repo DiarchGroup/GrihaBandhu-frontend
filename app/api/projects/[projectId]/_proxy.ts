@@ -81,7 +81,7 @@ export async function proxyProjectWrite<T>(
   permission: Permission | null,
   backendPath: string,
   schema: ZodType<T>,
-  opts?: { timeoutMs?: number }
+  opts?: { timeoutMs?: number; method?: "POST" | "PATCH" }
 ) {
   const denied = await assertPermission(projectId, permission);
   if (denied) return denied;
@@ -98,7 +98,7 @@ export async function proxyProjectWrite<T>(
   }
 
   const res = await backendWrite<unknown>(backendPath, {
-    method: "POST",
+    method: opts?.method ?? "POST",
     body: parsed.data,
     timeoutMs: opts?.timeoutMs,
   });

@@ -8,6 +8,7 @@ import {
   fetchProjectEstimates, fetchEstimate, fetchChangeRequests,
   approveEstimate, requestEstimateChanges,
 } from "@/lib/projects";
+import type { EstimateSummary } from "@/lib/projects";
 import { useProjectAccess } from "@/lib/client/project-access-context";
 import { PERMISSIONS } from "@/lib/permissions";
 
@@ -19,7 +20,15 @@ const inr = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 //
 // `bare` drops the card chrome and the heading for callers that already supply
 // them — the estimator section nests this inside its own version card.
-export function EstimateApproval({ bare = false }: { bare?: boolean } = {}) {
+export function EstimateApproval({
+  bare = false,
+  estimate: providedEstimate,
+}: {
+  bare?: boolean;
+  // BoqPanel supplies the estimate it selected after ignoring empty drafts.
+  // Leaving this optional keeps the component safe for standalone callers.
+  estimate?: EstimateSummary | null;
+} = {}) {
   const { projectId, can } = useProjectAccess();
   const queryClient = useQueryClient();
   const [reason, setReason] = useState("");
@@ -33,7 +42,7 @@ export function EstimateApproval({ bare = false }: { bare?: boolean } = {}) {
   const { data: estimates } = useQuery({
     queryKey: ["project-estimates", projectId],
     queryFn: () => fetchProjectEstimates(projectId),
-    enabled: !!projectId,
+    enabled: !!projectId && providedEstimate === undefined,
     retry: false,
   });
 
@@ -44,7 +53,11 @@ export function EstimateApproval({ bare = false }: { bare?: boolean } = {}) {
   // payloads; only an explicit disagreement disqualifies it.
   const newest = estimates?.[0] ?? null;
   const current =
-    newest && newest.projectId && newest.projectId !== projectId ? null : newest;
+    providedEstimate !== undefined
+      ? providedEstimate
+      : newest && newest.projectId && newest.projectId !== projectId
+        ? null
+        : newest;
   const estimateId = current?.id ?? "";
 
   const { data: detail } = useQuery({
@@ -117,18 +130,23 @@ export function EstimateApproval({ bare = false }: { bare?: boolean } = {}) {
 
   const openRequest = changeRequests?.find((c) => /open/i.test(c.status)) ?? null;
   const isApproved = /approved/i.test(current.status);
+  const isPublished = /published/i.test(current.status);
   const grandTotal = detail?.grandTotal ?? detail?.totals?.grandTotal ?? current.grandTotal;
   const busy = approve.isPending || requestChanges.isPending;
   // An open request blocks approval until the team resolves it — both actions
   // grey out so the state reads as "waiting on them", not "try again".
-  const locked = isApproved || !!openRequest;
+  const locked = isApproved || !isPublished || !!openRequest;
 
   return (
     <div className={bare ? "" : "rounded-[24px] border border-[#C9923B]/45 bg-[#121214] p-6"}>
       {!bare && (
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
           <h3 className="font-[Canela,serif] text-[17px] font-bold text-white!">
-            {isApproved ? "Estimate approved" : "Approve this estimate"}
+            {isApproved
+              ? "Estimate approved"
+              : isPublished
+                ? "Approve this estimate"
+                : "Preliminary estimate"}
           </h3>
           {grandTotal !== undefined && (
             <span className="text-[15px] font-semibold tabular-nums text-[#E3C077]">
@@ -143,6 +161,16 @@ export function EstimateApproval({ bare = false }: { bare?: boolean } = {}) {
           <Lock className="size-4 text-[#4ADE80]" strokeWidth={1.75} />
           Its items are locked and now appear in your BOQ.
         </p>
+      ) : !isPublished && !openRequest ? (
+        <div className="rounded-xl border border-[#C9A24D]/30 bg-[#C9A24D]/[0.06] px-4 py-3.5">
+          <p className="flex items-start gap-2.5 text-[12.5px] leading-relaxed text-white/70">
+            <Loader2 className="mt-0.5 size-4 shrink-0 text-[#C9A24D]" strokeWidth={2} />
+            <span>
+              <span className="font-semibold text-[#E3C077]">Awaiting admin/QS verification.</span>{" "}
+              You can review the preliminary quantities now. Approval becomes available only after the verified estimate is published.
+            </span>
+          </p>
+        </div>
       ) : openRequest ? (
         <div className="rounded-xl border border-[#FB923C]/35 bg-[#FB923C]/[0.07] px-4 py-3.5">
           <p className="flex items-start gap-2.5 text-[12.5px] leading-relaxed text-white/80">

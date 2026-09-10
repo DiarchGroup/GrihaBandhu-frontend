@@ -97,14 +97,14 @@ export async function writeProjectResource<T>(
   projectId: string,
   resource: string,
   body: unknown,
-  options?: { signal?: AbortSignal }
+  options?: { signal?: AbortSignal; method?: "POST" | "PATCH" }
 ): Promise<T> {
   // Writes always go through the BFF: every write route validates the body with
   // zod before forwarding, and the planner routes also set their own
   // maxDuration/timeout ceilings. Bypassing that would lose both.
   const url = `/api/projects/${encodeURIComponent(projectId)}/${resource}`;
   const init: RequestInit = {
-    method: "POST",
+    method: options?.method ?? "POST",
     credentials: "include",
     headers: { accept: "application/json", "content-type": "application/json" },
     body: JSON.stringify(body ?? {}),

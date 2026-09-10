@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   Calculator, ChevronDown, Loader2, Trash2, History, GitCompare,
-  AlertTriangle, Plus, Lock,
+  AlertTriangle, Plus, Lock, Pencil, RefreshCw, ShieldCheck, X,
 } from "lucide-react";
 import {
   fetchProjectEstimates, fetchEstimate, startEstimate, removeEstimateItem,
@@ -16,6 +16,11 @@ import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
 import { money, num as qty } from "./boq-form";
 import { TabSection, GoldButton, StatusBadge } from "./shared";
 import BoqEstimator from "./BoqEstimator";
+import {
+  overrideEstimateItem,
+  publishEstimate,
+  recalculateEstimate,
+} from "@/features/boq-estimator/lib/estimate-api";
 
 // Mirrors the estimates payload: it carries no name, so the version identifies
 // the row and the approval fields stand in for the rest.
@@ -211,6 +216,7 @@ function EstimateRow({ projectId, estimate, open, onToggle, onChanged, approverN
 
   const [addOpen, setAddOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<BoqLine | null>(null);
+  const [editingItem, setEditingItem] = useState<BoqLine | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -245,8 +251,10 @@ function EstimateRow({ projectId, estimate, open, onToggle, onChanged, approverN
   }, [projectId, estimate.id, detailKey]);
 
   const items = detail?.items ?? [];
-  // The mutations all require DRAFT; an approved estimate is locked for good.
-  const isDraft = /draft/i.test(estimate.status);
+  const isEditable = ["DRAFT", "GENERATED_DRAFT", "ADMIN_REVIEW", "CHANGES_REQUESTED"].includes(
+    estimate.status.toUpperCase(),
+  );
+  const isPlannerEstimate = (detail?.sourceType ?? estimate.sourceType) === "PLANNER";
   // Detail first: the list payload omits both, and where it does send them the
   // detail response is the fresher of the two.
   const grandTotal =
@@ -254,19 +262,22 @@ function EstimateRow({ projectId, estimate, open, onToggle, onChanged, approverN
   // `items.length` covers a detail response that reports items but no count.
   const itemCount = detail ? detail.itemCount ?? items.length : estimate.itemCount;
   const openRequest = changeRequests.find((c) => /open/i.test(c.status)) ?? null;
+  const provisionalCount = items.filter((item) => item.isProvisional).length;
 
   // Mutations that return the estimate refresh from their own response; the
   // list refetches too, since totals and status live on the row above.
   async function run(action: () => Promise<unknown>, verb: string) {
-    if (busy) return;
+    if (busy) return false;
     setBusy(true);
     setActionError(null);
     try {
       await action();
       refresh();
       onChanged();
+      return true;
     } catch (e: unknown) {
       setActionError(e instanceof Error ? e.message : `Couldn't ${verb}`);
+      return false;
     } finally {
       setBusy(false);
     }
@@ -289,12 +300,33 @@ function EstimateRow({ projectId, estimate, open, onToggle, onChanged, approverN
     }
   }
 
+  function handlePublish() {
+    if (
+      provisionalCount > 0 &&
+      !window.confirm(
+        `This estimate contains ${provisionalCount} provisional allowance${provisionalCount === 1 ? "" : "s"}. Publish after confirming the assumptions and rate basis?`,
+      )
+    ) {
+      return;
+    }
+    void run(() => publishEstimate(projectId, estimate.id), "publish the estimate");
+  }
+
   // Draft-only actions. Held in a variable because they render either inside
   // the totals band or, with no totals to sit in, on their own below it.
   // Approval is the client's call and lives on their BOQ page — the admin
   // prepares the estimate, the customer accepts it.
-  const draftActions = isDraft ? (
+  const draftActions = isEditable ? (
     <div className="flex flex-wrap items-center gap-2.5">
+      {isPlannerEstimate && (
+        <SecondaryButton
+          onClick={() => run(() => recalculateEstimate(projectId, estimate.id), "recalculate the estimate")}
+          disabled={busy}
+          icon={<RefreshCw className="size-4" strokeWidth={1.75} />}
+        >
+          Recalculate
+        </SecondaryButton>
+      )}
       <SecondaryButton
         onClick={() => run(() => saveEstimateVersion(projectId, estimate.id), "save a snapshot")}
         disabled={busy || items.length === 0}
@@ -302,6 +334,13 @@ function EstimateRow({ projectId, estimate, open, onToggle, onChanged, approverN
       >
         Save a snapshot
       </SecondaryButton>
+      <GoldButton
+        onClick={handlePublish}
+        disabled={busy || items.length === 0}
+      >
+        <ShieldCheck className="size-4" strokeWidth={1.75} />
+        Publish verified
+      </GoldButton>
     </div>
   ) : null;
 
@@ -391,7 +430,7 @@ function EstimateRow({ projectId, estimate, open, onToggle, onChanged, approverN
           <div className="flex items-center justify-center gap-3">
             {/* Only a draft accepts items — every mutation 409s once approved, so
                 an approved row says why the action is absent instead. */}
-            {isDraft ? (
+            {isEditable ? (
               /* Same gold pill as "Start estimate" above — one add action,
                  one look. */
               <GoldButton onClick={() => setAddOpen(true)}>
@@ -512,16 +551,27 @@ function EstimateRow({ projectId, estimate, open, onToggle, onChanged, approverN
                               </td>
                               <td className="px-4 py-3.5">
                                 {/* Removal is a draft-only action, like adding. */}
-                                {isDraft && item.id && (
-                                  <button
-                                    type="button"
-                                    aria-label={`Remove ${item.material}`}
-                                    title="Remove"
-                                    onClick={() => setPendingDelete(item)}
-                                    className="text-[#F04438] transition-colors hover:text-[#F87171] cursor-pointer"
-                                  >
-                                    <Trash2 className="size-4" strokeWidth={1.75} />
-                                  </button>
+                                {isEditable && item.id && (
+                                  <div className="flex items-center gap-3">
+                                    <button
+                                      type="button"
+                                      aria-label={`Edit ${item.material}`}
+                                      title="Override quantity, wastage, or rate"
+                                      onClick={() => setEditingItem(item)}
+                                      className="text-[#C9A24D] transition-colors hover:text-[#E3C077] cursor-pointer"
+                                    >
+                                      <Pencil className="size-4" strokeWidth={1.75} />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      aria-label={`Remove ${item.material}`}
+                                      title="Remove"
+                                      onClick={() => setPendingDelete(item)}
+                                      className="text-[#F04438] transition-colors hover:text-[#F87171] cursor-pointer"
+                                    >
+                                      <Trash2 className="size-4" strokeWidth={1.75} />
+                                    </button>
+                                  </div>
                                 )}
                               </td>
                             </tr>
@@ -582,7 +632,68 @@ function EstimateRow({ projectId, estimate, open, onToggle, onChanged, approverN
         />
       )}
 
+      {editingItem?.id && (
+        <EstimateItemOverrideModal
+          item={editingItem}
+          busy={busy}
+          error={actionError}
+          onCancel={() => setEditingItem(null)}
+          onSubmit={(values) =>
+            run(
+              () => overrideEstimateItem(projectId, estimate.id, editingItem.id!, values),
+              "save the override",
+            ).then((saved) => { if (saved) setEditingItem(null); })
+          }
+        />
+      )}
+
     </>
+  );
+}
+
+function EstimateItemOverrideModal({ item, busy, error, onCancel, onSubmit }: {
+  item: BoqLine;
+  busy: boolean;
+  error: string | null;
+  onCancel: () => void;
+  onSubmit: (values: {
+    quantity: number;
+    unitRateInr: number;
+    wastagePercent: number;
+    overrideReason: string;
+  }) => void;
+}) {
+  const [quantity, setQuantity] = useState(item.quantity);
+  const [unitRateInr, setUnitRateInr] = useState(item.unitRateInr);
+  const [wastagePercent, setWastagePercent] = useState(item.wastagePercent);
+  const [overrideReason, setOverrideReason] = useState("");
+  const field = "h-10 w-full rounded-xl border border-white/10 bg-black/30 px-3 text-[13px] text-white outline-none focus:border-[#C9A24D]/70";
+
+  return (
+    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm" role="dialog" aria-modal="true">
+      <div className="w-full max-w-lg rounded-2xl border border-[#C9A24D]/40 bg-[#151412] p-6 shadow-2xl">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-[#C9A24D]">QS override</p>
+            <h3 className="mt-1 font-[Canela,serif] text-lg font-bold text-white">{item.material}</h3>
+          </div>
+          <button type="button" onClick={onCancel} disabled={busy} aria-label="Close" className="text-white/45 hover:text-white"><X className="size-5" /></button>
+        </div>
+        <div className="mt-5 grid gap-4 sm:grid-cols-3">
+          <label className="space-y-1.5 text-[11px] uppercase tracking-wide text-white/45">Quantity<input className={field} type="number" min="0.001" step="0.001" value={quantity} onChange={(e) => setQuantity(Number(e.target.value))} /></label>
+          <label className="space-y-1.5 text-[11px] uppercase tracking-wide text-white/45">Rate (INR)<input className={field} type="number" min="0" step="0.01" value={unitRateInr} onChange={(e) => setUnitRateInr(Number(e.target.value))} /></label>
+          <label className="space-y-1.5 text-[11px] uppercase tracking-wide text-white/45">Wastage %<input className={field} type="number" min="0" max="100" step="0.1" value={wastagePercent} onChange={(e) => setWastagePercent(Number(e.target.value))} /></label>
+        </div>
+        <label className="mt-4 block space-y-1.5 text-[11px] uppercase tracking-wide text-white/45">Override reason<textarea className={`${field} h-24 py-3`} value={overrideReason} onChange={(e) => setOverrideReason(e.target.value)} placeholder="Site condition, supplier quote, drawing revision…" /></label>
+        {error && <p className="mt-3 text-[12px] text-[#F87171]">{error}</p>}
+        <div className="mt-5 flex justify-end gap-3">
+          <button type="button" onClick={onCancel} disabled={busy} className="rounded-full px-4 py-2 text-[13px] text-white/55 hover:text-white">Cancel</button>
+          <button type="button" disabled={busy || overrideReason.trim().length < 3 || quantity <= 0 || unitRateInr < 0} onClick={() => onSubmit({ quantity, unitRateInr, wastagePercent, overrideReason: overrideReason.trim() })} className="inline-flex items-center gap-2 rounded-full bg-[#C9A24D] px-5 py-2 text-[13px] font-bold text-black disabled:opacity-40">
+            {busy && <Loader2 className="size-4 animate-spin" />} Save override
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 

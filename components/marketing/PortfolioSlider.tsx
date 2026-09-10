@@ -2,6 +2,7 @@
 
 import { useRef, useState, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowLeft, ArrowRight, ArrowUpRight, MapPin } from "lucide-react";
 
 interface Project {
@@ -112,8 +113,14 @@ export default function PortfolioSlider() {
         <div className="royal-project-slider-track" ref={sliderRef}>
           {projects.map((project, index) => (
             <Link href="/portfolio" className="lux-portfolio-card royal-project-card-slide" key={project.name} style={{ textDecoration: 'none', flexShrink: 0 }}>
-              <div className="lux-portfolio-image">
-                <img src={project.image} alt={`${project.name}, ${project.city}`} />
+              <div className="lux-portfolio-image relative">
+                <Image
+                  src={project.image}
+                  alt={`${project.name}, ${project.city}`}
+                  fill
+                  sizes="(max-width: 768px) 85vw, 420px"
+                  className="object-cover"
+                />
               </div>
               <div className="lux-portfolio-meta" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', width: '100%' }}>
                 <span style={{ marginBottom: '4px' }}>0{index + 1} · {project.city}</span>

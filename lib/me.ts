@@ -1,16 +1,70 @@
-export async function fetchCurrentUser(): Promise<any | null> {
-  try {
-    const res = await fetch("/api/v1/auth/me", {
-      method: "GET",
-      credentials: "include",
-      headers: { accept: "application/json" },
-      cache: "no-store",
-    });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch {
-    return null;
+// In-memory cache & promise deduplication to avoid redundant roundtrips across components
+let cachedUser: any | null = null;
+let cachedUserTimestamp = 0;
+let inflightMePromise: Promise<any | null> | null = null;
+
+const CACHE_TTL_MS = 60_000; // 1 minute
+
+export function clearCurrentUserCache() {
+  cachedUser = null;
+  cachedUserTimestamp = 0;
+  inflightMePromise = null;
+}
+
+export async function fetchCurrentUser(
+  options?: boolean | { forceRefresh?: boolean } | unknown
+): Promise<any | null> {
+  const forceRefresh =
+    typeof options === "boolean"
+      ? options
+      : typeof options === "object" && options !== null && "forceRefresh" in options
+        ? Boolean((options as { forceRefresh?: boolean }).forceRefresh)
+        : false;
+
+  const now = Date.now();
+  if (!forceRefresh && cachedUser !== null && now - cachedUserTimestamp < CACHE_TTL_MS) {
+    return cachedUser;
   }
+
+  if (inflightMePromise) {
+    return inflightMePromise;
+  }
+
+  inflightMePromise = (async () => {
+    try {
+      let res = await fetch("/auth/me", {
+        method: "GET",
+        credentials: "include",
+        headers: { accept: "application/json" },
+        cache: "no-store",
+      });
+
+      if (!res.ok && res.status === 404) {
+        res = await fetch("/api/v1/auth/me", {
+          method: "GET",
+          credentials: "include",
+          headers: { accept: "application/json" },
+          cache: "no-store",
+        });
+      }
+
+      if (!res.ok) {
+        cachedUser = null;
+        return null;
+      }
+
+      const data = await res.json();
+      cachedUser = data;
+      cachedUserTimestamp = Date.now();
+      return data;
+    } catch {
+      return null;
+    } finally {
+      inflightMePromise = null;
+    }
+  })();
+
+  return inflightMePromise;
 }
 
 export type PreferenceUpdateResult =
@@ -31,7 +85,12 @@ export async function updateUserPreferences(preferences: {
 
     const payload = { skipLandingPage: Boolean(preferences.skipLandingPage) };
 
-    const res = await fetch("/api/v1/auth/me/preferences", {
+    // Optimistically update cache immediately
+    if (cachedUser) {
+      cachedUser.skipLandingPage = payload.skipLandingPage;
+    }
+
+    let res = await fetch("/auth/me/preferences", {
       method: "PATCH",
       credentials: "include",
       headers: {
@@ -41,7 +100,20 @@ export async function updateUserPreferences(preferences: {
       body: JSON.stringify(payload),
     });
 
+    if (res.status === 404) {
+      res = await fetch("/api/v1/auth/me/preferences", {
+        method: "PATCH",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          accept: "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+    }
+
     if (res.status === 401) {
+      cachedUser = null;
       return { success: false, status: 401, error: "Session expired" };
     }
 
@@ -72,4 +144,3 @@ export async function updateUserPreferences(preferences: {
     };
   }
 }
-

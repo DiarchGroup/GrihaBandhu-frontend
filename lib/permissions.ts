@@ -4,6 +4,8 @@
 export const PERMISSIONS = {
   projectView: "project:view",
   projectEdit: "project:edit",
+  projectDelete: "project:delete",
+  userManage: "user:manage",
   dashboardView: "dashboard:view",
   cameraView: "camera:view",
   boqView: "boq:view",
@@ -14,6 +16,9 @@ export const PERMISSIONS = {
   drawingView: "drawing:view",
   drawingUploadRevision: "drawing:upload_revision",
   paymentView: "payment:view",
+  paymentTriggerRequest: "payment:trigger_request",
+  paymentMarkPaid: "payment:mark_paid",
+  paymentMilestoneManage: "payment_milestone:manage",
   // Site-supervisor set: log progress and tick milestones.
   milestoneEdit: "milestone:edit",
   logCreate: "log:create",
@@ -35,6 +40,8 @@ export const PERMISSION_GROUPS: ReadonlyArray<{
     items: [
       { permission: PERMISSIONS.projectView, label: "View project" },
       { permission: PERMISSIONS.projectEdit, label: "Edit project" },
+      { permission: PERMISSIONS.projectDelete, label: "Delete project" },
+      { permission: PERMISSIONS.userManage, label: "Manage project team" },
       { permission: PERMISSIONS.dashboardView, label: "View dashboard" },
     ],
   },
@@ -67,6 +74,9 @@ export const PERMISSION_GROUPS: ReadonlyArray<{
     items: [
       { permission: PERMISSIONS.documentApprove, label: "Approve documents" },
       { permission: PERMISSIONS.paymentView, label: "View payments" },
+      { permission: PERMISSIONS.paymentTriggerRequest, label: "Trigger payment request" },
+      { permission: PERMISSIONS.paymentMarkPaid, label: "Mark payment paid" },
+      { permission: PERMISSIONS.paymentMilestoneManage, label: "Manage payment milestones" },
     ],
   },
 ];

@@ -48,7 +48,7 @@ export default function ProjectPaymentsLoader({
     if (!projects) return null;
     const found = projects.find((p) => p.id === projectId);
     if (!found) return null;
-    return { ...toPaymentProject(found, schedule), customerPhone: phone };
+    return { ...toPaymentProject(found, schedule), customerPhone: phone || found.customerPhone || found.clientPhone };
   }, [projects, projectId, schedule, phone]);
 
   if (projects === null) {

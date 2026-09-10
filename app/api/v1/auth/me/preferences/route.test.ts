@@ -14,6 +14,7 @@ describe("PATCH /api/v1/auth/me/preferences", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     mocks.cookies.mockResolvedValue({
+      has: (name: string) => name === "wos_session",
       toString: () => "wos_session=test-cookie-123",
     });
   });
@@ -42,7 +43,23 @@ describe("PATCH /api/v1/auth/me/preferences", () => {
     expect(res.status).toBe(400);
   });
 
-  it("forwards valid boolean payload to backend API with cookies", async () => {
+  it("returns 401 Unauthorized if no session cookie exists", async () => {
+    mocks.cookies.mockResolvedValue({
+      has: () => false,
+      toString: () => "",
+    });
+
+    const req = new Request("http://localhost/api/v1/auth/me/preferences", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ skipLandingPage: true }),
+    });
+
+    const res = await PATCH(req);
+    expect(res.status).toBe(401);
+  });
+
+  it("forwards valid boolean payload to backend API with cookies and ignores attempt to specify another userId", async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ success: true, skipLandingPage: true }), {
         status: 200,
@@ -54,7 +71,7 @@ describe("PATCH /api/v1/auth/me/preferences", () => {
     const req = new Request("http://localhost/api/v1/auth/me/preferences", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ skipLandingPage: true }),
+      body: JSON.stringify({ skipLandingPage: true, userId: "another-user-id" }),
     });
 
     const res = await PATCH(req);
@@ -62,5 +79,10 @@ describe("PATCH /api/v1/auth/me/preferences", () => {
     const data = await res.json();
     expect(data.skipLandingPage).toBe(true);
     expect(fetchMock).toHaveBeenCalledOnce();
+
+    // Verify forwarded payload only contains skipLandingPage and not another userId
+    const forwardedBody = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(forwardedBody).toEqual({ skipLandingPage: true });
+    expect(forwardedBody.userId).toBeUndefined();
   });
 });

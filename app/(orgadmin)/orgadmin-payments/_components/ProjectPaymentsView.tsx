@@ -50,8 +50,6 @@ export default function ProjectPaymentsView({ project }: { project: PaymentProje
               {project.customerName.trim()}
             </span>
           )}
-          {/* A real number is tappable; the placeholder stands in when the client
-              has no phone on record, matching the project detail header. */}
           {project.customerPhone?.trim() ? (
             <a
               href={`tel:${project.customerPhone.trim()}`}
@@ -60,12 +58,7 @@ export default function ProjectPaymentsView({ project }: { project: PaymentProje
               <Phone className="size-3.5 shrink-0 text-[#C9A24D]" strokeWidth={1.75} />
               {project.customerPhone.trim()}
             </a>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 text-[12.5px] text-white/60">
-              <Phone className="size-3.5 shrink-0 text-[#C9A24D]" strokeWidth={1.75} />
-              XXXXXXXXXX
-            </span>
-          )}
+          ) : null}
         </div>
 
         <div className="mt-1 grid grid-cols-2 gap-3 lg:grid-cols-5">

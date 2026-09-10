@@ -49,16 +49,16 @@ export const TABS: Array<{
   permission?: Permission;
 }> = [
   { key: "overview", label: "Overview", icon: Home, permission: PERMISSIONS.dashboardView },
-  { key: "milestones", label: "Milestones", icon: Milestone, permission: PERMISSIONS.dashboardView },
+  { key: "milestones", label: "Milestones", icon: Milestone, permission: PERMISSIONS.milestoneEdit },
   { key: "payments", label: "Payments", icon: CreditCard, permission: PERMISSIONS.paymentView },
   { key: "ai-planner", label: "AI Planner", icon: Sparkles, permission: PERMISSIONS.drawingView },
-  { key: "materials", label: "Materials", icon: Package, permission: PERMISSIONS.boqView },
+  { key: "materials", label: "Materials", icon: Package, permission: PERMISSIONS.boqCreateEstimate },
   { key: "boq", label: "BOQ", icon: ClipboardList, permission: PERMISSIONS.boqView },
   { key: "floor-plans", label: "Floor Plans", icon: Ruler, permission: PERMISSIONS.drawingView },
-  { key: "documents", label: "Documents", icon: FileText, permission: PERMISSIONS.projectView },
-  { key: "photos", label: "Photos", icon: ImageIcon, permission: PERMISSIONS.projectView },
+  { key: "documents", label: "Documents", icon: FileText, permission: PERMISSIONS.documentApprove },
+  { key: "photos", label: "Photos", icon: ImageIcon, permission: PERMISSIONS.logCreate },
   { key: "camera", label: "Camera", icon: Camera, permission: PERMISSIONS.cameraView },
-  { key: "updates", label: "Updates", icon: MessageSquare, permission: PERMISSIONS.dashboardView },
+  { key: "updates", label: "Updates", icon: MessageSquare, permission: PERMISSIONS.logCreate },
 ];
 
 export type ProjectModel = ReturnType<typeof buildModel>;
@@ -85,6 +85,7 @@ function buildModel(p: Project) {
     projectId: p.id || "—",
     customer: p.customerName?.trim() || "—",
     clientEmail: p.clientEmail?.trim() || "—",
+    clientPhone: (p.clientPhone ?? (p as any).customerPhone ?? (p as any).phone)?.trim() || null,
     organization: p.organizationId ? orgLabel(p.organizationId) : "—",
     location: p.location?.trim() || "—",
     status: p.status ?? "Active",

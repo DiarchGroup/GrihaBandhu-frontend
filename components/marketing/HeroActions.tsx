@@ -8,16 +8,23 @@ import { homeRouteForUser } from "@/lib/roles";
 import { login } from "@/lib/login";
 import { POST_LOGIN_REDIRECT_KEY } from "@/components/auth/PostLoginRedirect";
 
-type UserState = {
+export type HeroActionsUserState = {
   isLoggedIn: boolean;
   hasProject: boolean;
   dashboardHref: string;
 };
 
-export default function HeroActions() {
-  const [userState, setUserState] = useState<UserState | null>(null);
+interface HeroActionsProps {
+  initialState?: HeroActionsUserState;
+}
+
+export default function HeroActions({ initialState }: HeroActionsProps) {
+  const [userState, setUserState] = useState<HeroActionsUserState | null>(initialState ?? null);
 
   useEffect(() => {
+    // If state is already hydrated from server, no need for redundant client network call
+    if (initialState) return;
+
     let cancelled = false;
 
     async function checkUserProject() {

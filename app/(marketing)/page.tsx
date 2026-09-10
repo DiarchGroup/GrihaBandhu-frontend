@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 // Fresh build update for luxury portfolio slider
 import {
   ArrowRight,
@@ -13,9 +14,6 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
-import { getAuthenticatedUser } from "@/lib/server/auth";
-import { resolveHomeRoute } from "@/lib/server/pm-access";
-import { redirect } from "next/navigation";
 import PostLoginRedirect from "@/components/auth/PostLoginRedirect";
 import ReviewsSlider from "@/components/marketing/ReviewsSlider";
 import PortfolioSlider from "@/components/marketing/PortfolioSlider";
@@ -23,6 +21,11 @@ import AmbientGlow from "@/components/marketing/AmbientGlow";
 import HeroActions from "@/components/marketing/HeroActions";
 import type { Metadata } from "next";
 import JsonLd from "@/components/seo/JsonLd";
+import { getAuthenticatedUser } from "@/lib/server/auth";
+import { resolveHomeRoute } from "@/lib/server/pm-access";
+import { resolveProjectId } from "@/lib/server/current-project";
+import { redirect } from "next/navigation";
+import { cookies, headers } from "next/headers";
 
 export const dynamic = "force-dynamic";
 
@@ -97,14 +100,54 @@ const capabilities = [
   { icon: Bot, label: "AI planning", value: "10×", detail: "Faster decisions" },
 ];
 
-export default async function MarketingPage() {
+export default async function MarketingPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  const sp = searchParams ? await searchParams : {};
+  const cookieStore = await cookies();
+  const headerStore = await headers();
+
+  const isFromLogo =
+    sp?.from === "logo" ||
+    sp?.ref === "logo" ||
+    headerStore.get("x-from-logo") === "1" ||
+    cookieStore.get("from_logo")?.value === "1" ||
+    /(orgadmin|finance|pm-|sitesv-|design-|engg-|platformadmin|dashboard|welcome|client-portal)/i.test(headerStore.get("referer") || "");
+
+  // Auto-redirect guard: routes logged-in users to their dashboard/welcome,
+  // with an exception when navigating via clicking the logo to view the landing page.
   const user = await getAuthenticatedUser();
-  if (user) {
+
+  // Auto-redirect guard: routes logged-in users to their dashboard/welcome,
+  // with an exception when navigating via clicking the logo to view the landing page.
+  if (!isFromLogo && user) {
     const home = await resolveHomeRoute(user);
     if (user.skipLandingPage === true) {
       return redirect(home);
     }
     return redirect("/welcome");
+  }
+
+  let heroInitialState = {
+    isLoggedIn: false,
+    hasProject: false,
+    dashboardHref: "/dashboard",
+  };
+
+  if (user) {
+    const dashboardHref = await resolveHomeRoute(user);
+    let hasProject = Boolean(user.project_id && user.project_id.trim() !== "");
+    if (!hasProject) {
+      const assignedProjectId = await resolveProjectId();
+      hasProject = Boolean(assignedProjectId && assignedProjectId.trim() !== "");
+    }
+    heroInitialState = {
+      isLoggedIn: true,
+      hasProject,
+      dashboardHref,
+    };
   }
 
   return (
@@ -114,10 +157,13 @@ export default async function MarketingPage() {
       <PostLoginRedirect />
 
       <section className="royal-hero">
-        <img
+        <Image
           className="royal-hero-image"
           src="/images/hero-villa-construction.webp"
           alt="Homeowners and an architect reviewing plans beside a modern GrihaBandhu villa under construction"
+          fill
+          priority
+          sizes="100vw"
         />
         <div className="royal-hero-shade" />
 
@@ -133,7 +179,7 @@ export default async function MarketingPage() {
           <p>Architecture, construction, payments, and live progress—coordinated through one accountable team.</p>
         </div>
 
-        <HeroActions />
+        <HeroActions initialState={heroInitialState} />
       </section>
 
       <section className="royal-manifesto">
@@ -155,8 +201,14 @@ export default async function MarketingPage() {
             <strong>120+</strong>
             <p>Homes delivered</p>
           </article>
-          <div className="royal-bento-image">
-            <img src="/images/modern_homebuilding_future.webp" alt="Architect and family reviewing digital blueprints in a modern luxury home" />
+          <div className="royal-bento-image relative overflow-hidden">
+            <Image
+              src="/images/modern_homebuilding_future.webp"
+              alt="Architect and family reviewing digital blueprints in a modern luxury home"
+              fill
+              sizes="(max-width: 1024px) 100vw, 50vw"
+              className="object-cover"
+            />
           </div>
           <article className="royal-stat">
             <span>02</span>
@@ -185,8 +237,14 @@ export default async function MarketingPage() {
         </div>
 
         <div className="royal-tech-layout">
-          <div className="royal-tech-visual">
-            <img src="/images/walkthrough_preview.webp" alt="Digital architectural walkthrough preview" />
+          <div className="royal-tech-visual relative overflow-hidden">
+            <Image
+              src="/images/walkthrough_preview.webp"
+              alt="Digital architectural walkthrough preview"
+              fill
+              sizes="(max-width: 1024px) 100vw, 50vw"
+              className="object-cover"
+            />
             <div className="royal-tech-orbit">
               <Cpu size={24} />
               <span>One connected<br />building system</span>

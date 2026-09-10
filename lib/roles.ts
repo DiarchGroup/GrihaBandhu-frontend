@@ -114,3 +114,22 @@ export function isSiteSupervisorAccess(
     ) === true
   );
 }
+
+// Project role id from /projects/:id/me — never present in /auth/me.
+export const FINANCE_USER_ROLE = "role_finance_user";
+
+// Like a PM, a finance user is "member" at the org level, so the project role is
+// the only thing that identifies them.
+export function isFinanceUserAccess(
+  access: { project?: { roles?: Array<{ id: string; name: string }> } } | null | undefined
+): boolean {
+  return (
+    access?.project?.roles?.some(
+      (r) =>
+        r.id === FINANCE_USER_ROLE ||
+        r.name?.toLowerCase().trim() === "finance user" ||
+        r.name?.toLowerCase().trim() === "finance"
+    ) === true
+  );
+}
+

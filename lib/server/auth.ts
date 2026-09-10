@@ -69,7 +69,7 @@ function toSessionUser(raw: any): SessionUser | null {
     ...(organizationId ? { organizationId: String(organizationId) } : {}),
     ...(orgRoles ? { orgRoles } : {}),
     ...(typeof isPlatformAdmin === "boolean" ? { isPlatformAdmin } : {}),
-    ...(typeof skipLandingPage === "boolean" ? { skipLandingPage } : {}),
+    skipLandingPage: typeof skipLandingPage === "boolean" ? skipLandingPage : false,
   };
 }
 
@@ -162,7 +162,16 @@ export const getAuthenticatedUser = cache(async function getAuthenticatedUser():
     if (recovered) persistRotatedCookie(recovered, cookieStore);
 
     const body = await res.json().catch(() => null);
-    return toSessionUser(body);
+    const sessionUser = toSessionUser(body);
+    if (sessionUser) {
+      const prefCookie = cookieStore.get("pref_skip_landing")?.value;
+      if (prefCookie === "true") {
+        sessionUser.skipLandingPage = true;
+      } else if (prefCookie === "false") {
+        sessionUser.skipLandingPage = false;
+      }
+    }
+    return sessionUser;
   } catch (error: any) {
     const msg = error instanceof Error ? error.message : String(error);
 

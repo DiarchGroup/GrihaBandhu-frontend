@@ -14,6 +14,7 @@ import { fetchMyProjects, sortProjectsByLastEditedOrAdded, updateProject, type P
 import { PROJECT_STATUSES, toProjectStatus } from "@/lib/project-status";
 import { useProjectsAccess } from "@/lib/client/use-projects-access";
 import { PERMISSIONS, hasPermission, type ProjectAccess } from "@/lib/permissions";
+import { isDemoProject } from "@/lib/demo";
 
 const PAGE_SIZE = 8;
 
@@ -325,6 +326,8 @@ function Row({
     router.push(href);
   };
 
+  const isDemo = isDemoProject(p.id, p) || (p.projectType ?? (p as any).project_type ?? "").toString().toUpperCase() === "DEMO";
+
   return (
     <tr
       className="group cursor-pointer text-[12.5px]"
@@ -333,9 +336,16 @@ function Row({
     >
       <Td className={`${cell} pl-5`}>
         {/* A real link, not an onClick: middle-click and open-in-new-tab work. */}
-        <Link href={href} className="font-medium text-white! underline-offset-2 hover:underline">
-          {p.name}
-        </Link>
+        <div className="inline-flex items-center gap-2 flex-wrap">
+          <Link href={href} className="font-medium text-white! underline-offset-2 hover:underline">
+            {p.name}
+          </Link>
+          {isDemo && (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] sm:text-[10.5px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30 whitespace-nowrap">
+              Demo Project
+            </span>
+          )}
+        </div>
       </Td>
       <Td className={`${cell} text-white/80`}>{p.customerName ?? "—"}</Td>
       {/* title on the span, not the Td — that wrapper only forwards className. */}

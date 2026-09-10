@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowRight, Sparkles, X } from "lucide-react";
 import type { SessionUser } from "@/lib/server/auth";
@@ -18,7 +19,6 @@ export default function WelcomeClient({ user, destination }: WelcomeClientProps)
   const [mousePosition, setMousePosition] = useState({ x: 50, y: 50 });
   const [showModal, setShowModal] = useState(true);
   const [dontShowAgain, setDontShowAgain] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -39,40 +39,39 @@ export default function WelcomeClient({ user, destination }: WelcomeClientProps)
   const isNewUser = !user.orgRoles || user.orgRoles.length === 0;
   const targetRoute = isNewUser ? "/ai-planner" : destination;
 
-  const handleConfirmPreference = async () => {
+  const handleTogglePreference = (newVal: boolean) => {
     setErrorMessage(null);
+    setDontShowAgain(newVal);
 
-    if (dontShowAgain) {
-      setIsSaving(true);
-      const res = await updateUserPreferences({ skipLandingPage: true });
-      setIsSaving(false);
-
+    // Non-blocking optimistic update with background persistence
+    updateUserPreferences({ skipLandingPage: newVal }).then((res) => {
       if (!res.success) {
         if (res.status === 401) {
           window.location.href = loginUrl();
           return;
         }
-        setErrorMessage(res.error || "Failed to update preference. Please try again.");
-        return;
+        setErrorMessage(res.error || "Network error. Failed to save preference. Please try again.");
+        setDontShowAgain(!newVal); // revert on failure
       }
-    }
-
-    setShowModal(false);
+    });
   };
 
-  const handleDismissModal = async () => {
+  const handleConfirmPreference = () => {
     setErrorMessage(null);
-    if (dontShowAgain) {
-      setIsSaving(true);
-      const res = await updateUserPreferences({ skipLandingPage: true });
-      setIsSaving(false);
-
-      if (!res.success && res.status === 401) {
-        window.location.href = loginUrl();
-        return;
-      }
-    }
     setShowModal(false);
+
+    if (dontShowAgain) {
+      updateUserPreferences({ skipLandingPage: true }).catch(() => {});
+    }
+  };
+
+  const handleDismissModal = () => {
+    setErrorMessage(null);
+    setShowModal(false);
+
+    if (dontShowAgain) {
+      updateUserPreferences({ skipLandingPage: true }).catch(() => {});
+    }
   };
 
   const handleExplore = () => {
@@ -131,11 +130,22 @@ export default function WelcomeClient({ user, destination }: WelcomeClientProps)
       {/* Header */}
       <header className="w-full flex justify-between items-center px-8 sm:px-12 lg:px-20 py-10 relative z-10 transition-opacity duration-1000 delay-300">
         <div className="flex items-center">
-          <img 
-            src="/grihabandhu-blue-gold-logo.webp" 
-            alt="GrihaBandhu" 
-            className="h-9 sm:h-10 w-auto object-contain opacity-90 hover:opacity-100 transition-opacity" 
-          />
+          <Link
+            href="/"
+            onClick={() => {
+              try {
+                document.cookie = "from_logo=1; path=/; max-age=60";
+              } catch {}
+            }}
+            aria-label="GrihaBandhu home"
+            className="flex items-center select-none hover:opacity-90 transition-opacity cursor-pointer"
+          >
+            <img 
+              src="/grihabandhu-blue-gold-logo.webp" 
+              alt="GrihaBandhu" 
+              className="h-9 sm:h-10 w-auto object-contain opacity-90 hover:opacity-100 transition-opacity" 
+            />
+          </Link>
         </div>
         
         <div className="flex items-center gap-3 bg-white/[0.02] border border-white/[0.05] px-4 py-2 rounded-full backdrop-blur-sm">
@@ -280,7 +290,7 @@ export default function WelcomeClient({ user, destination }: WelcomeClientProps)
 
             {/* Checkbox Option */}
             <div 
-              onClick={() => setDontShowAgain(!dontShowAgain)}
+              onClick={() => handleTogglePreference(!dontShowAgain)}
               className="cursor-pointer select-none mb-3 relative z-10"
             >
               <label className="flex items-start gap-3.5 cursor-pointer">
@@ -289,7 +299,7 @@ export default function WelcomeClient({ user, destination }: WelcomeClientProps)
                     type="checkbox"
                     id="dont-show-again-checkbox"
                     checked={dontShowAgain}
-                    onChange={(e) => setDontShowAgain(e.target.checked)}
+                    onChange={(e) => handleTogglePreference(e.target.checked)}
                     onClick={(e) => e.stopPropagation()}
                     className="h-3.5 w-3.5 rounded border-gray-700 bg-black/50 text-primary focus:ring-primary focus:ring-offset-black transition cursor-pointer"
                   />
@@ -309,20 +319,10 @@ export default function WelcomeClient({ user, destination }: WelcomeClientProps)
             <div className="flex justify-end relative z-10">
               <button
                 onClick={handleConfirmPreference}
-                disabled={isSaving}
-                className="w-full sm:w-auto min-w-[75px] h-7 py-1 px-3.5 rounded-full bg-gradient-to-r from-[#D4B066] via-[#C9A45C] to-[#B8934B] hover:brightness-110 text-black font-semibold text-[10px] tracking-[0.14em] italic uppercase transition-all disabled:opacity-50 flex items-center justify-center gap-1 shrink-0"
+                className="w-full sm:w-auto min-w-[75px] h-7 py-1 px-3.5 rounded-full bg-gradient-to-r from-[#D4B066] via-[#C9A45C] to-[#B8934B] hover:brightness-110 text-black font-semibold text-[10px] tracking-[0.14em] italic uppercase transition-all flex items-center justify-center gap-1 shrink-0 cursor-pointer"
               >
-                {isSaving ? (
-                  <>
-                    <span className="size-2.5 animate-spin rounded-full border-2 border-black/30 border-t-black" />
-                    <span className="not-italic">Saving...</span>
-                  </>
-                ) : (
-                  <>
-                    <span>Next</span>
-                    <ArrowRight className="w-3 h-3" />
-                  </>
-                )}
+                <span>Next</span>
+                <ArrowRight className="w-3 h-3" />
               </button>
             </div>
           </div>

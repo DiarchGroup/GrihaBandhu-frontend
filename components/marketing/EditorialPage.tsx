@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import type { LucideIcon } from "lucide-react";
 import { ArrowRight } from "lucide-react";
 
@@ -46,7 +47,15 @@ export default function EditorialPage({
       >
         {heroBackground ? (
           <>
-            <img className="lux-page-hero-bg absolute inset-0 w-full h-full object-cover object-[center_54%] z-0" src={heroBackground} alt="GrihaBandhu active construction site" aria-hidden="true" />
+            <Image
+              className="lux-page-hero-bg absolute inset-0 w-full h-full object-cover object-[center_54%] z-0"
+              src={heroBackground}
+              alt="GrihaBandhu active construction site"
+              aria-hidden="true"
+              fill
+              priority
+              sizes="100vw"
+            />
             <div className="lux-page-hero-bg-shade absolute inset-0 z-10" aria-hidden="true" />
           </>
         ) : null}
@@ -64,8 +73,15 @@ export default function EditorialPage({
           ) : null}
         </div>
         {!heroBackground ? (
-          <div className={`lux-page-hero-image lux-reveal lux-delay-1 ${imageClassName ?? ""}`}>
-            <img src={image} alt={imageAlt} />
+          <div className={`lux-page-hero-image lux-reveal lux-delay-1 relative ${imageClassName ?? ""}`}>
+            <Image
+              src={image}
+              alt={imageAlt}
+              fill
+              priority
+              sizes="(max-width: 1024px) 100vw, 50vw"
+              className="object-cover"
+            />
             <span>GrihaBandhu / 2026</span>
           </div>
         ) : null}

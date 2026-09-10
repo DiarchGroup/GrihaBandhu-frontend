@@ -22,6 +22,7 @@ import CameraTab from "./detail/CameraTab";
 import { inrInWords } from "@/lib/format-inr-words";
 import { useOptionalProjectAccess } from "@/lib/client/project-access-context";
 import { PERMISSIONS } from "@/lib/permissions";
+import { isFinanceUserAccess } from "@/lib/roles";
 import DemoRestrictedGate from "@/components/dashboard/DemoRestrictedGate";
 
 export default function ProjectDetailView({
@@ -41,10 +42,16 @@ export default function ProjectDetailView({
 
   // Null outside a ProjectAccessProvider — the org-admin section renders this
   // view without one, and an admin is not permission-gated here. Only sections
-  // that provide access (PM, site supervisor) get their tabs filtered.
+  // that provide access (PM, site supervisor, finance) get their tabs filtered.
   const access = useOptionalProjectAccess();
+  const isFinance = isFinanceUserAccess(access?.access);
   const visibleTabs = access
-    ? TABS.filter((t) => !t.permission || access.can(t.permission))
+    ? TABS.filter((t) => {
+        if (isFinance) {
+          return ["overview", "payments", "boq", "camera"].includes(t.key);
+        }
+        return !t.permission || access.can(t.permission);
+      })
     : TABS;
   // Editing the project itself is never in a supervisor's set.
   const canEdit = !access || access.can(PERMISSIONS.projectEdit);
@@ -55,27 +62,36 @@ export default function ProjectDetailView({
     // Overview is gated on dashboard:view, so it can be absent too.
     return allowed("overview") ? "overview" : (visibleTabs[0]?.key ?? "overview");
   });
+
+  useEffect(() => {
+    if (initialTab && visibleTabs.some((t) => t.key === initialTab)) {
+      setTab(initialTab);
+    }
+  }, [initialTab, visibleTabs]);
   const [editOpen, setEditOpen] = useState(false);
   const [unlocking, setUnlocking] = useState(false);
   const [unlockedSuccess, setUnlockedSuccess] = useState(false);
   const [resolvedEmail, setResolvedEmail] = useState<string | null>(
     project.clientEmail || (m.clientEmail !== "—" ? m.clientEmail : null)
   );
+  const [resolvedPhone, setResolvedPhone] = useState<string | null>(
+    project.clientPhone || project.customerPhone || (m as any).clientPhone || null
+  );
 
   useEffect(() => {
-    if (project.clientEmail) {
-      setResolvedEmail(project.clientEmail);
-      return;
-    }
-    if (!project.id) return;
     let active = true;
-    void fetchProjectContacts(project.id).then((c) => {
-      if (active && c.clientEmail) {
-        setResolvedEmail(c.clientEmail);
+    if (!project.id) return;
+    void fetchProjectContacts(project.id, {
+      clientEmail: project.clientEmail,
+      customerName: project.customerName,
+    }).then((c) => {
+      if (active) {
+        if (c.clientEmail) setResolvedEmail(c.clientEmail);
+        if (c.clientPhone) setResolvedPhone(c.clientPhone);
       }
     });
     return () => { active = false; };
-  }, [project.id, project.clientEmail]);
+  }, [project.id, project.clientEmail, project.customerName]);
 
   const handleUnlockProject = async () => {
     if (unlocking) return;
@@ -160,11 +176,16 @@ export default function ProjectDetailView({
               {resolvedEmail || m.clientEmail}
             </span>
           )}
-          {/* Placeholder: the project payload carries no phone number yet. */}
-          <span className="inline-flex items-center gap-1.5 text-[12.5px] text-white/60">
-            <Phone className="size-3.5 shrink-0 text-[#C9A24D]" strokeWidth={1.75} />
-            XXXXXXXXXX
-          </span>
+          {resolvedPhone?.trim() ? (
+            <a
+              href={`tel:${resolvedPhone.trim()}`}
+              className="inline-flex items-center gap-1.5 text-[12.5px] text-white/60 transition-colors hover:text-white"
+              title={`Call ${resolvedPhone.trim()}`}
+            >
+              <Phone className="size-3.5 shrink-0 text-[#C9A24D]" strokeWidth={1.75} />
+              {resolvedPhone.trim()}
+            </a>
+          ) : null}
           <div className="text-[12.5px] text-white/60">
             <CopyableId id={m.projectId} />
           </div>

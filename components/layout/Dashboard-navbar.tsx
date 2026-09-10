@@ -97,7 +97,15 @@ export default function DashboardNavbar({ user }: { user: SessionUser }) {
 
         {/* Left Side: Brand Logo */}
         <div className="flex items-center gap-3 shrink-0">
-          <Link href="/" className="flex items-center gap-2 select-none hover:opacity-90 transition-opacity">
+          <Link
+            href="/"
+            onClick={() => {
+              try {
+                document.cookie = "from_logo=1; path=/; max-age=60";
+              } catch {}
+            }}
+            className="flex items-center gap-2 select-none hover:opacity-90 transition-opacity cursor-pointer"
+          >
             <img
               src="/grihabandhu-blue-gold-logo.webp"
               alt="GrihaBandhu"

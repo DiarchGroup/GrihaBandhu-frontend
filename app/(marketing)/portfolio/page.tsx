@@ -49,13 +49,7 @@ export default function PortfolioPage() {
         {portfolio.map((item, index) => (
           <article className={`lux-portfolio-card lux-portfolio-${item.size} group`} key={item.name}>
             <div className="lux-portfolio-image relative overflow-hidden">
-              <Image
-                src={item.image}
-                alt={`${item.name}, ${item.city}`}
-                fill
-                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                className="object-cover"
-              />
+              <img src={item.image} alt={`${item.name}, ${item.city}`} />
             </div>
             <div className="lux-portfolio-meta">
               <span>0{index + 1} · {item.city}</span>

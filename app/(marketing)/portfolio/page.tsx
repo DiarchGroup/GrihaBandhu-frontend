@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import JsonLd from "@/components/seo/JsonLd";
 
 export const metadata: Metadata = {
@@ -47,8 +48,14 @@ export default function PortfolioPage() {
       <section className="lux-portfolio-grid">
         {portfolio.map((item, index) => (
           <article className={`lux-portfolio-card lux-portfolio-${item.size}`} key={item.name}>
-            <div className="lux-portfolio-image">
-              <img src={item.image} alt={`${item.name}, ${item.city}`} />
+            <div className="lux-portfolio-image relative">
+              <Image
+                src={item.image}
+                alt={`${item.name}, ${item.city}`}
+                fill
+                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                className="object-cover"
+              />
             </div>
             <div className="lux-portfolio-meta">
               <span>0{index + 1} · {item.city}</span>

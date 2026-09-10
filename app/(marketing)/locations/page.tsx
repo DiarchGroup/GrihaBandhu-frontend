@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import JsonLd from "@/components/seo/JsonLd";
@@ -48,8 +49,15 @@ export default function LocationsPage() {
       </section>
       <section className="lux-city-grid">
         {cities.map((city, index) => (
-          <article key={city.name} className="!rounded-none" style={{ borderRadius: '0px' }}>
-            <img src={city.image} alt={`GrihaBandhu project serving ${city.name}`} className="!rounded-none" style={{ borderRadius: '0px' }} />
+          <article key={city.name} className="!rounded-none relative overflow-hidden" style={{ borderRadius: '0px' }}>
+            <Image
+              src={city.image}
+              alt={`GrihaBandhu project serving ${city.name}`}
+              fill
+              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+              className="object-cover !rounded-none"
+              style={{ borderRadius: '0px' }}
+            />
             <div className="lux-city-index !text-white/90 !border-white/30">0{index + 1}</div>
             <div>
               <span className="!text-white/80">{city.region}</span>

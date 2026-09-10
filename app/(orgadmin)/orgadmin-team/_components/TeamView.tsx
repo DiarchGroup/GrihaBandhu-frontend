@@ -5,7 +5,7 @@ import {
   Search, RotateCcw, Loader2, X, ChevronLeft, ChevronRight, Pencil, Trash2,
 } from "lucide-react";
 import {
-  addProjectMember, deleteUser, fetchOrgMembers, fetchProjects,
+  addProjectMemberByEmail, deleteUser, fetchOrgMembers, fetchProjects,
   invalidateUserCache, updateUser,
 } from "@/lib/projects";
 import { fetchProjectRoles } from "@/lib/project-roles";
@@ -231,7 +231,7 @@ export default function TeamView() {
         onClose={() => setAddOpen(false)}
         onSubmit={async (u) => {
           // Throwing keeps the modal open and surfaces the message inline.
-          await addProjectMember(u.projectId, { userId: u.userId, roleId: u.roleId });
+          await addProjectMemberByEmail(u.projectId, { email: u.email, roleId: u.roleId });
           // The invitee may be new to the directory — refetch it, or their row
           // would show the raw userId until the cache expires.
           invalidateUserCache();

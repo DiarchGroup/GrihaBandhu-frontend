@@ -1,17 +1,15 @@
 import { getAuthenticatedUser } from "@/lib/server/auth";
 import { resolveHomeRoute } from "@/lib/server/pm-access";
 import { redirect } from "next/navigation";
+import ExternalRedirect from "@/components/auth/ExternalRedirect";
 import WelcomeClient from "./WelcomeClient";
 
 export const dynamic = "force-dynamic";
 
-// The only route resolveHomeRoute returns for a customer.
-const CUSTOMER_HOME = "/dashboard";
-
 export default async function WelcomePage() {
   const user = await getAuthenticatedUser();
   if (!user) {
-    return redirect("/login");
+    return <ExternalRedirect loginRedirect />;
   }
 
   const home = await resolveHomeRoute(user);

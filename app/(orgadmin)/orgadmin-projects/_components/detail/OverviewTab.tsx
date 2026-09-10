@@ -10,7 +10,7 @@ import { Card, Panel, InfoRow, GoldButton, StatusBadge } from "./shared";
 import AddUserModal from "@/app/(orgadmin)/orgadmin-team/_components/AddUserModal";
 import EditRoleModal from "@/app/(orgadmin)/orgadmin-team/_components/EditRoleModal";
 import {
-  fetchProjectMembersWithUsers, addProjectMember, updateProjectMemberRole,
+  fetchProjectMembersWithUsers, addProjectMemberByEmail, updateProjectMemberRole,
   removeProjectMember, invalidateUserCache, invalidateProjectCache, type ProjectMember,
 } from "@/lib/projects";
 import { markProjectDetailsFilled, markAdminCreatedProject } from "@/lib/demo";
@@ -318,7 +318,7 @@ export default function OverviewTab({
         onSubmit={async (u) => {
           if (!projectId) throw new Error("Missing project id.");
           // Throwing keeps the modal open and surfaces the message inline.
-          await addProjectMember(projectId, { userId: u.userId, roleId: u.roleId });
+          await addProjectMemberByEmail(projectId, { email: u.email, roleId: u.roleId });
           // The invitee may be new to the directory — refetch it, or their row
           // would show the raw userId until the cache expires.
           invalidateUserCache();

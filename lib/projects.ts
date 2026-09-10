@@ -8,6 +8,8 @@ export type Project = {
   organizationId: string;
   customerName?: string;
   clientEmail?: string;
+  customerPhone?: string;
+  clientPhone?: string;
   projectManagerUserId?: string;
   location?: string;
   category?: string;
@@ -145,6 +147,8 @@ function toProjects(raw: any): Project[] {
         organizationId,
         customerName: str(pick(p, "customer_name", "customerName", "customer")),
         clientEmail: str(pick(p, "client_email", "clientEmail", "email")),
+        customerPhone: str(pick(p, "customer_phone", "customerPhone", "client_phone", "clientPhone", "phone", "contact_phone", "mobile")),
+        clientPhone: str(pick(p, "client_phone", "clientPhone", "customer_phone", "customerPhone", "phone", "contact_phone", "mobile")),
         projectManagerUserId: str(pick(p, "project_manager_user_id", "projectManagerUserId", "pm_user_id")),
         location: str(pick(p, "location", "site_location", "city")),
         progressPercent: num(pick(p, "progress_percent", "progressPercent", "progress")),
@@ -1462,7 +1466,8 @@ export async function fetchUsers(): Promise<DirectoryUser[]> {
 
 // GET /projects/:id omits both, so they're recovered from the role assignments.
 export async function fetchProjectContacts(
-  projectId: string
+  projectId: string,
+  hints?: { clientEmail?: string; customerName?: string }
 ): Promise<{
   projectManagerUserId?: string;
   clientEmail?: string;
@@ -1472,7 +1477,11 @@ export async function fetchProjectContacts(
 }> {
   if (!projectId) return {};
   try {
-    const members = await fetchProjectMembersWithUsers(projectId);
+    const [members, orgMembers, users] = await Promise.all([
+      fetchProjectMembersWithUsers(projectId),
+      fetchOrgMembers().catch(() => []),
+      fetchUsers().catch(() => []),
+    ]);
 
     const pm = members.find((m) => m.roleId === PROJECT_MANAGER_ROLE_ID);
     // The client's role isn't in the assignable six — match on id or name.
@@ -1481,11 +1490,32 @@ export async function fetchProjectContacts(
         /client|homeowner/i.test(m.roleId ?? "") || /client|homeowner/i.test(m.roleName ?? "")
     );
 
+    let clientPhone = client?.phone;
+    let clientEmail = client?.email ?? hints?.clientEmail;
+    let clientName = client?.name ?? hints?.customerName;
+
+    if (!clientPhone && (clientEmail || clientName)) {
+      const emailLower = clientEmail?.trim().toLowerCase();
+      const nameLower = clientName?.trim().toLowerCase();
+      const allUsers = [...orgMembers, ...users];
+      const match = allUsers.find(
+        (u) =>
+          (emailLower && u.email?.trim().toLowerCase() === emailLower) ||
+          (nameLower && u.name?.trim().toLowerCase() === nameLower)
+      );
+      if (match?.phone) {
+        clientPhone = match.phone;
+      }
+      if (!clientEmail && match?.email) {
+        clientEmail = match.email;
+      }
+    }
+
     return {
       projectManagerUserId: pm?.userId,
-      clientEmail: client?.email,
-      clientName: client?.name,
-      clientPhone: client?.phone,
+      clientEmail,
+      clientName,
+      clientPhone,
     };
   } catch {
     return {};
@@ -1591,11 +1621,31 @@ export async function fetchProjectMembersWithUsers(
   });
 }
 
+// POST /projects/:projectId/members/by-email — assign a member to a project by email, creating an invite if needed.
+export async function addProjectMemberByEmail(
+  projectId: string,
+  payload: { email: string; roleId: string }
+): Promise<void> {
+  const res = await fetchWithSessionRetry(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/members/by-email`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: { accept: "application/json", "content-type": "application/json" },
+      body: JSON.stringify(payload),
+    }
+  );
+  if (!res.ok) throw await mutationError(res, "Couldn't invite this member");
+}
+
 // POST /projects/:projectId/members — assign an org member a project role.
 export async function addProjectMember(
   projectId: string,
-  payload: { userId: string; roleId: string }
+  payload: { userId?: string; email?: string; roleId: string }
 ): Promise<void> {
+  if (payload.email) {
+    return addProjectMemberByEmail(projectId, { email: payload.email, roleId: payload.roleId });
+  }
   const res = await fetchWithSessionRetry(
     `/api/v1/projects/${encodeURIComponent(projectId)}/members`,
     {

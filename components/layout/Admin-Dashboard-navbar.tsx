@@ -43,7 +43,8 @@ type Variant =
   | "projectmanager"      // Project-level orchestration & management
   | "engineerconsultant"  // Technical inspection & approvals sign-off
   | "architectdesigner"   // Floor plans, 2D/3D drawings & design revisions
-  | "sitesupervisor";     // On-site logging, progress & milestone updates
+  | "sitesupervisor"     // On-site logging, progress & milestone updates
+  | "finance";            // Finance and payments management
 
 // Defines role-specific navbar configurations, navigation links, and feature access across all portal sections.
 const VARIANTS: Record<
@@ -85,6 +86,17 @@ const VARIANTS: Record<
     initials: "PM",
     extras: false,
     profileHref: "/pm-profile",
+  },
+  finance: {
+    items: [
+      { label: "Overview", href: "/finance-dashboard", isOverview: true },
+      { label: "Payments", href: "/finance-payments" },
+    ],
+    roleLabel: "Project Role",
+    roleValue: "Finance User",
+    initials: "FU",
+    extras: false,
+    profileHref: "/finance-profile",
   },
   platformadmin: {
     items: [{ label: "Overview", href: "/platformadmin-overview", isOverview: true }],
@@ -187,7 +199,15 @@ function AdminDashboardNavbar({ user, variant = "orgadmin" }: { user: SessionUse
     <header className="sticky top-0 z-50 w-full bg-[#070707] text-white border-b border-neutral-900/80">
       <div className="mx-auto max-w-[1440px] h-[76px] px-4 sm:px-6 lg:px-8 flex items-center justify-between relative">
         <div className="flex items-center gap-3 shrink-0">
-          <Link href={homeHref} className="flex items-center gap-2 select-none hover:opacity-90 transition-opacity">
+          <Link
+            href="/"
+            onClick={() => {
+              try {
+                document.cookie = "from_logo=1; path=/; max-age=60";
+              } catch {}
+            }}
+            className="flex items-center gap-2 select-none hover:opacity-90 transition-opacity cursor-pointer"
+          >
             <img src="/grihabandhu-blue-gold-logo.webp" alt="GrihaBandhu" className="h-8 sm:h-9 w-auto object-contain" />
           </Link>
         </div>

@@ -174,22 +174,26 @@ export default function OwnerDashboard({
               <h3 className="font-[Canela,serif] text-[15px] font-bold text-white!">AI Project Insights</h3>
             </div>
 
-            <div className="space-y-4 flex-1">
-              <div className="rounded-xl border border-[#C9923B]/30 bg-[#17161A] p-4">
-                <p className="font-[Canela,serif] text-[15px] font-bold text-white/55 mb-1.5">Timeline Risk</p>
-                <p className="text-[13px] text-white/75 font-medium leading-relaxed">Project recently created. No timeline risks detected yet.</p>
+            {/* Empty State */}
+            <div className="flex-1 flex flex-col items-center justify-center text-center p-6 py-12 rounded-2xl border border-dashed border-[#C9923B]/25 bg-[#17161A]/50">
+              <div className="relative mb-3.5">
+                <div className="absolute inset-0 bg-[#C9A24D]/15 blur-lg rounded-full pointer-events-none" />
+                <span className="relative grid size-12 place-items-center rounded-2xl border border-[#C9923B]/35 bg-white/[0.04] text-[#C9A24D]">
+                  <Sparkles className="size-5 text-[#C9A24D]" strokeWidth={1.75} />
+                </span>
               </div>
-              <div className="rounded-xl border border-[#C9923B]/30 bg-[#17161A] p-4">
-                <p className="font-[Canela,serif] text-[15px] font-bold text-white/55 mb-1.5">Material Delays</p>
-                <p className="text-[13px] text-white/75 font-medium leading-relaxed">No material orders placed. Supply chain is currently inactive.</p>
-              </div>
-              <div className="rounded-xl border border-[#C9923B]/30 bg-[#17161A] p-4">
-                <p className="font-[Canela,serif] text-[15px] font-bold text-white/55 mb-1.5">Labour Efficiency</p>
-                <p className="text-[13px] text-white/75 font-medium leading-relaxed">Labour tracking will begin once site work commences. Quality score is 0%.</p>
-              </div>
+              <h4 className="font-[Canela,serif] text-[16px] font-bold text-white mb-1.5">
+                Nothing to show
+              </h4>
+              <p className="text-[12.5px] text-white/50 leading-relaxed max-w-[240px]">
+                No insights or risks detected yet. AI tracking will populate as site activity begins.
+              </p>
             </div>
 
-            <button className="w-full h-12 mt-8 rounded-full border border-[#C9923B]/70 bg-transparent text-[#C9A24D] text-[14px] font-semibold transition-all hover:bg-[#C9923B]/10 cursor-pointer">
+            <button
+              disabled
+              className="w-full h-11 mt-6 rounded-full border border-white/10 bg-white/[0.02] text-white/30 text-[13.5px] font-medium cursor-not-allowed transition-all"
+            >
               Generate full report
             </button>
           </div>

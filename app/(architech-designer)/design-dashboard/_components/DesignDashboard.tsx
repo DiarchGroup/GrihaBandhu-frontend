@@ -9,6 +9,7 @@ import { fetchMyProjects, type Project } from "@/lib/projects";
 import { useProjectsAccess } from "@/lib/client/use-projects-access";
 import { PERMISSIONS, hasPermission, type ProjectAccess } from "@/lib/permissions";
 import { formatDate, formatTimestamp } from "@/lib/format-timestamp";
+import { isDemoProject } from "@/lib/demo";
 
 const PAGE_SIZE = 8;
 
@@ -328,6 +329,8 @@ function Row({
     onOpen();
   };
 
+  const isDemo = isDemoProject(p.id, p) || (p.projectType ?? (p as any).project_type ?? "").toString().toUpperCase() === "DEMO";
+
   return (
     <tr
       className={`text-xs sm:text-sm odd:bg-[#121214] even:bg-[#171719] hover:bg-zinc-800/30 transition-colors border-b border-zinc-800/40 ${onOpen ? "cursor-pointer" : ""}`}
@@ -335,12 +338,19 @@ function Row({
       title={onOpen ? `Double-click to open ${p.name}` : undefined}
     >
       <Td className="pl-6 py-4">
-        <Link
-          href={`/design-projects/${encodeURIComponent(p.id)}`}
-          className="font-bold text-white! underline-offset-2 hover:underline"
-        >
-          {p.name}
-        </Link>
+        <div className="inline-flex items-center gap-2 flex-wrap">
+          <Link
+            href={`/design-projects/${encodeURIComponent(p.id)}`}
+            className="font-bold text-white! underline-offset-2 hover:underline"
+          >
+            {p.name}
+          </Link>
+          {isDemo && (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] sm:text-[10.5px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30 whitespace-nowrap">
+              Demo Project
+            </span>
+          )}
+        </div>
       </Td>
       <Td className="font-medium text-zinc-200 py-4">{p.customerName ?? <Dash />}</Td>
       <Td className="text-zinc-200 py-4">

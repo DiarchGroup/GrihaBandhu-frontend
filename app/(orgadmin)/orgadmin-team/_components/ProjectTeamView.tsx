@@ -7,7 +7,7 @@ import {
   Eye, Pencil, Home, CalendarDays, CircleDollarSign,
 } from "lucide-react";
 import {
-  addProjectMember, deleteProject, invalidateUserCache, type Project,
+  addProjectMemberByEmail, deleteProject, invalidateUserCache, type Project,
 } from "@/lib/projects";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
 import {
@@ -211,7 +211,7 @@ export default function ProjectTeamView({
         onClose={() => setInviteOpen(false)}
         onSubmit={async (u) => {
           // Throwing keeps the modal open and surfaces the message inline.
-          await addProjectMember(project.id, { userId: u.userId, roleId: u.roleId });
+          await addProjectMemberByEmail(project.id, { email: u.email, roleId: u.roleId });
           // The invitee may be new to the directory — refetch it, or their row
           // would show the raw userId until the cache expires.
           invalidateUserCache();

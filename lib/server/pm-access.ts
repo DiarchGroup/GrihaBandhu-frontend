@@ -7,6 +7,7 @@ import { isPlatformAdmin } from "./platform-admin";
 import { isSiteSupervisor } from "./supervisor-access";
 import { isArchitectDesigner } from "./architect-access";
 import { isEngineerConsultant } from "./engineer-access";
+import { isFinanceUser } from "./finance-access";
 
 // A PM is "member" at the org level, so only the project role separates them
 // from a customer. Cached per request: the layout and the page both ask.
@@ -26,6 +27,7 @@ export async function resolveHomeRoute(user: SessionUser | null | undefined): Pr
   if (await isProjectManager()) return "/pm-dashboard";
   // PM first: someone holding several project roles gets the widest section.
   if (await isSiteSupervisor()) return "/sitesv-dashboard";
+  if (await isFinanceUser()) return "/finance-dashboard";
   if (await isArchitectDesigner()) return "/design-dashboard";
   if (await isEngineerConsultant()) return "/engg-dashboard";
   return "/dashboard";

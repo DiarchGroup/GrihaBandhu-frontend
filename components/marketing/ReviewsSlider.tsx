@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { ArrowLeft, ArrowRight, Sparkles, Star } from "lucide-react";
 
 const reviews = [
@@ -97,8 +98,15 @@ export default function ReviewsSlider() {
               className={`lux-ref-card !rounded-none !pt-0 !px-0 !overflow-hidden flex flex-col ${idx === 1 ? "is-staggered-middle" : ""}`}
               style={{ borderRadius: '0px', padding: '0px', paddingBottom: '24px' }}
             >
-              <div className="lux-ref-card-img-frame !rounded-none w-full" style={{ borderRadius: '0px', overflow: 'hidden', margin: '0px' }}>
-                <img src={review.image} alt={review.title} className="!rounded-none w-full object-cover" style={{ borderRadius: '0px' }} />
+              <div className="lux-ref-card-img-frame relative !rounded-none w-full" style={{ borderRadius: '0px', overflow: 'hidden', margin: '0px' }}>
+                <Image
+                  src={review.image}
+                  alt={review.title}
+                  fill
+                  sizes="(max-width: 768px) 100vw, 360px"
+                  className="!rounded-none w-full object-cover"
+                  style={{ borderRadius: '0px' }}
+                />
               </div>
 
               <div className="lux-ref-card-body" style={{ padding: '24px 24px 0px 24px' }}>
@@ -106,8 +114,14 @@ export default function ReviewsSlider() {
                 <p>&ldquo;{review.quote}&rdquo;</p>
 
                 <div className="lux-ref-author-footer">
-                  <div className="lux-ref-avatar-img">
-                    <img src={review.avatar} alt={review.author} />
+                  <div className="lux-ref-avatar-img relative">
+                    <Image
+                      src={review.avatar}
+                      alt={review.author}
+                      width={44}
+                      height={44}
+                      className="h-full w-full object-cover"
+                    />
                   </div>
                   <div className="lux-ref-author-info">
                     <strong>{review.author}</strong>

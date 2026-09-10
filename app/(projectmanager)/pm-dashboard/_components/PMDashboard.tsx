@@ -224,7 +224,6 @@ export default function PMDashboard({ managerName }: { managerName: string }) {
                 <th className="sticky top-0 z-10 bg-[#202023] py-4 pl-6 rounded-l-2xl font-semibold">Project</th>
                 <th className="sticky top-0 z-10 bg-[#202023] py-4 px-4 font-semibold">Customer name</th>
                 <th className="sticky top-0 z-10 bg-[#202023] py-4 px-4 font-semibold">Location</th>
-                <th className="sticky top-0 z-10 bg-[#202023] py-4 px-4 font-semibold">Category</th>
                 <th className="sticky top-0 z-10 bg-[#202023] py-4 px-4 font-semibold">Progress</th>
                 <th className="sticky top-0 z-10 bg-[#202023] py-4 px-4 font-semibold">Total Budget</th>
                 <th className="sticky top-0 z-10 bg-[#202023] py-4 px-4 font-semibold">Amount Paid</th>
@@ -234,11 +233,11 @@ export default function PMDashboard({ managerName }: { managerName: string }) {
             </thead>
             <tbody className="divide-y divide-zinc-800/40">
               {loading ? (
-                <tr><td colSpan={9} className="py-14 text-center text-sm text-zinc-400">
+                <tr><td colSpan={8} className="py-14 text-center text-sm text-zinc-400">
                   <span className="inline-flex items-center gap-2"><Loader2 className="size-4 animate-spin text-[#D4A345]" /> Loading projects…</span>
                 </td></tr>
               ) : pageRows.length === 0 ? (
-                <tr><td colSpan={9} className="py-14 text-center text-sm text-zinc-400">
+                <tr><td colSpan={8} className="py-14 text-center text-sm text-zinc-400">
                   {query ? "No projects match your search." : "You have no projects assigned yet."}
                 </td></tr>
               ) : (
@@ -325,6 +324,8 @@ function Row({
     onOpen();
   };
 
+  const isDemo = isDemoProject(p.id, p) || (p.projectType ?? (p as any).project_type ?? "").toString().toUpperCase() === "DEMO";
+
   return (
     <tr
       className={`text-xs sm:text-sm odd:bg-[#121214] even:bg-[#171719] hover:bg-zinc-800/30 transition-colors border-b border-zinc-800/40 ${onOpen ? "cursor-pointer" : ""}`}
@@ -332,12 +333,19 @@ function Row({
       title={onOpen ? `Double-click to open ${p.name}` : undefined}
     >
       <Td className="pl-6 py-4">
-        <Link
-          href={`/pm-projects/${encodeURIComponent(p.id)}`}
-          className="font-bold text-white! underline-offset-2 hover:underline capitalize"
-        >
-          {p.name ? p.name.replace(/\b[a-z]/g, (l) => l.toUpperCase()) : ""}
-        </Link>
+        <div className="inline-flex items-center gap-2 flex-wrap">
+          <Link
+            href={`/pm-projects/${encodeURIComponent(p.id)}`}
+            className="font-bold text-white! underline-offset-2 hover:underline capitalize"
+          >
+            {p.name ? p.name.replace(/\b[a-z]/g, (l) => l.toUpperCase()) : ""}
+          </Link>
+          {isDemo && (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] sm:text-[10.5px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30 whitespace-nowrap">
+              Demo Project
+            </span>
+          )}
+        </div>
       </Td>
       <Td className="font-medium text-zinc-200 py-4 capitalize">
         {p.customerName ? p.customerName.replace(/\b[a-z]/g, (l) => l.toUpperCase()) : <Dash />}
@@ -346,16 +354,6 @@ function Row({
         <span className="block max-w-[180px] truncate capitalize" title={p.location ?? undefined}>
           {p.location ? p.location.replace(/\b[a-z]/g, (l) => l.toUpperCase()) : <Dash />}
         </span>
-      </Td>
-      <Td className="text-zinc-200 py-4">
-        {(() => {
-          const isDemo = isDemoProject(p.id, p) || (p.projectType ?? (p as any).project_type ?? "").toString().toUpperCase() === "DEMO";
-          return (
-            <span className={`text-xs font-semibold !font-sans ${isDemo ? "text-amber-400" : "text-emerald-400"}`}>
-              {isDemo ? "Demo" : "Regular"}
-            </span>
-          );
-        })()}
       </Td>
       <Td className="py-4">
         <span className={`text-xs font-bold tabular-nums !font-sans ${progressTextColor}`}>

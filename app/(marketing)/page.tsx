@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 // Fresh build update for luxury portfolio slider
 import {
   ArrowRight,
@@ -17,8 +18,80 @@ import PostLoginRedirect from "@/components/auth/PostLoginRedirect";
 import ReviewsSlider from "@/components/marketing/ReviewsSlider";
 import PortfolioSlider from "@/components/marketing/PortfolioSlider";
 import AmbientGlow from "@/components/marketing/AmbientGlow";
+import HeroActions from "@/components/marketing/HeroActions";
+import type { Metadata } from "next";
+import JsonLd from "@/components/seo/JsonLd";
+import { getAuthenticatedUser } from "@/lib/server/auth";
+import { resolveHomeRoute } from "@/lib/server/pm-access";
+import { resolveProjectId } from "@/lib/server/current-project";
+import { redirect } from "next/navigation";
+import { cookies, headers } from "next/headers";
 
+export const dynamic = "force-dynamic";
 
+export const metadata: Metadata = {
+  title: "GrihaBandhu — Live Construction & Homebuilding in India",
+  description: "Build your dream home with India's premier live construction ecosystem. Transparent pricing, 24/7 site cameras, and dedicated architects from plot to handover.",
+  alternates: {
+    canonical: "https://www.grihabandhu.com",
+  },
+  openGraph: {
+    title: "Grihabandhu — India's First Live Construction Ecosystem",
+    description: "India's first live construction ecosystem. Design, manage and monitor your home build on one platform with 24×7 live site cameras.",
+    url: "https://www.grihabandhu.com",
+    siteName: "Grihabandhu.com",
+    type: "website",
+  },
+};
+
+const homeSchema = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://www.grihabandhu.com/#organization",
+      "name": "GrihaBandhu",
+      "url": "https://www.grihabandhu.com",
+      "logo": "https://www.grihabandhu.com/grihabandhu-blue-gold-logo.webp",
+      "description": "India's first live construction ecosystem with 24×7 camera transparency, turnkey execution, and architectural design.",
+      "parentOrganization": {
+        "@type": "Organization",
+        "name": "Diarch Group"
+      },
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "telephone": "+91-9031845736",
+        "contactType": "customer service",
+        "areaServed": "IN",
+        "availableLanguage": ["English", "Hindi"]
+      }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://www.grihabandhu.com/#website",
+      "url": "https://www.grihabandhu.com",
+      "name": "GrihaBandhu",
+      "publisher": { "@id": "https://www.grihabandhu.com/#organization" }
+    },
+    {
+      "@type": "HomeAndConstructionBusiness",
+      "@id": "https://www.grihabandhu.com/#localbusiness",
+      "name": "GrihaBandhu Construction Ecosystem",
+      "url": "https://www.grihabandhu.com",
+      "image": "https://www.grihabandhu.com/images/hero-villa-construction.webp",
+      "telephone": "+919031845736",
+      "priceRange": "₹₹₹₹",
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "House No. 28, Vasant Vihar Colony, opp. Tapasya Complex, Boring Road",
+        "addressLocality": "Patna",
+        "addressRegion": "Bihar",
+        "postalCode": "800001",
+        "addressCountry": "IN"
+      }
+    }
+  ]
+};
 
 const capabilities = [
   { icon: DraftingCompass, label: "Design intelligence", value: "100%", detail: "Vastu-aware" },
@@ -27,17 +100,70 @@ const capabilities = [
   { icon: Bot, label: "AI planning", value: "10×", detail: "Faster decisions" },
 ];
 
-export default function MarketingPage() {
+export default async function MarketingPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  const sp = searchParams ? await searchParams : {};
+  const cookieStore = await cookies();
+  const headerStore = await headers();
+
+  const isFromLogo =
+    sp?.from === "logo" ||
+    sp?.ref === "logo" ||
+    headerStore.get("x-from-logo") === "1" ||
+    cookieStore.get("from_logo")?.value === "1" ||
+    /(orgadmin|finance|pm-|sitesv-|design-|engg-|platformadmin|dashboard|welcome|client-portal)/i.test(headerStore.get("referer") || "");
+
+  // Auto-redirect guard: routes logged-in users to their dashboard/welcome,
+  // with an exception when navigating via clicking the logo to view the landing page.
+  const user = await getAuthenticatedUser();
+
+  // Auto-redirect guard: routes logged-in users to their dashboard/welcome,
+  // with an exception when navigating via clicking the logo to view the landing page.
+  if (!isFromLogo && user) {
+    const home = await resolveHomeRoute(user);
+    if (user.skipLandingPage === true) {
+      return redirect(home);
+    }
+    return redirect("/welcome");
+  }
+
+  let heroInitialState = {
+    isLoggedIn: false,
+    hasProject: false,
+    dashboardHref: "/dashboard",
+  };
+
+  if (user) {
+    const dashboardHref = await resolveHomeRoute(user);
+    let hasProject = Boolean(user.project_id && user.project_id.trim() !== "");
+    if (!hasProject) {
+      const assignedProjectId = await resolveProjectId();
+      hasProject = Boolean(assignedProjectId && assignedProjectId.trim() !== "");
+    }
+    heroInitialState = {
+      isLoggedIn: true,
+      hasProject,
+      dashboardHref,
+    };
+  }
+
   return (
     <main className="royal-site">
+      <JsonLd data={homeSchema} />
       <AmbientGlow />
       <PostLoginRedirect />
 
       <section className="royal-hero">
-        <img
+        <Image
           className="royal-hero-image"
           src="/images/hero-villa-construction.webp"
           alt="Homeowners and an architect reviewing plans beside a modern GrihaBandhu villa under construction"
+          fill
+          priority
+          sizes="100vw"
         />
         <div className="royal-hero-shade" />
 
@@ -53,14 +179,7 @@ export default function MarketingPage() {
           <p>Architecture, construction, payments, and live progress—coordinated through one accountable team.</p>
         </div>
 
-        <div className="royal-hero-actions">
-          <Link href="/contact" className="royal-hero-primary">
-            Start your project <ArrowUpRight size={15} />
-          </Link>
-          <Link href="/portfolio" className="royal-hero-secondary">
-            View projects <ArrowRight size={15} />
-          </Link>
-        </div>
+        <HeroActions initialState={heroInitialState} />
       </section>
 
       <section className="royal-manifesto">
@@ -82,8 +201,14 @@ export default function MarketingPage() {
             <strong>120+</strong>
             <p>Homes delivered</p>
           </article>
-          <div className="royal-bento-image">
-            <img src="/images/modern_homebuilding_future.webp" alt="Architect and family reviewing digital blueprints in a modern luxury home" />
+          <div className="royal-bento-image relative overflow-hidden">
+            <Image
+              src="/images/modern_homebuilding_future.webp"
+              alt="Architect and family reviewing digital blueprints in a modern luxury home"
+              fill
+              sizes="(max-width: 1024px) 100vw, 50vw"
+              className="object-cover"
+            />
           </div>
           <article className="royal-stat">
             <span>02</span>
@@ -112,8 +237,14 @@ export default function MarketingPage() {
         </div>
 
         <div className="royal-tech-layout">
-          <div className="royal-tech-visual">
-            <img src="/images/walkthrough_preview.webp" alt="Digital architectural walkthrough preview" />
+          <div className="royal-tech-visual relative overflow-hidden">
+            <Image
+              src="/images/walkthrough_preview.webp"
+              alt="Digital architectural walkthrough preview"
+              fill
+              sizes="(max-width: 1024px) 100vw, 50vw"
+              className="object-cover"
+            />
             <div className="royal-tech-orbit">
               <Cpu size={24} />
               <span>One connected<br />building system</span>

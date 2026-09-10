@@ -13,6 +13,7 @@ import {
 } from "@/lib/schedule";
 import SelectField from "@/components/ui/select-field";
 import ProjectFormIllustration from "./ProjectFormIllustration";
+import { markProjectDetailsFilled, markAdminCreatedProject } from "@/lib/demo";
 
 // Numeric fields are kept as strings while typing and coerced on submit.
 type NewProjectDraft = {
@@ -295,6 +296,8 @@ export default function AddProjectModal({
 
       try {
         await updateProject(editProject.id, payload);
+        markProjectDetailsFilled(editProject.id);
+        markAdminCreatedProject(editProject.id, form.projectName);
         setSubmitting(false);
         setConfirmOpen(false);
         onSaved?.();
@@ -320,7 +323,10 @@ export default function AddProjectModal({
     addOptional(payload);
 
     try {
-      await createProject(payload);
+      const created = await createProject(payload);
+      const pid = (created as any)?.id ?? form.projectName;
+      markProjectDetailsFilled(pid);
+      markAdminCreatedProject(pid, form.projectName);
       setSubmitting(false);
       setConfirmOpen(false);
       onSaved?.();

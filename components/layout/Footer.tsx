@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowUpRight, Instagram, Linkedin, Youtube } from "lucide-react";
 
 const links = [
@@ -24,7 +25,20 @@ export function Footer() {
 
           <div className="lux-footer-grid">
           <div className="lux-footer-brand">
-            <img src="/grihabandhu-blue-gold-logo.webp" alt="GrihaBandhu" style={{ filter: "brightness(0) invert(1)" }} />
+            <Link
+              href="/"
+              aria-label="GrihaBandhu home"
+              className="inline-block select-none hover:opacity-90 transition-opacity cursor-pointer"
+            >
+              <Image
+                src="/grihabandhu-blue-gold-logo.webp"
+                alt="GrihaBandhu"
+                width={140}
+                height={40}
+                style={{ filter: "brightness(0) invert(1)" }}
+                className="h-8 w-auto object-contain"
+              />
+            </Link>
             <p>Architecture, construction, and transparent project delivery—considered as one seamless experience.</p>
           </div>
           <nav className="lux-footer-explore" aria-label="Explore">

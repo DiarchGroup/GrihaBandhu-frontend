@@ -1,0 +1,37 @@
+# GrihaBandhu — India's First Live Construction Ecosystem
+
+> GrihaBandhu (by Diarch Group) is India's first end-to-end live construction ecosystem. We combine bespoke architecture, structural engineering, contractor execution, curated materials, and milestone-secured financing on one platform with 24×7 live camera transparency. From empty land to handover, homeowners experience complete clarity and zero anxiety.
+
+## Core Proposition & Platform Pillars
+
+- **End-to-End Architecture & Engineering**: In-house multidisciplinary design team coordinating site analysis, climate-responsive layouts, Vastu compliance, municipal sanctions, and structural integrity.
+- **Turnkey Construction Execution**: Single-point accountability across civil work, MEP (mechanical, electrical, plumbing), premium joinery, and finishings.
+- **24/7 Live Site Camera Monitoring**: High-definition cloud cameras deployed on every active site, giving homeowners real-time visibility, daily logs, and milestone evidence from anywhere in the world.
+- **Milestone-Protected Payments**: Escrow-style payment stages linked directly to verified site inspections—zero hidden costs and zero advance risk.
+- **AI Design Studio & BOQ Estimator**: Modern planning tools that generate instant architectural walkthroughs, layout options, and itemized bill-of-quantities with realistic market rates.
+
+## Primary Public Pages & Resources
+
+- [Home](https://www.grihabandhu.com/): Overview of India's first live construction ecosystem, real-time site camera integration, homeowner testimonials, and interactive project starter.
+- [About Us](https://www.grihabandhu.com/about): Our founding philosophy, team credentials, engineering standards, and mission to eliminate construction anxiety across India.
+- [Services](https://www.grihabandhu.com/services): Comprehensive turnkey solutions including architectural design, Vastu consultancy, structural engineering, interior fit-outs, and live project tracking.
+- [Portfolio](https://www.grihabandhu.com/portfolio): Curated showcase of delivered residences, luxury villas, contemporary courtyard homes, and urban penthouses across key Indian cities.
+- [Locations](https://www.grihabandhu.com/locations): Studio locations and active building zones across Patna, Ranchi, Lucknow, Bhopal, Varanasi, Bhubaneswar, and surrounding regions.
+- [Contact & Project Consultation](https://www.grihabandhu.com/contact): Direct enquiry portal to discuss land details, project timeline, cost estimates, or book an architectural consultation within four hours.
+- [Franchise & Partner Network](https://www.grihabandhu.com/franchise): Strategic partnership opportunities for builders, developers, and regional leaders looking to bring GrihaBandhu's high-tech construction ecosystem to their city.
+
+## Technical & Architectural Standards
+
+- **Seismic & Structural Safety**: Engineered strictly compliant with IS 456 (Plain and Reinforced Concrete) and IS 1893 (Earthquake Resistant Design).
+- **Quality Verification**: 150+ point quality checklist enforced by independent quality engineers across foundation, reinforcement, curing, and waterproofing phases.
+- **Material Procurement**: Tier-1 certified steel (Fe 550D), premium grade cements (PPC/OPC), machine-mixed concrete, and branded copper cabling with warranty documentation.
+- **Vastu Compliance**: Certified orientation analysis ensuring optimal placement of water bodies (Ishan), kitchens (Agneya), master retreats (Nairutya), and positive energy flow.
+
+## Company Information
+
+- **Brand Name**: GrihaBandhu
+- **Parent Entity**: Diarch Group
+- **Headquarters**: House No. 28, Vasant Vihar Colony, opp. Tapasya Complex, Boring Road, Patna, Bihar 800001, India
+- **Contact Email**: info@grihabandhu.com
+- **Contact Phone**: +91 90318 45736
+- **Website**: https://www.grihabandhu.com

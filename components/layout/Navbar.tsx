@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowUpRight, ChevronDown, LayoutDashboard, LogIn, LogOut, Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
@@ -19,14 +20,14 @@ const navLinks = [
   { label: "Contact", href: "/contact" },
 ];
 
-type MarketingSessionUser = {
+export type MarketingSessionUser = {
   name: string;
   email: string;
   orgRoles?: string[];
   isPlatformAdmin?: boolean;
 };
 
-function toMarketingSessionUser(raw: unknown): MarketingSessionUser | null {
+export function toMarketingSessionUser(raw: unknown): MarketingSessionUser | null {
   if (!raw || typeof raw !== "object") return null;
 
   const user = (raw as { user?: unknown; data?: unknown }).user
@@ -49,11 +50,11 @@ function toMarketingSessionUser(raw: unknown): MarketingSessionUser | null {
     : null;
 }
 
-export default function Navbar() {
+export default function Navbar({ initialUser = null }: { initialUser?: MarketingSessionUser | null }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [user, setUser] = useState<MarketingSessionUser | null>(null);
+  const [user, setUser] = useState<MarketingSessionUser | null>(initialUser);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const accountMenuRef = useRef<HTMLDivElement>(null);
   const hasLightHero = pathname !== "/" && pathname !== "/services";
@@ -70,12 +71,15 @@ export default function Navbar() {
   useEffect(() => {
     let cancelled = false;
 
-    fetchCurrentUser().then((currentUser) => {
-      if (!cancelled) setUser(toMarketingSessionUser(currentUser));
-    });
+    // Background validation/refresh if user wasn't supplied via SSR
+    if (!initialUser) {
+      fetchCurrentUser().then((currentUser) => {
+        if (!cancelled) setUser(toMarketingSessionUser(currentUser));
+      });
+    }
 
     return () => { cancelled = true; };
-  }, []);
+  }, [initialUser]);
 
   useEffect(() => {
     if (!accountMenuOpen) return;
@@ -108,8 +112,23 @@ export default function Navbar() {
   return (
     <header className={`lux-nav-shell ${scrolled ? "is-scrolled" : ""} ${hasLightHero ? "is-light" : ""}`}>
       <div className="lux-nav">
-        <Link href="/" className="lux-brand" aria-label="GrihaBandhu home">
-          <img src="/grihabandhu-blue-gold-logo.webp" alt="GrihaBandhu" />
+        <Link
+          href="/"
+          onClick={() => {
+            try {
+              document.cookie = "from_logo=1; path=/; max-age=60";
+            } catch {}
+          }}
+          className="lux-brand select-none cursor-pointer"
+          aria-label="GrihaBandhu home"
+        >
+          <Image
+            src="/grihabandhu-blue-gold-logo.webp"
+            alt="GrihaBandhu"
+            width={105}
+            height={30}
+            priority
+          />
         </Link>
 
         <nav className="lux-nav-links" aria-label="Primary navigation">

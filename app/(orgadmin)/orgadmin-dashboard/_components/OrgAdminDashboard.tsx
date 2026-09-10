@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
 import { deleteProject, fetchMyOrganization, fetchOrganizations, fetchOrgMembers, fetchProjects, fetchProjectsForOrg, type Organization, type Project } from "@/lib/projects";
+import { isDemoProject } from "@/lib/demo";
 import { useScope } from "@/lib/scope";
 import AddProjectModal from "../../orgadmin-projects/_components/AddProjectModal";
 
@@ -305,7 +306,7 @@ export default function OrgAdminDashboard({
                   itself scrolls. */}
               <tr className="bg-[#202023] text-[#C9A24D] text-xs sm:text-sm font-semibold rounded-2xl">
                 <th className="sticky top-0 z-10 bg-[#202023] py-4 pl-6 rounded-l-2xl font-semibold">Project</th>
-                <th className="sticky top-0 z-10 bg-[#202023] py-4 px-4 font-semibold">Customer name</th>
+                <th className="sticky top-0 z-10 bg-[#202023] py-4 px-4 font-semibold">Customer Name</th>
                 <th className="sticky top-0 z-10 bg-[#202023] py-4 px-4 font-semibold">Location</th>
                 <th className="sticky top-0 z-10 bg-[#202023] py-4 px-4 font-semibold">Progress</th>
                 <th className="sticky top-0 z-10 bg-[#202023] py-4 px-4 font-semibold">Total Budget</th>
@@ -388,6 +389,11 @@ export default function OrgAdminDashboard({
   );
 }
 
+function capitalizeText(str?: string | null): string {
+  if (!str) return "";
+  return str.replace(/\b[a-z]/g, (l) => l.toUpperCase());
+}
+
 function Row({ p, rowIndex = 0, onOpen, onEdit, onDeleted }: { p: Project; rowIndex?: number; onOpen?: () => void; onEdit: () => void; onDeleted: () => void }) {
   // progress_percent as GET /projects sends it. Absent means unknown, so the
   // cell shows a dash rather than a made-up figure.
@@ -409,44 +415,49 @@ function Row({ p, rowIndex = 0, onOpen, onEdit, onDeleted }: { p: Project; rowIn
     onOpen();
   };
 
+  const isDemo = isDemoProject(p.id, p) || (p.projectType ?? (p as any).project_type ?? "").toString().toUpperCase() === "DEMO";
+
+  const formattedName = capitalizeText(p.name);
+  const formattedCustomer = capitalizeText(p.customerName ?? "Yash Pathak");
+  const formattedLocation = capitalizeText(p.location ?? "Bihar, Patna");
+
   return (
     <tr
       className={`text-xs sm:text-sm odd:bg-[#121214] even:bg-[#171719] hover:bg-zinc-800/30 transition-colors border-b border-zinc-800/40 ${onOpen ? "cursor-pointer" : ""}`}
       onDoubleClick={openRow}
-      title={onOpen ? `Double-click to open ${p.name}` : undefined}
+      title={onOpen ? `Double-click to open ${formattedName}` : undefined}
     >
       <Td className="pl-6 py-4">
         {/* A real link, not an onClick: middle-click and open-in-new-tab work. */}
-        <Link
-          href={`/orgadmin-projects/${encodeURIComponent(p.id)}`}
-          className="font-bold text-white! underline-offset-2 hover:underline"
-        >
-          {p.name}
-        </Link>
+        <div className="inline-flex items-center gap-2 flex-wrap">
+          <Link
+            href={`/orgadmin-projects/${encodeURIComponent(p.id)}`}
+            className="font-bold text-white! underline-offset-2 hover:underline capitalize"
+          >
+            {formattedName}
+          </Link>
+          {isDemo && (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] sm:text-[10.5px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30 whitespace-nowrap">
+              Demo Project
+            </span>
+          )}
+        </div>
       </Td>
-      <Td className="font-medium text-zinc-200 py-4">{p.customerName ?? "Yash pathak"}</Td>
+      <Td className="font-medium text-zinc-200 py-4 capitalize">{formattedCustomer}</Td>
       {/* Capped and clipped: a full street address would otherwise stretch the
           column past every other one. title= shows it whole on hover. */}
       <Td className="text-zinc-200 py-4">
         <span
-          className="block max-w-[180px] truncate"
-          title={p.location ?? "Bihar, Patna"}
+          className="block max-w-[180px] truncate capitalize"
+          title={formattedLocation}
         >
-          {p.location ?? "Bihar, Patna"}
+          {formattedLocation}
         </span>
       </Td>
       <Td className="py-4">
-        <div className="flex items-center gap-2.5">
-          <div className="w-24 h-1.5 rounded-full bg-zinc-800 overflow-hidden shrink-0">
-            <div
-              className={`h-full rounded-full transition-all duration-300 ${progressColor}`}
-              style={{ width: hasProgress ? `${Math.min(100, Math.max(0, progressVal))}%` : "0%" }}
-            />
-          </div>
-          <span className={`text-xs font-bold tabular-nums ${progressTextColor}`}>
-            {hasProgress ? `${Math.round(progressVal)}%` : "—"}
-          </span>
-        </div>
+        <span className={`text-xs font-bold tabular-nums !font-sans ${progressTextColor}`}>
+          {hasProgress ? `${Math.round(progressVal)}%` : "—"}
+        </span>
       </Td>
       <Td className="text-white font-extrabold py-4">
         {p.totalBudgetInr === undefined ? "—" : formatInr(p.totalBudgetInr)}

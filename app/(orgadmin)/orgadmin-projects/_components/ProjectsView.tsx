@@ -14,6 +14,7 @@ import { FilterSelect } from "@/components/ui/filter-select";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
 import { deleteProject, fetchOrganizations, fetchProjects, fetchProjectsForOrg, orgLabel, sortProjectsByLastEditedOrAdded, updateProject, type Organization, type Project } from "@/lib/projects";
 import { PROJECT_STATUSES, toProjectStatus } from "@/lib/project-status";
+import { isDemoProject } from "@/lib/demo";
 import AddProjectModal from "./AddProjectModal";
 
 const PAGE_SIZE = 8;
@@ -378,6 +379,8 @@ function Row({ p, index, onEdit, onDeleted, onStatusChange }: { p: Project; inde
     router.push(href);
   };
 
+  const isDemo = isDemoProject(p.id, p) || (p.projectType ?? (p as any).project_type ?? "").toString().toUpperCase() === "DEMO";
+
   return (
     <tr
       className="group cursor-pointer text-[12.5px]"
@@ -389,12 +392,19 @@ function Row({ p, index, onEdit, onDeleted, onStatusChange }: { p: Project; inde
             text-white! because a portal-scoped rule otherwise wins over plain
             text-white and renders the name dim — same reason the headings on
             this page use it. */}
-        <Link
-          href={href}
-          className="font-medium text-white! underline-offset-2 hover:underline"
-        >
-          {p.name}
-        </Link>
+        <div className="inline-flex items-center gap-2 flex-wrap">
+          <Link
+            href={href}
+            className="font-medium text-white! underline-offset-2 hover:underline"
+          >
+            {p.name}
+          </Link>
+          {isDemo && (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] sm:text-[10.5px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30 whitespace-nowrap">
+              Demo Project
+            </span>
+          )}
+        </div>
       </Td>
       <Td className={`${cell} text-white/80`}>{p.customerName ?? "—"}</Td>
       {/* title on the span, not the Td — that wrapper only forwards className. */}

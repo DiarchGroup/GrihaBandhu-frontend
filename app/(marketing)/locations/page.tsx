@@ -1,5 +1,23 @@
+import type { Metadata } from "next";
+import Image from "next/image";
 import { ArrowUpRight, MapPin } from "lucide-react";
 import Link from "next/link";
+import JsonLd from "@/components/seo/JsonLd";
+
+export const metadata: Metadata = {
+  title: "Cities We Build In — Patna, Ranchi, Lucknow | GrihaBandhu",
+  description: "Find GrihaBandhu studios and active homebuilding sites across Patna, Ranchi, Lucknow, Bhopal, Varanasi, and Bhubaneswar. Check your location today.",
+  alternates: {
+    canonical: "https://www.grihabandhu.com/locations",
+  },
+  openGraph: {
+    title: "Cities We Build In — Patna, Ranchi, Lucknow | GrihaBandhu",
+    description: "Find GrihaBandhu studios and active homebuilding sites across Patna, Ranchi, Lucknow, Bhopal, Varanasi, and Bhubaneswar. Check your location today.",
+    url: "https://www.grihabandhu.com/locations",
+    siteName: "Grihabandhu.com",
+    type: "website",
+  },
+};
 
 const cities = [
   { name: "Patna", region: "Bihar", status: "Studio + active sites", image: "/images/patna_office.jpg", address: "House No. 28, Vasant Vihar Colony (opp. Tapasya Complex, Boring Road) Patna, Bihar - 800001" },
@@ -7,9 +25,18 @@ const cities = [
   { name: "Delhi", region: "Delhi", status: "Now onboarding", image: "/images/delhi_office.jpg", address: "Corporate Office: 3rd Floor, Community Center Commercial Complex Industrial Area, Okhla Phase 1 New Delhi - 110020." },
 ];
 
+const locationsSchema = {
+  "@context": "https://schema.org",
+  "@type": "ItemPage",
+  "@id": "https://www.grihabandhu.com/locations#webpage",
+  "name": "GrihaBandhu Operational Cities & Construction Locations",
+  "description": "Directory of operational cities where GrihaBandhu provides live-camera turnkey construction and architectural services.",
+};
+
 export default function LocationsPage() {
   return (
     <main className="lux-site lux-inner-page">
+      <JsonLd data={locationsSchema} />
       <section className="lux-location-hero">
         <div>
           <p className="lux-kicker">Where we build</p>
@@ -20,7 +47,14 @@ export default function LocationsPage() {
       <section className="lux-city-grid">
         {cities.map((city, index) => (
           <article key={city.name} className="!rounded-none group relative overflow-hidden" style={{ borderRadius: '0px' }}>
-            <img src={city.image} alt={`GrihaBandhu project serving ${city.name}`} className="!rounded-none" style={{ borderRadius: '0px' }} />
+            <Image
+              src={city.image}
+              alt={`GrihaBandhu project serving ${city.name}`}
+              fill
+              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+              className="object-cover !rounded-none"
+              style={{ borderRadius: '0px' }}
+            />
             <div className="lux-city-index !text-white/90 !border-white/30">0{index + 1}</div>
             <div>
               <span className="!text-white/80">{city.region}</span>

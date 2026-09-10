@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Loader2, Search, ChevronLeft, ChevronRight, Eye, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { fetchMyProjects, type Project } from "@/lib/projects";
+import { isDemoProject } from "@/lib/demo";
 import { useProjectsAccess } from "@/lib/client/use-projects-access";
 import { PERMISSIONS, hasPermission, type ProjectAccess } from "@/lib/permissions";
 
@@ -323,6 +324,8 @@ function Row({
     onOpen();
   };
 
+  const isDemo = isDemoProject(p.id, p) || (p.projectType ?? (p as any).project_type ?? "").toString().toUpperCase() === "DEMO";
+
   return (
     <tr
       className={`text-xs sm:text-sm odd:bg-[#121214] even:bg-[#171719] hover:bg-zinc-800/30 transition-colors border-b border-zinc-800/40 ${onOpen ? "cursor-pointer" : ""}`}
@@ -330,31 +333,32 @@ function Row({
       title={onOpen ? `Double-click to open ${p.name}` : undefined}
     >
       <Td className="pl-6 py-4">
-        <Link
-          href={`/pm-projects/${encodeURIComponent(p.id)}`}
-          className="font-bold text-white! underline-offset-2 hover:underline"
-        >
-          {p.name}
-        </Link>
+        <div className="inline-flex items-center gap-2 flex-wrap">
+          <Link
+            href={`/pm-projects/${encodeURIComponent(p.id)}`}
+            className="font-bold text-white! underline-offset-2 hover:underline capitalize"
+          >
+            {p.name ? p.name.replace(/\b[a-z]/g, (l) => l.toUpperCase()) : ""}
+          </Link>
+          {isDemo && (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] sm:text-[10.5px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30 whitespace-nowrap">
+              Demo Project
+            </span>
+          )}
+        </div>
       </Td>
-      <Td className="font-medium text-zinc-200 py-4">{p.customerName ?? <Dash />}</Td>
+      <Td className="font-medium text-zinc-200 py-4 capitalize">
+        {p.customerName ? p.customerName.replace(/\b[a-z]/g, (l) => l.toUpperCase()) : <Dash />}
+      </Td>
       <Td className="text-zinc-200 py-4">
-        <span className="block max-w-[180px] truncate" title={p.location ?? undefined}>
-          {p.location ?? <Dash />}
+        <span className="block max-w-[180px] truncate capitalize" title={p.location ?? undefined}>
+          {p.location ? p.location.replace(/\b[a-z]/g, (l) => l.toUpperCase()) : <Dash />}
         </span>
       </Td>
       <Td className="py-4">
-        <div className="flex items-center gap-2.5">
-          <div className="w-24 h-1.5 rounded-full bg-zinc-800 overflow-hidden shrink-0">
-            <div
-              className={`h-full rounded-full transition-all duration-300 ${progressColor}`}
-              style={{ width: hasProgress ? `${Math.min(100, Math.max(0, progressVal))}%` : "0%" }}
-            />
-          </div>
-          <span className={`text-xs font-bold tabular-nums ${progressTextColor}`}>
-            {hasProgress ? `${Math.round(progressVal)}%` : "—"}
-          </span>
-        </div>
+        <span className={`text-xs font-bold tabular-nums !font-sans ${progressTextColor}`}>
+          {hasProgress ? `${Math.round(progressVal)}%` : "—"}
+        </span>
       </Td>
       <Td className="text-white font-extrabold py-4">{formatInr(p.totalBudgetInr)}</Td>
       <Td className="text-white font-extrabold py-4">{formatInr(p.amountPaidInr)}</Td>

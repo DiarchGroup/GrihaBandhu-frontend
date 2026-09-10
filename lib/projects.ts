@@ -8,8 +8,11 @@ export type Project = {
   organizationId: string;
   customerName?: string;
   clientEmail?: string;
+  customerPhone?: string;
+  clientPhone?: string;
   projectManagerUserId?: string;
   location?: string;
+  category?: string;
   progressPercent?: number;
   daysOnSite?: number;
   daysRemaining?: number;
@@ -23,6 +26,8 @@ export type Project = {
   // Read back so the edit form can prefill it — a save would otherwise clear it.
   alertText?: string;
   status?: string;
+  // Category / Classification: "DEMO" | "REGULAR" (project_type in raw API payloads)
+  projectType?: "DEMO" | "REGULAR" | string;
 };
 
 export type Organization = {
@@ -142,6 +147,8 @@ function toProjects(raw: any): Project[] {
         organizationId,
         customerName: str(pick(p, "customer_name", "customerName", "customer")),
         clientEmail: str(pick(p, "client_email", "clientEmail", "email")),
+        customerPhone: str(pick(p, "customer_phone", "customerPhone", "client_phone", "clientPhone", "phone", "contact_phone", "mobile")),
+        clientPhone: str(pick(p, "client_phone", "clientPhone", "customer_phone", "customerPhone", "phone", "contact_phone", "mobile")),
         projectManagerUserId: str(pick(p, "project_manager_user_id", "projectManagerUserId", "pm_user_id")),
         location: str(pick(p, "location", "site_location", "city")),
         progressPercent: num(pick(p, "progress_percent", "progressPercent", "progress")),
@@ -155,6 +162,7 @@ function toProjects(raw: any): Project[] {
         endDate: str(pick(p, "end_date", "endDate")),
         alertText: str(pick(p, "alert_text", "alertText")),
         status: str(pick(p, "status", "project_status")),
+        projectType: str(pick(p, "project_type", "projectType")),
       };
     })
     .filter((p): p is Project => p !== null);
@@ -608,6 +616,17 @@ export type BoqLine = {
   // Position in the BOQ, and which pricing revision produced the snapshot.
   sortOrder?: number;
   calculationVersion?: number;
+  rawQuantity?: number;
+  storedEffectiveQuantity?: number;
+  assemblyCode?: string;
+  sourceCategory?: string;
+  confidenceClass?: "DIRECT" | "PARAMETRIC" | "PROVISIONAL" | string;
+  lineSource?: "GENERATED" | "MANUAL" | "OVERRIDDEN" | string;
+  formulaVersion?: number;
+  calculationInputs?: Record<string, unknown>;
+  isProvisional?: boolean;
+  overrideReason?: string;
+  rateProvenance?: Record<string, unknown>;
   createdAt?: string;
   updatedAt?: string;
 };
@@ -684,6 +703,22 @@ function toProjectBoq(raw: any): ProjectBoq {
         estimateId: boqStr(row.estimateId, row.estimate_id),
         sortOrder: boqNum(row.sortOrder, row.sort_order),
         calculationVersion: boqNum(snap.calculationVersion, row.calculation_version),
+        rawQuantity: boqNum(row.rawQuantity, row.raw_quantity),
+        storedEffectiveQuantity: boqNum(
+          row.effectiveQuantity,
+          row.effective_quantity,
+        ),
+        assemblyCode: boqStr(row.assemblyCode, row.assembly_code),
+        sourceCategory: boqStr(row.sourceCategory, row.source_category),
+        confidenceClass: boqStr(row.confidenceClass, row.confidence_class),
+        lineSource: boqStr(row.lineSource, row.line_source),
+        formulaVersion: boqNum(row.formulaVersion, row.formula_version),
+        calculationInputs:
+          row.calculationInputsJson ?? row.calculation_inputs_json ?? undefined,
+        isProvisional:
+          row.isProvisional === true || row.is_provisional === true,
+        overrideReason: boqStr(row.overrideReason, row.override_reason),
+        rateProvenance: snap,
         createdAt: boqStr(row.createdAt, row.created_at),
         updatedAt: boqStr(row.updatedAt, row.updated_at),
       };
@@ -758,7 +793,8 @@ export async function addBoqLine(
   if (!res.ok) throw await mutationError(res, "Couldn't add BOQ line");
 }
 
-// A row of GET /estimates — the envelope only; `items` comes from the detail call.
+// One row of GET /projects/:projectId/estimates. The list endpoint includes a
+// line count; `items` is filled in by the detail endpoint.
 export type EstimateSummary = {
   id: string;
   projectId?: string;
@@ -767,13 +803,26 @@ export type EstimateSummary = {
   status: string;
   approvedBy?: string;
   approvedAt?: string;
-  // Absent from the list endpoint; present once the detail items are counted.
   subtotal?: number;
   gst?: number;
   grandTotal?: number;
   itemCount?: number;
   createdAt?: string;
   updatedAt?: string;
+  sourceType?: string;
+  plannerSessionId?: string;
+  designRevision?: string;
+  estimateLevel?: string;
+  publishedBy?: string;
+  publishedAt?: string;
+  rateBookVersion?: string;
+  calculationVersion?: number;
+  costLowInr?: number;
+  costHighInr?: number;
+  generatedAt?: string;
+  assumptions?: Record<string, unknown>;
+  confidenceSummary?: Record<string, unknown>;
+  exclusions?: string[];
 };
 
 // An estimate with its draft items, which reuse BoqLine (same per-line fields).
@@ -797,15 +846,40 @@ function toEstimateSummary(row: any): EstimateSummary | null {
     subtotal: boqNum(row.subtotal, row.sub_total),
     gst: boqNum(row.gst, row.totalGst, row.total_gst),
     grandTotal: boqNum(row.grandTotal, row.grand_total),
-    // Absent on the list endpoint; the detail endpoint's items are counted below.
-    itemCount: boqNum(row.itemCount, row.item_count, row.itemsCount, row.lineCount),
+    itemCount: boqNum(
+      row.itemCount,
+      row.item_count,
+      row.itemsCount,
+      row.lineCount,
+      row._count?.boq_lines,
+    ),
     createdAt: boqStr(row.createdAt, row.created_at),
     updatedAt: boqStr(row.updatedAt, row.updated_at),
+    sourceType: boqStr(row.sourceType, row.source_type),
+    plannerSessionId: boqStr(row.plannerSessionId, row.planner_session_id),
+    designRevision: boqStr(row.designRevision, row.design_revision),
+    estimateLevel: boqStr(row.estimateLevel, row.estimate_level),
+    publishedBy: boqStr(row.publishedBy, row.published_by),
+    publishedAt: boqStr(row.publishedAt, row.published_at),
+    rateBookVersion: boqStr(row.rateBookVersion, row.rate_book_version),
+    calculationVersion: boqNum(row.calculationVersion, row.calculation_version),
+    costLowInr: boqNum(row.costLowInr, row.cost_low_inr),
+    costHighInr: boqNum(row.costHighInr, row.cost_high_inr),
+    generatedAt: boqStr(row.generatedAt, row.generated_at),
+    assumptions:
+      row.assumptionsJson ?? row.assumptions_json ?? undefined,
+    confidenceSummary:
+      row.confidenceSummaryJson ?? row.confidence_summary_json ?? undefined,
+    exclusions: Array.isArray(row.exclusionsJson ?? row.exclusions_json)
+      ? (row.exclusionsJson ?? row.exclusions_json).filter(
+          (value: unknown): value is string => typeof value === "string",
+        )
+      : undefined,
   };
 }
 
 // Newest first — the list arrives in that order, but nothing guarantees it.
-export function sortEstimates(list: EstimateSummary[]): EstimateSummary[] {
+function sortEstimates(list: EstimateSummary[]): EstimateSummary[] {
   return [...list].sort((a, b) => (b.version ?? 0) - (a.version ?? 0));
 }
 
@@ -1458,7 +1532,8 @@ export async function fetchUsers(): Promise<DirectoryUser[]> {
 
 // GET /projects/:id omits both, so they're recovered from the role assignments.
 export async function fetchProjectContacts(
-  projectId: string
+  projectId: string,
+  hints?: { clientEmail?: string; customerName?: string }
 ): Promise<{
   projectManagerUserId?: string;
   clientEmail?: string;
@@ -1468,7 +1543,11 @@ export async function fetchProjectContacts(
 }> {
   if (!projectId) return {};
   try {
-    const members = await fetchProjectMembersWithUsers(projectId);
+    const [members, orgMembers, users] = await Promise.all([
+      fetchProjectMembersWithUsers(projectId),
+      fetchOrgMembers().catch(() => []),
+      fetchUsers().catch(() => []),
+    ]);
 
     const pm = members.find((m) => m.roleId === PROJECT_MANAGER_ROLE_ID);
     // The client's role isn't in the assignable six — match on id or name.
@@ -1477,11 +1556,32 @@ export async function fetchProjectContacts(
         /client|homeowner/i.test(m.roleId ?? "") || /client|homeowner/i.test(m.roleName ?? "")
     );
 
+    let clientPhone = client?.phone;
+    let clientEmail = client?.email ?? hints?.clientEmail;
+    let clientName = client?.name ?? hints?.customerName;
+
+    if (!clientPhone && (clientEmail || clientName)) {
+      const emailLower = clientEmail?.trim().toLowerCase();
+      const nameLower = clientName?.trim().toLowerCase();
+      const allUsers = [...orgMembers, ...users];
+      const match = allUsers.find(
+        (u) =>
+          (emailLower && u.email?.trim().toLowerCase() === emailLower) ||
+          (nameLower && u.name?.trim().toLowerCase() === nameLower)
+      );
+      if (match?.phone) {
+        clientPhone = match.phone;
+      }
+      if (!clientEmail && match?.email) {
+        clientEmail = match.email;
+      }
+    }
+
     return {
       projectManagerUserId: pm?.userId,
-      clientEmail: client?.email,
-      clientName: client?.name,
-      clientPhone: client?.phone,
+      clientEmail,
+      clientName,
+      clientPhone,
     };
   } catch {
     return {};
@@ -1587,11 +1687,31 @@ export async function fetchProjectMembersWithUsers(
   });
 }
 
+// POST /projects/:projectId/members/by-email — assign a member to a project by email, creating an invite if needed.
+export async function addProjectMemberByEmail(
+  projectId: string,
+  payload: { email: string; roleId: string }
+): Promise<void> {
+  const res = await fetchWithSessionRetry(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/members/by-email`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: { accept: "application/json", "content-type": "application/json" },
+      body: JSON.stringify(payload),
+    }
+  );
+  if (!res.ok) throw await mutationError(res, "Couldn't invite this member");
+}
+
 // POST /projects/:projectId/members — assign an org member a project role.
 export async function addProjectMember(
   projectId: string,
-  payload: { userId: string; roleId: string }
+  payload: { userId?: string; email?: string; roleId: string }
 ): Promise<void> {
+  if (payload.email) {
+    return addProjectMemberByEmail(projectId, { email: payload.email, roleId: payload.roleId });
+  }
   const res = await fetchWithSessionRetry(
     `/api/v1/projects/${encodeURIComponent(projectId)}/members`,
     {

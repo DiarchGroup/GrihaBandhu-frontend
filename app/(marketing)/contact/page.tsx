@@ -9,6 +9,28 @@ const BACKEND_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(/\/$/,
 
 const initialForm = { name: "", phone: "", email: "", city: "", helpType: "Build a new home", message: "" };
 
+const contactSchema = {
+  "@context": "https://schema.org",
+  "@type": "ContactPage",
+  "@id": "https://www.grihabandhu.com/contact#webpage",
+  "name": "Contact GrihaBandhu — Start Your Home Construction Project",
+  "description": "Connect with our architects and project specialists to discuss your custom home construction project.",
+  "mainEntity": {
+    "@type": "LocalBusiness",
+    "name": "GrihaBandhu Studio",
+    "telephone": "+919031845736",
+    "email": "info@grihabandhu.com",
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "House No. 28, Vasant Vihar Colony, opp. Tapasya Complex, Boring Road",
+      "addressLocality": "Patna",
+      "addressRegion": "Bihar",
+      "postalCode": "800001",
+      "addressCountry": "IN"
+    }
+  }
+};
+
 const STUDIOS: Record<string, { address: string, query: string, label: string }> = {
   patna: {
     address: "House No. 28, Vasant Vihar Colony (opp. Tapasya Complex, Boring Road) Patna, Bihar - 800001",
@@ -66,6 +88,10 @@ function ContactFormContent() {
 
   return (
     <main className="lux-site lux-inner-page lux-contact-page">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(contactSchema) }}
+      />
       <section className="lux-contact-intro">
         <h1>Let&apos;s build something<br /><em>meaningful, together.</em></h1>
         <p>Tell us where you are in your homebuilding journey. We&apos;ll listen first, then help make the next step clear.</p>

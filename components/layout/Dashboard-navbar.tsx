@@ -25,12 +25,12 @@ function GoldBellIcon({ className = "size-4" }: { className?: string }) {
 
 const navLinks = [
   { href: "/dashboard", label: "Dashboard", icon: Home },
-  { href: "/designs", label: "Designs", icon: Palette },
-  { href: "/materials", label: "Material Hub", icon: Package },
-  { href: "/payments", label: "Payments", icon: CreditCard },
-  { href: "/live-monitor", label: "Live Monitor", icon: Video },
   { href: "/ai-planner", label: "AI Planner", icon: Sparkles },
+  { href: "/designs", label: "Designs", icon: Palette },
   { href: "/boq", label: "BOQ Estimator", icon: Calculator },
+  { href: "/materials", label: "Material Hub", icon: Package },
+  { href: "/live-monitor", label: "Live Monitor", icon: Video },
+  { href: "/payments", label: "Payments", icon: CreditCard },
 ];
 
 export default function DashboardNavbar({ user }: { user: SessionUser }) {
@@ -97,7 +97,15 @@ export default function DashboardNavbar({ user }: { user: SessionUser }) {
 
         {/* Left Side: Brand Logo */}
         <div className="flex items-center gap-3 shrink-0">
-          <Link href="/" className="flex items-center gap-2 select-none hover:opacity-90 transition-opacity">
+          <Link
+            href="/"
+            onClick={() => {
+              try {
+                document.cookie = "from_logo=1; path=/; max-age=60";
+              } catch {}
+            }}
+            className="flex items-center gap-2 select-none hover:opacity-90 transition-opacity cursor-pointer"
+          >
             <img
               src="/grihabandhu-blue-gold-logo.webp"
               alt="GrihaBandhu"

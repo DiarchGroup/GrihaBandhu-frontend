@@ -4229,7 +4229,8 @@ h4 *,
   z-index: 3;
 }
 
-.royal-hero-actions a {
+.royal-hero-actions a,
+.royal-hero-actions button {
   align-items: center;
   border-radius: 999px;
   display: inline-flex;
@@ -4240,10 +4241,14 @@ h4 *,
   letter-spacing: 0.04em;
   min-height: 44px;
   padding: 0 22px;
+  cursor: pointer;
+  font-family: inherit;
+  outline: none;
   transition: background 220ms ease, border-color 220ms ease, color 220ms ease, transform 220ms ease;
 }
 
-.royal-hero-actions a:hover {
+.royal-hero-actions a:hover,
+.royal-hero-actions button:hover {
   transform: translateY(-2px);
 }
 
@@ -4328,7 +4333,8 @@ h4 *,
     right: 22px;
   }
 
-  .royal-hero-actions a {
+  .royal-hero-actions a,
+  .royal-hero-actions button {
     font-size: 8px;
     min-height: 40px;
     padding: 0 18px;

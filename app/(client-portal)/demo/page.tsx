@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { CheckCircle2, ArrowLeft } from "lucide-react";
+import { markCreatedViaDemoForm } from "@/lib/demo";
 
 export default function DemoComingSoonPage() {
   const [projectName, setProjectName] = useState("");
@@ -35,6 +36,11 @@ export default function DemoComingSoonPage() {
   };
 
   const handleSendOtp = async () => {
+    if (!projectName.trim() || !location.trim()) {
+      setStatusMessage({ type: "error", text: "Please enter a project name and location" });
+      return;
+    }
+
     if (phone.length !== 10) {
       setStatusMessage({ type: "error", text: "Please enter a valid 10-digit phone number" });
       return;
@@ -46,15 +52,15 @@ export default function DemoComingSoonPage() {
     const formattedPhone = phone.startsWith("+") ? phone : `+91${phone}`;
 
     try {
-      const res = await fetch("/api/v1/projects/demo/otp", {
+      const res = await fetch("/api/demo-project/otp", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
           phone: formattedPhone,
-          projectName: projectName.trim() || undefined,
-          location: location.trim() || undefined,
+          projectName: projectName.trim(),
+          location: location.trim(),
         }),
       });
 
@@ -151,7 +157,7 @@ export default function DemoComingSoonPage() {
     const formattedPhone = phone.startsWith("+") ? phone : `+91${phone}`;
 
     try {
-      const res = await fetch("/api/v1/projects/demo/otp/verify", {
+      const res = await fetch("/api/demo-project/otp/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -162,6 +168,9 @@ export default function DemoComingSoonPage() {
 
       if (res.ok) {
         const data = await res.json().catch(() => null);
+        const pid = data?.id || data?.projectId || data?.project?.id || "";
+        markCreatedViaDemoForm(pid);
+
         setIsVerified(true);
         setStatusMessage({
           type: "success",
@@ -169,9 +178,8 @@ export default function DemoComingSoonPage() {
         });
 
         setTimeout(() => {
-          if (data?.id || data?.projectId || data?.project?.id) {
-            const pid = data?.id || data?.projectId || data?.project?.id;
-            window.location.href = `/dashboard?projectId=${encodeURIComponent(pid)}`;
+          if (pid) {
+            window.location.href = `/dashboard?project=${encodeURIComponent(pid)}`;
           } else {
             window.location.href = "/dashboard";
           }
@@ -369,4 +377,3 @@ export default function DemoComingSoonPage() {
     </section>
   );
 }
-

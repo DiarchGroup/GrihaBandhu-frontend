@@ -6,19 +6,20 @@ import { Loader2, UserPlus, X } from "lucide-react";
 import { PROJECT_ROLES, fetchProjectRoles, type ProjectRole } from "@/lib/project-roles";
 import { fetchOrgMembers, type DirectoryUser } from "@/lib/projects";
 import SelectField from "@/components/ui/select-field";
+import ComboField from "@/components/ui/combo-field";
 import ProjectFormIllustration from "@/app/(orgadmin)/orgadmin-projects/_components/ProjectFormIllustration";
 
-// Exactly AddProjectMemberDto (POST /projects/:projectId/members) — both are ids
-// of existing records, not free text. projectId isn't part of the DTO; it's the
-// path parameter identifying which project, so it's collected only when the
-// caller spans more than one.
+// Exactly AddProjectMemberByEmailDto (POST /projects/:projectId/members/by-email).
+// Assigns a member to a project by email, creating an invite if needed.
+// projectId is the path parameter identifying which project, collected when
+// the caller spans more than one.
 export type NewUser = {
-  userId: string;
+  email: string;
   roleId: string;
   projectId: string;
 };
 
-const EMPTY: NewUser = { userId: "", roleId: "", projectId: "" };
+const EMPTY: NewUser = { email: "", roleId: "", projectId: "" };
 
 export default function AddUserModal({
   open, projects, onClose, onSubmit,
@@ -32,9 +33,8 @@ export default function AddUserModal({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // The org's members — the people who can be assigned a project role.
+  // The org's members — used to offer email suggestions via datalist.
   const [users, setUsers] = useState<DirectoryUser[]>([]);
-  const [loadingMembers, setLoadingMembers] = useState(false);
   // GET /roles, with the static list standing in until it resolves.
   const [roles, setRoles] = useState<readonly ProjectRole[]>(PROJECT_ROLES);
   // Portalling to document.body escapes .dashboard-portal, whose persisted
@@ -63,15 +63,14 @@ export default function AddUserModal({
     setSubmitting(false);
   }, [open, soleProjectId]);
 
-  // Org members feed the picker; roles feed the role dropdown. Both are cached
+  // Org members feed email suggestions; roles feed the role dropdown. Both are cached
   // and degrade to an empty list rather than throwing.
   useEffect(() => {
     if (!open) return;
     let active = true;
-    setLoadingMembers(true);
     void fetchOrgMembers()
       .then((list) => { if (active) setUsers(list); })
-      .finally(() => { if (active) setLoadingMembers(false); });
+      .catch(() => {});
     void fetchProjectRoles().then((list) => { if (active) setRoles(list); });
     return () => { active = false; };
   }, [open]);
@@ -81,18 +80,16 @@ export default function AddUserModal({
     [roles],
   );
 
-  // Name is the label, userId the value — that's what AddProjectMemberDto takes.
-  // Sorted by display name so the list is scannable.
-  const memberOptions = useMemo(
+  const emailOptions = useMemo(
     () =>
-      [...users]
-        .sort((a, b) =>
-          (a.name ?? a.email ?? a.id).localeCompare(b.name ?? b.email ?? b.id))
-        .map((u) => ({ value: u.id, label: u.name ?? u.email ?? u.id })),
+      users
+        .filter((u) => Boolean(u.email && u.email.trim()))
+        .map((u) => ({
+          value: u.email!.trim(),
+          label: u.name ? `${u.name} (${u.email!.trim()})` : u.email!.trim(),
+        })),
     [users],
   );
-
-  const selectedUser = users.find((u) => u.id === form.userId);
 
   useEffect(() => {
     if (!open) return;
@@ -116,17 +113,19 @@ export default function AddUserModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting) return;
-    // Only the AddProjectMemberDto fields (+ the project the call is scoped to)
-    // are required; the rest are display-only.
-    if (!form.userId.trim()) return setError("Pick a member.");
+
+    const trimmedEmail = form.email.trim().toLowerCase();
+    if (!trimmedEmail) return setError("Enter an email address.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      return setError("Enter a valid email address.");
+    }
     if (!form.roleId.trim()) return setError("Pick a role.");
     if (!form.projectId) return setError("Pick a project.");
 
     setError(null);
     setSubmitting(true);
     try {
-      // Trimmed — a pasted id with surrounding whitespace fails DTO validation.
-      await onSubmit({ ...form, userId: form.userId.trim() });
+      await onSubmit({ ...form, email: trimmedEmail });
       setSubmitting(false);
       onClose();
     } catch (err) {
@@ -172,7 +171,7 @@ export default function AddUserModal({
                   <h2 className="whitespace-nowrap font-[Canela,serif] text-[17px] font-semibold leading-tight text-white!">
                     Invite member
                   </h2>
-                  <p className="mt-0.5 text-[12px] leading-snug text-white/70!">Pick a member and role</p>
+                  <p className="mt-0.5 text-[12px] leading-snug text-white/70!">Enter email and role</p>
                 </div>
               </div>
 
@@ -195,38 +194,34 @@ export default function AddUserModal({
                 </span>
                 <div className="min-w-0">
                   <h2 className="font-[Canela,serif] text-[17px] font-semibold leading-tight text-white!">Invite team member</h2>
-                  <p className="mt-0.5 text-[12px] leading-snug text-white/70!">Pick a member and role</p>
+                  <p className="mt-0.5 text-[12px] leading-snug text-white/70!">Enter email and role</p>
                 </div>
               </div>
 
-              {/* Just the two DTO fields — a single column keeps them from
+              {/* Just the DTO fields — a single column keeps them from
                   sitting as a lone pair in a half-empty two-column grid. */}
               <div className="grid grid-cols-1 gap-5">
                 <div className="flex min-w-0 flex-col gap-1.5">
-                  <Label text="Member" required />
-                  {/* Picks a person by name; the userId the DTO wants is the
-                      option's value. Sourced from the caller's organization,
-                      since a project member must already belong to it. */}
-                  <SelectField
-                    value={form.userId}
-                    onChange={set("userId")}
-                    options={memberOptions}
-                    disabled={loadingMembers || memberOptions.length === 0}
-                    placeholder={
-                      loadingMembers
-                        ? "Loading members…"
-                        : memberOptions.length === 0
-                          ? "No organization members available"
-                          : "Select a member"
+                  <Label text="Email" required />
+                  <ComboField
+                    value={form.email}
+                    onChange={(val) => {
+                      set("email")(val);
+                      setError(null);
+                    }}
+                    options={emailOptions}
+                    placeholder="e.g. member@example.com"
+                    ariaLabel="Member email"
+                    disabled={submitting}
+                    emptyLabel={
+                      users.length === 0
+                        ? "Type an email address"
+                        : "No matching member (will create an invite)"
                     }
-                    ariaLabel="Member"
                   />
-                  {/* Two people can share a name, so the email disambiguates. */}
-                  {selectedUser?.email && selectedUser.name && (
-                    <p className="truncate text-[11.5px] leading-snug text-white/45">
-                      {selectedUser.email}
-                    </p>
-                  )}
+                  <p className="text-[11.5px] leading-snug text-white/45">
+                    Assigns an existing member or creates an invite if needed.
+                  </p>
                 </div>
 
                 <div className="flex min-w-0 flex-col gap-1.5">

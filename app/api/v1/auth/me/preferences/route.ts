@@ -33,9 +33,19 @@ export async function PATCH(request: Request) {
     // No ability to specify or update another user's preference
     // The server exclusively uses the authenticated session cookie.
     let backendRes: Response | null = null;
-    if (API_BASE) {
-      try {
-        backendRes = await fetch(`${API_BASE}/api/v1/auth/me/preferences`, {
+    try {
+      backendRes = await fetch(`${API_BASE}/api/v1/auth/me/preferences`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          cookie: cookieHeader,
+          accept: "application/json",
+        },
+        body: JSON.stringify({ skipLandingPage: body.skipLandingPage }),
+      });
+
+      if (backendRes.status === 404 && API_BASE) {
+        backendRes = await fetch(`${API_BASE}/auth/me/preferences`, {
           method: "PATCH",
           headers: {
             "Content-Type": "application/json",
@@ -43,22 +53,10 @@ export async function PATCH(request: Request) {
             accept: "application/json",
           },
           body: JSON.stringify({ skipLandingPage: body.skipLandingPage }),
-        });
-
-        if (backendRes.status === 404) {
-          backendRes = await fetch(`${API_BASE}/auth/me/preferences`, {
-            method: "PATCH",
-            headers: {
-              "Content-Type": "application/json",
-              cookie: cookieHeader,
-              accept: "application/json",
-            },
-            body: JSON.stringify({ skipLandingPage: body.skipLandingPage }),
-          }).catch(() => null);
-        }
-      } catch {
-        // Backend service call failed / offline
+        }).catch(() => null);
       }
+    } catch {
+      // Backend service call failed / offline
     }
 
     if (backendRes) {

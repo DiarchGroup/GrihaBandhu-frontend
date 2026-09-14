@@ -12,48 +12,54 @@ interface Project {
   year: string;
   tag: string;
   area: string;
+  address: string;
 }
 
 const projects: Project[] = [
   {
     city: "Patna",
-    name: "The Courtyard House",
-    image: "/images/luxury_courtyard_twilight.webp",
+    name: "Aangan Niwas",
+    image: "/images/construction_house_1.jpg",
     year: "2026",
     tag: "Architecture · Build",
     area: "6,400 sq.ft",
+    address: "House No. 28, Vasant Vihar Colony opp. Tapasya Complex, Boring Road Patna, Bihar 800001",
   },
   {
     city: "Ranchi",
-    name: "Verdant Villa",
-    image: "/images/luxury_villa_landscape.webp",
+    name: "Vanya Villa",
+    image: "/images/construction_house_2.jpg",
     year: "2026",
     tag: "Turnkey Residence",
     area: "8,200 sq.ft",
+    address: "Floor no. 4, Unit No. 4010 & 4011, Skyline Building, Kadru, Ranchi, Jharkhand - 834 002.",
   },
   {
-    city: "Lucknow",
-    name: "House of Light",
-    image: "/images/luxury_facade_golden_hour.webp",
+    city: "Delhi",
+    name: "Surya Kiran",
+    image: "/images/construction_house_3.jpg",
     year: "2027",
     tag: "Architecture · Interiors",
     area: "5,800 sq.ft",
+    address: "Corporate Office: 3rd Floor, Community Center Commercial Complex Industrial Area, Okhla Phase 1 New Delhi - 110020.",
   },
   {
-    city: "Bhopal",
-    name: "Stillwater House",
-    image: "/images/luxury_pool_sunset.webp",
+    city: "Greater Patna",
+    name: "Ganga Heights",
+    image: "/images/construction_house_4.jpg",
     year: "2027",
-    tag: "Waterfront Residence",
-    area: "9,100 sq.ft",
+    tag: "High-Rise Residential",
+    area: "45,000 sq.ft",
+    address: "Sector 4, Greater Patna Township, Patna, Bihar",
   },
   {
-    city: "Patna",
-    name: "Skyline Penthouse",
-    image: "/images/luxury_penthouse_sunset.webp",
-    year: "2026",
-    tag: "Interior Architecture",
-    area: "4,500 sq.ft",
+    city: "South Delhi",
+    name: "Kailash Residence",
+    image: "/images/construction_house_5.jpg",
+    year: "2028",
+    tag: "Luxury Villa",
+    area: "12,000 sq.ft",
+    address: "Block B, Greater Kailash 2, New Delhi",
   },
 ];
 
@@ -112,15 +118,9 @@ export default function PortfolioSlider() {
 
         <div className="royal-project-slider-track" ref={sliderRef}>
           {projects.map((project, index) => (
-            <Link href="/portfolio" className="lux-portfolio-card royal-project-card-slide" key={project.name} style={{ textDecoration: 'none', flexShrink: 0 }}>
-              <div className="lux-portfolio-image relative">
-                <Image
-                  src={project.image}
-                  alt={`${project.name}, ${project.city}`}
-                  fill
-                  sizes="(max-width: 768px) 85vw, 420px"
-                  className="object-cover"
-                />
+            <Link href="/portfolio" className="lux-portfolio-card royal-project-card-slide group" key={project.name} style={{ textDecoration: 'none', flexShrink: 0 }}>
+              <div className="lux-portfolio-image relative overflow-hidden">
+                <img src={project.image} alt={`${project.name}, ${project.city}`} />
               </div>
               <div className="lux-portfolio-meta" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', width: '100%' }}>
                 <span style={{ marginBottom: '4px' }}>0{index + 1} · {project.city}</span>

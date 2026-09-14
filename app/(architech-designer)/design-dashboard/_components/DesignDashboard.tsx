@@ -5,11 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Loader2, Search, ChevronLeft, ChevronRight, Eye, FileStack, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { fetchMyProjects, type Project } from "@/lib/projects";
+import { fetchMyProjects, projectMatchesQuery, type Project } from "@/lib/projects";
 import { useProjectsAccess } from "@/lib/client/use-projects-access";
 import { PERMISSIONS, hasPermission, type ProjectAccess } from "@/lib/permissions";
 import { formatDate, formatTimestamp } from "@/lib/format-timestamp";
 import { isDemoProject } from "@/lib/demo";
+import DemoProjectTag from "@/components/dashboard/DemoProjectTag";
 
 const PAGE_SIZE = 8;
 
@@ -54,9 +55,7 @@ export default function DesignDashboard({ designerName }: { designerName: string
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return projects;
-    return projects.filter((p) =>
-      [p.name, p.customerName, p.location, p.status].some((v) => v?.toLowerCase().includes(q))
-    );
+    return projects.filter((p) => projectMatchesQuery(p, q));
   }, [projects, query]);
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
@@ -345,11 +344,7 @@ function Row({
           >
             {p.name}
           </Link>
-          {isDemo && (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] sm:text-[10.5px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30 whitespace-nowrap">
-              Demo Project
-            </span>
-          )}
+          {isDemo && <DemoProjectTag />}
         </div>
       </Td>
       <Td className="font-medium text-zinc-200 py-4">{p.customerName ?? <Dash />}</Td>

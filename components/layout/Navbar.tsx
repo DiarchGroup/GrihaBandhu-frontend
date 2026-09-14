@@ -114,10 +114,18 @@ export default function Navbar({ initialUser = null }: { initialUser?: Marketing
       <div className="lux-nav">
         <Link
           href="/"
-          onClick={() => {
+          prefetch={false}
+          onClick={(e) => {
             try {
               document.cookie = "from_logo=1; path=/; max-age=60";
             } catch {}
+            if (typeof window !== "undefined" && window.location.pathname === "/") {
+              window.scrollTo({ top: 0, behavior: "smooth" });
+              e.preventDefault();
+              return;
+            }
+            e.preventDefault();
+            window.location.href = "/";
           }}
           className="lux-brand select-none cursor-pointer"
           aria-label="GrihaBandhu home"

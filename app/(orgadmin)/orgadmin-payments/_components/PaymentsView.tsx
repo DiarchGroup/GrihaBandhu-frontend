@@ -7,6 +7,8 @@ import {
   ChevronDown, ChevronLeft, ChevronRight, Check,
 } from "lucide-react";
 import { fetchProjects, type Project } from "@/lib/projects";
+import { isDemoProject } from "@/lib/demo";
+import DemoProjectTag from "@/components/dashboard/DemoProjectTag";
 import { inr } from "./payments-data";
 
 // Payment state derived from the project record alone: nothing paid, part paid,
@@ -20,20 +22,24 @@ type PaymentRowData = {
   id: string;
   name: string;
   customerName?: string;
+  clientEmail?: string;
   location?: string;
   totalBudget: number;
   amountPaid: number;
   pending: number;
   progress?: number;
+  isDemo?: boolean;
 };
 
 function toRow(p: Project): PaymentRowData {
   const totalBudget = p.totalBudgetInr ?? 0;
   const amountPaid = p.amountPaidInr ?? 0;
+  const isDemo = isDemoProject(p.id, p) || (p.projectType ?? (p as any).project_type ?? "").toString().toUpperCase() === "DEMO";
   return {
     id: p.id,
     name: p.name,
     customerName: p.customerName,
+    clientEmail: p.clientEmail,
     location: p.location,
     totalBudget,
     amountPaid,
@@ -41,6 +47,7 @@ function toRow(p: Project): PaymentRowData {
     // than a negative figure.
     pending: Math.max(0, totalBudget - amountPaid),
     progress: p.progressPercent,
+    isDemo,
   };
 }
 
@@ -89,7 +96,7 @@ export default function PaymentsView(_props: { myOrgId: string | null; orgName: 
     if (!rows) return [];
     const q = query.trim().toLowerCase();
     return rows.filter((p) => {
-      if (q && ![p.name, p.location, p.customerName].some((v) => v?.toLowerCase().includes(q))) {
+      if (q && ![p.name, p.location, p.customerName, p.clientEmail].some((v) => v?.toLowerCase().includes(q))) {
         return false;
       }
       if (!statusFilter) return true;
@@ -284,7 +291,10 @@ function PaymentRow({ p, index, onOpen }: {
   return (
     <tr className="group text-[12.5px]">
       <Td className={`${cell} pl-5`}>
-        <span className="font-medium text-white">{p.name}</span>
+        <div className="inline-flex items-center gap-2 flex-wrap">
+          <span className="font-medium text-white">{p.name}</span>
+          {p.isDemo && <DemoProjectTag />}
+        </div>
       </Td>
       {/* Capped and clipped: a long name would otherwise stretch the column past
           the money ones. title= shows it whole on hover. */}

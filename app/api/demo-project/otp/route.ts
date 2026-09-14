@@ -17,10 +17,12 @@ export async function POST(request: Request) {
     );
   }
 
+  console.log("[demo/otp/send] Incoming request:", parsed.data);
   const result = await backendWrite("/api/v1/projects/demo/otp", {
     method: "POST",
     body: parsed.data,
   });
+  console.log("[demo/otp/send] Backend result:", result);
   if (!result.ok) {
     return NextResponse.json(
       { error: result.message ?? "Could not send the verification code." },

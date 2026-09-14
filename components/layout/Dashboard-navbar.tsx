@@ -49,11 +49,7 @@ export default function DashboardNavbar({ user }: { user: SessionUser }) {
     },
     enabled: !!projectId,
     initialData: ssrAccess,
-    // initialData is treated as fresh by default, which would skip the request
-    // entirely. Stale-on-arrival + refetchOnMount guarantees the call is made.
-    initialDataUpdatedAt: 0,
-    staleTime: 0,
-    refetchOnMount: "always",
+    staleTime: 5 * 60 * 1000,
     retry: false,
   });
 
@@ -88,6 +84,19 @@ export default function DashboardNavbar({ user }: { user: SessionUser }) {
     };
   }, [menuOpen]);
 
+  const handleNavClick = (targetPid?: string) => {
+    const pid = targetPid?.trim();
+    if (!pid) return;
+    try {
+      document.cookie = `grihabandhu_active_project_id=${encodeURIComponent(pid)}; path=/; max-age=2592000; SameSite=Lax`;
+      document.cookie = `grb_last_admin_project=${encodeURIComponent(pid)}; path=/; max-age=2592000; SameSite=Lax`;
+      localStorage.setItem("grihabandhu_active_project_id", pid);
+      sessionStorage.setItem("grihabandhu_active_project_id", pid);
+      localStorage.setItem("grb_last_admin_project", pid);
+      sessionStorage.setItem("grb_last_admin_project", pid);
+    } catch {}
+  };
+
   const isActiveLink = (href: string) =>
     href === "/dashboard" ? pathname === "/dashboard" || pathname === "/" : pathname.startsWith(href);
 
@@ -99,10 +108,13 @@ export default function DashboardNavbar({ user }: { user: SessionUser }) {
         <div className="flex items-center gap-3 shrink-0">
           <Link
             href="/"
-            onClick={() => {
+            prefetch={false}
+            onClick={(e) => {
               try {
                 document.cookie = "from_logo=1; path=/; max-age=60";
               } catch {}
+              e.preventDefault();
+              window.location.href = "/";
             }}
             className="flex items-center gap-2 select-none hover:opacity-90 transition-opacity cursor-pointer"
           >
@@ -125,13 +137,20 @@ export default function DashboardNavbar({ user }: { user: SessionUser }) {
               {visibleLinks.map((link) => {
                 const Icon = link.icon;
                 const isActive = isActiveLink(link.href);
+                const targetHref = projectId && projectId.trim() !== ""
+                  ? `${link.href}?project=${encodeURIComponent(projectId)}`
+                  : link.href;
 
                 return (
                   <Link
                     key={link.href}
-                    href={link.href}
+                    id={`tour-nav-${link.href.replace("/", "")}`}
+                    data-tour-nav={link.href.replace("/", "")}
+                    href={targetHref}
                     // Warm the RSC payload so the click hits a cached entry.
                     prefetch
+                    scroll={false}
+                    onClick={() => handleNavClick(projectId)}
                     className={`flex items-center gap-2.5 px-4 py-2 rounded-full text-xs font-semibold tracking-wide transition-all duration-200 select-none ${
                       isActive
                         ? "bg-[#24211A] text-white border border-[#9A7D43] shadow-[0_0_15px_rgba(201,162,77,0.30)]"
@@ -210,14 +229,21 @@ export default function DashboardNavbar({ user }: { user: SessionUser }) {
                   {visibleLinks.map((link) => {
                     const Icon = link.icon;
                     const isActive = isActiveLink(link.href);
+                    const targetHref = projectId && projectId.trim() !== ""
+                      ? `${link.href}?project=${encodeURIComponent(projectId)}`
+                      : link.href;
 
                     return (
                       <Link
                         key={link.href}
-                        href={link.href}
+                        href={targetHref}
                         prefetch
+                        scroll={false}
                         role="menuitem"
-                        onClick={() => setMenuOpen(false)}
+                        onClick={() => {
+                          handleNavClick(projectId);
+                          setMenuOpen(false);
+                        }}
                         className={`flex items-center gap-2 min-h-[37px] px-2 rounded-lg text-[11px] font-bold tracking-[0.02em] transition-colors ${
                           isActive
                             ? "bg-[#C9A45C]/10 text-white"

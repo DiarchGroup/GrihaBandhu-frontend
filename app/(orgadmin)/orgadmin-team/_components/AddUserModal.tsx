@@ -4,9 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Loader2, UserPlus, X } from "lucide-react";
 import { PROJECT_ROLES, fetchProjectRoles, type ProjectRole } from "@/lib/project-roles";
-import { fetchOrgMembers, type DirectoryUser } from "@/lib/projects";
 import SelectField from "@/components/ui/select-field";
-import ComboField from "@/components/ui/combo-field";
 import ProjectFormIllustration from "@/app/(orgadmin)/orgadmin-projects/_components/ProjectFormIllustration";
 
 // Exactly AddProjectMemberByEmailDto (POST /projects/:projectId/members/by-email).
@@ -33,8 +31,6 @@ export default function AddUserModal({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // The org's members — used to offer email suggestions via datalist.
-  const [users, setUsers] = useState<DirectoryUser[]>([]);
   // GET /roles, with the static list standing in until it resolves.
   const [roles, setRoles] = useState<readonly ProjectRole[]>(PROJECT_ROLES);
   // Portalling to document.body escapes .dashboard-portal, whose persisted
@@ -63,14 +59,10 @@ export default function AddUserModal({
     setSubmitting(false);
   }, [open, soleProjectId]);
 
-  // Org members feed email suggestions; roles feed the role dropdown. Both are cached
-  // and degrade to an empty list rather than throwing.
+  // Roles feed the role dropdown. Cached and degrades to an empty list rather than throwing.
   useEffect(() => {
     if (!open) return;
     let active = true;
-    void fetchOrgMembers()
-      .then((list) => { if (active) setUsers(list); })
-      .catch(() => {});
     void fetchProjectRoles().then((list) => { if (active) setRoles(list); });
     return () => { active = false; };
   }, [open]);
@@ -78,17 +70,6 @@ export default function AddUserModal({
   const roleOptions = useMemo(
     () => roles.map((r) => ({ value: r.id, label: r.label })),
     [roles],
-  );
-
-  const emailOptions = useMemo(
-    () =>
-      users
-        .filter((u) => Boolean(u.email && u.email.trim()))
-        .map((u) => ({
-          value: u.email!.trim(),
-          label: u.name ? `${u.name} (${u.email!.trim()})` : u.email!.trim(),
-        })),
-    [users],
   );
 
   useEffect(() => {
@@ -203,21 +184,18 @@ export default function AddUserModal({
               <div className="grid grid-cols-1 gap-5">
                 <div className="flex min-w-0 flex-col gap-1.5">
                   <Label text="Email" required />
-                  <ComboField
+                  <input
+                    type="email"
                     value={form.email}
-                    onChange={(val) => {
-                      set("email")(val);
+                    onChange={(e) => {
+                      set("email")(e.target.value);
                       setError(null);
                     }}
-                    options={emailOptions}
                     placeholder="e.g. member@example.com"
-                    ariaLabel="Member email"
+                    aria-label="Member email"
                     disabled={submitting}
-                    emptyLabel={
-                      users.length === 0
-                        ? "Type an email address"
-                        : "No matching member (will create an invite)"
-                    }
+                    autoComplete="off"
+                    className="h-10 w-full rounded-xl border border-white/[0.07] bg-[#131211] px-3.5 text-[13.5px] text-[#F3EEE6] placeholder:text-white/35 transition-colors hover:border-white/[0.14] focus:border-[#C9A24D]/50 focus:outline-none focus:ring-2 focus:ring-[#C9A24D]/12 disabled:opacity-60"
                   />
                   <p className="text-[11.5px] leading-snug text-white/45">
                     Assigns an existing member or creates an invite if needed.

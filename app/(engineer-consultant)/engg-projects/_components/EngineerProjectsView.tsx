@@ -8,13 +8,14 @@ import {
   Activity, SlidersHorizontal, MapPin, FileStack, ClipboardCheck, User, CalendarDays,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { fetchMyProjects, type Project } from "@/lib/projects";
+import { fetchMyProjects, projectMatchesQuery, type Project } from "@/lib/projects";
 import { PROJECT_STATUSES } from "@/lib/project-status";
 import { isDemoProject } from "@/lib/demo";
 import { useProjectsAccess } from "@/lib/client/use-projects-access";
 import { PERMISSIONS, hasPermission, type ProjectAccess } from "@/lib/permissions";
 import { formatDate, formatTimestamp } from "@/lib/format-timestamp";
 import { FilterSelect } from "@/components/ui/filter-select";
+import DemoProjectTag from "@/components/dashboard/DemoProjectTag";
 
 const PAGE_SIZE = 8;
 
@@ -56,7 +57,7 @@ export default function EngineerProjectsView() {
     const range = progressFilter ? PROGRESS_RANGES[progressFilter] : null;
 
     return projects.filter((p) => {
-      if (q && ![p.name, p.customerName, p.location, p.status].some((v) => v?.toLowerCase().includes(q))) {
+      if (q && !projectMatchesQuery(p, q)) {
         return false;
       }
       if (statusFilter && (p.status ?? "").toLowerCase() !== statusFilter.toLowerCase()) {
@@ -445,11 +446,7 @@ function Row({
           >
             {p.name}
           </Link>
-          {isDemo && (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] sm:text-[10.5px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30 whitespace-nowrap">
-              Demo Project
-            </span>
-          )}
+          {isDemo && <DemoProjectTag />}
         </div>
       </Td>
       <Td className="font-medium text-zinc-200 py-4">{p.customerName ?? <Dash />}</Td>

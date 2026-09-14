@@ -107,7 +107,7 @@ export default function TeamView() {
           onClick={() => setAddOpen(true)}
           className="h-10 sm:h-11 shrink-0 whitespace-nowrap rounded-full border border-[#F5C77E]/40 bg-gradient-to-r from-[#C8953C] via-[#D4A345] to-[#B8852C] px-4 sm:px-6 text-[12.5px] sm:text-[13px] font-bold text-white shadow-[0_4px_20px_rgba(200,149,60,0.35)] transition-all hover:brightness-110 cursor-pointer"
         >
-          + Add new user
+          + Add new organization member
         </button>
       </div>
 

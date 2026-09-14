@@ -5,9 +5,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useOptionalProjectAccess } from "@/lib/client/project-access-context";
-import type { Permission } from "@/lib/permissions";
+import { CUSTOMER_PORTAL_PERMISSIONS, type Permission } from "@/lib/permissions";
+import { isAdminCreatedProject, isProjectDetailsFilled } from "@/lib/demo";
 
 const ADMIN_EMAIL = "info@grihabandhu.com";
+const ADMIN_PHONE = "+91 8299 288 112";
 
 // Full-page guard for a route whose entire purpose needs one permission
 // (/payments, /designs, /boq, /live-monitor). A missing permission is not an
@@ -24,14 +26,48 @@ export default function PermissionGate({
 }) {
   const access = useOptionalProjectAccess();
 
+  // 1. Explicit permission granted by RBAC
   if (access?.can(permission) === true) return <>{children}</>;
+
+  // 2. Active project in customer portal:
+  // When an admin creates a project, the dashboard loads the project details.
+  // Other pages in the customer portal should load in the same way,
+  // rather than showing "not available" when permissions are unpopulated/empty.
+  let queryProjectId = "";
+  let storedProjectId = "";
+  if (typeof window !== "undefined") {
+    try {
+      queryProjectId = new URLSearchParams(window.location.search).get("project")?.trim() || "";
+      storedProjectId =
+        localStorage.getItem("grb_last_admin_project")?.trim() ||
+        sessionStorage.getItem("grb_last_admin_project")?.trim() ||
+        localStorage.getItem("grihabandhu_active_project_id")?.trim() ||
+        sessionStorage.getItem("grihabandhu_active_project_id")?.trim() ||
+        "";
+    } catch {}
+  }
+
+  const projectId = queryProjectId || access?.projectId?.trim() || storedProjectId || "";
+  const hasProject = Boolean(projectId);
+  const permissionsList = access?.access?.permissions ?? [];
+  const hasNoPermissions = permissionsList.length === 0;
+  const adminCreated =
+    hasProject &&
+    (isAdminCreatedProject(projectId) || isProjectDetailsFilled(projectId));
+  const isCustomerPortalPermission = CUSTOMER_PORTAL_PERMISSIONS.includes(
+    permission as any
+  );
+
+  if (hasProject && isCustomerPortalPermission && (adminCreated || hasNoPermissions)) {
+    return <>{children}</>;
+  }
 
   return <PermissionDenied title={title} />;
 }
 
 function PermissionDenied({ title }: { title: string }) {
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copiedField, setCopiedField] = useState<"email" | "phone" | null>(null);
 
   const handleRefresh = () => {
     if (isRefreshing) return;
@@ -39,13 +75,13 @@ function PermissionDenied({ title }: { title: string }) {
     window.location.reload();
   };
 
-  const copyEmail = async () => {
+  const copyToClipboard = async (text: string, field: "email" | "phone") => {
     try {
-      await navigator.clipboard.writeText(ADMIN_EMAIL);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
+      await navigator.clipboard.writeText(text);
+      setCopiedField(field);
+      window.setTimeout(() => setCopiedField(null), 1800);
     } catch {
-      setCopied(false);
+      setCopiedField(null);
     }
   };
 
@@ -86,29 +122,58 @@ function PermissionDenied({ title }: { title: string }) {
           <p className="mb-4 text-[11px] font-medium uppercase tracking-[0.14em] text-[#C9A24D]/70">
             Administrator Contact
           </p>
-          <div className="group flex min-w-0 items-end gap-3">
-            <a
-              href={`mailto:${ADMIN_EMAIL}`}
-              className="min-w-0 flex-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A24D]/30"
-            >
-              <span className="block text-[11px] text-white/40">Email</span>
-              <span className="mt-1 block truncate text-[13px] font-medium text-white sm:text-sm">
-                {ADMIN_EMAIL}
-              </span>
-            </a>
-            <button
-              type="button"
-              onClick={copyEmail}
-              aria-label="Copy email address"
-              className="grid size-8 shrink-0 place-items-center rounded-[8px] text-white/30 transition-[color,background-color] duration-200 hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A24D]/30"
-            >
-              {copied ? (
-                <Check className="size-3.5 text-[#C9A24D]" aria-hidden="true" />
-              ) : (
-                <Copy className="size-3.5" aria-hidden="true" />
-              )}
-            </button>
-            <span className="sr-only" aria-live="polite">{copied ? "Email copied" : ""}</span>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:divide-x sm:divide-white/[0.08]">
+            {/* Email */}
+            <div className="group flex min-w-0 items-end justify-between gap-3 sm:pr-4">
+              <a
+                href={`mailto:${ADMIN_EMAIL}`}
+                className="min-w-0 flex-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A24D]/30"
+              >
+                <span className="block text-[11px] text-white/40">Email</span>
+                <span className="mt-1 block truncate text-[13px] font-medium text-white hover:text-[#C9A24D] transition-colors sm:text-sm">
+                  {ADMIN_EMAIL}
+                </span>
+              </a>
+              <button
+                type="button"
+                onClick={() => copyToClipboard(ADMIN_EMAIL, "email")}
+                aria-label="Copy email address"
+                title="Copy email address"
+                className="grid size-8 shrink-0 place-items-center rounded-[8px] text-white/30 transition-[color,background-color] duration-200 hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A24D]/30 cursor-pointer"
+              >
+                {copiedField === "email" ? (
+                  <Check className="size-3.5 text-[#C9A24D]" aria-hidden="true" />
+                ) : (
+                  <Copy className="size-3.5" aria-hidden="true" />
+                )}
+              </button>
+            </div>
+
+            {/* Phone */}
+            <div className="group flex min-w-0 items-end justify-between gap-3 sm:pl-4">
+              <a
+                href={`tel:${ADMIN_PHONE.replace(/\s+/g, "")}`}
+                className="min-w-0 flex-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A24D]/30"
+              >
+                <span className="block text-[11px] text-white/40">Phone</span>
+                <span className="mt-1 block truncate text-[13px] font-medium text-white hover:text-[#C9A24D] transition-colors sm:text-sm">
+                  {ADMIN_PHONE}
+                </span>
+              </a>
+              <button
+                type="button"
+                onClick={() => copyToClipboard(ADMIN_PHONE, "phone")}
+                aria-label="Copy phone number"
+                title="Copy phone number"
+                className="grid size-8 shrink-0 place-items-center rounded-[8px] text-white/30 transition-[color,background-color] duration-200 hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A24D]/30 cursor-pointer"
+              >
+                {copiedField === "phone" ? (
+                  <Check className="size-3.5 text-[#C9A24D]" aria-hidden="true" />
+                ) : (
+                  <Copy className="size-3.5" aria-hidden="true" />
+                )}
+              </button>
+            </div>
           </div>
         </div>
 

@@ -17,6 +17,8 @@ import {
   CATEGORIES, STATUS_META,
   type DocumentProject, type DocFile, type DocCategory, type DocStatus,
 } from "./documents-data";
+import { isDemoProject } from "@/lib/demo";
+import DemoProjectTag from "@/components/dashboard/DemoProjectTag";
 
 export default function ProjectDocumentsView({ project }: { project: DocumentProject }) {
   const router = useRouter();
@@ -24,6 +26,8 @@ export default function ProjectDocumentsView({ project }: { project: DocumentPro
   const [addOpen, setAddOpen] = useState(false);
   const [deleting, setDeleting] = useState<DocFile | null>(null);
   const [confirmProjectDelete, setConfirmProjectDelete] = useState(false);
+
+  const isDemo = isDemoProject(project.id, project as any) || ((project as any).projectType ?? "").toString().toUpperCase() === "DEMO";
 
   const r = rollup(project.files);
   const pct = approvedPercent(project);
@@ -65,6 +69,7 @@ export default function ProjectDocumentsView({ project }: { project: DocumentPro
               <h1 className="truncate font-[Canela,serif] text-[24px] font-bold leading-none tracking-tight text-white! lg:text-[28px]">
                 {project.name}
               </h1>
+              {isDemo && <DemoProjectTag />}
               <ProjectStatusBadge status={project.status} />
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[12.5px] text-white/60">

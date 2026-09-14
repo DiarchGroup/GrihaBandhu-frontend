@@ -7,6 +7,7 @@ import { isOrgAdminUser } from "@/lib/roles";
 import AdminDashboardNavbar from "@/components/layout/Admin-Dashboard-navbar";
 import { ScopeProvider } from "@/lib/scope";
 import SessionSync from "@/components/auth/SessionSync";
+import UserJourneyTracker from "@/components/analytics/UserJourneyTracker";
 import ExternalRedirect from "@/components/auth/ExternalRedirect";
 
 export const dynamic = "force-dynamic";
@@ -29,6 +30,7 @@ export default async function FinanceLayout({ children }: { children: ReactNode 
       {/* no scroll container — the document scrolls so the navbar's sticky top-0 works */}
       <div className="flex flex-col min-h-screen bg-black text-white font-sans dashboard-portal">
         <SessionSync />
+        <UserJourneyTracker organizationId={user.organizationId ?? undefined} />
         {/* Admin navbar, finance variant */}
         <AdminDashboardNavbar user={user} variant="finance" />
         <main className="flex-1 bg-black">

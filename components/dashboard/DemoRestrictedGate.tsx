@@ -8,7 +8,6 @@ import {
   Check,
   Mail,
   Phone,
-  Lock,
 } from "lucide-react";
 import { useOptionalProjectAccess } from "@/lib/client/project-access-context";
 import { useQuery } from "@tanstack/react-query";
@@ -19,6 +18,45 @@ export { isDemoProject };
 
 const ADMIN_EMAIL = "Info@grihabandhu.com";
 const ADMIN_PHONE = "+91 8299 288 112";
+
+interface FeaturePreviewInfo {
+  image: string;
+  alt: string;
+  tag: string;
+  desc: string;
+  objectPosition?: string;
+}
+
+const FEATURE_PREVIEWS: Record<string, FeaturePreviewInfo> = {
+  "Live Monitor": {
+    image: "/customer/preview-live-monitor.png",
+    alt: "Live Monitor 24×7 Camera Surveillance",
+    tag: "24×7 Live Camera Feeds",
+    desc: "AI-assisted multi-angle site monitoring with real-time health alerts.",
+    objectPosition: "center top",
+  },
+  "BOQ Estimator": {
+    image: "/customer/preview-boq.png",
+    alt: "BOQ Estimator & Budget Breakdown",
+    tag: "Itemized Cost Breakdown",
+    desc: "Transparent material, labor, and finishing estimate calculations.",
+    objectPosition: "center top",
+  },
+  "Material Hub": {
+    image: "/customer/preview-material-hub.png",
+    alt: "Material Hub & Procurement Logs",
+    tag: "Certified Material Batches",
+    desc: "End-to-end dispatch, delivery, and testing logs for all materials.",
+    objectPosition: "center top",
+  },
+  "Payments": {
+    image: "/customer/preview-payments.png",
+    alt: "Payments & Escrow Billing Overview",
+    tag: "Milestone Escrow Billing",
+    desc: "Secure stage-wise milestone approvals and verified GST billing.",
+    objectPosition: "center top",
+  },
+};
 
 interface DemoRestrictedGateProps {
   title: string;
@@ -69,7 +107,7 @@ function Frosted3DLock() {
         <radialGradient id="specular-glow" cx="80" cy="72" r="50" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.22" />
           <stop offset="60%" stopColor="#FFFFFF" stopOpacity="0.03" />
-          <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+          <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.0" />
         </radialGradient>
 
         {/* Keyhole socket ring */}
@@ -186,8 +224,22 @@ export default function DemoRestrictedGate({
 }: DemoRestrictedGateProps) {
   const access = useOptionalProjectAccess();
   const searchParams = useSearchParams();
-  const queryProjectId = searchParams?.get("project") || "";
-  const projectId = projectIdOverride || access?.projectId || queryProjectId || "";
+  let searchPid = searchParams?.get("project") || "";
+  let storedPid = "";
+  if (typeof window !== "undefined") {
+    try {
+      if (!searchPid) {
+        searchPid = new URLSearchParams(window.location.search).get("project")?.trim() || "";
+      }
+      storedPid =
+        localStorage.getItem("grb_last_admin_project")?.trim() ||
+        sessionStorage.getItem("grb_last_admin_project")?.trim() ||
+        localStorage.getItem("grihabandhu_active_project_id")?.trim() ||
+        sessionStorage.getItem("grihabandhu_active_project_id")?.trim() ||
+        "";
+    } catch {}
+  }
+  const projectId = projectIdOverride || searchPid || access?.projectId || storedPid || "";
   const [copiedField, setCopiedField] = useState<"email" | "phone" | null>(null);
 
   const { data: project } = useQuery({
@@ -233,6 +285,14 @@ export default function DemoRestrictedGate({
     return <>{children}</>;
   }
 
+  const defaultPreview: FeaturePreviewInfo = {
+    image: "/customer/preview-live-monitor.png",
+    alt: `${title} Preview`,
+    tag: `${title} Preview`,
+    desc: `Contact the administrator to explore the full capabilities of ${title.toLowerCase()}.`,
+  };
+  const preview = FEATURE_PREVIEWS[title] || defaultPreview;
+
   return (
     <div className="relative min-h-[calc(100vh-84px)] w-full overflow-hidden isolate">
       {/* Soft Blurred Page Content in Background */}
@@ -244,116 +304,155 @@ export default function DemoRestrictedGate({
       </div>
 
       {/* Dark Translucent Backdrop Overlay */}
-      <div className="fixed inset-0 z-[90] bg-black/45 backdrop-blur-[2px] pointer-events-none" />
+      <div className="fixed inset-0 z-[90] bg-black/50 backdrop-blur-[3px] pointer-events-none" />
 
       {/* Floating Centered Luxury Modal Frame */}
-      <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 pointer-events-none select-none">
-        {/* Outer Container with Bronze/Gold Outline */}
-        <div className="relative w-full max-w-[360px] sm:max-w-[385px] rounded-[26px] sm:rounded-[30px] border border-[#C5A059]/35 bg-[#0E0E10]/95 backdrop-blur-2xl p-2.5 sm:p-3 shadow-[0_25px_80px_rgba(0,0,0,0.95),0_0_40px_rgba(197,160,89,0.12)] flex flex-col gap-2.5 pointer-events-auto select-auto animate-in fade-in zoom-in-95 duration-200">
+      <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-5 pointer-events-none select-none">
+        {/* Outer Container with Bronze/Gold Outline - increased width so full image can be seen */}
+        <div className="relative w-full max-w-[420px] sm:max-w-[960px] md:max-w-[1020px] lg:max-w-[1060px] sm:h-[384px] rounded-[24px] sm:rounded-[28px] border border-[#C5A059]/35 bg-[#0E0E10]/95 backdrop-blur-2xl p-3 sm:p-3.5 shadow-[0_25px_80px_rgba(0,0,0,0.95),0_0_40px_rgba(197,160,89,0.12)] flex flex-col sm:flex-row items-stretch gap-3 sm:gap-3.5 pointer-events-auto select-auto animate-in fade-in zoom-in-95 duration-200">
 
-          {/* Top Panel: 3D Lock + Title + Description + Action Buttons */}
-          <div className="relative w-full rounded-[20px] sm:rounded-[22px] bg-[#18181A] border border-white/[0.04] px-5 py-5 sm:px-6 sm:py-6 flex flex-col items-center text-center shadow-inner">
-            {/* Halo Background Well with 3D Lock */}
-            <div className="relative size-18 sm:size-20 rounded-full bg-[#121214] flex items-center justify-center mb-2.5 sm:mb-3 shadow-[inset_0_2px_8px_rgba(0,0,0,0.85)] border border-white/[0.03]">
-              <div className="absolute inset-0 rounded-full bg-white/[0.015] pointer-events-none" />
-              <Frosted3DLock />
+          {/* Left Column: Full Feature Preview (Increased width for zero clipping & uniform height) */}
+          <div className="relative w-full sm:w-[59%] md:w-[60%] lg:w-[61%] sm:h-full rounded-[18px] sm:rounded-[22px] bg-[#141417] border border-white/[0.06] p-3 sm:p-3.5 flex flex-col justify-between gap-2.5 shadow-inner">
+            {/* Top Bar: macOS window dots & live feature tag */}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-1.5">
+                <span className="size-2 rounded-full bg-red-500/80" />
+                <span className="size-2 rounded-full bg-amber-500/80" />
+                <span className="size-2 rounded-full bg-emerald-500/80" />
+                <span className="ml-1.5 text-[11px] font-medium text-zinc-400">
+                  {title} Preview
+                </span>
+              </div>
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[10px] font-medium text-emerald-400">
+                <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                {preview.tag}
+              </span>
             </div>
 
-            {/* Title & Description */}
-            <h3 className="font-serif text-[19px] sm:text-[21px] font-normal text-[#D2AB67] tracking-normal leading-tight mb-1.5">
-              {title}
-            </h3>
-            <p className="text-[11px] sm:text-[11.5px] text-zinc-400 font-normal leading-relaxed max-w-[270px] sm:max-w-[290px] mb-4.5 sm:mb-5">
-              You are on <span className="font-medium text-zinc-300">Demo Project</span>. Contact the administrator to see full feature of {title.toLowerCase()}.
+            {/* Full Screenshot / Asset Chamber (Uses full space with zero clipping) */}
+            <div className="relative w-full flex-1 min-h-[220px] sm:min-h-[262px] sm:max-h-[265px] overflow-hidden rounded-[12px] sm:rounded-[14px] border border-white/10 bg-[#0A0A0D] shadow-lg">
+              <img
+                src={preview.image}
+                alt={preview.alt}
+                className="w-full h-full object-cover block"
+                style={{ objectPosition: preview.objectPosition || "center top" }}
+              />
+            </div>
+
+            {/* Caption underneath screenshot */}
+            <p className="text-[10.5px] sm:text-[11px] text-zinc-400 leading-snug">
+              {preview.desc}
             </p>
-
-            {/* Action Buttons */}
-            <div className="flex items-center gap-2.5 w-full max-w-[320px]">
-              {/* Primary Amber-Gold Pill Button */}
-              <Link
-                href={projectId ? `/ai-planner?project=${encodeURIComponent(projectId)}` : "/ai-planner"}
-                className="flex-1 inline-flex h-9.5 sm:h-10 items-center justify-center rounded-full bg-gradient-to-b from-[#D89F38] via-[#C98F2B] to-[#A66F17] hover:brightness-105 active:scale-[0.98] text-white text-[11.5px] sm:text-[12px] font-medium tracking-wide shadow-[0_4px_14px_rgba(216,159,56,0.22)] transition-all whitespace-nowrap"
-              >
-                Explore AI planner
-              </Link>
-
-              {/* Secondary Dark Pill Button */}
-              <Link
-                href={projectId ? `/dashboard?project=${encodeURIComponent(projectId)}` : "/dashboard"}
-                className="flex-1 inline-flex h-9.5 sm:h-10 items-center justify-center rounded-full border border-white/10 bg-[#1C1C1F] hover:bg-[#25252A] active:scale-[0.98] text-zinc-200 text-[11.5px] sm:text-[12px] font-medium tracking-wide transition-all whitespace-nowrap"
-              >
-                Back to dashboard
-              </Link>
-            </div>
           </div>
 
-          {/* Bottom Panel: Contact Info (Email & Phone) */}
-          <div className="w-full rounded-[16px] sm:rounded-[18px] bg-[#18181A] border border-white/[0.04] p-3 sm:p-3.5">
-            <div className="grid grid-cols-2 gap-3 sm:gap-4 divide-x divide-white/[0.06]">
-              {/* Email Column */}
-              <div className="flex flex-col gap-1 pr-2">
-                <div className="flex items-center gap-1.5 text-zinc-400">
-                  <Mail className="size-3 text-[#D2AB67] shrink-0" />
-                  <span className="text-[10.5px] sm:text-[11px] font-medium tracking-tight">
-                    {emailLabel}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleCopy("email", ADMIN_EMAIL)}
-                    className="ml-auto inline-flex items-center justify-center text-zinc-500 hover:text-[#D2AB67] transition-colors p-0.5"
-                    title="Copy Email"
-                    aria-label="Copy Email"
-                  >
-                    {copiedField === "email" ? (
-                      <Check className="size-3 text-[#D2AB67]" />
-                    ) : (
-                      <Copy className="size-3" />
-                    )}
-                  </button>
-                </div>
-                <a
-                  href={`mailto:${ADMIN_EMAIL}`}
-                  className="text-[11.5px] sm:text-[12px] font-medium text-white hover:text-[#D2AB67] transition-colors truncate"
-                  title={ADMIN_EMAIL}
-                >
-                  {ADMIN_EMAIL}
-                </a>
+          {/* Right Column: Gate Info, Actions & Admin Contact */}
+          <div className="flex-1 sm:h-full flex flex-col gap-2.5 sm:gap-3 justify-between">
+            {/* Main Content Card: Lock + Title + Description + Buttons */}
+            <div className="relative w-full flex-1 rounded-[18px] sm:rounded-[22px] bg-[#18181A] border border-white/[0.04] px-5 py-4 sm:px-6 sm:py-5 flex flex-col items-center justify-center text-center shadow-inner">
+              {/* Halo Background Well with 3D Lock */}
+              <div className="relative size-16 sm:size-18 rounded-full bg-[#121214] flex items-center justify-center mb-2 sm:mb-2.5 shadow-[inset_0_2px_8px_rgba(0,0,0,0.85)] border border-white/[0.03]">
+                <div className="absolute inset-0 rounded-full bg-white/[0.015] pointer-events-none" />
+                <Frosted3DLock />
               </div>
 
-              {/* Phone Column */}
-              <div className="flex flex-col gap-1 pl-3 sm:pl-4">
-                <div className="flex items-center gap-1.5 text-zinc-400">
-                  <Phone className="size-3 text-[#D2AB67] shrink-0" />
-                  <span className="text-[10.5px] sm:text-[11px] font-medium tracking-tight">
-                    Phone
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleCopy("phone", ADMIN_PHONE)}
-                    className="ml-auto inline-flex items-center justify-center text-zinc-500 hover:text-[#D2AB67] transition-colors p-0.5"
-                    title="Copy Phone"
-                    aria-label="Copy Phone"
-                  >
-                    {copiedField === "phone" ? (
-                      <Check className="size-3 text-[#D2AB67]" />
-                    ) : (
-                      <Copy className="size-3" />
-                    )}
-                  </button>
-                </div>
-                <a
-                  href={`tel:${ADMIN_PHONE.replace(/\s+/g, "")}`}
-                  className="text-[11.5px] sm:text-[12px] font-medium text-white hover:text-[#D2AB67] transition-colors truncate"
-                  title={ADMIN_PHONE}
+              {/* Title & Description */}
+              <h3 className="font-serif text-[18px] sm:text-[20px] font-normal text-[#D2AB67] tracking-normal leading-tight mb-1">
+                {title}
+              </h3>
+              <p className="text-[11px] sm:text-[11.5px] text-zinc-400 font-normal leading-relaxed max-w-[280px] mb-3.5 sm:mb-4">
+                You are on <span className="font-medium text-zinc-300">Demo Project</span>. Contact the administrator to see full feature of {title.toLowerCase()}.
+              </p>
+
+              {/* Action Buttons */}
+              <div className="flex items-center gap-2.5 w-full max-w-[320px]">
+                {/* Primary Amber-Gold Pill Button */}
+                <Link
+                  href={projectId ? `/ai-planner?project=${encodeURIComponent(projectId)}` : "/ai-planner"}
+                  className="flex-1 inline-flex h-9 sm:h-9.5 items-center justify-center rounded-full bg-gradient-to-b from-[#D89F38] via-[#C98F2B] to-[#A66F17] hover:brightness-105 active:scale-[0.98] text-white text-[11px] sm:text-[11.5px] font-medium tracking-wide shadow-[0_4px_14px_rgba(216,159,56,0.22)] transition-all whitespace-nowrap"
                 >
-                  {ADMIN_PHONE}
-                </a>
+                  Explore AI planner
+                </Link>
+
+                {/* Secondary Dark Pill Button */}
+                <Link
+                  href={projectId ? `/dashboard?project=${encodeURIComponent(projectId)}` : "/dashboard"}
+                  className="flex-1 inline-flex h-9 sm:h-9.5 items-center justify-center rounded-full border border-white/10 bg-[#1C1C1F] hover:bg-[#25252A] active:scale-[0.98] text-zinc-200 text-[11px] sm:text-[11.5px] font-medium tracking-wide transition-all whitespace-nowrap"
+                >
+                  Back to dashboard
+                </Link>
+              </div>
+            </div>
+
+            {/* Bottom Panel: Contact Info (Email & Phone) */}
+            <div className="w-full rounded-[14px] sm:rounded-[16px] bg-[#18181A] border border-white/[0.04] p-2.5 sm:p-3">
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3 divide-x divide-white/[0.06]">
+                {/* Email Column */}
+                <div className="flex flex-col gap-0.5 pr-2">
+                  <div className="flex items-center gap-1.5 text-zinc-400">
+                    <Mail className="size-3 text-[#D2AB67] shrink-0" />
+                    <span className="text-[10px] sm:text-[10.5px] font-medium tracking-tight">
+                      {emailLabel}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleCopy("email", ADMIN_EMAIL)}
+                      className="ml-auto inline-flex items-center justify-center text-zinc-500 hover:text-[#D2AB67] transition-colors p-0.5"
+                      title="Copy Email"
+                      aria-label="Copy Email"
+                    >
+                      {copiedField === "email" ? (
+                        <Check className="size-3 text-[#D2AB67]" />
+                      ) : (
+                        <Copy className="size-3" />
+                      )}
+                    </button>
+                  </div>
+                  <a
+                    href={`mailto:${ADMIN_EMAIL}`}
+                    className="text-[11px] sm:text-[11.5px] font-medium text-white hover:text-[#D2AB67] transition-colors truncate"
+                    title={ADMIN_EMAIL}
+                  >
+                    {ADMIN_EMAIL}
+                  </a>
+                </div>
+
+                {/* Phone Column */}
+                <div className="flex flex-col gap-0.5 pl-2.5 sm:pl-3">
+                  <div className="flex items-center gap-1.5 text-zinc-400">
+                    <Phone className="size-3 text-[#D2AB67] shrink-0" />
+                    <span className="text-[10px] sm:text-[10.5px] font-medium tracking-tight">
+                      Phone
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleCopy("phone", ADMIN_PHONE)}
+                      className="ml-auto inline-flex items-center justify-center text-zinc-500 hover:text-[#D2AB67] transition-colors p-0.5"
+                      title="Copy Phone"
+                      aria-label="Copy Phone"
+                    >
+                      {copiedField === "phone" ? (
+                        <Check className="size-3 text-[#D2AB67]" />
+                      ) : (
+                        <Copy className="size-3" />
+                      )}
+                    </button>
+                  </div>
+                  <a
+                    href={`tel:${ADMIN_PHONE.replace(/\s+/g, "")}`}
+                    className="text-[11px] sm:text-[11.5px] font-medium text-white hover:text-[#D2AB67] transition-colors truncate"
+                    title={ADMIN_PHONE}
+                  >
+                    {ADMIN_PHONE}
+                  </a>
+                </div>
               </div>
             </div>
           </div>
 
         </div>
       </div>
+
+
     </div>
   );
 }

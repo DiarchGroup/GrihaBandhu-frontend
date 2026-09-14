@@ -17,6 +17,12 @@ export default function AmbientGlow() {
     return () => window.removeEventListener("mousemove", handleMouseMove);
   }, []);
 
+  useEffect(() => {
+    if (typeof window !== "undefined" && (window.location.search.includes("from=logo") || window.location.search.includes("ref=logo"))) {
+      window.history.replaceState({}, "", window.location.pathname);
+    }
+  }, []);
+
   return (
     <div 
       className="fixed pointer-events-none w-[500px] h-[500px] rounded-full blur-[60px] mix-blend-screen transition-transform duration-1000 ease-out z-[9999]"

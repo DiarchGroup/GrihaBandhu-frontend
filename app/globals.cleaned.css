@@ -2269,13 +2269,11 @@ img {
 /* Custom premium keyframes and animations */
 @keyframes fadeIn {
   from {
-    opacity: 0;
-    transform: translateY(12px);
+    opacity: 0.95;
   }
 
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -2292,7 +2290,7 @@ img {
 }
 
 .animate-fadeIn {
-  animation: fadeIn 800ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fadeIn 150ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 /* Global heading typography */
@@ -2691,7 +2689,6 @@ h4 *,
 /* Default body text weight */
 .dashboard-portal {
   /* Manrope Light/Regular */
-  animation: portalEntrance 600ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
   font-weight: 300 !important;
 }
 

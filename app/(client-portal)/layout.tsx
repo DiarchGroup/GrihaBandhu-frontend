@@ -1,5 +1,6 @@
-import { ReactNode } from "react";
+import { ReactNode, Suspense } from "react";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { getAuthenticatedUser, type SessionUser } from "@/lib/server/auth";
 import { isPlatformAdmin } from "@/lib/server/platform-admin";
 import { isProjectManager } from "@/lib/server/pm-access";
@@ -7,14 +8,16 @@ import { isSiteSupervisor } from "@/lib/server/supervisor-access";
 import { isArchitectDesigner } from "@/lib/server/architect-access";
 import { isEngineerConsultant } from "@/lib/server/engineer-access";
 import { resolveProjectId } from "@/lib/server/current-project";
-import { fetchProjectAccess } from "@/lib/server/project-access";
+import { fetchProjectAccess, loadProjectContext } from "@/lib/server/project-access";
 import { EMPTY_PROJECT_ACCESS } from "@/lib/permissions";
 import { isOrgAdminUser } from "@/lib/roles";
 import { ProjectAccessProvider } from "@/lib/client/project-access-context";
 import DashboardNavbar from "@/components/layout/Dashboard-navbar";
 import SessionSync from "@/components/auth/SessionSync";
+import UserJourneyTracker from "@/components/analytics/UserJourneyTracker";
 import ExternalRedirect from "@/components/auth/ExternalRedirect";
 import NavlinksTourStack from "@/components/dashboard/NavlinksTourStack";
+import ProjectActiveGuard from "@/components/dashboard/ProjectActiveGuard";
 
 export const dynamic = "force-dynamic";
 
@@ -53,22 +56,31 @@ export default async function PortalLayout({ children }: { children: ReactNode }
     if (await isRole(user)) redirect(section);
   }
 
-  const result = projectId ? await fetchProjectAccess(projectId) : null;
+  const contextResult = projectId ? await loadProjectContext(projectId) : null;
 
   // A 401 here means the session died between the /me above and this call.
-  if (result && !result.ok && result.failure === "unauthenticated") {
+  if (contextResult && !contextResult.ok && contextResult.failure === "unauthenticated") {
     return <ExternalRedirect loginRedirect />;
   }
 
+  // If user has no access to this project, redirect to the landing page.
+  if (contextResult && !contextResult.ok && (contextResult.failure === "forbidden" || contextResult.failure === "not-found")) {
+    redirect("/?from=logo");
+  }
+
   // No project, or /me refused: no permissions, so only ungated surfaces show.
-  const access = result?.ok ? result.data : EMPTY_PROJECT_ACCESS;
+  const access = contextResult?.ok ? contextResult.data.access : EMPTY_PROJECT_ACCESS;
 
   return (
     <ProjectAccessProvider projectId={projectId} access={access}>
       <div className="flex flex-col h-screen bg-[var(--lux-paper)] text-[var(--lux-ink)] font-sans overflow-hidden dashboard-portal">
         <SessionSync />
+        <UserJourneyTracker projectId={projectId ?? undefined} organizationId={user.organizationId ?? undefined} />
         <DashboardNavbar user={user} />
-        {projectId ? <NavlinksTourStack projectId={projectId} /> : null}
+        <Suspense fallback={null}>
+          <NavlinksTourStack projectId={projectId} />
+        </Suspense>
+        <ProjectActiveGuard projectId={projectId} />
         <main className="flex-1 min-h-0 overflow-y-auto">
           <div className="flex min-h-full flex-col w-full max-w-full px-4 sm:px-8 pt-6 pb-12">
             {children}

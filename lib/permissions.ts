@@ -28,6 +28,21 @@ export const PERMISSIONS = {
 
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
 
+// Standard portal permissions granted to a customer on their active project
+export const CUSTOMER_PORTAL_PERMISSIONS: ReadonlyArray<string> = [
+  PERMISSIONS.projectView,
+  PERMISSIONS.dashboardView,
+  PERMISSIONS.drawingView,
+  PERMISSIONS.drawingUploadRevision,
+  PERMISSIONS.boqView,
+  PERMISSIONS.boqCreateEstimate,
+  PERMISSIONS.estimateGenerate,
+  PERMISSIONS.estimateApprove,
+  PERMISSIONS.cameraView,
+  PERMISSIONS.paymentView,
+  PERMISSIONS.documentApprove,
+];
+
 // Human labels for the permission list on the profile page, grouped by the area
 // each one governs. Every value in PERMISSIONS appears exactly once — a new
 // permission needs a row here to show up.

@@ -201,10 +201,13 @@ function AdminDashboardNavbar({ user, variant = "orgadmin" }: { user: SessionUse
         <div className="flex items-center gap-3 shrink-0">
           <Link
             href="/"
-            onClick={() => {
+            prefetch={false}
+            onClick={(e) => {
               try {
                 document.cookie = "from_logo=1; path=/; max-age=60";
               } catch {}
+              e.preventDefault();
+              window.location.href = "/";
             }}
             className="flex items-center gap-2 select-none hover:opacity-90 transition-opacity cursor-pointer"
           >
@@ -219,7 +222,7 @@ function AdminDashboardNavbar({ user, variant = "orgadmin" }: { user: SessionUse
               {items.map((item) => {
                 const on = isActive(item);
                 return (
-                  <Link key={item.href} href={item.href} prefetch={false} className={`${PILL_BASE} ${on ? PILL_ON : PILL_OFF}`}>
+                  <Link key={item.href} href={item.href} scroll={false} className={`${PILL_BASE} ${on ? PILL_ON : PILL_OFF}`}>
                     {navIcon(item, on, "size-3.5")}
                     <span className="leading-none">{item.label}</span>
                   </Link>
@@ -231,7 +234,7 @@ function AdminDashboardNavbar({ user, variant = "orgadmin" }: { user: SessionUse
           {extras && (
             <Link
               href="/orgadmin-notifications"
-              prefetch={false}
+              scroll={false}
               aria-label="Notifications"
               title="Notifications"
               aria-current={onNotifications ? "page" : undefined}
@@ -246,7 +249,7 @@ function AdminDashboardNavbar({ user, variant = "orgadmin" }: { user: SessionUse
           )}
 
           <div ref={menuRef} className="relative flex items-center gap-0.5">
-            <Link href={profileHref} prefetch={false} aria-label="Your profile" className="rounded-full p-1 hover:bg-white/5 transition-colors cursor-pointer">
+            <Link href={profileHref} scroll={false} aria-label="Your profile" className="rounded-full p-1 hover:bg-white/5 transition-colors cursor-pointer">
               {avatar}
             </Link>
             <button
@@ -280,7 +283,7 @@ function AdminDashboardNavbar({ user, variant = "orgadmin" }: { user: SessionUse
                       <Link
                         key={item.href}
                         href={item.href}
-                        prefetch={false}
+                        scroll={false}
                         role="menuitem"
                         onClick={() => setMenuOpen(false)}
                         className={`${ROW_BASE} ${on ? "bg-white/10 text-white" : "text-white/90 hover:bg-white/10"}`}
@@ -292,7 +295,7 @@ function AdminDashboardNavbar({ user, variant = "orgadmin" }: { user: SessionUse
                   })}
                 </div>
 
-                <Link href={profileHref} prefetch={false} role="menuitem" onClick={() => setMenuOpen(false)} className={`${ROW_BASE} text-white/90 hover:bg-white/10`}>
+                <Link href={profileHref} scroll={false} role="menuitem" onClick={() => setMenuOpen(false)} className={`${ROW_BASE} text-white/90 hover:bg-white/10`}>
                   <UserRound size={15} className="shrink-0" /> Your profile
                 </Link>
 

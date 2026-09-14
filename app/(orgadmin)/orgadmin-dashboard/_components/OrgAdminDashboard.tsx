@@ -10,8 +10,21 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
-import { deleteProject, fetchMyOrganization, fetchOrganizations, fetchOrgMembers, fetchProjects, fetchProjectsForOrg, type Organization, type Project } from "@/lib/projects";
+import {
+  deleteProject,
+  enrichProjects,
+  fetchMyOrganization,
+  fetchOrganizations,
+  fetchOrgMembers,
+  fetchProjects,
+  fetchProjectsForOrg,
+  projectMatchesQuery,
+  type DirectoryUser,
+  type Organization,
+  type Project,
+} from "@/lib/projects";
 import { isDemoProject } from "@/lib/demo";
+import DemoProjectTag from "@/components/dashboard/DemoProjectTag";
 import { useScope } from "@/lib/scope";
 import AddProjectModal from "../../orgadmin-projects/_components/AddProjectModal";
 
@@ -64,12 +77,18 @@ export default function OrgAdminDashboard({
   // Org member count for the Team Members card — the same list the Teams page
   // tabulates, so the two never disagree.
   const [teamMembers, setTeamMembers] = useState(0);
+  const [orgMembers, setOrgMembers] = useState<DirectoryUser[]>([]);
   const [loadingMembers, setLoadingMembers] = useState(true);
 
   useEffect(() => {
     let active = true;
     void fetchOrgMembers()
-      .then((list) => { if (active) setTeamMembers(list.length); })
+      .then((list) => {
+        if (active) {
+          setTeamMembers(list.length);
+          setOrgMembers(list);
+        }
+      })
       .finally(() => { if (active) setLoadingMembers(false); });
     return () => { active = false; };
   }, []);
@@ -103,6 +122,8 @@ export default function OrgAdminDashboard({
     const list = await fetchScopedProjects();
     setProjects(list);
     setLoading(false);
+    const enriched = await enrichProjects(list);
+    setProjects(enriched);
   }, [fetchScopedProjects]);
 
   useEffect(() => {
@@ -112,6 +133,8 @@ export default function OrgAdminDashboard({
       setLoading(true);
       const list = await fetchScopedProjects();
       if (active) { setProjects(list); setLoading(false); }
+      const enriched = await enrichProjects(list);
+      if (active) { setProjects(enriched); }
     })();
     return () => { active = false; };
   }, [fetchScopedProjects]);
@@ -123,11 +146,9 @@ export default function OrgAdminDashboard({
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return withStatus;
-    // Status included, matching the projects table's search.
-    return withStatus.filter((p) =>
-      [p.name, p.customerName, p.location, p.status].some((v) => v?.toLowerCase().includes(q))
-    );
-  }, [withStatus, query]);
+    // Status, email, phone, and member identities included so searching by client email matches.
+    return withStatus.filter((p) => projectMatchesQuery(p, q, orgMembers));
+  }, [withStatus, query, orgMembers]);
 
   const totalProjects = projects.length;
   const totalRevenue = useMemo(() => {
@@ -276,7 +297,7 @@ export default function OrgAdminDashboard({
               <input
                 value={query}
                 onChange={(e) => { setQuery(e.target.value); setPage(1); }}
-                placeholder="Search projects by name, customer, location or status…"
+                placeholder="Search projects by name, customer, email, location or status…"
                 className="h-12 w-full rounded-full border border-[#2B2B2E] bg-[#161618] pl-11 pr-4 text-[13px] text-white placeholder:text-zinc-500 outline-none shadow-sm transition-all focus:border-[#D4A345]"
               />
             </div>
@@ -436,14 +457,24 @@ function Row({ p, rowIndex = 0, onOpen, onEdit, onDeleted }: { p: Project; rowIn
           >
             {formattedName}
           </Link>
-          {isDemo && (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] sm:text-[10.5px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30 whitespace-nowrap">
-              Demo Project
+          {isDemo && <DemoProjectTag />}
+        </div>
+      </Td>
+      <Td className="font-medium text-zinc-200 py-4">
+        <div className="flex flex-col">
+          <span className="capitalize">{formattedCustomer}</span>
+          {p.clientEmail && (
+            <span className="text-[11px] text-zinc-400 font-normal lowercase tracking-normal">
+              {p.clientEmail}
+            </span>
+          )}
+          {(p.clientPhone || p.customerPhone) && (
+            <span className="text-[11px] text-zinc-400 font-normal tracking-normal">
+              {p.clientPhone || p.customerPhone}
             </span>
           )}
         </div>
       </Td>
-      <Td className="font-medium text-zinc-200 py-4 capitalize">{formattedCustomer}</Td>
       {/* Capped and clipped: a full street address would otherwise stretch the
           column past every other one. title= shows it whole on hover. */}
       <Td className="text-zinc-200 py-4">

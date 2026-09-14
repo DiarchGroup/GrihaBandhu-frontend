@@ -11,10 +11,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
-import { deleteProject, fetchMyProjects, sortProjectsByLastEditedOrAdded, updateProject, type Project } from "@/lib/projects";
+import { deleteProject, fetchMyProjects, projectMatchesQuery, sortProjectsByLastEditedOrAdded, updateProject, type Project } from "@/lib/projects";
 import { PROJECT_STATUSES, toProjectStatus } from "@/lib/project-status";
 import { useProjectsAccess } from "@/lib/client/use-projects-access";
 import { PERMISSIONS, hasPermission, type ProjectAccess } from "@/lib/permissions";
+import { isDemoProject } from "@/lib/demo";
+import DemoProjectTag from "@/components/dashboard/DemoProjectTag";
 
 const PAGE_SIZE = 8;
 
@@ -84,8 +86,7 @@ export default function FinancePaymentsView() {
     const range = PROGRESS_RANGES[progressFilter];
     const status = statusFilter.toLowerCase();
     return projects.filter((p) => {
-      const matchesQuery =
-        !q || [p.name, p.customerName, p.location, p.status].some((v) => v?.toLowerCase().includes(q));
+      const matchesQuery = !q || projectMatchesQuery(p, q);
       const matchesProgress =
         !range || (p.progressPercent !== undefined && p.progressPercent >= range[0] && p.progressPercent <= range[1]);
       const matchesStatus = !status || (p.status ?? "").toLowerCase() === status;
@@ -364,6 +365,8 @@ function Row({
     }
   };
 
+  const isDemo = isDemoProject(p.id, p) || (p.projectType ?? (p as any).project_type ?? "").toString().toUpperCase() === "DEMO";
+
   return (
     <tr
       className="group cursor-pointer text-[12.5px]"
@@ -371,9 +374,12 @@ function Row({
       title={`Double-click to open ${p.name}`}
     >
       <Td className={`${cell} pl-5`}>
-        <Link href={href} className="font-medium text-white! underline-offset-2 hover:underline">
-          {p.name}
-        </Link>
+        <div className="inline-flex items-center gap-2 flex-wrap">
+          <Link href={href} className="font-medium text-white! underline-offset-2 hover:underline">
+            {p.name}
+          </Link>
+          {isDemo && <DemoProjectTag />}
+        </div>
       </Td>
       <Td className={`${cell} text-white/80`}>{p.customerName ?? "—"}</Td>
       <Td className={`${cell} text-white/70`}>
@@ -545,6 +551,8 @@ function ProjectCard({
     router.push(href);
   };
 
+  const isDemo = isDemoProject(p.id, p) || (p.projectType ?? (p as any).project_type ?? "").toString().toUpperCase() === "DEMO";
+
   return (
     <article
       onClick={openCard}
@@ -553,11 +561,14 @@ function ProjectCard({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="truncate text-base sm:text-[17px] font-bold text-white">
-            <Link href={href} className="text-white hover:underline capitalize">
-              {p.name}
-            </Link>
-          </h3>
+          <div className="flex items-center gap-2 flex-wrap">
+            <h3 className="truncate text-base sm:text-[17px] font-bold text-white">
+              <Link href={href} className="text-white hover:underline capitalize">
+                {p.name}
+              </Link>
+            </h3>
+            {isDemo && <DemoProjectTag />}
+          </div>
           <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-400">
             <span className="inline-flex items-center gap-1.5">
               <Building2 className="size-3.5 text-[#C9A24D]" strokeWidth={1.75} />

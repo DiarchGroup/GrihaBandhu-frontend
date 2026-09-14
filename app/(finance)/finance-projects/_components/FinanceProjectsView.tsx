@@ -8,12 +8,13 @@ import {
   Activity, SlidersHorizontal, MapPin, IndianRupee, Wallet, User,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { fetchMyProjects, type Project } from "@/lib/projects";
+import { fetchMyProjects, projectMatchesQuery, type Project } from "@/lib/projects";
 import { PROJECT_STATUSES } from "@/lib/project-status";
 import { useProjectsAccess } from "@/lib/client/use-projects-access";
 import { PERMISSIONS, hasPermission, type ProjectAccess } from "@/lib/permissions";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { isDemoProject } from "@/lib/demo";
+import DemoProjectTag from "@/components/dashboard/DemoProjectTag";
 
 const PAGE_SIZE = 8;
 
@@ -52,7 +53,7 @@ export default function FinanceProjectsView() {
     const range = progressFilter ? PROGRESS_RANGES[progressFilter] : null;
 
     return projects.filter((p) => {
-      if (q && ![p.name, p.customerName, p.location, p.status].some((v) => v?.toLowerCase().includes(q))) {
+      if (q && !projectMatchesQuery(p, q)) {
         return false;
       }
       if (statusFilter && (p.status ?? "").toLowerCase() !== statusFilter.toLowerCase()) {
@@ -287,11 +288,7 @@ function TableRow({
           >
             {p.name ? p.name.replace(/\b[a-z]/g, (l) => l.toUpperCase()) : ""}
           </Link>
-          {isDemo && (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] sm:text-[10.5px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30 whitespace-nowrap">
-              Demo Project
-            </span>
-          )}
+          {isDemo && <DemoProjectTag />}
         </div>
       </td>
       <td className="text-zinc-200 py-4 capitalize font-medium">
@@ -352,9 +349,7 @@ function GridCard({
           <h3 className="text-base font-bold text-white group-hover:text-[#E5C158] transition-colors">
             {p.name}
           </h3>
-          <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${isDemo ? "bg-amber-500/10 text-amber-400" : "bg-emerald-500/10 text-emerald-400"}`}>
-            {isDemo ? "Demo" : "Regular"}
-          </span>
+          {isDemo && <DemoProjectTag label="Demo" />}
         </div>
 
         {p.customerName && (

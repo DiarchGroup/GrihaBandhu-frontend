@@ -6,8 +6,9 @@ import { useRouter } from "next/navigation";
 import { Loader2, Search, ChevronLeft, ChevronRight, Eye, CreditCard, ClipboardList, Camera, Pencil, Trash2, IndianRupee, Wallet, TrendingUp, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
-import { deleteProject, fetchMyProjects, type Project } from "@/lib/projects";
+import { deleteProject, fetchMyProjects, projectMatchesQuery, type Project } from "@/lib/projects";
 import { isDemoProject } from "@/lib/demo";
+import DemoProjectTag from "@/components/dashboard/DemoProjectTag";
 import { useProjectsAccess } from "@/lib/client/use-projects-access";
 import { PERMISSIONS, hasPermission, type ProjectAccess } from "@/lib/permissions";
 
@@ -56,9 +57,7 @@ export default function FinanceDashboard({ userName }: { userName: string }) {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return projects;
-    return projects.filter((p) =>
-      [p.name, p.customerName, p.location, p.status].some((v) => v?.toLowerCase().includes(q))
-    );
+    return projects.filter((p) => projectMatchesQuery(p, q));
   }, [projects, query]);
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
@@ -396,11 +395,7 @@ function Row({
           >
             {p.name ? p.name.replace(/\b[a-z]/g, (l) => l.toUpperCase()) : ""}
           </Link>
-          {isDemo && (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] sm:text-[10.5px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30 whitespace-nowrap">
-              Demo Project
-            </span>
-          )}
+          {isDemo && <DemoProjectTag />}
         </div>
       </Td>
       <Td className="font-medium text-zinc-200 py-4 capitalize">

@@ -10,6 +10,8 @@ import {
   rollup, collectedFor, collectedPercent, inr, formatDate,
   STATUS_META, type PaymentProject, type InstallmentStatus,
 } from "./payments-data";
+import { isDemoProject } from "@/lib/demo";
+import DemoProjectTag from "@/components/dashboard/DemoProjectTag";
 
 export default function ProjectPaymentsView({ project }: { project: PaymentProject }) {
   const router = useRouter();
@@ -18,6 +20,7 @@ export default function ProjectPaymentsView({ project }: { project: PaymentProje
   const collected = collectedFor(project);
   const pct = collectedPercent(project);
   const plural = (n: number) => `${n} installment${n === 1 ? "" : "s"}`;
+  const isDemo = isDemoProject(project.id, project as any) || ((project as any).projectType ?? "").toString().toUpperCase() === "DEMO";
 
   return (
     <section className="flex flex-1 flex-col gap-5">
@@ -36,9 +39,12 @@ export default function ProjectPaymentsView({ project }: { project: PaymentProje
 
       {/* Hero — mirrors the project detail header */}
       <div className="flex flex-col gap-3">
-        <h1 className="truncate font-[Canela,serif] text-[24px] font-bold leading-none tracking-tight text-white! lg:text-[28px]">
-          {project.name}
-        </h1>
+        <div className="flex items-center gap-3 flex-wrap">
+          <h1 className="truncate font-[Canela,serif] text-[24px] font-bold leading-none tracking-tight text-white! lg:text-[28px]">
+            {project.name}
+          </h1>
+          {isDemo && <DemoProjectTag />}
+        </div>
 
         {/* Who the project is for and how to reach them — same treatment as the
             project detail header. Customer comes from GET /projects; the phone

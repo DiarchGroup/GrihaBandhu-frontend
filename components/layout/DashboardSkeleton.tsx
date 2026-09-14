@@ -1,6 +1,6 @@
 export default function DashboardSkeleton() {
   return (
-    <div className="w-full flex flex-col gap-6 animate-pulse">
+    <div className="w-full flex flex-col gap-6 animate-pulse transition-opacity duration-200 delay-150">
       {/* Page header row */}
       <div className="flex items-center justify-between gap-4">
         <div className="h-8 w-48 rounded-md bg-zinc-800" />

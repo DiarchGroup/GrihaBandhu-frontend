@@ -4,7 +4,8 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Hash, User, Mail, Phone, Copy, Check, ChevronRight, CalendarDays, Home, CircleDollarSign, Pencil, Unlock, Loader2, ArrowRight } from "lucide-react";
 import { fetchProjectContacts, invalidateProjectCache, type Project } from "@/lib/projects";
-import { markProjectDetailsFilled, markAdminCreatedProject } from "@/lib/demo";
+import { markProjectDetailsFilled, markAdminCreatedProject, isDemoProject } from "@/lib/demo";
+import DemoProjectTag from "@/components/dashboard/DemoProjectTag";
 import { inr, useProjectModel, TABS } from "./detail/data";
 import { HeroStat, HeroProgressCard, GoldButton } from "./detail/shared";
 import AddProjectModal from "./AddProjectModal";
@@ -126,6 +127,7 @@ export default function ProjectDetailView({
 
   const formattedName = m.name ? m.name.replace(/\b[a-z]/g, (l) => l.toUpperCase()) : "";
   const formattedCustomer = m.customer ? m.customer.replace(/\b[a-z]/g, (l) => l.toUpperCase()) : "";
+  const isDemo = isDemoProject(project.id, project) || m.projectType === "DEMO";
 
   return (
     <div className="flex flex-1 flex-col gap-5">
@@ -147,15 +149,7 @@ export default function ProjectDetailView({
             <h1 className="font-[Canela,serif] text-[24px] font-bold leading-none tracking-tight text-white! lg:text-[28px] capitalize">
               {formattedName}
             </h1>
-            <span
-              className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-[11px] font-serif font-bold uppercase tracking-wider ${
-                m.projectType === "DEMO"
-                  ? "border border-amber-500/40 bg-amber-500/10 text-amber-400 shadow-[0_0_12px_rgba(245,158,11,0.2)]"
-                  : "border border-emerald-500/40 bg-emerald-500/10 text-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.2)]"
-              }`}
-            >
-              {m.projectType} PROJECT
-            </span>
+            {isDemo && <DemoProjectTag />}
           </div>
 
           {canEdit && (

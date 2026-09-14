@@ -4,7 +4,17 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X, Building2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { createProject, fetchOrgMembers, fetchProjectContacts, updateProject, type DirectoryUser, type NewProjectPayload, type Project, type UpdateProjectPayload } from "@/lib/projects";
+import {
+  createProject,
+  fetchOrgMembers,
+  fetchProjectContacts,
+  projectContactsCache,
+  updateProject,
+  type DirectoryUser,
+  type NewProjectPayload,
+  type Project,
+  type UpdateProjectPayload,
+} from "@/lib/projects";
 import DateField from "@/components/ui/date-field";
 import { isBudgetExceededError } from "@/lib/budget-guard";
 import { DEFAULT_PROJECT_STATUS, PROJECT_STATUSES, toProjectStatus } from "@/lib/project-status";
@@ -297,7 +307,20 @@ export default function AddProjectModal({
       try {
         await updateProject(editProject.id, payload);
         markProjectDetailsFilled(editProject.id);
-        markAdminCreatedProject(editProject.id, form.projectName);
+        markAdminCreatedProject(
+          editProject.id,
+          form.projectName,
+          form.customerName,
+          form.location,
+          Number(form.totalBudgetInr),
+          form.clientEmail
+        );
+        if (form.clientEmail.trim()) {
+          projectContactsCache.set(editProject.id, {
+            clientEmail: form.clientEmail.trim(),
+            memberEmails: [form.clientEmail.trim()],
+          });
+        }
         setSubmitting(false);
         setConfirmOpen(false);
         onSaved?.();
@@ -326,7 +349,20 @@ export default function AddProjectModal({
       const created = await createProject(payload);
       const pid = (created as any)?.id ?? form.projectName;
       markProjectDetailsFilled(pid);
-      markAdminCreatedProject(pid, form.projectName);
+      markAdminCreatedProject(
+        pid,
+        form.projectName,
+        form.customerName,
+        form.location,
+        Number(form.totalBudgetInr),
+        form.clientEmail
+      );
+      if (form.clientEmail.trim()) {
+        projectContactsCache.set(pid, {
+          clientEmail: form.clientEmail.trim(),
+          memberEmails: [form.clientEmail.trim()],
+        });
+      }
       setSubmitting(false);
       setConfirmOpen(false);
       onSaved?.();

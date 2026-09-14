@@ -10,11 +10,12 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FilterSelect } from "@/components/ui/filter-select";
-import { fetchMyProjects, sortProjectsByLastEditedOrAdded, updateProject, type Project } from "@/lib/projects";
+import { fetchMyProjects, projectMatchesQuery, sortProjectsByLastEditedOrAdded, updateProject, type Project } from "@/lib/projects";
 import { PROJECT_STATUSES, toProjectStatus } from "@/lib/project-status";
 import { useProjectsAccess } from "@/lib/client/use-projects-access";
 import { PERMISSIONS, hasPermission, type ProjectAccess } from "@/lib/permissions";
 import { isDemoProject } from "@/lib/demo";
+import DemoProjectTag from "@/components/dashboard/DemoProjectTag";
 
 const PAGE_SIZE = 8;
 
@@ -96,8 +97,7 @@ export default function PMProjectsView({ orgName }: { orgName: string }) {
     const status = statusFilter.toLowerCase();
     return projects.filter((p) => {
       // Status is searchable, so "delayed" narrows without the dropdown.
-      const matchesQuery =
-        !q || [p.name, p.customerName, p.location, p.status].some((v) => v?.toLowerCase().includes(q));
+      const matchesQuery = !q || projectMatchesQuery(p, q);
       const matchesProgress =
         !range || (p.progressPercent !== undefined && p.progressPercent >= range[0] && p.progressPercent <= range[1]);
       const matchesStatus = !status || (p.status ?? "").toLowerCase() === status;
@@ -340,11 +340,7 @@ function Row({
           <Link href={href} className="font-medium text-white! underline-offset-2 hover:underline">
             {p.name}
           </Link>
-          {isDemo && (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] sm:text-[10.5px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30 whitespace-nowrap">
-              Demo Project
-            </span>
-          )}
+          {isDemo && <DemoProjectTag />}
         </div>
       </Td>
       <Td className={`${cell} text-white/80`}>{p.customerName ?? "—"}</Td>

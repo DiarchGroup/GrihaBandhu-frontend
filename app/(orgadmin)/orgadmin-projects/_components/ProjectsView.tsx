@@ -12,9 +12,24 @@ import {
 import { Button } from "@/components/ui/button";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
-import { deleteProject, fetchOrganizations, fetchProjects, fetchProjectsForOrg, orgLabel, sortProjectsByLastEditedOrAdded, updateProject, type Organization, type Project } from "@/lib/projects";
+import {
+  deleteProject,
+  enrichProjects,
+  fetchOrganizations,
+  fetchOrgMembers,
+  fetchProjects,
+  fetchProjectsForOrg,
+  orgLabel,
+  projectMatchesQuery,
+  sortProjectsByLastEditedOrAdded,
+  updateProject,
+  type DirectoryUser,
+  type Organization,
+  type Project,
+} from "@/lib/projects";
 import { PROJECT_STATUSES, toProjectStatus } from "@/lib/project-status";
 import { isDemoProject } from "@/lib/demo";
+import DemoProjectTag from "@/components/dashboard/DemoProjectTag";
 import AddProjectModal from "./AddProjectModal";
 
 const PAGE_SIZE = 8;
@@ -42,6 +57,15 @@ export default function ProjectsView({ myOrgId, orgName, isPlatformAdmin = false
   const [editProject, setEditProject] = useState<Project | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [view, setView] = useState<"list" | "grid">("list");
+  const [orgMembers, setOrgMembers] = useState<DirectoryUser[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    void fetchOrgMembers().then((list) => {
+      if (active) setOrgMembers(list);
+    });
+    return () => { active = false; };
+  }, []);
 
   // Platform admin can scope to any org via the dropdown; org-admins are fixed to
   // their own org. null (platform admin default) = all organizations.
@@ -78,6 +102,8 @@ export default function ProjectsView({ myOrgId, orgName, isPlatformAdmin = false
     const list = await fetchScopedProjects();
     setProjects(list);
     setLoading(false);
+    const enriched = await enrichProjects(list);
+    setProjects(enriched);
   }, [fetchScopedProjects]);
 
   useEffect(() => {
@@ -87,6 +113,8 @@ export default function ProjectsView({ myOrgId, orgName, isPlatformAdmin = false
       setLoading(true);
       const list = await fetchScopedProjects();
       if (active) { setProjects(list); setLoading(false); }
+      const enriched = await enrichProjects(list);
+      if (active) { setProjects(enriched); }
     })();
     return () => { active = false; };
   }, [fetchScopedProjects]);
@@ -128,16 +156,13 @@ export default function ProjectsView({ myOrgId, orgName, isPlatformAdmin = false
     const range = PROGRESS_RANGES[progressFilter];
     const status = statusFilter.toLowerCase();
     return withStatus.filter((p) => {
-      // Status is searchable too, so typing "delayed" narrows the list without
-      // reaching for the dropdown.
-      const matchesQuery =
-        !q || [p.name, p.customerName, p.location, p.status].some((v) => v?.toLowerCase().includes(q));
+      const matchesQuery = !q || projectMatchesQuery(p, q, orgMembers);
       const matchesProgress =
         !range || (p.progressPercent !== undefined && p.progressPercent >= range[0] && p.progressPercent <= range[1]);
       const matchesStatus = !status || (p.status ?? "").toLowerCase() === status;
       return matchesQuery && matchesProgress && matchesStatus;
     });
-  }, [withStatus, query, progressFilter, statusFilter]);
+  }, [withStatus, query, progressFilter, statusFilter, orgMembers]);
 
   const totalProjects = projects.length;
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
@@ -214,7 +239,7 @@ export default function ProjectsView({ myOrgId, orgName, isPlatformAdmin = false
           <input
             value={query}
             onChange={(e) => { setQuery(e.target.value); setPage(1); }}
-            placeholder="Search projects by name, customer, location or status..."
+            placeholder="Search projects by name, customer, email, location or status..."
             className="h-11 w-full rounded-full bg-[#161514] pl-11 pr-10 text-[12.5px] text-white placeholder:text-white/40 outline-none transition-colors focus:bg-[#1B1A19]"
           />
           {query && (
@@ -399,14 +424,24 @@ function Row({ p, index, onEdit, onDeleted, onStatusChange }: { p: Project; inde
           >
             {p.name}
           </Link>
-          {isDemo && (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] sm:text-[10.5px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30 whitespace-nowrap">
-              Demo Project
+          {isDemo && <DemoProjectTag />}
+        </div>
+      </Td>
+      <Td className={`${cell} text-white/80`}>
+        <div className="flex flex-col">
+          <span>{p.customerName ?? "—"}</span>
+          {p.clientEmail && (
+            <span className="text-[11px] text-zinc-400 font-normal lowercase tracking-normal">
+              {p.clientEmail}
+            </span>
+          )}
+          {(p.clientPhone || p.customerPhone) && (
+            <span className="text-[11px] text-zinc-400 font-normal tracking-normal">
+              {p.clientPhone || p.customerPhone}
             </span>
           )}
         </div>
       </Td>
-      <Td className={`${cell} text-white/80`}>{p.customerName ?? "—"}</Td>
       {/* title on the span, not the Td — that wrapper only forwards className. */}
       <Td className={`${cell} text-white/70`}>
         <span className="block max-w-[180px] truncate" title={p.location ?? undefined}>

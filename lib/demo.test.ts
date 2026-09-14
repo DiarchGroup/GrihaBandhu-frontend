@@ -1,10 +1,18 @@
 import { describe, expect, it, beforeEach } from "vitest";
-import { isDemoProject, isCreatedViaDemoForm, markCreatedViaDemoForm, markAdminCreatedProject } from "./demo";
+import { isDemoProject, isCreatedViaDemoForm, markCreatedViaDemoForm, markAdminCreatedProject, markProjectDeleted, isProjectDeleted, isAdminCreatedProject } from "./demo";
 
 describe("lib/demo", () => {
   beforeEach(() => {
     localStorage.clear();
     sessionStorage.clear();
+    if (typeof document !== "undefined" && document.cookie) {
+      document.cookie.split(";").forEach((c) => {
+        const name = c.split("=")[0]?.trim();
+        if (name) {
+          document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/`;
+        }
+      });
+    }
   });
 
   describe("isCreatedViaDemoForm", () => {
@@ -95,6 +103,27 @@ describe("lib/demo", () => {
       expect(isDemoProject("proj-102", { projectType: "REGULAR", status: "Planning" })).toBe(false);
       expect(isDemoProject("proj-103", { project_type: "DEMO", status: "In Progress" })).toBe(true);
       expect(isDemoProject("proj-104", { projectType: "DEMO", status: "Active" })).toBe(true);
+    });
+  });
+
+  describe("markProjectDeleted and isProjectDeleted", () => {
+    it("marks project deleted in storage and cookies and clears admin indicators", () => {
+      markAdminCreatedProject("del-proj-1", "House Patna");
+      expect(isAdminCreatedProject("del-proj-1")).toBe(true);
+      expect(isProjectDeleted("del-proj-1")).toBe(false);
+
+      markProjectDeleted("del-proj-1");
+
+      expect(isProjectDeleted("del-proj-1")).toBe(true);
+      expect(isAdminCreatedProject("del-proj-1")).toBe(false);
+      expect(localStorage.getItem("grihabandhu_admin_project_del-proj-1")).toBeNull();
+      expect(localStorage.getItem("grb_details_filled_del-proj-1")).toBeNull();
+    });
+
+    it("returns false for non-deleted projects", () => {
+      expect(isProjectDeleted("active-proj-2")).toBe(false);
+      expect(isProjectDeleted("")).toBe(false);
+      expect(isProjectDeleted(null)).toBe(false);
     });
   });
 });

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { fetchCurrentUser } from "@/lib/me";
 import { homeRouteForUser } from "@/lib/roles";
 import { login } from "@/lib/login";
@@ -108,50 +108,24 @@ export default function HeroActions({ initialState }: HeroActionsProps) {
     login();
   };
 
-  // State 3: Logged in, has project -> View project only
-  if (userState?.isLoggedIn && userState?.hasProject) {
-    return (
-      <div className="royal-hero-actions">
-        <Link href={userState.dashboardHref} className="royal-hero-primary">
-          View project <ArrowRight size={15} />
-        </Link>
-      </div>
-    );
-  }
+  const isLoggedIn = Boolean(userState?.isLoggedIn);
+  const dashboardHref = userState?.dashboardHref || "/dashboard";
 
-  // State 1: Not logged in -> Both buttons redirect to Login Page
-  if (userState && !userState.isLoggedIn) {
-    return (
-      <div className="royal-hero-actions">
+  return (
+    <div className="royal-hero-actions">
+      {isLoggedIn ? (
+        <Link href={dashboardHref} className="royal-hero-primary">
+          Explore dashboard <ArrowRight size={15} />
+        </Link>
+      ) : (
         <button
           type="button"
           onClick={handleLogin}
           className="royal-hero-primary"
         >
-          Start your project <ArrowUpRight size={15} />
+          Explore dashboard <ArrowRight size={15} />
         </button>
-        <button
-          type="button"
-          onClick={handleLogin}
-          className="royal-hero-secondary"
-        >
-          View project <ArrowRight size={15} />
-        </button>
-      </div>
-    );
-  }
-
-  // State 2: Logged in, no project (or initial fallback) -> Both buttons redirect to Dashboard
-  const href = userState?.dashboardHref ?? "/dashboard";
-
-  return (
-    <div className="royal-hero-actions">
-      <Link href={href} className="royal-hero-primary">
-        Start your project <ArrowUpRight size={15} />
-      </Link>
-      <Link href={href} className="royal-hero-secondary">
-        View project <ArrowRight size={15} />
-      </Link>
+      )}
     </div>
   );
 }

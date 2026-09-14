@@ -5,10 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Loader2, Search, RotateCcw, Eye, ChevronLeft, ChevronRight, MapPin, Activity, Camera, FileStack, ClipboardList } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { fetchMyProjects, type Project } from "@/lib/projects";
+import { fetchMyProjects, projectMatchesQuery, type Project } from "@/lib/projects";
 import { PROJECT_STATUSES } from "@/lib/project-status";
 import { useProjectsAccess } from "@/lib/client/use-projects-access";
 import { PERMISSIONS, hasPermission, type ProjectAccess } from "@/lib/permissions";
+import { isDemoProject } from "@/lib/demo";
+import DemoProjectTag from "@/components/dashboard/DemoProjectTag";
 
 const PAGE_SIZE = 8;
 
@@ -49,7 +51,7 @@ export default function SupervisorSitesView() {
     const range = progressFilter ? PROGRESS_RANGES[progressFilter] : null;
 
     return projects.filter((p) => {
-      if (q && ![p.name, p.customerName, p.location, p.status].some((v) => v?.toLowerCase().includes(q))) {
+      if (q && !projectMatchesQuery(p, q)) {
         return false;
       }
       if (statusFilter && (p.status ?? "").toLowerCase() !== statusFilter.toLowerCase()) {
@@ -267,6 +269,8 @@ function Row({
   const progressTextColor = !hasProgress ? "text-zinc-500"
     : progressVal >= 80 ? "text-[#16A34A]" : progressVal >= 50 ? "text-[#EA580C]" : "text-[#DC2626]";
 
+  const isDemo = isDemoProject(p.id, p) || (p.projectType ?? (p as any).project_type ?? "").toString().toUpperCase() === "DEMO";
+
   // Double-click to open, so a single click can still select text.
   const openRow = (e: React.MouseEvent<HTMLTableRowElement>) => {
     if (!onOpen) return;
@@ -283,12 +287,15 @@ function Row({
       title={onOpen ? `Double-click to open ${p.name}` : undefined}
     >
       <Td className="pl-6 py-4">
-        <Link
-          href={`/sitesv-sites/${encodeURIComponent(p.id)}`}
-          className="font-bold text-white! underline-offset-2 hover:underline"
-        >
-          {p.name}
-        </Link>
+        <div className="inline-flex items-center gap-2 flex-wrap">
+          <Link
+            href={`/sitesv-sites/${encodeURIComponent(p.id)}`}
+            className="font-bold text-white! underline-offset-2 hover:underline"
+          >
+            {p.name}
+          </Link>
+          {isDemo && <DemoProjectTag />}
+        </div>
       </Td>
       <Td className="font-medium text-zinc-200 py-4">{p.customerName ?? <Dash />}</Td>
       <Td className="text-zinc-200 py-4">

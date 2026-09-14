@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { CheckCircle2, Loader2, RotateCcw, Sparkles } from "lucide-react";
+import { ArrowRight, CheckCircle2, Home, Loader2, RotateCcw, Sparkles, X } from "lucide-react";
 import { fetchProjectResource, isForbidden } from "@/lib/client/project-data";
 import { useProjectAccess } from "@/lib/client/project-access-context";
+import { isDemoProject } from "@/lib/demo";
 import { cn } from "@/lib/utils";
 import { usePlanner } from "../hooks/use-planner";
 
@@ -89,9 +91,35 @@ export function PlannerShell() {
   }
 
   const [isDownloading, setIsDownloading] = useState(false);
+  const isDemo = isDemoProject(projectId);
+  const [dismissedDemoNextSteps, setDismissedDemoNextSteps] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      return (
+        sessionStorage.getItem(`gb_demo_plan_nav_dismissed_${projectId || "demo"}`) === "true"
+      );
+    } catch {
+      return false;
+    }
+  });
+
+  const handleDismissDemoNextSteps = () => {
+    setDismissedDemoNextSteps(true);
+    if (typeof window !== "undefined") {
+      try {
+        sessionStorage.setItem(`gb_demo_plan_nav_dismissed_${projectId || "demo"}`, "true");
+      } catch {}
+    }
+  };
 
   function handleClear() {
     clear();
+    setDismissedDemoNextSteps(false);
+    if (typeof window !== "undefined") {
+      try {
+        sessionStorage.removeItem(`gb_demo_plan_nav_dismissed_${projectId || "demo"}`);
+      } catch {}
+    }
     showToast("Planner cleared — answer the questions to generate a new plan.");
   }
 
@@ -277,6 +305,59 @@ export function PlannerShell() {
           <CheckCircle2 className="size-4 text-[#D4A34A]" />
           <span className="text-[13px] font-medium leading-tight">{toastText}</span>
         </div>
+      )}
+
+      {/* Demo Project: Next steps popup after generating plan */}
+      {isDemo && plan && !dismissedDemoNextSteps && (
+        <aside
+          aria-label="Demo project next steps"
+          className="fixed top-[88px] left-1/2 -translate-x-1/2 z-[90] w-[92vw] sm:w-auto max-w-[680px] animate-fadeIn select-none pointer-events-auto !font-sans"
+        >
+          <div className="relative !font-sans rounded-2xl sm:rounded-full bg-[#111113]/98 backdrop-blur-2xl border border-[#E5C158] px-4 sm:px-6 py-2.5 sm:py-3 shadow-[0_20px_50px_rgba(0,0,0,0.95),0_0_30px_rgba(229,193,88,0.18)]">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-5 !font-sans">
+              {/* Text */}
+              <div className="flex flex-col min-w-0 flex-1 !font-sans">
+                <h4 className="!font-sans text-[13px] sm:text-[14px] font-bold text-[#E5C158] tracking-tight leading-snug">
+                  Plan Generated Successfully!
+                </h4>
+                <p className="!font-sans text-[11px] sm:text-[11.5px] text-white/70 leading-snug mt-0.5">
+                  To see the design go to design page or to see the project detail go to dashboard page.
+                </p>
+              </div>
+
+              {/* Actions */}
+              <div className="flex items-center gap-2 shrink-0 self-end sm:self-center !font-sans">
+                <Link
+                  href={projectId ? `/designs?project=${encodeURIComponent(projectId)}` : "/designs"}
+                  onClick={handleDismissDemoNextSteps}
+                  className="inline-flex h-7.5 sm:h-8 items-center justify-center gap-1.5 rounded-full bg-[#E5C158] hover:bg-[#F3CE65] px-3.5 text-[11.5px] sm:text-[12px] font-semibold text-[#0A0A0B] transition-all active:scale-[0.98] shadow-[0_2px_12px_rgba(229,193,88,0.35)] whitespace-nowrap !font-sans cursor-pointer"
+                >
+                  <span className="!font-sans">Go to Designs</span>
+                  <ArrowRight className="size-3 text-[#0A0A0B]" />
+                </Link>
+
+                <Link
+                  href={projectId ? `/dashboard?project=${encodeURIComponent(projectId)}` : "/dashboard"}
+                  onClick={handleDismissDemoNextSteps}
+                  className="inline-flex h-7.5 sm:h-8 items-center justify-center gap-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 px-3 text-[11.5px] sm:text-[12px] font-medium text-white transition-all active:scale-[0.98] whitespace-nowrap !font-sans cursor-pointer"
+                >
+                  <Home className="size-3 text-[#E5C158]" />
+                  <span className="!font-sans">Dashboard</span>
+                </Link>
+
+                <button
+                  type="button"
+                  onClick={handleDismissDemoNextSteps}
+                  className="size-7 sm:size-7.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center text-white/60 hover:text-white transition-colors cursor-pointer !font-sans"
+                  aria-label="Dismiss notice"
+                  title="Close"
+                >
+                  <X className="size-3.5" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </aside>
       )}
     </div>
   );

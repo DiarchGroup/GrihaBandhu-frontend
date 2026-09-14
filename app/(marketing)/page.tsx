@@ -109,7 +109,13 @@ export default async function MarketingPage({
   const cookieStore = await cookies();
   const headerStore = await headers();
 
+  const isLoggedOut =
+    sp?.from === "logout" ||
+    sp?.ref === "logout" ||
+    cookieStore.get("from_logout")?.value === "1";
+
   const isFromLogo =
+    isLoggedOut ||
     sp?.from === "logo" ||
     sp?.ref === "logo" ||
     headerStore.get("x-from-logo") === "1" ||
@@ -117,11 +123,9 @@ export default async function MarketingPage({
     /(orgadmin|finance|pm-|sitesv-|design-|engg-|platformadmin|dashboard|welcome|client-portal)/i.test(headerStore.get("referer") || "");
 
   // Auto-redirect guard: routes logged-in users to their dashboard/welcome,
-  // with an exception when navigating via clicking the logo to view the landing page.
-  const user = await getAuthenticatedUser();
+  // with an exception when navigating via clicking the logo or logging out.
+  const user = isLoggedOut ? null : await getAuthenticatedUser();
 
-  // Auto-redirect guard: routes logged-in users to their dashboard/welcome,
-  // with an exception when navigating via clicking the logo to view the landing page.
   if (!isFromLogo && user) {
     const home = await resolveHomeRoute(user);
     if (user.skipLandingPage === true) {
@@ -136,7 +140,7 @@ export default async function MarketingPage({
     dashboardHref: "/dashboard",
   };
 
-  if (user) {
+  if (user && !isLoggedOut) {
     const dashboardHref = await resolveHomeRoute(user);
     let hasProject = Boolean(user.project_id && user.project_id.trim() !== "");
     if (!hasProject) {

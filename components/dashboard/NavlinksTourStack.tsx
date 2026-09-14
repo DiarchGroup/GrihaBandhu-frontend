@@ -1,11 +1,54 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from "react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { ArrowRight, X } from "lucide-react";
 import { isDemoProject, isCreatedViaDemoForm } from "@/lib/demo";
 import { useOptionalProjectAccess } from "@/lib/client/project-access-context";
+
+const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
+const getCurrentRouteCardId = (path: string | null): string => {
+  if (!path || path === "/" || path === "/dashboard") return "dashboard";
+  if (path.startsWith("/ai-planner")) return "ai-planner";
+  if (path.startsWith("/designs")) return "designs";
+  if (path.startsWith("/boq")) return "boq";
+  if (path.startsWith("/materials")) return "materials";
+  if (path.startsWith("/live-monitor")) return "live-monitor";
+  if (path.startsWith("/payments")) return "payments";
+  return "dashboard";
+};
+
+const getStepStorageKey = (pid: string, stepId: string) =>
+  `grihabandhu_nav_tour_step_v10_${pid || "demo"}_${stepId}`;
+
+const checkIsStepDismissed = (pid: string, stepId: string) => {
+  if (typeof window === "undefined") return false;
+  try {
+    const effectivePid = pid || "demo";
+    const key = getStepStorageKey(effectivePid, stepId);
+    const cookieName = `gb_tour_v10_${effectivePid}_${stepId}`;
+    const hasCookie = document.cookie.includes(`${cookieName}=1`);
+    return (
+      Boolean(hasCookie) ||
+      localStorage.getItem(key) === "true" ||
+      sessionStorage.getItem(key) === "true"
+    );
+  } catch {
+    return false;
+  }
+};
+
+const NAV_CONNECTOR_OFFSETS: Record<string, string> = {
+  dashboard: "left-[44px]",
+  "ai-planner": "left-[44px]",
+  designs: "left-[44px]",
+  boq: "right-[52px]",
+  materials: "right-[52px]",
+  "live-monitor": "right-[52px]",
+  payments: "right-[52px]",
+};
 
 interface TourCard {
   id: string;
@@ -31,7 +74,7 @@ const ALL_TOUR_CARDS: TourCard[] = [
     id: "designs",
     label: "Designs",
     path: "/designs",
-    line: "Explore approved 3D exterior elevations, structural designs & detailed blueprint drawings.",
+    line: "Explore approved 3D exterior elevations, structural designs &  blueprint drawings.",
   },
   {
     id: "boq",
@@ -60,20 +103,49 @@ const ALL_TOUR_CARDS: TourCard[] = [
 ];
 
 const DEMO_CARD_IDS = new Set(["dashboard", "ai-planner", "designs"]);
+const DEMO_CARDS: TourCard[] = ALL_TOUR_CARDS.filter((c) => DEMO_CARD_IDS.has(c.id));
 
 export default function NavlinksTourStack({ projectId: initialProjectId }: { projectId?: string | null }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const access = useOptionalProjectAccess();
   const queryProjectId = searchParams?.get("project") || "";
-  const projectId = access?.projectId || queryProjectId || initialProjectId || "";
+  const rawProjectId = access?.projectId || queryProjectId || initialProjectId || "";
+  const projectId = rawProjectId.trim();
+  const hasProject = Boolean(projectId);
 
-  const isDemo = isDemoProject(projectId);
+  let router: ReturnType<typeof useRouter> | null = null;
+  try {
+    router = useRouter();
+  } catch {}
 
-  const getBaseCards = () => ALL_TOUR_CARDS;
+  const isDemo = hasProject ? isDemoProject(projectId) : false;
+  const baseCards = !hasProject ? [] : isDemo ? DEMO_CARDS : ALL_TOUR_CARDS;
+  const currentRouteId = getCurrentRouteCardId(pathname);
+  const [dismissedSteps, setDismissedSteps] = useState<Record<string, boolean>>({});
 
-  const [cards, setCards] = useState<TourCard[]>(getBaseCards);
-  const [dismissed, setDismissed] = useState(false);
+  const persistExplicitDismissal = useCallback(
+    (stepId: string) => {
+      if (typeof window !== "undefined") {
+        try {
+          const effectivePid = projectId || "demo";
+          const key = getStepStorageKey(effectivePid, stepId);
+          localStorage.setItem(key, "true");
+          sessionStorage.setItem(key, "true");
+          document.cookie = `gb_tour_v10_${effectivePid}_${stepId}=1; path=/; max-age=31536000; SameSite=Lax`;
+        } catch {}
+      }
+    },
+    [projectId]
+  );
+
+  const isCurrentRouteDismissed =
+    !hasProject ||
+    Boolean(dismissedSteps[currentRouteId]) ||
+    checkIsStepDismissed(projectId, currentRouteId);
+
+  // Mounted starts as true only if a project is available
+  const [mounted, setMounted] = useState<boolean>(hasProject);
 
   const isRestrictedDemoRoute =
     isDemo &&
@@ -83,148 +155,287 @@ export default function NavlinksTourStack({ projectId: initialProjectId }: { pro
       pathname?.startsWith("/live-monitor"));
 
   useEffect(() => {
-    setCards(getBaseCards());
-  }, [projectId]);
+    if (typeof window === "undefined") return;
 
-  useEffect(() => {
-    if (typeof window === "undefined" || isRestrictedDemoRoute) return;
     try {
-      const key = `grihabandhu_customer_nav_tour_v5_${projectId || "demo"}`;
-      const isDismissed =
-        localStorage.getItem(key) === "true" ||
-        sessionStorage.getItem(key) === "true";
-      setDismissed(isDismissed);
-    } catch {
-      setDismissed(false);
-    }
-  }, [projectId, isRestrictedDemoRoute]);
+      // Clear out stale test keys that may have locked user out
+      document.cookie = "gb_tour_v7_demo_dashboard=; path=/; max-age=0";
+      document.cookie = "gb_tour_v6_demo_dashboard=; path=/; max-age=0";
+      localStorage.removeItem("grihabandhu_nav_tour_step_v7_demo_dashboard");
+      localStorage.removeItem("grihabandhu_nav_tour_step_v6_demo_dashboard");
+      sessionStorage.removeItem("grihabandhu_nav_tour_step_v7_demo_dashboard");
+      sessionStorage.removeItem("grihabandhu_nav_tour_step_v6_demo_dashboard");
+    } catch {}
 
-  // Bring active page card to front when route changes (if user didn't dismiss)
+    if (!hasProject || isRestrictedDemoRoute) {
+      setMounted(false);
+      return;
+    }
+
+    setMounted(true);
+  }, [hasProject, isRestrictedDemoRoute]);
+
+  // Order cards so current route is at index 0 (front), others stacked behind
+  const activeIndex = baseCards.findIndex((c) => c.id === currentRouteId);
+  const cards = useMemo(() => {
+    if (activeIndex <= 0) return baseCards;
+    return [baseCards[activeIndex], ...baseCards.filter((_, i) => i !== activeIndex)];
+  }, [baseCards, activeIndex]);
+
+  const [position, setPosition] = useState<{
+    left: number;
+    connectorLeft: number;
+    ready: boolean;
+  }>({
+    left: 0,
+    connectorLeft: 0,
+    ready: false,
+  });
+
+  const asideRef = useRef<HTMLElement>(null);
+  const hasPositionedRef = useRef(false);
+
+  const updatePosition = useCallback(() => {
+    if (typeof window === "undefined") return;
+    const activeCard = cards[0];
+    if (!activeCard) return;
+
+    const targetEl = document.getElementById(`tour-nav-${activeCard.id}`);
+    const asideEl = asideRef.current;
+
+    if (!targetEl || !asideEl) {
+      setPosition((prev) => (!prev.ready ? prev : { ...prev, ready: false }));
+      return;
+    }
+
+    const targetRect = targetEl.getBoundingClientRect();
+    if (targetRect.width === 0 || targetRect.height === 0) {
+      setPosition((prev) => (!prev.ready ? prev : { ...prev, ready: false }));
+      return;
+    }
+
+    const asideRect = asideEl.getBoundingClientRect();
+    const windowWidth = window.innerWidth;
+    const targetCenterX = targetRect.left + targetRect.width / 2;
+    const popupWidth = asideRect.width || asideEl.offsetWidth || 640;
+
+    const minMargin = 16;
+    const maxLeft = Math.max(minMargin, windowWidth - popupWidth - minMargin);
+
+    const LEFT_OFFSET = 44;
+    const RIGHT_OFFSET = 52;
+
+    const desiredLeftIfPointerOnLeft = targetCenterX - LEFT_OFFSET;
+
+    let popupLeft: number;
+    let connectorLeft: number;
+
+    if (desiredLeftIfPointerOnLeft <= maxLeft) {
+      popupLeft = Math.max(minMargin, desiredLeftIfPointerOnLeft);
+      connectorLeft = Math.max(28, Math.min(targetCenterX - popupLeft, popupWidth - 28));
+    } else {
+      const desiredLeftIfPointerOnRight = targetCenterX - (popupWidth - RIGHT_OFFSET);
+      popupLeft = Math.max(minMargin, Math.min(desiredLeftIfPointerOnRight, maxLeft));
+      connectorLeft = Math.max(28, Math.min(targetCenterX - popupLeft, popupWidth - 28));
+    }
+
+    setPosition((prev) => {
+      if (
+        prev.ready &&
+        Math.abs(prev.left - popupLeft) < 0.5 &&
+        Math.abs(prev.connectorLeft - connectorLeft) < 0.5
+      ) {
+        return prev;
+      }
+      return {
+        left: popupLeft,
+        connectorLeft,
+        ready: true,
+      };
+    });
+    hasPositionedRef.current = true;
+  }, [cards]);
+
+  useIsomorphicLayoutEffect(() => {
+    if (!mounted || isCurrentRouteDismissed) return;
+    updatePosition();
+  }, [mounted, isCurrentRouteDismissed, currentRouteId, updatePosition]);
+
   useEffect(() => {
-    if (!pathname || isRestrictedDemoRoute || dismissed || cards.length === 0) return;
+    if (!mounted || isCurrentRouteDismissed) return;
+    const timer = setTimeout(updatePosition, 60);
+    const handleResize = () => {
+      updatePosition();
+    };
+    window.addEventListener("resize", handleResize);
+    window.addEventListener("scroll", handleResize);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("resize", handleResize);
+      window.removeEventListener("scroll", handleResize);
+    };
+  }, [mounted, isCurrentRouteDismissed, updatePosition]);
 
-    setCards((prev) => {
-      const idx = prev.findIndex((c) =>
-        c.path === "/dashboard"
-          ? pathname === "/dashboard" || pathname === "/"
-          : pathname.startsWith(c.path)
-      );
-      if (idx <= 0) return prev;
-      const target = prev[idx];
-      const remaining = prev.filter((_, i) => i !== idx);
-      return [target, ...remaining];
-    });
-  }, [pathname, isRestrictedDemoRoute, dismissed, cards.length]);
+  // Auto-dismiss after 10 seconds for the current link and persist so it does not show next time
+  useEffect(() => {
+    if (!mounted || isRestrictedDemoRoute || isCurrentRouteDismissed) return;
 
-  if (!projectId || pathname === "/demo" || isRestrictedDemoRoute || dismissed || cards.length === 0) return null;
+    const timer = setTimeout(() => {
+      persistExplicitDismissal(currentRouteId);
+      setDismissedSteps((prev) => ({ ...prev, [currentRouteId]: true }));
+    }, 10000);
 
-  const persistDismissal = () => {
-    if (typeof window !== "undefined") {
-      try {
-        const key = `grihabandhu_customer_nav_tour_v5_${projectId || "demo"}`;
-        localStorage.setItem(key, "true");
-        sessionStorage.setItem(key, "true");
-      } catch {
-        // storage fallback
+    return () => clearTimeout(timer);
+  }, [mounted, isRestrictedDemoRoute, isCurrentRouteDismissed, currentRouteId, persistExplicitDismissal]);
+
+  if (!hasProject || !mounted || isRestrictedDemoRoute || isCurrentRouteDismissed || cards.length === 0) return null;
+
+  const isLastLink = currentRouteId === (isDemo ? "designs" : "payments");
+
+  const handleNextCard = () => {
+    // 1. Mark current link as explicitly dismissed
+    persistExplicitDismissal(currentRouteId);
+    setDismissedSteps((prev) => ({ ...prev, [currentRouteId]: true }));
+
+    // 2. Find next link in sequence
+    const currentIndex = baseCards.findIndex((c) => c.id === currentRouteId);
+    const nextCard =
+      currentIndex >= 0 && currentIndex < baseCards.length - 1
+        ? baseCards[currentIndex + 1]
+        : null;
+
+    if (nextCard) {
+      const hasRealQuery = (queryProjectId && queryProjectId !== "demo") || (!isDemo && projectId);
+      const targetHref = hasRealQuery
+        ? `${nextCard.path}?project=${encodeURIComponent(queryProjectId || projectId)}`
+        : nextCard.path;
+      if (router) {
+        router.push(targetHref);
+      } else if (typeof window !== "undefined") {
+        window.location.href = targetHref;
       }
     }
   };
 
-  const dismissCard = (id: string) => {
-    persistDismissal();
-    setCards((prev) => {
-      const next = prev.filter((c) => c.id !== id);
-      if (next.length === 0) {
-        setDismissed(true);
-      }
-      return next;
-    });
-  };
-
-  const dismissAll = () => {
-    persistDismissal();
-    setDismissed(true);
+  const handleDismissCurrent = (e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    persistExplicitDismissal(currentRouteId);
+    setDismissedSteps((prev) => ({ ...prev, [currentRouteId]: true }));
   };
 
   const bringToFront = (id: string) => {
-    setCards((prev) => {
-      const targetIndex = prev.findIndex((c) => c.id === id);
-      if (targetIndex <= 0) return prev;
-      const target = prev[targetIndex];
-      const remaining = prev.filter((c) => c.id !== id);
-      return [target, ...remaining];
-    });
+    const targetCard = baseCards.find((c) => c.id === id);
+    if (!targetCard) return;
+    const hasRealQuery = (queryProjectId && queryProjectId !== "demo") || (!isDemo && projectId);
+    const targetHref = hasRealQuery
+      ? `${targetCard.path}?project=${encodeURIComponent(queryProjectId || projectId)}`
+      : targetCard.path;
+    if (router) {
+      router.push(targetHref);
+    } else if (typeof window !== "undefined") {
+      window.location.href = targetHref;
+    }
   };
 
   return (
     <aside
+      ref={asideRef}
       aria-label="Navigation feature popups"
-      className="fixed top-[92px] left-1/2 -translate-x-1/2 z-[100] w-[94vw] sm:w-auto sm:min-w-[700px] max-w-[860px] animate-slideDownFromTop select-none pointer-events-auto !font-sans"
+      style={
+        position.ready
+          ? {
+              left: `${position.left}px`,
+              transform: "none",
+              transition: hasPositionedRef.current
+                ? "left 350ms cubic-bezier(0.16, 1, 0.3, 1)"
+                : "none",
+            }
+          : undefined
+      }
+      className={`fixed top-[88px] z-[100] w-[92vw] sm:w-auto max-w-[660px] ${
+        !position.ready ? "left-1/2 -translate-x-1/2" : ""
+      } animate-slideDownFromTop select-none pointer-events-auto !font-sans`}
     >
-      {/* Popups Stacked One Behind Other */}
+      {/* Navigation Feature Popup */}
       <div className="relative !font-sans">
         {cards.map((card, index) => {
           const isFront = index === 0;
-          const targetHref = projectId
-            ? `${card.path}?project=${encodeURIComponent(projectId)}`
-            : card.path;
 
-          // Stacked offset styles for cards behind
-          const translateY = index * 7;
-          const scale = 1 - index * 0.025;
-          const opacity = Math.max(0.25, 1 - index * 0.15);
-          const zIndex = 60 - index;
+          // Do not show stacked cards/shadows behind the active popup
+          if (!isFront) {
+            return (
+              <div
+                key={card.id}
+                className="hidden"
+                aria-hidden="true"
+                style={{ display: "none" }}
+              >
+                <h4>{card.label}</h4>
+                <p>{card.line}</p>
+              </div>
+            );
+          }
 
           return (
             <div
               key={card.id}
-              onClick={() => {
-                if (!isFront) bringToFront(card.id);
-              }}
-              style={{
-                transform: `translateY(${translateY}px) scale(${scale})`,
-                opacity: opacity,
-                zIndex: zIndex,
-              }}
-              className={`transition-all duration-300 ${
-                isFront
-                  ? "relative shadow-[0_20px_50px_rgba(0,0,0,0.95),0_0_35px_rgba(201,162,77,0.12)]"
-                  : "absolute inset-0 cursor-pointer shadow-[0_10px_30px_rgba(0,0,0,0.6)] hover:opacity-90"
-              } rounded-2xl sm:rounded-full bg-[#1C1C1E]/98 backdrop-blur-2xl border border-white/15 px-4 sm:px-6 py-2.5 sm:py-3 !font-sans`}
+              className="relative shadow-[0_14px_36px_rgba(0,0,0,0.8)] border-[#E5C158] rounded-2xl sm:rounded-full bg-[#111113]/98 backdrop-blur-2xl border px-4 sm:px-6 py-2.5 sm:py-3 !font-sans"
             >
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-6 !font-sans">
-                {/* Left: Title & One Line Description */}
+              {/* Connecting node line from navbar to front card */}
+              {isFront && (
+                <div
+                  style={
+                    position.ready
+                      ? {
+                          left: `${position.connectorLeft}px`,
+                          transition: hasPositionedRef.current
+                            ? "left 350ms cubic-bezier(0.16, 1, 0.3, 1)"
+                            : "none",
+                        }
+                      : undefined
+                  }
+                  className={`hidden sm:block pointer-events-none absolute -top-5 ${
+                    !position.ready ? (NAV_CONNECTOR_OFFSETS[card.id] || "left-[32%]") : ""
+                  } -translate-x-1/2 z-30`}
+                >
+                  <svg className="w-4 h-5 overflow-visible" viewBox="0 0 16 20" fill="none">
+                    <line x1="8" y1="2" x2="8" y2="18" stroke="#E5C158" strokeWidth="1.5" strokeLinecap="round" />
+                    <circle cx="8" cy="2" r="3" fill="#E5C158" className="filter drop-shadow-[0_0_5px_rgba(229,193,88,0.9)]" />
+                    <circle cx="8" cy="18" r="3" fill="#E5C158" />
+                  </svg>
+                </div>
+              )}
+
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 !font-sans">
+                {/* Left: Title with highlighted feature + Description */}
                 <div className="flex flex-col min-w-0 flex-1 !font-sans">
-                  <h4 className="!font-sans text-[14px] sm:text-[14.5px] font-semibold text-white tracking-tight leading-snug">
+                  <h4 className="!font-sans text-[13px] sm:text-[14px] font-bold text-[#E5C158] tracking-tight leading-snug">
                     {card.label}
                   </h4>
-                  <p className="!font-sans text-[11.5px] sm:text-[12px] text-[#A1A1AA] leading-snug mt-0.5 whitespace-normal sm:whitespace-nowrap">
+                  <p className="!font-sans text-[11px] sm:text-[11.5px] text-white/60 leading-snug mt-0.5">
                     {card.line}
                   </p>
                 </div>
 
                 {/* Right: Action button & cross icon */}
                 <div className="flex items-center gap-2 shrink-0 self-end sm:self-center !font-sans">
-                  <Link
-                    href={targetHref}
-                    onClick={() => dismissCard(card.id)}
-                    className="inline-flex h-7.5 sm:h-8 items-center justify-center gap-1.5 rounded-full bg-[#E5C383] hover:bg-[#EDCF95] px-3 sm:px-3.5 text-[11.5px] sm:text-[12px] font-semibold text-black transition-all active:scale-[0.98] shadow-[0_2px_10px_rgba(229,195,131,0.25)] whitespace-nowrap !font-sans"
+                  <button
+                    type="button"
+                    onClick={handleNextCard}
+                    className="inline-flex h-7.5 sm:h-8 items-center justify-center gap-1.5 rounded-full bg-[#E5C158] hover:bg-[#F3CE65] px-4 text-[11.5px] sm:text-[12px] font-semibold text-[#0A0A0B] transition-all active:scale-[0.98] shadow-[0_2px_12px_rgba(229,193,88,0.35)] whitespace-nowrap !font-sans cursor-pointer"
                   >
-                    <span className="!font-sans">Open {card.label}</span>
-                    <ArrowRight className="size-3 text-black" />
-                  </Link>
+                    <span className="!font-sans">{isLastLink ? "Got it" : "Next"}</span>
+                    {!isLastLink && <ArrowRight className="size-3 text-[#0A0A0B]" />}
+                  </button>
 
                   <button
                     type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      dismissCard(card.id);
-                    }}
-                    className="size-6.5 sm:size-7 rounded-full bg-white/5 hover:bg-white/15 border border-white/10 flex items-center justify-center text-white/40 hover:text-white transition-colors cursor-pointer ml-0.5 !font-sans"
-                    aria-label={`Dismiss ${card.label}`}
+                    onClick={handleDismissCurrent}
+                    className="size-7 sm:size-7.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center text-white/60 hover:text-white transition-colors cursor-pointer !font-sans"
+                    aria-label="Dismiss tour"
                     title="Close"
                   >
-                    <X className="size-3" />
+                    <X className="size-3.5" />
                   </button>
                 </div>
               </div>

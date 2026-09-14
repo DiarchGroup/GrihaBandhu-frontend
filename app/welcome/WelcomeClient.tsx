@@ -132,10 +132,13 @@ export default function WelcomeClient({ user, destination }: WelcomeClientProps)
         <div className="flex items-center">
           <Link
             href="/"
-            onClick={() => {
+            prefetch={false}
+            onClick={(e) => {
               try {
                 document.cookie = "from_logo=1; path=/; max-age=60";
               } catch {}
+              e.preventDefault();
+              window.location.href = "/";
             }}
             aria-label="GrihaBandhu home"
             className="flex items-center select-none hover:opacity-90 transition-opacity cursor-pointer"

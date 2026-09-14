@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowUpRight, Instagram, Linkedin, Youtube } from "lucide-react";
@@ -27,6 +29,19 @@ export function Footer() {
           <div className="lux-footer-brand">
             <Link
               href="/"
+              prefetch={false}
+              onClick={(e) => {
+                try {
+                  document.cookie = "from_logo=1; path=/; max-age=60";
+                } catch {}
+                if (typeof window !== "undefined" && window.location.pathname === "/") {
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                  e.preventDefault();
+                  return;
+                }
+                e.preventDefault();
+                window.location.href = "/";
+              }}
               aria-label="GrihaBandhu home"
               className="inline-block select-none hover:opacity-90 transition-opacity cursor-pointer"
             >

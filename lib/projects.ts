@@ -1,6 +1,7 @@
 import { loginUrl } from "./login";
 import { PROJECT_MANAGER_ROLE_ID } from "./project-roles";
 import type { ProjectStatus } from "./project-status";
+import { markProjectDeleted } from "./demo";
 
 export type Project = {
   id: string;
@@ -10,6 +11,7 @@ export type Project = {
   clientEmail?: string;
   customerPhone?: string;
   clientPhone?: string;
+  memberEmails?: string[];
   projectManagerUserId?: string;
   location?: string;
   category?: string;
@@ -29,6 +31,15 @@ export type Project = {
   // Category / Classification: "DEMO" | "REGULAR" (project_type in raw API payloads)
   projectType?: "DEMO" | "REGULAR" | string;
 };
+
+export type ProjectContactsInfo = {
+  clientEmail?: string;
+  customerPhone?: string;
+  clientPhone?: string;
+  memberEmails?: string[];
+};
+
+export const projectContactsCache = new Map<string, ProjectContactsInfo>();
 
 export type Organization = {
   id: string;
@@ -136,19 +147,113 @@ function toProjects(raw: any): Project[] {
     .map((p: any): Project | null => {
       const id = p?.id ?? p?.projectId ?? p?.project_id;
       if (!id) return null;
+      const sid = String(id);
       const name =
-        p?.project_name ?? p?.projectName ?? p?.name ?? p?.title ?? String(id);
+        p?.project_name ?? p?.projectName ?? p?.name ?? p?.title ?? sid;
       const organizationId = String(
         p?.organization_id ?? p?.organizationId ?? p?.orgId ?? p?.org_id ?? ""
       );
+      let clientEmail = str(
+        pick(
+          p,
+          "client_email",
+          "clientEmail",
+          "customer_email",
+          "customerEmail",
+          "email",
+          "client_email_id",
+          "customer_email_id",
+          "mail",
+          "user_email",
+          "userEmail"
+        )
+      );
+      let customerPhone = str(pick(p, "customer_phone", "customerPhone", "client_phone", "clientPhone", "phone", "contact_phone", "mobile"));
+      let clientPhone = str(pick(p, "client_phone", "clientPhone", "customer_phone", "customerPhone", "phone", "contact_phone", "mobile"));
+      let memberEmails: string[] = [];
+
+      // Check inline team/members if backend returned them
+      const inlineTeam = Array.isArray(p?.project_team)
+        ? p.project_team
+        : Array.isArray(p?.team)
+          ? p.team
+          : Array.isArray(p?.members)
+            ? p.members
+            : [];
+      for (const tm of inlineTeam) {
+        const tmEmail = pick(tm?.email, tm?.user?.email, tm?.user_email, tm?.client_email);
+        if (tmEmail) memberEmails.push(String(tmEmail));
+        if (/client|homeowner/i.test(tm?.role ?? tm?.roleName ?? tm?.roleId ?? "")) {
+          if (!clientEmail && tmEmail) clientEmail = String(tmEmail);
+          if (!customerPhone && tm?.phone) customerPhone = String(tm.phone);
+        }
+      }
+
+      // Check in-memory cache
+      const cached = projectContactsCache.get(sid);
+      if (cached) {
+        if (!clientEmail && cached.clientEmail) clientEmail = cached.clientEmail;
+        if (!customerPhone && (cached.customerPhone || cached.clientPhone)) customerPhone = cached.customerPhone || cached.clientPhone;
+        if (!clientPhone && (cached.clientPhone || cached.customerPhone)) clientPhone = cached.clientPhone || cached.customerPhone;
+        if (cached.memberEmails && cached.memberEmails.length > 0) {
+          memberEmails = Array.from(new Set([...memberEmails, ...cached.memberEmails]));
+        }
+      }
+
+      if (typeof window !== "undefined") {
+        try {
+          if (!clientEmail) {
+            const savedEmail =
+              localStorage.getItem(`grb_admin_project_email_${sid}`) ||
+              sessionStorage.getItem(`grb_admin_project_email_${sid}`);
+            if (savedEmail) {
+              clientEmail = savedEmail;
+            } else {
+              const rawData =
+                localStorage.getItem(`grb_admin_project_data_${sid}`) ||
+                sessionStorage.getItem(`grb_admin_project_data_${sid}`);
+              if (rawData) {
+                const parsed = JSON.parse(rawData);
+                if (parsed.clientEmail) clientEmail = String(parsed.clientEmail);
+              }
+            }
+          }
+          const storedCacheRaw = localStorage.getItem("grb_project_contacts_cache");
+          if (storedCacheRaw) {
+            const storedCache = JSON.parse(storedCacheRaw);
+            const entry = storedCache[sid];
+            if (entry) {
+              if (!clientEmail && entry.clientEmail) clientEmail = entry.clientEmail;
+              if (!customerPhone && (entry.customerPhone || entry.clientPhone)) customerPhone = entry.customerPhone || entry.clientPhone;
+              if (!clientPhone && (entry.clientPhone || entry.customerPhone)) clientPhone = entry.clientPhone || entry.customerPhone;
+              if (entry.memberEmails && Array.isArray(entry.memberEmails)) {
+                memberEmails = Array.from(new Set([...memberEmails, ...entry.memberEmails]));
+              }
+            }
+          }
+        } catch {}
+      }
+
+      if (clientEmail) {
+        memberEmails = Array.from(new Set([...memberEmails, clientEmail]));
+      }
+
+      const customerName = str(pick(p, "customer_name", "customerName", "customer"));
+      // If customerName itself looks like an email, use it as clientEmail too
+      if (!clientEmail && customerName && customerName.includes("@")) {
+        clientEmail = customerName;
+        memberEmails = Array.from(new Set([...memberEmails, clientEmail]));
+      }
+
       return {
-        id: String(id),
+        id: sid,
         name: String(name),
         organizationId,
-        customerName: str(pick(p, "customer_name", "customerName", "customer")),
-        clientEmail: str(pick(p, "client_email", "clientEmail", "email")),
-        customerPhone: str(pick(p, "customer_phone", "customerPhone", "client_phone", "clientPhone", "phone", "contact_phone", "mobile")),
-        clientPhone: str(pick(p, "client_phone", "clientPhone", "customer_phone", "customerPhone", "phone", "contact_phone", "mobile")),
+        customerName,
+        clientEmail,
+        customerPhone,
+        clientPhone,
+        memberEmails: memberEmails.length > 0 ? memberEmails : undefined,
         projectManagerUserId: str(pick(p, "project_manager_user_id", "projectManagerUserId", "pm_user_id")),
         location: str(pick(p, "location", "site_location", "city")),
         progressPercent: num(pick(p, "progress_percent", "progressPercent", "progress")),
@@ -327,6 +432,7 @@ export async function updateProject(
 
 export async function deleteProject(projectId: string): Promise<void> {
   invalidateProjectCache();
+  markProjectDeleted(projectId);
   const res = await fetchWithSessionRetry(`/api/v1/projects/${encodeURIComponent(projectId)}`, {
     method: "DELETE",
     credentials: "include",
@@ -335,6 +441,7 @@ export async function deleteProject(projectId: string): Promise<void> {
   if (!res.ok) {
     throw await mutationError(res, "Delete failed");
   }
+  markProjectDeleted(projectId);
 }
 
 async function refreshSession(): Promise<boolean> {
@@ -498,7 +605,8 @@ function toProjectMembers(raw: any): ProjectMember[] {
       if (!userId) return null;
 
       const roleId = pick(m?.roleId, m?.role_id, role?.id, typeof role === "string" ? role : undefined);
-      const roleName = pick(role?.name, role?.label, role?.title, m?.roleName, m?.role_name);
+      const roleName = pick(role?.name, role?.label, role?.title, m?.roleName, m?.role_name, typeof role === "string" ? role : undefined);
+      const email = pick(m?.email, user?.email, m?.user_email, m?.customer_email, m?.clientEmail, m?.client_email) || (String(userId).includes("@") ? String(userId) : undefined);
 
       return {
         userId,
@@ -506,7 +614,7 @@ function toProjectMembers(raw: any): ProjectMember[] {
         roleName,
         name: pick(m?.name, user?.name, user?.fullName, user?.full_name,
           [pick(user?.firstName, user?.first_name), pick(user?.lastName, user?.last_name)].filter(Boolean).join(" ")),
-        email: pick(m?.email, user?.email),
+        email,
         phone: pick(m?.phone, m?.phoneNumber, m?.phone_number, user?.phone, user?.phoneNumber, user?.phone_number),
       };
     })
@@ -516,18 +624,22 @@ function toProjectMembers(raw: any): ProjectMember[] {
 // GET /projects/:projectId/members — the project's active role assignments.
 export async function fetchProjectMembers(projectId: string): Promise<ProjectMember[]> {
   if (!projectId) return [];
-  const res = await fetchWithSessionRetry(
-    `/api/v1/projects/${encodeURIComponent(projectId)}/members`,
-    {
-      method: "GET",
-      credentials: "include",
-      headers: { accept: "application/json" },
-      cache: "no-store",
-    }
-  );
-  if (!res.ok) throw await mutationError(res, "Couldn't load team members");
-  const body = await res.json().catch(() => null);
-  return toProjectMembers(body);
+  try {
+    const res = await fetchWithSessionRetry(
+      `/api/v1/projects/${encodeURIComponent(projectId)}/members`,
+      {
+        method: "GET",
+        credentials: "include",
+        headers: { accept: "application/json" },
+        cache: "no-store",
+      }
+    );
+    if (!res.ok) return [];
+    const body = await res.json().catch(() => null);
+    return toProjectMembers(body);
+  } catch {
+    return [];
+  }
 }
 
 // One installment. The backend's "Locked" normalises to "upcoming".
@@ -1786,4 +1898,194 @@ export async function fetchProject(projectId: string): Promise<Project | null> {
   } catch {
     return null;
   }
+}
+
+// Enriches a list of projects with emails, phones, and member identities from the backend
+export async function enrichProjects(projects: Project[]): Promise<Project[]> {
+  if (!projects || projects.length === 0) return projects;
+
+  const [orgMembers, users] = await Promise.all([
+    fetchOrgMembers().catch(() => []),
+    fetchUsers().catch(() => []),
+  ]);
+  const allDirectory = [...orgMembers, ...users];
+  const userById = new Map<string, DirectoryUser>();
+  for (const u of allDirectory) {
+    if (u.id) userById.set(u.id, u);
+  }
+
+  const memberPromises = projects.map(async (p) => {
+    try {
+      const members = await fetchProjectMembers(p.id);
+      return { projectId: p.id, members };
+    } catch {
+      return { projectId: p.id, members: [] };
+    }
+  });
+
+  const memberResults = await Promise.all(memberPromises);
+  const membersByProject = new Map<string, ProjectMember[]>();
+  for (const r of memberResults) {
+    membersByProject.set(r.projectId, r.members);
+  }
+
+  const enriched = projects.map((p) => {
+    const members = membersByProject.get(p.id) || [];
+    const memberEmails = new Set<string>(p.memberEmails || []);
+    let resolvedClientEmail = p.clientEmail;
+    let resolvedClientPhone = p.clientPhone || p.customerPhone;
+
+    // 1. Inspect members assigned to the project
+    for (const m of members) {
+      const user = userById.get(m.userId);
+      const email = (m.email || user?.email || (m.userId.includes("@") ? m.userId : undefined))?.trim();
+      const phone = (m.phone || user?.phone)?.trim();
+      if (email) memberEmails.add(email);
+
+      const isClientRole =
+        /client|homeowner/i.test(m.roleId || "") ||
+        /client|homeowner/i.test(m.roleName || "");
+      if (isClientRole) {
+        if (!resolvedClientEmail && email) resolvedClientEmail = email;
+        if (!resolvedClientPhone && phone) resolvedClientPhone = phone;
+      }
+    }
+
+    // 2. If client email still not found, check if customerName matches any org member's name or email
+    if (!resolvedClientEmail && p.customerName) {
+      const custLower = p.customerName.trim().toLowerCase();
+      const matchedUser = allDirectory.find(
+        (u) =>
+          (u.name && u.name.trim().toLowerCase() === custLower) ||
+          (u.email && u.email.trim().toLowerCase() === custLower)
+      );
+      if (matchedUser?.email) {
+        resolvedClientEmail = matchedUser.email;
+        memberEmails.add(matchedUser.email);
+        if (!resolvedClientPhone && matchedUser.phone) resolvedClientPhone = matchedUser.phone;
+      }
+    }
+
+    // 3. If any member exists and still no clientEmail, use the first member email
+    if (!resolvedClientEmail && memberEmails.size > 0) {
+      resolvedClientEmail = Array.from(memberEmails)[0];
+    }
+
+    // 4. Also check localStorage / sessionStorage
+    if (typeof window !== "undefined") {
+      try {
+        const storedEmail =
+          localStorage.getItem(`grb_admin_project_email_${p.id}`) ||
+          sessionStorage.getItem(`grb_admin_project_email_${p.id}`);
+        if (storedEmail) {
+          if (!resolvedClientEmail) resolvedClientEmail = storedEmail;
+          memberEmails.add(storedEmail);
+        }
+      } catch {}
+    }
+
+    const emailArr = Array.from(memberEmails);
+
+    // Save in cache
+    projectContactsCache.set(p.id, {
+      clientEmail: resolvedClientEmail,
+      clientPhone: resolvedClientPhone,
+      customerPhone: resolvedClientPhone,
+      memberEmails: emailArr,
+    });
+
+    if (typeof window !== "undefined") {
+      try {
+        if (resolvedClientEmail) {
+          localStorage.setItem(`grb_admin_project_email_${p.id}`, resolvedClientEmail);
+        }
+        const cacheObj: Record<string, ProjectContactsInfo> = {};
+        for (const [k, v] of projectContactsCache.entries()) {
+          cacheObj[k] = v;
+        }
+        localStorage.setItem("grb_project_contacts_cache", JSON.stringify(cacheObj));
+      } catch {}
+    }
+
+    return {
+      ...p,
+      clientEmail: resolvedClientEmail || p.clientEmail,
+      clientPhone: resolvedClientPhone || p.clientPhone,
+      customerPhone: resolvedClientPhone || p.customerPhone,
+      memberEmails: emailArr.length > 0 ? emailArr : p.memberEmails,
+    };
+  });
+
+  return enriched;
+}
+
+// Universal predicate for searching projects by text, client email, phone, location, status, or member identities
+export function projectMatchesQuery(
+  p: Project,
+  query: string,
+  extraUsers?: DirectoryUser[]
+): boolean {
+  const q = query.trim().toLowerCase();
+  if (!q) return true;
+
+  const cached = projectContactsCache.get(p.id);
+
+  let localSavedEmail: string | undefined;
+  let localSavedDataEmail: string | undefined;
+  if (typeof window !== "undefined") {
+    try {
+      localSavedEmail =
+        localStorage.getItem(`grb_admin_project_email_${p.id}`) ||
+        sessionStorage.getItem(`grb_admin_project_email_${p.id}`) ||
+        undefined;
+      const raw =
+        localStorage.getItem(`grb_admin_project_data_${p.id}`) ||
+        sessionStorage.getItem(`grb_admin_project_data_${p.id}`);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed.clientEmail) localSavedDataEmail = String(parsed.clientEmail);
+      }
+    } catch {}
+  }
+
+  // If extraUsers / org members provided, check if query matches an org member linked to this project
+  if (extraUsers && extraUsers.length > 0) {
+    const matchingUsers = extraUsers.filter(
+      (u) =>
+        (u.email && u.email.toLowerCase().includes(q)) ||
+        (u.phone && u.phone.toLowerCase().includes(q)) ||
+        (u.id && u.id.toLowerCase() === q)
+    );
+    for (const u of matchingUsers) {
+      if (
+        p.customerName &&
+        u.name &&
+        u.name.trim().toLowerCase() === p.customerName.trim().toLowerCase()
+      ) {
+        return true;
+      }
+      if (p.projectManagerUserId && p.projectManagerUserId === u.id) {
+        return true;
+      }
+    }
+  }
+
+  const candidates = [
+    p.name,
+    p.customerName,
+    p.clientEmail,
+    cached?.clientEmail,
+    localSavedEmail,
+    localSavedDataEmail,
+    p.customerPhone,
+    p.clientPhone,
+    cached?.customerPhone,
+    cached?.clientPhone,
+    p.location,
+    p.status,
+    ...(p.memberEmails || []),
+    ...(cached?.memberEmails || []),
+  ];
+
+  return candidates.some((v) => v && v.toLowerCase().includes(q));
 }

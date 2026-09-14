@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { getAuthenticatedUser } from "@/lib/server/auth";
 import { resolveProjectId } from "@/lib/server/current-project";
 import { loadProjectContext } from "@/lib/server/project-access";
@@ -26,7 +27,7 @@ export default async function DashboardPage({
   const projectId = await resolveProjectId(params);
 
   // No project on the session at all — a different state from "no access".
-  if (!projectId) return <NoProjectAvailable />;
+  if (!projectId) return <NoProjectAvailable userName={user.name} />;
 
   const result = await loadProjectContext(projectId);
 
@@ -34,7 +35,7 @@ export default async function DashboardPage({
     // 401 anywhere → the session is gone; bounce to login.
     if (result.failure === "unauthenticated") return <ExternalRedirect loginRedirect />;
     // 403/404 on the project itself → the id isn't valid for this user.
-    return <NoProjectAccess projectId={projectId} reason={result.failure} />;
+    redirect("/?from=logo");
   }
 
   const { access, project } = result.data;

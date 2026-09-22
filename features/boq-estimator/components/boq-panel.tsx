@@ -304,10 +304,13 @@ export function BoqPanel() {
     retry: false,
   });
 
-  const projectName =
+  const rawProjectName =
     project && !isForbidden(project)
       ? (project.project?.projectName ?? project.project?.name ?? project.name ?? "BOQ Estimator")
       : "BOQ Estimator";
+  const projectName = rawProjectName && rawProjectName !== "BOQ Estimator"
+    ? rawProjectName.trim().charAt(0).toUpperCase() + rawProjectName.trim().slice(1)
+    : rawProjectName;
 
   const [activeTab, setActiveTab] = useState<string>("All");
   const [searchQuery, setSearchQuery] = useState("");
@@ -412,7 +415,7 @@ export function BoqPanel() {
           <PageHeader
             dark
             className="pb-0 mb-0 border-b-0"
-            title={projectName}
+            title={<span className="capitalize">{projectName}</span>}
             metadata={
               <>
                 {/* The figures below are the approved BOQ. A pending draft is
@@ -444,8 +447,9 @@ export function BoqPanel() {
                   unit={gstRate > 0 ? `${Math.round(gstRate * 100)}%` : undefined}
                   compact
                   image="/customer/boq-gst.webp"
+                  imageClassName="scale-[1.1]"
                 />
-                <HeroStat label="Grand total" value={hasTotals ? inr(grandTotal) : "--"} compact image="/customer/boq-grand-total.webp" />
+                <HeroStat label="Grand total" value={hasTotals ? inr(grandTotal) : "--"} compact image="/customer/boq-grand-total.webp" imageClassName="scale-[1.1]" />
               </>
             }
           />

@@ -68,11 +68,56 @@ function buildModel(p: any) {
   const endDate = str(root.endDate ?? root.end_date ?? p?.endDate ?? p?.end_date);
   const derived = derivedDays(startDate ?? undefined, endDate ?? undefined);
 
+  const rawProjectName = str(
+    root.projectName ??
+    root.name ??
+    root.project_name ??
+    root.title ??
+    p?.projectName ??
+    p?.name ??
+    p?.project_name ??
+    p?.title ??
+    p?.project?.projectName ??
+    p?.project?.name ??
+    p?.project?.project_name
+  );
+  const formattedProjectName = rawProjectName
+    ? rawProjectName.trim().charAt(0).toUpperCase() + rawProjectName.trim().slice(1)
+    : "Untitled Project";
+
   return {
     projectId: str(root.projectId ?? root.project_id ?? root.id ?? p?.projectId ?? p?.project_id ?? p?.id),
-    name: str(root.projectName ?? root.name ?? root.project_name ?? p?.projectName ?? p?.name ?? p?.project_name),
-    customer: str(root.customerName ?? root.customer ?? root.customer_name ?? p?.customerName ?? p?.customer ?? p?.customer_name),
-    location: str(root.location ?? p?.location),
+    name: formattedProjectName,
+    customer: str(
+      root.customerName ??
+      root.customer ??
+      root.customer_name ??
+      root.clientName ??
+      root.client_name ??
+      root.client ??
+      p?.customerName ??
+      p?.customer ??
+      p?.customer_name ??
+      p?.clientName ??
+      p?.client_name ??
+      p?.client ??
+      p?.project?.customerName ??
+      p?.project?.customer ??
+      p?.project?.customer_name
+    ),
+    location: str(
+      root.location ??
+      root.siteLocation ??
+      root.site_location ??
+      root.city ??
+      p?.location ??
+      p?.siteLocation ??
+      p?.site_location ??
+      p?.city ??
+      p?.project?.location ??
+      p?.project?.siteLocation ??
+      p?.project?.site_location
+    ),
     // Never fall back to alert_text here — that string is a multi-sentence
     // site note and overflows the hero badge. Alerts render in their own row.
     status:

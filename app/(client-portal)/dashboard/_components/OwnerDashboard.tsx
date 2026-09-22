@@ -84,121 +84,134 @@ export default function OwnerDashboard({
     <div className="-mx-4 -mt-6 -mb-12 min-h-screen sm:-mx-8 bg-black p-3 sm:p-5 font-sans text-white selection:bg-[#C9A24D] selection:text-black relative z-0">
       {/* One constrained column so the hero, tabs and content share an edge. */}
       <div className="max-w-[1400px] mx-auto w-full space-y-5 sm:space-y-8">
-      {/* Hero container: gold border with a soft glow spread evenly on all four
+        {/* Hero container: gold border with a soft glow spread evenly on all four
           sides. Wraps the title + KPI row only — the tabs and tab content sit on
           the plain black page below it. */}
-      <div className="relative rounded-3xl border border-[#C9923B]/80 bg-[#121214] p-4 pt-4 sm:p-6 sm:pt-5 md:p-8 md:pt-6 shadow-[0_0_38px_-1px_rgba(201,146,59,0.30),inset_0_0_60px_-14px_rgba(201,146,59,0.38)]">
-      <div className="relative z-10">
-      <PageHeader
-        dark
-        className="pb-0 mb-0 border-b-0"
-        title={
-          <div className="flex items-center gap-3 flex-wrap">
-            <span className="text-[#C9923B]" >{m.name}</span>
-            <EditProjectAction projectId={projectId} />
-          </div>
-        }
-        metadata={
-          <>
-            <PageHeaderMeta dark label="Client" value={m.customer} icon={User} labelIcon />
-            <PageHeaderMeta dark label="Current Stage" value={<StatusBadge status={m.status} />} icon={Activity} labelIcon />
-            <PageHeaderMeta dark label="Location" value={m.location} icon={MapPin} labelIcon />
-          </>
-        }
-        kpis={
-          <>
-            <HeroProgressCard percent={m.progress ?? 0} />
-            <HeroStat
-              label="Days Left"
-              value={m.daysLeft === null ? "—" : String(m.daysLeft)}
-              image="/customer/project-timeline.webp"
+        <div className="relative overflow-hidden rounded-3xl border border-[#C9923B]/80 bg-[#121214] p-4 pt-4 sm:p-6 sm:pt-5 md:p-8 md:pt-6 shadow-[0_0_38px_-1px_rgba(201,146,59,0.30),inset_0_0_60px_-14px_rgba(201,146,59,0.38)]">
+          {/* House illustration placed above the Total Budget KPI */}
+          <div className="pointer-events-none select-none absolute top-4 sm:top-4.5 md:top-5 lg:top-6 right-3 sm:right-6 md:right-8 w-[160px] sm:w-[200px] md:w-[250px] lg:w-[280px] h-[80px] sm:h-[100px] md:h-[125px] lg:h-[140px] overflow-hidden z-0 hidden min-[540px]:flex items-center justify-end">
+            <img
+              src="/customer/house-illustration.webp"
+              alt="House Architecture"
+              className="w-full h-full object-contain"
             />
-            {canViewPayments ? (
-              <>
-                <HeroStat
-                  label="Amount Paid"
-                  value={inr(m.amountPaid ?? 0)}
-                  note={inrInWords(m.amountPaid ?? 0)}
-                  compact
-                  image="/customer/material-rate.webp"
-                />
-                <HeroStat
-                  label="Total Budget"
-                  value={inr(m.totalBudget ?? 0)}
-                  note={inrInWords(m.totalBudget ?? 0)}
-                  compact
-                  image="/customer/payment-wallet-alert.webp"
-                />
-              </>
-            ) : (
-              <>
-                <HeroStat
-                  label="Days on Site"
-                  value={m.daysOnSite === null ? "—" : String(m.daysOnSite)}
-                  image="/customer/dash-projects-created.webp"
-                />
-              </>
-            )}
-          </>
-        }
-      />
-      </div>
-      </div>
+          </div>
 
-      {/* Navigation Tabs. The capsule sizes to its labels, so it needs a
-          full-width row to align with the content grid below. */}
-      <div className="w-full">
-        <Tabs
-          dark
-          tabs={TABS.map(t => ({ id: t.key, label: t.label, icon: t.icon }))}
-          activeTab={tab}
-          onChange={setTab}
-        />
-      </div>
-
-      <div className="w-full grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-8">
-        <div className="lg:col-span-2 space-y-5 sm:space-y-8">
-          {tab === "overview" && <OverviewTab m={m} />}
-          {tab === "team" && <TeamTab team={m.team} />}
-          {tab === "members" && <MembersTab projectId={projectId} />}
-          {tab === "milestones" && <MilestonesTab milestones={m.milestones} />}
-        </div>
-
-        {/* Analytics Sidebar */}
-        <div className="lg:col-span-1 flex flex-col">
-          <div className="flex-1 overflow-hidden rounded-3xl border border-[#C9923B]/80 bg-[#121214] shadow-[0_0_38px_-1px_rgba(201,146,59,0.30),inset_0_0_60px_-14px_rgba(201,146,59,0.38)] flex flex-col p-5">
-            <div className="flex items-center gap-3 mb-6">
-              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/[0.06] text-[#C9A24D]">
-                <Sparkles className="size-4" strokeWidth={1.75} />
-              </span>
-              <h3 className="font-[Canela,serif] text-[15px] font-bold text-white!">AI Project Insights</h3>
-            </div>
-
-            {/* Empty State */}
-            <div className="flex-1 flex flex-col items-center justify-center text-center p-6 py-12 rounded-2xl border border-dashed border-[#C9923B]/25 bg-[#17161A]/50">
-              <div className="relative mb-3.5">
-                <div className="absolute inset-0 bg-[#C9A24D]/15 blur-lg rounded-full pointer-events-none" />
-                <span className="relative grid size-12 place-items-center rounded-2xl border border-[#C9923B]/35 bg-white/[0.04] text-[#C9A24D]">
-                  <Sparkles className="size-5 text-[#C9A24D]" strokeWidth={1.75} />
-                </span>
-              </div>
-              <h4 className="font-[Canela,serif] text-[16px] font-bold text-white mb-1.5">
-                Nothing to show
-              </h4>
-              <p className="text-[12.5px] text-white/50 leading-relaxed max-w-[240px]">
-                No insights or risks detected yet. AI tracking will populate as site activity begins.
-              </p>
-            </div>
-
-            <button
-              disabled
-              className="w-full h-11 mt-6 rounded-full border border-white/10 bg-white/[0.02] text-white/30 text-[13.5px] font-medium cursor-not-allowed transition-all"
-            >
-              Generate full report
-            </button>
+          <div className="relative z-10">
+            <PageHeader
+              dark
+              className="pb-0 mb-0 border-b-0"
+              title={
+                <div className="flex items-center gap-3 flex-wrap">
+                  <span className="text-[#C9923B] capitalize">{m.name}</span>
+                  <EditProjectAction projectId={projectId} />
+                </div>
+              }
+              metadata={
+                <>
+                  <PageHeaderMeta dark label="Client" value={m.customer} icon={User} labelIcon />
+                  <PageHeaderMeta dark label="Current Stage" value={<StatusBadge status={m.status} />} icon={Activity} labelIcon />
+                  <PageHeaderMeta dark label="Location" value={m.location} icon={MapPin} labelIcon />
+                </>
+              }
+              kpis={
+                <>
+                  <HeroProgressCard percent={m.progress ?? 0} />
+                  <HeroStat
+                    label="Days Left"
+                    value={m.daysLeft === null ? "—" : String(m.daysLeft)}
+                    image="/customer/project-timeline.webp"
+                    imageClassName="scale-[1.18]"
+                  />
+                  {canViewPayments ? (
+                    <>
+                      <HeroStat
+                        label="Amount Paid"
+                        value={inr(m.amountPaid ?? 0)}
+                        note={inrInWords(m.amountPaid ?? 0)}
+                        compact
+                        image="/customer/material-rate.webp"
+                      />
+                      <HeroStat
+                        label="Total Budget"
+                        value={inr(m.totalBudget ?? 0)}
+                        note={inrInWords(m.totalBudget ?? 0)}
+                        compact
+                        image="/customer/payment-wallet-alert.webp"
+                      />
+                    </>
+                  ) : (
+                    <>
+                      <HeroStat
+                        label="Days on Site"
+                        value={m.daysOnSite === null ? "—" : String(m.daysOnSite)}
+                        image="/customer/dash-projects-created.webp"
+                      />
+                    </>
+                  )}
+                </>
+              }
+            />
           </div>
         </div>
-      </div>
+
+        {/* Navigation Tabs. The capsule sizes to its labels, so it needs a
+          full-width row to align with the content grid below. */}
+        <div className="w-full">
+          <Tabs
+            dark
+            tabs={TABS.map(t => ({ id: t.key, label: t.label, icon: t.icon }))}
+            activeTab={tab}
+            onChange={setTab}
+          />
+        </div>
+
+        <div className="w-full grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-8">
+          <div className="lg:col-span-2 space-y-5 sm:space-y-8">
+            {tab === "overview" && <OverviewTab m={m} />}
+            {tab === "team" && <TeamTab team={m.team} />}
+            {tab === "members" && <MembersTab projectId={projectId} />}
+            {tab === "milestones" && <MilestonesTab milestones={m.milestones} />}
+          </div>
+
+          {/* Analytics Sidebar */}
+          <div className="lg:col-span-1 flex flex-col">
+            <div className="flex-1 overflow-hidden rounded-3xl border border-[#C9923B]/80 bg-[#121214] shadow-[0_0_38px_-1px_rgba(201,146,59,0.30),inset_0_0_60px_-14px_rgba(201,146,59,0.38)] flex flex-col p-5">
+              <div className="flex items-center gap-3 mb-6">
+                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/[0.06] text-[#C9A24D]">
+                  <Sparkles className="size-4" strokeWidth={1.75} />
+                </span>
+                <h3 className="font-[Canela,serif] text-[15px] font-bold text-white!">AI Project Insights</h3>
+              </div>
+
+              {/* Empty State */}
+              <div className="flex-1 flex flex-col items-center justify-center text-center p-6 py-12 rounded-2xl border border-dashed border-[#C9923B]/25 bg-[#17161A]/50">
+                <div className="relative mb-3.5 flex items-center justify-center">
+                  <div className="relative w-[68px] sm:w-[76px] h-[40px] sm:h-[46px]">
+                    <img
+                      src="/customer/ai-insights-house.webp"
+                      alt="House Illustration"
+                      className="w-full h-full object-contain pointer-events-none select-none"
+                    />
+                  </div>
+                </div>
+                <h4 className="font-[Canela,serif] text-[16px] font-bold text-white mb-1.5">
+                  Nothing to show
+                </h4>
+                <p className="text-[12.5px] text-white/50 leading-relaxed max-w-[240px]">
+                  No insights or risks detected yet. AI tracking will populate as site activity begins.
+                </p>
+              </div>
+
+              <button
+                disabled
+                className="w-full h-11 mt-6 rounded-full border border-white/10 bg-white/[0.02] text-white/30 text-[13.5px] font-medium cursor-not-allowed transition-all"
+              >
+                Generate full report
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

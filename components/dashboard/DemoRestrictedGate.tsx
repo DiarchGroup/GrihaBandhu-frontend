@@ -29,28 +29,28 @@ interface FeaturePreviewInfo {
 
 const FEATURE_PREVIEWS: Record<string, FeaturePreviewInfo> = {
   "Live Monitor": {
-    image: "/customer/preview-live-monitor.png",
+    image: "/customer/preview-live-monitor.webp",
     alt: "Live Monitor 24×7 Camera Surveillance",
     tag: "24×7 Live Camera Feeds",
     desc: "AI-assisted multi-angle site monitoring with real-time health alerts.",
     objectPosition: "center top",
   },
   "BOQ Estimator": {
-    image: "/customer/preview-boq.png",
+    image: "/customer/preview-boq.webp",
     alt: "BOQ Estimator & Budget Breakdown",
     tag: "Itemized Cost Breakdown",
     desc: "Transparent material, labor, and finishing estimate calculations.",
     objectPosition: "center top",
   },
   "Material Hub": {
-    image: "/customer/preview-material-hub.png",
+    image: "/customer/preview-material-hub.webp",
     alt: "Material Hub & Procurement Logs",
     tag: "Certified Material Batches",
     desc: "End-to-end dispatch, delivery, and testing logs for all materials.",
     objectPosition: "center top",
   },
   "Payments": {
-    image: "/customer/preview-payments.png",
+    image: "/customer/preview-payments.webp",
     alt: "Payments & Escrow Billing Overview",
     tag: "Milestone Escrow Billing",
     desc: "Secure stage-wise milestone approvals and verified GST billing.",
@@ -286,7 +286,7 @@ export default function DemoRestrictedGate({
   }
 
   const defaultPreview: FeaturePreviewInfo = {
-    image: "/customer/preview-live-monitor.png",
+    image: "/customer/preview-live-monitor.webp",
     alt: `${title} Preview`,
     tag: `${title} Preview`,
     desc: `Contact the administrator to explore the full capabilities of ${title.toLowerCase()}.`,

@@ -57,7 +57,7 @@ export default function AboutPage() {
           { icon: ShieldCheck, title: "Built-in accountability", copy: "One team owns quality, cost, schedule, and communication from start to finish." },
           { icon: Heart, title: "Human at every step", copy: "Technology supports the relationship. A dedicated expert remains your single point of contact." },
           { icon: Users, title: "Specialists, together", copy: "Architects, engineers, designers, and builders collaborate within one coordinated system." },
-          { icon: Handshake, title: "Long after handover", copy: "Our relationship continues with documentation, support, and dependable post-delivery care." },
+          { icon: Handshake, title: "Care That Continues After Handover", copy: "Our relationship continues with documentation, support, and dependable post-delivery care." },
         ]}
       />
     </>

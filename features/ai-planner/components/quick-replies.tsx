@@ -21,17 +21,85 @@ function StepPreview({ stepId }: { stepId: PlannerFieldId }) {
   // Simple abstract visualizations based on step
   switch (stepId) {
     case "bhk":
-      return <div className="text-white/10 flex flex-col items-center gap-2"><Home className="size-32 stroke-[1]" /></div>;
-    case "plotSize":
-      return <div className="text-white/10 flex flex-col items-center gap-2"><div className="w-32 h-40 border-2 border-dashed border-white/20 rounded-lg flex items-center justify-center"><Grid3X3 className="size-8" /></div></div>;
+      return (
+        <div className="relative w-full h-full flex items-center justify-center animate-fadeIn">
+          <img
+            src="/customer/ai-planner-bedroom.webp"
+            alt="Bedroom Architecture"
+            className="w-full h-full object-cover object-center drop-shadow-[0_0_25px_rgba(201,146,59,0.2)]"
+          />
+        </div>
+      );
     case "floors":
-      return <div className="text-white/10 flex flex-col items-center gap-1"><Layers className="size-32 stroke-[1]" /></div>;
+      return (
+        <div className="relative w-full h-full flex items-center justify-center animate-fadeIn">
+          <img
+            src="/customer/ai-planner-floors.webp"
+            alt="Multi-level Home Architecture"
+            className="w-full h-full object-cover object-center drop-shadow-[0_0_25px_rgba(201,146,59,0.2)]"
+          />
+        </div>
+      );
+    case "plotSize":
+      return (
+        <div className="relative w-full h-full flex items-center justify-center animate-fadeIn">
+          <img
+            src="/customer/ai-planner-plotsize.webp"
+            alt="Plot Dimensions Architecture"
+            className="w-full h-full object-cover object-center drop-shadow-[0_0_25px_rgba(201,146,59,0.2)]"
+          />
+        </div>
+      );
+    case "features":
+      return (
+        <div className="relative w-full h-full flex items-center justify-center animate-fadeIn">
+          <img
+            src="/customer/ai-planner-features.webp"
+            alt="Architectural Features"
+            className="w-full h-full object-cover object-center drop-shadow-[0_0_25px_rgba(201,146,59,0.2)]"
+          />
+        </div>
+      );
     case "kitchen":
-      return <div className="text-white/10 flex flex-col items-center gap-2"><UtensilsCrossed className="size-32 stroke-[1]" /></div>;
+      return (
+        <div className="relative w-full h-full flex items-center justify-center animate-fadeIn">
+          <img
+            src="/customer/ai-planner-kitchen.webp"
+            alt="Kitchen Architecture"
+            className="w-full h-full object-cover object-center drop-shadow-[0_0_25px_rgba(201,146,59,0.2)]"
+          />
+        </div>
+      );
+    case "specials":
+      return (
+        <div className="relative w-full h-full flex items-center justify-center animate-fadeIn">
+          <img
+            src="/customer/ai-planner-theater.webp"
+            alt="Special Rooms Architecture"
+            className="w-full h-full object-cover object-center drop-shadow-[0_0_25px_rgba(201,146,59,0.2)]"
+          />
+        </div>
+      );
     case "vastu":
-      return <div className="text-white/10 flex flex-col items-center gap-2"><Compass className="size-32 stroke-[1]" /></div>;
+      return (
+        <div className="relative w-full h-full flex items-center justify-center animate-fadeIn">
+          <img
+            src="/customer/ai-planner-vastu.webp"
+            alt="Vastu Shastra Architecture"
+            className="w-full h-full object-cover object-center drop-shadow-[0_0_25px_rgba(201,146,59,0.2)]"
+          />
+        </div>
+      );
     case "budget":
-      return <div className="text-white/10 flex flex-col items-center gap-2"><Wallet className="size-32 stroke-[1]" /></div>;
+      return (
+        <div className="relative w-full h-full flex items-center justify-center animate-fadeIn">
+          <img
+            src="/customer/ai-planner-budget.webp"
+            alt="Budget Architecture"
+            className="w-full h-full object-cover object-center drop-shadow-[0_0_25px_rgba(201,146,59,0.2)]"
+          />
+        </div>
+      );
     default:
       return <div className="text-white/5 flex flex-col items-center gap-2"><div className="size-32 rounded-full border-2 border-dashed border-white/10 flex items-center justify-center"><div className="size-16 rounded-full border border-white/20" /></div></div>;
   }
@@ -122,7 +190,7 @@ export function QuickReplies({
 
   return (
     <div className="w-full max-w-[1400px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20">
-      
+
       {/* Left Column: Interactive Input */}
       <div className="flex flex-col">
         {/* Question Header */}
@@ -148,7 +216,7 @@ export function QuickReplies({
               </div>
             )}
           </div>
-          
+
           {isEditing && (
             <button
               type="button"
@@ -262,7 +330,7 @@ export function QuickReplies({
       </div>
 
       {/* Right Column: Visual Preview */}
-      <div className="hidden lg:flex items-center justify-center bg-[#121214]/40 rounded-3xl border border-white/5 p-12 min-h-[400px]">
+      <div className="hidden lg:flex items-center justify-center bg-[#121214] rounded-3xl border border-[#C9923B]/80 p-0 min-h-[360px] max-h-[420px] -mt-6 lg:-mt-10 w-full overflow-hidden shadow-[0_0_38px_-1px_rgba(201,146,59,0.30),inset_0_0_60px_-14px_rgba(201,146,59,0.38)]">
         <StepPreview stepId={step.id} />
       </div>
     </div>

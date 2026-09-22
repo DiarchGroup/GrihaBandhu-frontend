@@ -128,8 +128,8 @@ export default function GstView({ tabBar }: { tabBar?: React.ReactNode }) {
     <div className="flex min-w-0 flex-1 flex-col gap-5">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Rate entries" value={String(totals.total)} sub="Including history" image="/admin/material-building.webp" />
-        <StatCard label="HSN / SAC codes" value={String(totals.codes)} sub="Distinct codes" image="/admin/material-categories.webp" art="max-h-[54px]" />
-        <StatCard label="Current" value={String(totals.current)} sub="Rates in force" image="/admin/material-selected.webp" art="max-h-[54px]" />
+        <StatCard label="HSN / SAC codes" value={String(totals.codes)} sub="Distinct codes" image="/admin/material-categories.webp" />
+        <StatCard label="Current" value={String(totals.current)} sub="Rates in force" image="/admin/material-selected.webp" />
         <StatCard label="Average rate" value={`${totals.avgRatePercent}%`} sub="Across current rates" image="/admin/material-rate.webp" />
       </div>
 

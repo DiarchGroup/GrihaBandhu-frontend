@@ -33,13 +33,12 @@ const PAGE_SIZE = 8;
 
 
 
-// Art for the four metric cards: one identical box, identically placed, so the
-// row reads as one set.
-//
-// Shared uniform placement & size for all metric card art
-const METRIC_ART =
-  "pointer-events-none select-none hidden sm:block object-contain object-bottom absolute -bottom-1.5 right-2 h-[88px] w-[96px] " +
-  "opacity-95 transition-transform group-hover:scale-105";
+// Fixed-size container & art for the four metric cards: identically placed and sized
+// with the image centered inside so varying aspect ratios maintain exact alignment.
+const METRIC_ART_CONTAINER =
+  "pointer-events-none select-none hidden sm:flex items-center justify-center absolute right-3.5 top-2.5 w-[94px] h-[84px]";
+const METRIC_ART_IMG =
+  "max-h-full max-w-full object-contain opacity-95";
 
 function getGreeting() {
   const hour = new Date().getHours();
@@ -224,11 +223,13 @@ export default function OrgAdminDashboard({
               >
                 {resolvedOrgName || "GrihaBandhu"}
               </span>
+            </div>
+            <div className={METRIC_ART_CONTAINER}>
               <img
                 src="/admin/dash-organization.webp"
                 alt=""
                 aria-hidden
-                className={`${METRIC_ART} h-[76px]! w-[78px]! bottom-0`}
+                className={METRIC_ART_IMG}
               />
             </div>
           </div>
@@ -240,11 +241,13 @@ export default function OrgAdminDashboard({
               <span className="text-3xl font-extrabold text-[#E5C158]">
                 {loading ? "—" : String(totalProjects)}
               </span>
+            </div>
+            <div className={METRIC_ART_CONTAINER}>
               <img
                 src="/admin/dash-projects-created.webp"
                 alt=""
                 aria-hidden
-                className={METRIC_ART}
+                className={METRIC_ART_IMG}
               />
             </div>
           </div>
@@ -256,11 +259,13 @@ export default function OrgAdminDashboard({
               <span className="text-2xl sm:text-[25px] font-extrabold text-[#E5C158] truncate">
                 {loading ? "—" : `₹${Math.round(totalRevenue).toLocaleString("en-IN")}`}
               </span>
+            </div>
+            <div className={METRIC_ART_CONTAINER}>
               <img
                 src="/admin/payment-wallet-cards.webp"
                 alt=""
                 aria-hidden
-                className={METRIC_ART}
+                className={METRIC_ART_IMG}
               />
             </div>
           </div>
@@ -272,11 +277,13 @@ export default function OrgAdminDashboard({
               <span className="text-2xl sm:text-[25px] font-extrabold text-[#E5C158] truncate">
                 {loading ? "—" : `₹${Math.round(totalPending).toLocaleString("en-IN")}`}
               </span>
+            </div>
+            <div className={METRIC_ART_CONTAINER}>
               <img
                 src="/admin/payment-wallet-alert.webp"
                 alt=""
                 aria-hidden
-                className={METRIC_ART}
+                className={METRIC_ART_IMG}
               />
             </div>
           </div>

@@ -56,7 +56,7 @@ describe("DemoRestrictedGate", () => {
     // Doubled width class on container
     expect(html).toContain("max-w-[960px]");
     // Left preview screenshot image for Live Monitor
-    expect(html).toContain("/customer/preview-live-monitor.png");
+    expect(html).toContain("/customer/preview-live-monitor.webp");
     expect(html).toContain("Live Monitor 24×7 Camera Surveillance");
     // Gate text & buttons
     expect(html).toContain("Live Monitor");
@@ -76,7 +76,7 @@ describe("DemoRestrictedGate", () => {
       </QueryClientProvider>
     );
 
-    expect(html).toContain("/customer/preview-payments.png");
+    expect(html).toContain("/customer/preview-payments.webp");
     expect(html).toContain("Payments &amp; Escrow Billing Overview");
     expect(html).toContain("Payments");
   });
@@ -90,7 +90,7 @@ describe("DemoRestrictedGate", () => {
       </QueryClientProvider>
     );
 
-    expect(html).toContain("/customer/preview-material-hub.png");
+    expect(html).toContain("/customer/preview-material-hub.webp");
     expect(html).toContain("Material Hub &amp; Procurement Logs");
     expect(html).toContain("Material Hub");
   });
@@ -104,7 +104,7 @@ describe("DemoRestrictedGate", () => {
       </QueryClientProvider>
     );
 
-    expect(html).toContain("/customer/preview-boq.png");
+    expect(html).toContain("/customer/preview-boq.webp");
     expect(html).toContain("BOQ Estimator &amp; Budget Breakdown");
     expect(html).toContain("BOQ Estimator");
   });

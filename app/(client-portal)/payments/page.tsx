@@ -233,7 +233,10 @@ export default function PaymentsEscrowPage() {
     retry: false,
   });
 
-  const projectName = project && !isForbidden(project) ? (project.project?.projectName ?? project.project?.project_name ?? project.project?.name ?? project.projectName ?? project.project_name ?? project.name ?? "Loading...") : "Loading...";
+  const rawProjectName = project && !isForbidden(project) ? (project.project?.projectName ?? project.project?.project_name ?? project.project?.name ?? project.projectName ?? project.project_name ?? project.name ?? "Loading...") : "Loading...";
+  const projectName = rawProjectName && rawProjectName !== "Loading..."
+    ? rawProjectName.trim().charAt(0).toUpperCase() + rawProjectName.trim().slice(1)
+    : rawProjectName;
 
   // The project record's own timestamp, plus anything the payments payload
   // dates — whichever is newest is when this page last actually changed.
@@ -317,7 +320,7 @@ export default function PaymentsEscrowPage() {
             title="Payments & Escrow"
             metadata={
               <>
-                <PageHeaderMeta dark label="Project Name" value={projectName} icon={Briefcase} labelIcon />
+                <PageHeaderMeta dark label="Project Name" value={<span className="capitalize">{projectName}</span>} icon={Briefcase} labelIcon />
                 {lastUpdated ? (
                   <PageHeaderMeta dark label="Last Updated" value={lastUpdated} icon={Clock} labelIcon />
                 ) : null}
@@ -330,6 +333,7 @@ export default function PaymentsEscrowPage() {
                   value={scheduleTotal === null ? "--" : scheduleLabel}
                   compact
                   image="/customer/card-holder.webp"
+                  imageClassName="scale-[1.05] translate-y-1.5"
                 />
                 <HeroStat
                   label="Paid amount"
@@ -342,11 +346,13 @@ export default function PaymentsEscrowPage() {
                   value={escrowBalance === null ? "--" : inr(escrowBalance)}
                   compact
                   image="/customer/payment-cards.webp"
+                  imageClassName="scale-[0.95] translate-y-1.5"
                 />
                 <HeroStat
                   label="Milestones settled"
                   value={milestones.length === 0 ? "--" : `${paidCount}/${milestones.length}`}
                   image="/customer/payment-health.webp"
+                  imageClassName="scale-[0.95] translate-y-1.5"
                 />
               </>
             }

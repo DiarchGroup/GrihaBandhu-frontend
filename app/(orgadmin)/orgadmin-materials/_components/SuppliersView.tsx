@@ -129,8 +129,8 @@ export default function SuppliersView({ tabBar }: { tabBar?: React.ReactNode }) 
     <div className="flex flex-1 flex-col gap-5">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Total suppliers" value={String(totals.total)} sub="In your organisation" image="/admin/material-building.webp" />
-        <StatCard label="With contact" value={String(totals.withContact)} sub="Details on file" image="/admin/material-categories.webp" art="max-h-[54px]" />
-        <StatCard label="With phone" value={String(totals.withPhone)} sub="Reachable by call" image="/admin/material-selected.webp" art="max-h-[54px]" />
+        <StatCard label="With contact" value={String(totals.withContact)} sub="Details on file" image="/admin/material-categories.webp" />
+        <StatCard label="With phone" value={String(totals.withPhone)} sub="Reachable by call" image="/admin/material-selected.webp" />
         <StatCard label="With email" value={String(totals.withEmail)} sub="Reachable by email" image="/admin/material-rate.webp" />
       </div>
 

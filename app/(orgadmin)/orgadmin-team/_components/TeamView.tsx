@@ -115,11 +115,10 @@ export default function TeamView() {
           projects from GET /projects, roles from GET /roles, and members plus
           managers off the org member list the table already loads. */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard label="Total projects" value={String(totals.projects)} sub="Across all projects" image="/admin/team-folder-documents.webp" imageClass="max-h-[60px]" />
-        <StatCard label="Team members" value={String(totals.members)} sub="In this organization" image="/admin/team-notebook.webp" imageClass="max-h-[60px]" />
-        {/* Scaled down cleanly so they sit balanced inside the card */}
-        <StatCard label="Number of managers" value={String(totals.managers)} sub="Holding a manager role" image="/admin/team-member-card.webp" imageClass="max-h-[54px]" />
-        <StatCard label="Total roles" value={String(totals.roles)} sub="Assignable project roles" image="/admin/team-avatar-tile.webp" imageClass="max-h-[54px]" />
+        <StatCard label="Total projects" value={String(totals.projects)} sub="Across all projects" image="/admin/team-folder-documents.webp" />
+        <StatCard label="Team members" value={String(totals.members)} sub="In this organization" image="/admin/team-notebook.webp" />
+        <StatCard label="Number of managers" value={String(totals.managers)} sub="Holding a manager role" image="/admin/team-member-card.webp" />
+        <StatCard label="Total roles" value={String(totals.roles)} sub="Assignable project roles" image="/admin/team-avatar-tile.webp" imageClass="scale-[1.18]" />
       </div>
 
       {/* Filter bar — same gold capsule as the projects/payments pages. The role
@@ -336,22 +335,24 @@ function initials(name: string): string {
 
 /* ---------- Stat card ---------- */
 
-function StatCard({ label, value, sub, image, imageClass = "max-h-[60px]" }: {
+function StatCard({ label, value, sub, image, imageClass }: {
   label: string; value: string; sub: string; image: string; imageClass?: string;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#C9A24D]/30 bg-[linear-gradient(150deg,#191510_0%,#121110_55%,#0F0E0D_100%)] p-3.5 sm:px-4 sm:py-4">
+    <div className="relative flex items-center justify-between gap-3 rounded-2xl border border-[#C9A24D]/30 bg-[linear-gradient(150deg,#191510_0%,#121110_55%,#0F0E0D_100%)] p-3.5 sm:px-4 sm:py-4 overflow-hidden group">
       <div className="min-w-0 flex-1">
         <p className="text-[11.5px] sm:text-[12px] text-white/60 leading-tight">{label}</p>
         <p className="mt-1.5 font-[Canela,serif] text-[18px] sm:text-[22px] md:text-[26px] font-bold leading-tight text-white! tabular-nums">{value}</p>
         <p className="mt-1.5 text-[10.5px] sm:text-[11px] text-white/40 leading-tight">{sub}</p>
       </div>
-      <img
-        src={image}
-        alt=""
-        aria-hidden
-        className={`pointer-events-none hidden sm:block w-auto max-w-[36%] max-h-[60px] shrink-0 select-none object-contain ${imageClass}`}
-      />
+      <div className="pointer-events-none select-none hidden sm:flex items-center justify-center shrink-0 w-[94px] h-[84px]">
+        <img
+          src={image}
+          alt=""
+          aria-hidden
+          className={`max-h-full max-w-full object-contain opacity-95 ${imageClass ?? ""}`}
+        />
+      </div>
     </div>
   );
 }

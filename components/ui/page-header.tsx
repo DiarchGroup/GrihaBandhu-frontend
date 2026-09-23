@@ -81,6 +81,7 @@ export function PageHeaderMeta({ label, value, icon: Icon, dark, labelIcon }: {
   /** Renders `icon` beside the label instead of the value. */
   labelIcon?: boolean;
 }) {
+  if (value === null || value === undefined || value === "") return null;
   const title = typeof value === "string" ? value : undefined;
   return (
     // min-w-0 lets the cell shrink inside the flex row; without it a long value

@@ -116,12 +116,11 @@ export function StatusBadge({ status, dot = false, bold = false }: {
 const heroShell =
   "relative flex h-[110px] min-w-0 flex-col justify-between overflow-hidden rounded-xl border border-zinc-800/80 bg-[#18181A] px-3.5 pt-4.5 pb-3 group";
 
-const heroArtBase =
-  "absolute hidden sm:block shrink-0 object-contain object-bottom opacity-95 transition-transform group-hover:scale-105";
+const heroArtBox =
+  "pointer-events-none select-none hidden sm:flex items-center justify-center absolute right-3.5 top-3 w-[94px] h-[86px]";
 
-const heroArtSize = "-bottom-1.5 right-2 h-[88px] w-[96px]";
-
-const heroArt = `${heroArtBase} ${heroArtSize}`;
+const heroArtImg =
+  "max-h-full max-w-full object-contain opacity-95";
 
 export function HeroStat({
   label,
@@ -171,15 +170,17 @@ export function HeroStat({
         )}
       </div>
       {image ? (
-        <img
-          src={image}
-          alt=""
-          aria-hidden
-          className={`${heroArtBase} ${imageClassName ?? heroArtSize}`}
-        />
-      ) : (
-        art
-      )}
+        <div className={heroArtBox}>
+          <img
+            src={image}
+            alt=""
+            aria-hidden
+            className={`${heroArtImg} ${imageClassName ?? ""}`}
+          />
+        </div>
+      ) : art ? (
+        <div className={heroArtBox}>{art}</div>
+      ) : null}
     </div>
   );
 }
@@ -194,7 +195,9 @@ export function HeroProgressCard({ percent }: { percent: number | null }) {
       <div className="relative z-10 flex items-end justify-between">
         <span className="text-[26px] font-extrabold leading-none text-[#E5C158] tabular-nums">{percent}%</span>
       </div>
-      <img src="/customer/dash-in-progress.webp" alt="" aria-hidden className={heroArt} />
+      <div className={heroArtBox}>
+        <img src="/customer/dash-in-progress.webp" alt="" aria-hidden className={heroArtImg} />
+      </div>
     </div>
   );
 }

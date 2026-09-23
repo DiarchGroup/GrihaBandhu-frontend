@@ -181,7 +181,11 @@ export default function AddProjectModal({
   if (!open || !mounted) return null;
 
   const set = (k: keyof NewProjectDraft) => (v: string) => {
-    setForm((f) => ({ ...f, [k]: v }));
+    let nextVal = v;
+    if (k === "projectName" && v.length > 0) {
+      nextVal = v.charAt(0).toUpperCase() + v.slice(1);
+    }
+    setForm((f) => ({ ...f, [k]: nextVal }));
     // Either field can resolve the budget guard, so editing one clears it.
     if (k === "amountPaidInr" || k === "totalBudgetInr") setAmountPaidError(null);
   };
@@ -287,9 +291,12 @@ export default function AddProjectModal({
       // Exactly UpdateProjectDto. organizationId is deliberately absent — it's
       // not in that DTO (a project can't be moved between orgs via PATCH), and
       // sending it risks a whitelist rejection.
+      const formattedName = form.projectName.trim()
+        ? form.projectName.trim().charAt(0).toUpperCase() + form.projectName.trim().slice(1)
+        : "";
       const payload: UpdateProjectPayload = {
         customerName: form.customerName.trim(),
-        projectName: form.projectName.trim(),
+        projectName: formattedName,
         location: form.location.trim(),
         totalBudgetInr: Number(form.totalBudgetInr),
       };
@@ -309,7 +316,7 @@ export default function AddProjectModal({
         markProjectDetailsFilled(editProject.id);
         markAdminCreatedProject(
           editProject.id,
-          form.projectName,
+          formattedName,
           form.customerName,
           form.location,
           Number(form.totalBudgetInr),
@@ -335,11 +342,14 @@ export default function AddProjectModal({
 
     // organizationId is NOT part of CreateProjectDto (the backend whitelist rejects it);
     // the org is derived server-side, so only collect it in the form for UX.
+    const formattedName = form.projectName.trim()
+      ? form.projectName.trim().charAt(0).toUpperCase() + form.projectName.trim().slice(1)
+      : "";
     const payload: NewProjectPayload = {
       customerName: form.customerName.trim(),
       clientEmail: form.clientEmail.trim(),
       projectManagerUserId: form.projectManagerUserId.trim(),
-      projectName: form.projectName.trim(),
+      projectName: formattedName,
       location: form.location.trim(),
       totalBudgetInr: Number(form.totalBudgetInr),
     };

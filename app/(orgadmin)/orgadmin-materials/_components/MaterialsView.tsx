@@ -196,8 +196,8 @@ export default function MaterialsView({ tabBar }: { tabBar?: React.ReactNode }) 
     <div className="flex min-w-0 flex-1 flex-col gap-5">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Total materials" value={String(totals.total)} sub="In the catalogue" image="/admin/material-building.webp" />
-        <StatCard label="Categories" value={String(totals.categories)} sub="Distinct categories" image="/admin/material-categories.webp" art="max-h-[54px]" />
-        <StatCard label="Suppliers" value={String(totals.suppliers)} sub="Linked vendors" image="/admin/dash-organization.webp" art="max-h-[54px]" />
+        <StatCard label="Categories" value={String(totals.categories)} sub="Distinct categories" image="/admin/material-categories.webp" />
+        <StatCard label="Suppliers" value={String(totals.suppliers)} sub="Linked vendors" image="/admin/dash-organization.webp" />
         <StatCard label="Average rate" value={inr(totals.avgRateInr)} sub="Across listed rates" image="/admin/material-rate.webp" />
       </div>
 

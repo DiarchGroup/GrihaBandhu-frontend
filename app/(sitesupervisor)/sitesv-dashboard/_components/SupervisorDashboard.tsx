@@ -16,8 +16,7 @@ const PAGE_SIZE = 8;
 
 // Shared uniform placement & size for all metric card art
 const METRIC_ART =
-  "pointer-events-none select-none hidden sm:block object-contain object-bottom absolute -bottom-1.5 right-2 h-[88px] w-[96px] " +
-  "opacity-95 transition-transform group-hover:scale-105";
+  "pointer-events-none select-none hidden sm:block object-contain object-bottom absolute -bottom-1.5 right-2 h-[88px] w-[96px] opacity-95";
 
 function getGreeting() {
   const hour = new Date().getHours();

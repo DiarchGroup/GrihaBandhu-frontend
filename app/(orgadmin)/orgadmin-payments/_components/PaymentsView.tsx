@@ -123,7 +123,7 @@ export default function PaymentsView(_props: { myOrgId: string | null; orgName: 
 
       {/* Summed from GET /projects across every project. */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard label="Total budget" value={inr(totals.budget)} sub={`${totals.projects} project${totals.projects === 1 ? "" : "s"}`} image="/admin/payment-invoice-clock.webp" loading={rows === null} />
+        <StatCard label="Total budget" value={inr(totals.budget)} sub={`${totals.projects} project${totals.projects === 1 ? "" : "s"}`} image="/admin/payment-invoice-clock.webp" loading={rows === null} imgClass="scale-[1.38]" />
         <StatCard label="Total collected" value={inr(totals.paid)} sub="Amount paid to date" image="/admin/payment-wallet-cards.webp" loading={rows === null} />
         <StatCard label="Pending" value={inr(totals.pending)} sub="Budget not yet collected" image="/admin/payment-wallet-alert.webp" loading={rows === null} />
         <StatCard
@@ -252,11 +252,12 @@ export default function PaymentsView(_props: { myOrgId: string | null; orgName: 
 
 /* ---------- Stat card ---------- */
 
-function StatCard({ label, value, sub, image, loading }: {
+function StatCard({ label, value, sub, image, loading, imgClass }: {
   label: string; value: string; sub: string; image: string; loading: boolean;
+  imgClass?: string;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#C9A24D]/30 bg-[linear-gradient(150deg,#191510_0%,#121110_55%,#0F0E0D_100%)] p-3.5 sm:px-4 sm:py-4">
+    <div className="relative flex items-center justify-between gap-3 rounded-2xl border border-[#C9A24D]/30 bg-[linear-gradient(150deg,#191510_0%,#121110_55%,#0F0E0D_100%)] p-3.5 sm:px-4 sm:py-4 overflow-hidden group">
       <div className="min-w-0 flex-1">
         <p className="text-[11.5px] sm:text-[12px] text-white/60 leading-tight">{label}</p>
         <p className="mt-1.5 font-[Canela,serif] text-[17px] sm:text-[20px] md:text-[22px] font-bold leading-tight text-white! tabular-nums">
@@ -264,13 +265,14 @@ function StatCard({ label, value, sub, image, loading }: {
         </p>
         <p className="mt-1.5 text-[10.5px] sm:text-[11px] text-white/40 leading-tight">{loading ? "Loading…" : sub}</p>
       </div>
-      {/* Decorative art hidden on mobile, shown on tablet/desktop. */}
-      <img
-        src={image}
-        alt=""
-        aria-hidden
-        className="pointer-events-none hidden sm:block max-h-[72px] md:max-h-[92px] w-auto max-w-[40%] shrink-0 select-none object-contain"
-      />
+      <div className="pointer-events-none select-none hidden sm:flex items-center justify-center shrink-0 w-[94px] h-[84px]">
+        <img
+          src={image}
+          alt=""
+          aria-hidden
+          className={`max-h-full max-w-full object-contain opacity-95 ${imgClass ?? ""}`}
+        />
+      </div>
     </div>
   );
 }

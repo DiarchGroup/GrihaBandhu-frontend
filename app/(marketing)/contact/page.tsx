@@ -3,11 +3,20 @@
 import { useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowRight, Check, Clock3, Mail, MapPin, Phone } from "lucide-react";
+import { Select, type SelectOption } from "@/components/ui/select";
 
 // Contact enquiries go straight to the backend, not through a Next.js route.
 const BACKEND_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(/\/$/, "");
 
 const initialForm = { name: "", phone: "", email: "", city: "", helpType: "Build a new home", message: "" };
+
+const HELP_OPTIONS: SelectOption[] = [
+  { value: "Build a new home", label: "Build a new home" },
+  { value: "Architecture and design", label: "Architecture and design" },
+  { value: "Interiors", label: "Interiors" },
+  { value: "Take over an existing project", label: "Take over an existing project" },
+  { value: "Franchise enquiry", label: "Franchise enquiry" },
+];
 
 const contactSchema = {
   "@context": "https://schema.org",
@@ -130,16 +139,18 @@ function ContactFormContent() {
               </label>
             </div>
           </fieldset>
-          <label>
-            <span>How can we help?</span>
-            <select value={form.helpType} onChange={(e) => update("helpType", e.target.value)}>
-              <option>Build a new home</option>
-              <option>Architecture and design</option>
-              <option>Interiors</option>
-              <option>Take over an existing project</option>
-              <option>Franchise enquiry</option>
-            </select>
-          </label>
+          <div className="flex flex-col gap-[7px]">
+            <span className="text-[13px] font-medium tracking-wide text-white/90">How can we help?</span>
+            <Select
+              dark
+              options={HELP_OPTIONS}
+              value={form.helpType}
+              onChange={(val) => update("helpType", val)}
+              buttonClassName="!h-[54px] !bg-white/[0.08] hover:!bg-white/[0.12] !border-white/15 hover:!border-white/35 focus:!border-[#C9A24D]/80 focus:!ring-[#C9A24D]/20 !rounded-[12px] !px-[15px] !text-[1rem] !text-white font-sans transition-all"
+              listClassName="!mt-2 !rounded-2xl !border-[#C9923B]/40 !bg-[#161519]/98 !backdrop-blur-2xl !shadow-[0_20px_45px_rgba(0,0,0,0.85),0_0_25px_rgba(201,146,59,0.18)] !p-1.5"
+              optionClassName="!text-[14.5px] !rounded-xl !py-2.5 !px-3.5 hover:!bg-[#C9A24D]/15 hover:!text-[#C9A24D]"
+            />
+          </div>
           <label>
             <span>About your project</span>
             <textarea value={form.message} onChange={(e) => update("message", e.target.value)} placeholder="Land size, project stage, aspirations, or anything else we should know…" rows={5} />

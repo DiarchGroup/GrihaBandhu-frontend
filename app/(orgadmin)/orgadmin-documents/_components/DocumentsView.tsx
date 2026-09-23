@@ -41,9 +41,9 @@ export default function DocumentsView(_props: { myOrgId: string | null; orgName:
       </div>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard label="Total documents" image="/admin/doc-total.webp" />
+        <StatCard label="Total documents" image="/admin/doc-total.webp" imgClass="scale-[1.42]" />
         <StatCard label="Approved" image="/admin/doc-approved.webp" />
-        <StatCard label="Pending reviews" image="/admin/doc-pending.webp" />
+        <StatCard label="Pending reviews" image="/admin/doc-pending.webp" imgClass="scale-[1.45]" />
         <StatCard label="Rejected" image="/admin/doc-rejected.webp" />
       </div>
 
@@ -157,21 +157,22 @@ export default function DocumentsView(_props: { myOrgId: string | null; orgName:
 
 /* ---------- Stat card ---------- */
 
-function StatCard({ label, image }: { label: string; image: string }) {
+function StatCard({ label, image, imgClass }: { label: string; image: string; imgClass?: string }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#C9A24D]/30 bg-[linear-gradient(150deg,#191510_0%,#121110_55%,#0F0E0D_100%)] p-3.5 sm:px-4 sm:py-4">
+    <div className="relative flex items-center justify-between gap-3 rounded-2xl border border-[#C9A24D]/30 bg-[linear-gradient(150deg,#191510_0%,#121110_55%,#0F0E0D_100%)] p-3.5 sm:px-4 sm:py-4 overflow-hidden group">
       <div className="min-w-0 flex-1">
         <p className="text-[11.5px] sm:text-[12px] text-white/60 leading-tight">{label}</p>
         <p className="mt-1.5 font-[Canela,serif] text-[18px] sm:text-[19px] font-bold leading-tight text-[#F04438]">{SOON}</p>
         <p className="mt-1.5 text-[10.5px] sm:text-[11px] text-white/40 leading-tight">Not available yet</p>
       </div>
-      {/* Decorative art hidden on mobile, shown on tablet/desktop. */}
-      <img
-        src={image}
-        alt=""
-        aria-hidden
-        className="pointer-events-none hidden sm:block max-h-[92px] w-auto max-w-[45%] shrink-0 select-none object-contain"
-      />
+      <div className="pointer-events-none select-none hidden sm:flex items-center justify-center shrink-0 w-[94px] h-[84px]">
+        <img
+          src={image}
+          alt=""
+          aria-hidden
+          className={`max-h-full max-w-full object-contain opacity-95 ${imgClass ?? ""}`}
+        />
+      </div>
     </div>
   );
 }

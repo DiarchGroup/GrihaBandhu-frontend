@@ -566,23 +566,23 @@ export function MaterialHub() {
       : 0;
     const filtered = visibleMaterials.length !== materials.length;
     return [
-      // m1/m2 read heavier than m3/m4 at the shared height, so they run smaller.
       {
         label: filtered ? "Items Shown" : "Catalogue Items",
         value: String(visibleMaterials.length),
         image: "/customer/catalogue-items.webp",
-        imageClassName: "bottom-2 right-3 h-16 max-w-[95px]",
+        imageClassName: "scale-[0.8]",
       },
       {
         label: "Categories",
         value: String(Math.max(0, categories.length - 1)),
         image: "/customer/categories-grid.webp",
-        imageClassName: "bottom-2 right-3 h-16 max-w-[95px]",
+        imageClassName: "scale-[0.7]",
       },
       {
         label: "Average Rate",
         value: rated.length ? inr(avgRate) : "--",
         image: "/customer/rupee-coins.webp",
+        imageClassName: "translate-y-1.5",
         compact: true,
       },
       {

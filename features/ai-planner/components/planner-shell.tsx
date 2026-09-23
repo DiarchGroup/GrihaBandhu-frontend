@@ -146,7 +146,7 @@ export function PlannerShell() {
           AI STUDIO
         </h1>
         <div className="flex flex-col items-end">
-          <span className="text-white text-[14px] font-semibold">{projectName || "Untitled Project"}</span>
+          <span className="text-white text-[14px] font-semibold capitalize">{projectName || "Untitled Project"}</span>
           <span className="text-white/40 text-[11px] font-mono tracking-widest uppercase">AI Home Planner</span>
         </div>
       </div>

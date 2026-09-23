@@ -86,24 +86,26 @@ export function Pager({
 }
 
 export function StatCard({
-  label, value, sub, image, art = "max-h-[68px]",
+  label, value, sub, image, art,
 }: {
   label: string; value: string; sub: string; image: string;
   art?: string;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#C9A24D]/30 bg-[linear-gradient(150deg,#191510_0%,#121110_55%,#0F0E0D_100%)] p-3.5 sm:px-4 sm:py-4">
+    <div className="relative flex items-center justify-between gap-3 rounded-2xl border border-[#C9A24D]/30 bg-[linear-gradient(150deg,#191510_0%,#121110_55%,#0F0E0D_100%)] p-3.5 sm:px-4 sm:py-4 overflow-hidden group">
       <div className="min-w-0 flex-1">
         <p className="text-[11.5px] sm:text-[12.5px] text-white/70 leading-tight">{label}</p>
         <p className="mt-1.5 font-[Canela,serif] text-[18px] sm:text-[22px] md:text-[26px] font-bold leading-tight text-white! tabular-nums">{value}</p>
         <p className="mt-1.5 text-[10.5px] sm:text-[11.5px] text-white/45 leading-tight">{sub}</p>
       </div>
-      <img
-        src={image}
-        alt=""
-        aria-hidden
-        className={`pointer-events-none hidden sm:block w-auto max-w-[38%] max-h-[68px] shrink-0 select-none object-contain ${art}`}
-      />
+      <div className="pointer-events-none select-none hidden sm:flex items-center justify-center shrink-0 w-[94px] h-[84px]">
+        <img
+          src={image}
+          alt=""
+          aria-hidden
+          className={`max-h-full max-w-full object-contain opacity-95 ${art ?? ""}`}
+        />
+      </div>
     </div>
   );
 }

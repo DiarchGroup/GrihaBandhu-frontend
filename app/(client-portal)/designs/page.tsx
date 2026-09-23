@@ -496,8 +496,14 @@ export default function DesignsPage() {
     retry: false,
   });
 
-  const projectName = project && !isForbidden(project) ? (project.project?.projectName ?? project.project?.project_name ?? project.project?.name ?? project.projectName ?? project.project_name ?? project.name ?? "Loading...") : "Loading...";
-  const clientName = project && !isForbidden(project) ? (project.project?.customerName ?? project.project?.customer_name ?? project.project?.customer ?? project.customerName ?? project.customer_name ?? project.customer ?? "Loading...") : "Loading...";
+  const rawProjectName = project && !isForbidden(project) ? (project.project?.projectName ?? project.project?.project_name ?? project.project?.name ?? project.projectName ?? project.project_name ?? project.name ?? "Loading...") : "Loading...";
+  const projectName = rawProjectName && rawProjectName !== "Loading..."
+    ? rawProjectName.trim().charAt(0).toUpperCase() + rawProjectName.trim().slice(1)
+    : rawProjectName;
+  const rawClientName = project && !isForbidden(project) ? (project.project?.customerName ?? project.project?.customer_name ?? project.project?.customer ?? project.customerName ?? project.customer_name ?? project.customer ?? "Loading...") : "Loading...";
+  const clientName = rawClientName && rawClientName !== "Loading..."
+    ? rawClientName.trim().charAt(0).toUpperCase() + rawClientName.trim().slice(1)
+    : rawClientName;
   const projectLocation = project && !isForbidden(project) ? (project.project?.location ?? project.location ?? "Loading...") : "Loading...";
   // The project record itself, for its own last-updated stamp.
   const projectRoot = project && !isForbidden(project) ? ((project as any).project ?? project) : null;
@@ -744,7 +750,7 @@ export default function DesignsPage() {
             title="Design Library"
             metadata={
               <>
-                <PageHeaderMeta dark label="Project Name" value={projectName} icon={Briefcase} labelIcon />
+                <PageHeaderMeta dark label="Project Name" value={<span className="capitalize">{projectName}</span>} icon={Briefcase} labelIcon />
                 <PageHeaderMeta dark label="Client" value={clientName} icon={User} labelIcon />
                 <PageHeaderMeta dark label="Location" value={projectLocation} icon={MapPin} labelIcon />
                 {/* Dropped entirely when nothing in the payload dates the library —
@@ -759,20 +765,16 @@ export default function DesignsPage() {
             kpis={
               <>
                 <HeroStat label="Drawings" value={isLoading ? "…" : String(documents.length)} image="/customer/elevation-model.webp" />
-                <HeroStat label="AI Studio" value={isLoading ? "…" : String(aiCount)} image="/customer/ai-studio-mesh.webp" />
-                {/* w3 is taller and narrower than the rest of the set, so it
-                    sits higher and gets less width than the shared default. */}
+                <HeroStat label="AI Studio" value={isLoading ? "…" : String(aiCount)} image="/customer/ai-studio-mesh.webp" imageClassName="scale-[1.18]" />
                 <HeroStat
                   label="Approved"
                   value={isLoading ? "…" : String(approvedCount)}
                   image="/customer/approved-documents.webp"
-                  imageClassName="bottom-2 right-2 h-19 max-w-[100px]"
                 />
                 <HeroStat
                   label="Revisions left"
                   value={isLoading ? "…" : String(data?.revisions.remaining ?? "—")}
                   image="/customer/checklist-sheet.webp"
-                  imageClassName="bottom-3 right-2 h-18 max-w-[110px]"
                 />
               </>
             }
@@ -875,7 +877,15 @@ export default function DesignsPage() {
           </div>
         ) : filteredDocuments.length === 0 ? (
           <div className="flex min-h-[420px] flex-col items-center justify-center rounded-[24px] border border-[#C9923B]/70 bg-[#0B0B0C] px-10 py-16 text-center shadow-[inset_0_0_90px_-20px_rgba(201,146,59,0.22)]">
-            <Sparkles className="mb-5 size-7 text-[#E3B25C]" strokeWidth={1.5} />
+            <div className="relative mb-5 flex items-center justify-center">
+              <div className="relative w-[76px] sm:w-[88px] h-[46px] sm:h-[52px]">
+                <img
+                  src="/customer/ai-insights-house.webp"
+                  alt="House Illustration"
+                  className="w-full h-full object-contain pointer-events-none select-none"
+                />
+              </div>
+            </div>
             <p className="font-header text-[22px] tracking-[-0.01em]" style={{ color: "#D6D3D1" }}>
               No drawings yet
             </p>

@@ -62,11 +62,14 @@ export default function LiveMonitorPage() {
   });
   const projectRoot =
     project && !isForbidden(project) ? ((project as any).project ?? project) : null;
-  const projectName =
+  const rawProjectName =
     projectRoot?.projectName ??
     projectRoot?.project_name ??
     projectRoot?.name ??
     "—";
+  const projectName = rawProjectName && rawProjectName !== "—"
+    ? rawProjectName.trim().charAt(0).toUpperCase() + rawProjectName.trim().slice(1)
+    : rawProjectName;
 
   // Two KPIs read the backend; the rest of this page is still static.
   // FORBIDDEN/loading both fall through to null, which renders as "—".
@@ -165,7 +168,7 @@ export default function LiveMonitorPage() {
             // it to the hero's right edge, level with the meta.
             metadata={
               <>
-                <PageHeaderMeta dark label="Project Name" value={projectName} icon={Briefcase} labelIcon />
+                <PageHeaderMeta dark label="Project Name" value={<span className="capitalize">{projectName}</span>} icon={Briefcase} labelIcon />
                 <PageHeaderMeta
                   dark
                   label="AI Status"
@@ -184,11 +187,13 @@ export default function LiveMonitorPage() {
                   label="Camera Online"
                   value={root ? `${camerasOnline}/${cameras.length}` : "—"}
                   image="/customer/camera-lens.webp"
+                  imageClassName="scale-[1.08]"
                 />
                 <HeroStat
                   label="Days On Site"
                   value={daysOnSite === null ? "—" : String(daysOnSite)}
                   image="/customer/site-plan.webp"
+                  imageClassName="scale-[1.3]"
                 />
                 <HeroStat
                   label="AI Detection"
@@ -206,6 +211,7 @@ export default function LiveMonitorPage() {
                   }
                   unit={activeViewers > 0 ? `${activeViewers} watching` : undefined}
                   image="/customer/stream-heartbeat.webp"
+                  imageClassName="translate-y-1"
                 />
               </>
             }

@@ -21,7 +21,7 @@ describe("PostLoginPage", () => {
     mocks.redirect.mockReset();
   });
 
-  it("shows the welcome page after successful authentication when skipLandingPage is false or undefined", async () => {
+  it("routes authenticated users directly to their dashboard when skipLandingPage is false", async () => {
     mocks.getAuthenticatedUser.mockResolvedValue({
       id: "user-1",
       name: "Ranjan Ojha",
@@ -34,10 +34,10 @@ describe("PostLoginPage", () => {
     await PostLoginPage();
 
     expect(mocks.redirect).toHaveBeenCalledOnce();
-    expect(mocks.redirect).toHaveBeenCalledWith("/welcome");
+    expect(mocks.redirect).toHaveBeenCalledWith("/dashboard");
   });
 
-  it("shows the dashboard directly when user has skipLandingPage === true", async () => {
+  it("routes authenticated users directly to their dashboard when skipLandingPage is true", async () => {
     mocks.getAuthenticatedUser.mockResolvedValue({
       id: "user-1",
       name: "Ranjan Ojha",

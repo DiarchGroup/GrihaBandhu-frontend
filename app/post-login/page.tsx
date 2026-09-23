@@ -12,14 +12,7 @@ export default async function PostLoginPage() {
     return <ExternalRedirect loginRedirect />;
   }
 
-  // Resolve the home route for the user
+  // Send signed-in users straight to their role-specific dashboard.
   const home = await resolveHomeRoute(user);
-
-  // If user opted to skip landing page, route straight to dashboard/home
-  if (user.skipLandingPage === true) {
-    return redirect(home);
-  }
-
-  // Always show welcome landing page unless skipLandingPage is true
-  return redirect("/welcome");
+  return redirect(home);
 }

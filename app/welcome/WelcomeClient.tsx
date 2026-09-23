@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, ArrowRight, Sparkles, X } from "lucide-react";
+import { ArrowRight, Sparkles } from "lucide-react";
 import type { SessionUser } from "@/lib/server/auth";
 import { updateUserPreferences } from "@/lib/me";
 import { loginUrl } from "@/lib/login";
@@ -13,18 +13,42 @@ interface WelcomeClientProps {
   destination: string;
 }
 
+function markWelcomeSeen(userId?: string) {
+  // Update backend preference so future logins skip landing page
+  updateUserPreferences({ skipLandingPage: true }).catch(() => {});
+
+  // Set 1-year cookies and localStorage
+  if (typeof window !== "undefined") {
+    try {
+      document.cookie = "pref_skip_landing=true; path=/; max-age=31536000; SameSite=Lax";
+      if (userId) {
+        document.cookie = `gb_welcome_seen_${userId}=1; path=/; max-age=31536000; SameSite=Lax`;
+        localStorage.setItem(`gb_welcome_seen_${userId}`, "true");
+      }
+    } catch {}
+  }
+}
+
 export default function WelcomeClient({ user, destination }: WelcomeClientProps) {
   const router = useRouter();
   const [isMounted, setIsMounted] = useState(false);
   const [mousePosition, setMousePosition] = useState({ x: 50, y: 50 });
-  const [showModal, setShowModal] = useState(true);
-  const [dontShowAgain, setDontShowAgain] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
+    // If the returning user already has seen the welcome screen, route directly to dashboard
+    if (typeof window !== "undefined" && user?.id) {
+      const seen = localStorage.getItem(`gb_welcome_seen_${user.id}`);
+      if (seen === "true" || user.skipLandingPage === true) {
+        router.replace(destination);
+        return;
+      }
+    }
+
     setIsMounted(true);
     router.prefetch(destination);
-    router.prefetch("/ai-planner");
+
+    // Record that the user has seen this welcome page for the very first time
+    markWelcomeSeen(user?.id);
 
     const handleMouseMove = (e: MouseEvent) => {
       const x = (e.clientX / window.innerWidth) * 100;
@@ -34,47 +58,12 @@ export default function WelcomeClient({ user, destination }: WelcomeClientProps)
 
     window.addEventListener("mousemove", handleMouseMove);
     return () => window.removeEventListener("mousemove", handleMouseMove);
-  }, [router, destination]);
+  }, [router, destination, user?.id, user?.skipLandingPage]);
 
-  const isNewUser = !user.orgRoles || user.orgRoles.length === 0;
-  const targetRoute = isNewUser ? "/ai-planner" : destination;
-
-  const handleTogglePreference = (newVal: boolean) => {
-    setErrorMessage(null);
-    setDontShowAgain(newVal);
-
-    // Non-blocking optimistic update with background persistence
-    updateUserPreferences({ skipLandingPage: newVal }).then((res) => {
-      if (!res.success) {
-        if (res.status === 401) {
-          window.location.href = loginUrl();
-          return;
-        }
-        setErrorMessage(res.error || "Network error. Failed to save preference. Please try again.");
-        setDontShowAgain(!newVal); // revert on failure
-      }
-    });
-  };
-
-  const handleConfirmPreference = () => {
-    setErrorMessage(null);
-    setShowModal(false);
-
-    if (dontShowAgain) {
-      updateUserPreferences({ skipLandingPage: true }).catch(() => {});
-    }
-  };
-
-  const handleDismissModal = () => {
-    setErrorMessage(null);
-    setShowModal(false);
-
-    if (dontShowAgain) {
-      updateUserPreferences({ skipLandingPage: true }).catch(() => {});
-    }
-  };
+  const targetRoute = destination;
 
   const handleExplore = () => {
+    markWelcomeSeen(user?.id);
     router.push(targetRoute);
   };
 
@@ -223,7 +212,7 @@ export default function WelcomeClient({ user, destination }: WelcomeClientProps)
               
               {/* Text */}
               <span className="font-sans text-[11px] sm:text-[12px] font-medium tracking-[0.18em] text-[#F5F1E8] uppercase flex-1 text-center mt-[1px]">
-                {isNewUser ? "Explore AI Planner" : "Explore Dashboard"}
+                Explore Dashboard
               </span>
               
               {/* Arrow */}
@@ -248,89 +237,7 @@ export default function WelcomeClient({ user, destination }: WelcomeClientProps)
         </div>
       </div>
 
-      {/* First-Time Login / Preference Popup Modal */}
-      {showModal && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center pt-6 sm:pt-10 lg:pt-12 px-4 bg-black/40 transition-all duration-300 animate-in fade-in slide-in-from-top-4">
-          <div 
-            className="w-full max-w-xl sm:max-w-2xl bg-[#0d0f12] rounded-2xl p-4 sm:p-5 text-foreground relative overflow-hidden font-sans"
-            style={{ backgroundImage: 'radial-gradient(circle at top right, rgba(201,164,92,0.08), transparent 70%)' }}
-          >
-            {/* Bottom-left Decorative Ring Graphic */}
-            <div className="absolute -bottom-10 -left-10 w-36 h-36 rounded-full border border-[#C9A45C]/10 pointer-events-none" />
-            <div className="absolute -bottom-16 -left-16 w-48 h-48 rounded-full border border-[#C9A45C]/5 pointer-events-none" />
 
-            {/* Top Close Button */}
-            <button
-              onClick={handleDismissModal}
-              className="absolute top-3.5 right-3.5 text-muted-foreground/60 hover:text-foreground p-1.5 rounded-full hover:bg-white/5 transition-colors focus:outline-none z-10"
-              aria-label="Close modal"
-            >
-              <X className="w-4.5 h-4.5" />
-            </button>
-
-            {/* Header with Circular Icon & Stacked Text */}
-            <div className="flex items-center gap-3.5 mb-3.5 relative z-10">
-              <div className="w-9 h-9 rounded-full bg-[#C9A45C]/10 flex items-center justify-center shrink-0">
-                <Sparkles className="w-4 h-4 text-primary" />
-              </div>
-              <div className="flex flex-col">
-                <span className="font-mono text-[10px] sm:text-[11px] tracking-[0.25em] font-semibold text-primary uppercase pt-0.5">
-                  Login Preferences
-                </span>
-                <span className="text-[11px] sm:text-xs text-muted-foreground/60 font-light tracking-wide">
-                  Customize your login experience
-                </span>
-              </div>
-            </div>
-
-            {/* Error Toast / Alert */}
-            {errorMessage && (
-              <div className="mb-3 p-2.5 rounded-lg bg-red-950/60 border border-red-500/30 flex items-start gap-2 text-xs text-red-200 relative z-10">
-                <AlertCircle className="w-3.5 h-3.5 text-red-400 shrink-0 mt-0.5" />
-                <span>{errorMessage}</span>
-              </div>
-            )}
-
-            {/* Checkbox Option */}
-            <div 
-              onClick={() => handleTogglePreference(!dontShowAgain)}
-              className="cursor-pointer select-none mb-3 relative z-10"
-            >
-              <label className="flex items-start gap-3.5 cursor-pointer">
-                <div className="w-9 flex items-center justify-center shrink-0 pt-0.5">
-                  <input
-                    type="checkbox"
-                    id="dont-show-again-checkbox"
-                    checked={dontShowAgain}
-                    onChange={(e) => handleTogglePreference(e.target.checked)}
-                    onClick={(e) => e.stopPropagation()}
-                    className="h-3.5 w-3.5 rounded border-gray-700 bg-black/50 text-primary focus:ring-primary focus:ring-offset-black transition cursor-pointer"
-                  />
-                </div>
-                <div className="flex-1">
-                  <span className="text-xs sm:text-sm font-medium text-foreground block mb-0.5">
-                    Don't show this welcome screen again
-                  </span>
-                  <span className="text-[11px] sm:text-xs text-muted-foreground/60 leading-normal block font-light">
-                    Check this to skip the welcome landing page and go straight to your dashboard on future logins.
-                  </span>
-                </div>
-              </label>
-            </div>
-
-            {/* Actions */}
-            <div className="flex justify-end relative z-10">
-              <button
-                onClick={handleConfirmPreference}
-                className="w-full sm:w-auto min-w-[75px] h-7 py-1 px-3.5 rounded-full bg-gradient-to-r from-[#D4B066] via-[#C9A45C] to-[#B8934B] hover:brightness-110 text-black font-semibold text-[10px] tracking-[0.14em] italic uppercase transition-all flex items-center justify-center gap-1 shrink-0 cursor-pointer"
-              >
-                <span>Next</span>
-                <ArrowRight className="w-3 h-3" />
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Footer */}
       <footer className={`w-full flex flex-col sm:flex-row items-center justify-between px-8 sm:px-12 lg:px-20 pb-10 relative z-10 transition-all duration-1000 delay-500 ease-out transform ${isMounted ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'}`}>

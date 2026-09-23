@@ -165,7 +165,10 @@ export const getAuthenticatedUser = cache(async function getAuthenticatedUser():
     const sessionUser = toSessionUser(body);
     if (sessionUser) {
       const prefCookie = cookieStore.get("pref_skip_landing")?.value;
-      if (prefCookie === "true") {
+      const seenCookie = sessionUser.id
+        ? cookieStore.get(`gb_welcome_seen_${sessionUser.id}`)?.value
+        : undefined;
+      if (prefCookie === "true" || seenCookie === "1") {
         sessionUser.skipLandingPage = true;
       } else if (prefCookie === "false") {
         sessionUser.skipLandingPage = false;

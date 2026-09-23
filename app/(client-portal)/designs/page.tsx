@@ -16,6 +16,7 @@ import {
   writeProjectResource,
 } from "@/lib/client/project-data";
 import { PERMISSIONS } from "@/lib/permissions";
+import { isDemoProject } from "@/lib/demo";
 import PermissionGate from "@/components/dashboard/PermissionGate";
 import {
   SlidersHorizontal,
@@ -495,6 +496,7 @@ export default function DesignsPage() {
     enabled: !!projectId,
     retry: false,
   });
+  const isDemo = isDemoProject(projectId, project);
 
   const rawProjectName = project && !isForbidden(project) ? (project.project?.projectName ?? project.project?.project_name ?? project.project?.name ?? project.projectName ?? project.project_name ?? project.name ?? "Loading...") : "Loading...";
   const projectName = rawProjectName && rawProjectName !== "Loading..."
@@ -709,6 +711,10 @@ export default function DesignsPage() {
 
   const handleRevisionSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isDemo) {
+      showToast("Revision requests are disabled in Demo Project mode.");
+      return;
+    }
     if (!formData.details) {
       showToast("Please enter the revision request details.");
       return;
@@ -1117,8 +1123,8 @@ export default function DesignsPage() {
                 {/* Pill CTA, centred rather than full-width. */}
                 <div className="flex justify-center pt-1">
                   <button
-                    className="h-12 rounded-full px-7 text-[14px] font-medium transition-[filter] flex items-center justify-center gap-2.5 bg-[linear-gradient(100deg,#E3B25C_0%,#D7A44F_45%,#C08A33_100%)] hover:brightness-105 group disabled:opacity-60"
-                    disabled={revisionMutation.isPending}
+                    className="h-12 rounded-full px-7 text-[14px] font-medium transition-[filter] flex items-center justify-center gap-2.5 bg-[linear-gradient(100deg,#E3B25C_0%,#D7A44F_45%,#C08A33_100%)] hover:brightness-105 group disabled:opacity-60 disabled:cursor-not-allowed"
+                    disabled={revisionMutation.isPending || isDemo}
                     type="submit"
                     style={{ color: "#ffffff" }}
                   >

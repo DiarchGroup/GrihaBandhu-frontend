@@ -30,18 +30,19 @@ export function ProjectAccessProvider({
   access,
   children,
 }: {
-  projectId: string;
+  projectId?: string | null;
   access: ProjectAccess;
   children: ReactNode;
 }) {
+  const normalizedProjectId = projectId?.trim() || "";
   const value = useMemo<ProjectAccessValue>(() => {
-    const hasProject = Boolean(projectId && projectId.trim() !== "");
+    const hasProject = Boolean(normalizedProjectId !== "");
     const permissionsList = access?.permissions ?? [];
     const hasNoPermissions = permissionsList.length === 0;
     const adminCreated =
       hasProject &&
       typeof window !== "undefined" &&
-      (isAdminCreatedProject(projectId) || isProjectDetailsFilled(projectId));
+      (isAdminCreatedProject(normalizedProjectId) || isProjectDetailsFilled(normalizedProjectId));
 
     const checkPermission = (perm: Permission | string): boolean => {
       if (hasPermission(access, perm)) return true;
@@ -61,14 +62,14 @@ export function ProjectAccessProvider({
     };
 
     return {
-      projectId,
+      projectId: normalizedProjectId,
       access,
       can: checkPermission,
       canAll: (permissions) => permissions.every(checkPermission),
       canAny: (permissions) => permissions.some(checkPermission),
       roleLabels: projectRoleLabels(access),
     };
-  }, [projectId, access]);
+  }, [normalizedProjectId, access]);
 
   return (
     <ProjectAccessContext.Provider value={value}>{children}</ProjectAccessContext.Provider>

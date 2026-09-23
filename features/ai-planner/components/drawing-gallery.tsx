@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Download, Image as ImageIcon, Maximize2, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { isDemoProject } from "@/lib/demo";
 import {
   DRAWING_TYPE_LABELS,
   type DrawingType,
@@ -22,14 +23,19 @@ export function DrawingGallery({
   projectName,
   onGenerate,
   canGenerate,
-  isDrawing
+  isDrawing,
+  isDemo,
+  projectId,
 }: {
   drawings: PlannerDrawing[];
   projectName: string;
   onGenerate: () => void;
   canGenerate: boolean;
   isDrawing?: boolean;
+  isDemo?: boolean;
+  projectId?: string;
 }) {
+  const isDemoMode = isDemo ?? isDemoProject(projectId);
   const [filter, setFilter] = useState<DrawingType | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [broken, setBroken] = useState<Record<string, boolean>>({});
@@ -153,14 +159,25 @@ export function DrawingGallery({
           </div>
 
           <div className="absolute top-4 right-4 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-            <a
-              href={active.src}
-              download={downloadName(projectName, active)}
-              title="Download PNG"
-              className="size-9 rounded-full border border-white/12 bg-black/55 backdrop-blur-md flex items-center justify-center shadow-md text-white/70 hover:text-[#C9A24D] hover:border-[#C9923B]/50 hover:scale-110 transition-transform cursor-pointer"
-            >
-              <Download className="size-4" />
-            </a>
+            {isDemoMode ? (
+              <button
+                type="button"
+                disabled
+                title="Download is disabled in Demo Project mode"
+                className="size-9 rounded-full border border-white/10 bg-black/50 backdrop-blur-md flex items-center justify-center shadow-md text-white/30 cursor-not-allowed opacity-50"
+              >
+                <Download className="size-4" />
+              </button>
+            ) : (
+              <a
+                href={active.src}
+                download={downloadName(projectName, active)}
+                title="Download PNG"
+                className="size-9 rounded-full border border-white/12 bg-black/55 backdrop-blur-md flex items-center justify-center shadow-md text-white/70 hover:text-[#C9A24D] hover:border-[#C9923B]/50 hover:scale-110 transition-transform cursor-pointer"
+              >
+                <Download className="size-4" />
+              </a>
+            )}
             {/* The browser's own image viewer is the lightbox. */}
             <a
               href={active.src}

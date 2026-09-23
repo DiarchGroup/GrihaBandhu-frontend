@@ -34,8 +34,8 @@ export default async function DashboardPage({
   if (!result.ok) {
     // 401 anywhere → the session is gone; bounce to login.
     if (result.failure === "unauthenticated") return <ExternalRedirect loginRedirect />;
-    // 403/404 on the project itself → the id isn't valid for this user.
-    redirect("/?from=logo");
+    // 403/404 on the project itself → project isn't valid for this user. Show empty project dashboard state.
+    return <NoProjectAvailable userName={user.name} />;
   }
 
   const { access, project } = result.data;

@@ -63,24 +63,21 @@ export default async function PortalLayout({ children }: { children: ReactNode }
     return <ExternalRedirect loginRedirect />;
   }
 
-  // If user has no access to this project, redirect to the landing page.
-  if (contextResult && !contextResult.ok && (contextResult.failure === "forbidden" || contextResult.failure === "not-found")) {
-    redirect("/?from=logo");
-  }
-
-  // No project, or /me refused: no permissions, so only ungated surfaces show.
+  // If user has no access or project is not found, treat as empty project access
+  // without kicking the logged-in user out to the marketing landing page.
+  const effectiveProjectId = contextResult?.ok ? projectId : null;
   const access = contextResult?.ok ? contextResult.data.access : EMPTY_PROJECT_ACCESS;
 
   return (
-    <ProjectAccessProvider projectId={projectId} access={access}>
+    <ProjectAccessProvider projectId={effectiveProjectId} access={access}>
       <div className="flex flex-col h-screen bg-[var(--lux-paper)] text-[var(--lux-ink)] font-sans overflow-hidden dashboard-portal">
         <SessionSync />
-        <UserJourneyTracker projectId={projectId ?? undefined} organizationId={user.organizationId ?? undefined} />
+        <UserJourneyTracker projectId={effectiveProjectId ?? undefined} organizationId={user.organizationId ?? undefined} />
         <DashboardNavbar user={user} />
         <Suspense fallback={null}>
-          <NavlinksTourStack projectId={projectId} />
+          <NavlinksTourStack projectId={effectiveProjectId} />
         </Suspense>
-        <ProjectActiveGuard projectId={projectId} />
+        <ProjectActiveGuard projectId={effectiveProjectId} />
         <main className="flex-1 min-h-0 overflow-y-auto">
           <div className="flex min-h-full flex-col w-full max-w-full px-4 sm:px-8 pt-6 pb-12">
             {children}

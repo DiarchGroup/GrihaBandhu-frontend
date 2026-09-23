@@ -8,7 +8,7 @@ import { Select, type SelectOption } from "@/components/ui/select";
 // Contact enquiries go straight to the backend, not through a Next.js route.
 const BACKEND_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(/\/$/, "");
 
-const initialForm = { name: "", phone: "", email: "", city: "", helpType: "Build a new home", message: "" };
+const initialForm = { name: "", phone: "", email: "", city: "", plotSize: "", helpType: "Build a new home", message: "" };
 
 const HELP_OPTIONS: SelectOption[] = [
   { value: "Build a new home", label: "Build a new home" },
@@ -138,6 +138,10 @@ function ContactFormContent() {
                 <input autoComplete="address-level2" value={form.city} onChange={(e) => update("city", e.target.value)} placeholder="Where are you building?" />
               </label>
             </div>
+            <label>
+              <span>Plot size</span>
+              <input value={form.plotSize} onChange={(e) => update("plotSize", e.target.value)} placeholder="e.g. 30 × 40 ft or 1,200 sq ft" />
+            </label>
           </fieldset>
           <div className="flex flex-col gap-[7px]">
             <span className="text-[13px] font-medium tracking-wide text-white/90">How can we help?</span>

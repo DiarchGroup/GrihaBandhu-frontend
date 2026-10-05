@@ -128,10 +128,7 @@ export default async function MarketingPage({
 
   if (!isFromLogo && user) {
     const home = await resolveHomeRoute(user);
-    if (user.skipLandingPage === true) {
-      return redirect(home);
-    }
-    return redirect("/welcome");
+    return redirect(home);
   }
 
   let heroInitialState = {

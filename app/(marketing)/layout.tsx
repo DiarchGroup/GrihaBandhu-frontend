@@ -23,11 +23,7 @@ export default async function MarketingLayout({ children }: { children: ReactNod
   // with an exception when navigating via clicking the logo to view the landing page.
   if (!isFromLogo && user) {
     const home = await resolveHomeRoute(user);
-    if (user.skipLandingPage === true) {
-      redirect(home);
-    } else {
-      redirect("/welcome");
-    }
+    redirect(home);
   }
 
   const initialUser = user

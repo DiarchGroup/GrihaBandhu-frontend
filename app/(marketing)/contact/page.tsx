@@ -151,12 +151,10 @@ function ContactFormContent() {
                 <input autoComplete="address-level2" value={form.city} onChange={(e) => update("city", e.target.value)} placeholder="Where are you building?" />
               </label>
             </div>
-            <div className="lux-form-row">
-              <label>
-                <span>Plot size</span>
-                <input value={form.plotSize} onChange={(e) => update("plotSize", e.target.value)} placeholder="e.g. 30 x 40 ft" />
-              </label>
-            </div>
+            <label>
+              <span>Plot size</span>
+              <input value={form.plotSize} onChange={(e) => update("plotSize", e.target.value)} placeholder="e.g. 30 × 40 ft or 1,200 sq ft" />
+            </label>
           </fieldset>
           <div className="flex flex-col gap-[7px]">
             <span className="text-[13px] font-medium tracking-wide text-white/90">How can we help?</span>

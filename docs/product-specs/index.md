@@ -10,7 +10,7 @@ Last verified: 2026-08-05
   the responsive navigation, royal black/purple/gold/white architectural visual system,
   consultation CTA, and footer.
 - Contact and franchise application flows.
-- WorkOS sign-in/sign-up handoff, callback, authenticated welcome page, and role-based dashboard routing.
+- WorkOS sign-in/sign-up handoff and callback, followed by direct role-based dashboard routing for authenticated users.
 
 ## Homeowner portal
 

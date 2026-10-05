@@ -145,7 +145,16 @@ export function PlannerShell() {
 
     // Redirect back to the questionnaire flow starting from Step 1
     clear();
-    setDismissedDemoNextSteps(false);
+    setDismissedPlanNav(false);
+    if (typeof window !== "undefined") {
+      try {
+        const pid = projectId || "demo";
+        localStorage.removeItem(`gb_plan_nav_dismissed_${pid}`);
+        sessionStorage.removeItem(`gb_plan_nav_dismissed_${pid}`);
+        localStorage.removeItem(`gb_demo_plan_nav_dismissed_${pid}`);
+        sessionStorage.removeItem(`gb_demo_plan_nav_dismissed_${pid}`);
+      } catch {}
+    }
   };
 
   async function handleGenerate() {
@@ -161,7 +170,22 @@ export function PlannerShell() {
       if (isRegenerating) {
         setIsRegeneratingInProgress(true);
       }
+      // Ensure popup will display when plan is ready
+      setDismissedPlanNav(false);
+      if (typeof window !== "undefined") {
+        try {
+          const pid = projectId || "demo";
+          localStorage.removeItem(`gb_plan_nav_dismissed_${pid}`);
+          sessionStorage.removeItem(`gb_plan_nav_dismissed_${pid}`);
+          localStorage.removeItem(`gb_demo_plan_nav_dismissed_${pid}`);
+          sessionStorage.removeItem(`gb_demo_plan_nav_dismissed_${pid}`);
+        } catch {}
+      }
+
       await generate();
+
+      // Ensure popup is active once plan generation completes
+      setDismissedPlanNav(false);
 
       if (isRegenerating && isDemo) {
         setDemoRegenerateCount((prev) => {
@@ -182,29 +206,35 @@ export function PlannerShell() {
     }
   }
 
-  const [dismissedDemoNextSteps, setDismissedDemoNextSteps] = useState<boolean>(() => {
+  const [dismissedPlanNav, setDismissedPlanNav] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
     try {
+      const pid = projectId || "demo";
       return (
-        sessionStorage.getItem(`gb_demo_plan_nav_dismissed_${projectId || "demo"}`) === "true"
+        localStorage.getItem(`gb_plan_nav_dismissed_${pid}`) === "true" ||
+        sessionStorage.getItem(`gb_plan_nav_dismissed_${pid}`) === "true" ||
+        sessionStorage.getItem(`gb_demo_plan_nav_dismissed_${pid}`) === "true"
       );
     } catch {
       return false;
     }
   });
 
-  const handleDismissDemoNextSteps = () => {
-    setDismissedDemoNextSteps(true);
+  const handleDismissPlanNav = () => {
+    setDismissedPlanNav(true);
     if (typeof window !== "undefined") {
       try {
-        sessionStorage.setItem(`gb_demo_plan_nav_dismissed_${projectId || "demo"}`, "true");
+        const pid = projectId || "demo";
+        localStorage.setItem(`gb_plan_nav_dismissed_${pid}`, "true");
+        sessionStorage.setItem(`gb_plan_nav_dismissed_${pid}`, "true");
+        sessionStorage.setItem(`gb_demo_plan_nav_dismissed_${pid}`, "true");
       } catch {}
     }
   };
 
   function handleClear() {
     clear();
-    setDismissedDemoNextSteps(false);
+    setDismissedPlanNav(false);
     setDemoRegenerateCount(0);
     setIsRegeneratingMode(false);
     setShowQuotaPopup(false);
@@ -213,9 +243,12 @@ export function PlannerShell() {
     }
     if (typeof window !== "undefined") {
       try {
-        sessionStorage.removeItem(`gb_demo_plan_nav_dismissed_${projectId || "demo"}`);
-        sessionStorage.removeItem(`gb_demo_regenerate_count_${projectId || "demo"}`);
-        sessionStorage.removeItem(`gb_is_regenerating_${projectId || "demo"}`);
+        const pid = projectId || "demo";
+        localStorage.removeItem(`gb_plan_nav_dismissed_${pid}`);
+        sessionStorage.removeItem(`gb_plan_nav_dismissed_${pid}`);
+        sessionStorage.removeItem(`gb_demo_plan_nav_dismissed_${pid}`);
+        sessionStorage.removeItem(`gb_demo_regenerate_count_${pid}`);
+        sessionStorage.removeItem(`gb_is_regenerating_${pid}`);
       } catch {}
     }
     showToast("Planner cleared — answer the questions to generate a new plan.");
@@ -430,10 +463,10 @@ export function PlannerShell() {
         </div>
       )}
 
-      {/* Demo Project: Next steps popup after generating plan */}
-      {isDemo && plan && !dismissedDemoNextSteps && (
+      {/* Plan Generated: Next steps popup banner */}
+      {plan && !dismissedPlanNav && (
         <aside
-          aria-label="Demo project next steps"
+          aria-label="Project next steps"
           className="fixed top-[88px] left-1/2 -translate-x-1/2 z-[90] w-[92vw] sm:w-auto max-w-[680px] animate-fadeIn select-none pointer-events-auto !font-sans"
         >
           <div className="relative !font-sans rounded-2xl sm:rounded-full bg-[#111113]/98 backdrop-blur-2xl border border-[#E5C158] px-4 sm:px-6 py-2.5 sm:py-3 shadow-[0_20px_50px_rgba(0,0,0,0.95),0_0_30px_rgba(229,193,88,0.18)]">
@@ -452,7 +485,7 @@ export function PlannerShell() {
               <div className="flex items-center gap-2 shrink-0 self-end sm:self-center !font-sans">
                 <Link
                   href={projectId ? `/designs?project=${encodeURIComponent(projectId)}` : "/designs"}
-                  onClick={handleDismissDemoNextSteps}
+                  onClick={handleDismissPlanNav}
                   className="inline-flex h-7.5 sm:h-8 items-center justify-center gap-1.5 rounded-full bg-[#E5C158] hover:bg-[#F3CE65] px-3.5 text-[11.5px] sm:text-[12px] font-semibold text-[#0A0A0B] transition-all active:scale-[0.98] shadow-[0_2px_12px_rgba(229,193,88,0.35)] whitespace-nowrap !font-sans cursor-pointer"
                 >
                   <span className="!font-sans">Go to Designs</span>
@@ -461,7 +494,7 @@ export function PlannerShell() {
 
                 <Link
                   href={projectId ? `/dashboard?project=${encodeURIComponent(projectId)}` : "/dashboard"}
-                  onClick={handleDismissDemoNextSteps}
+                  onClick={handleDismissPlanNav}
                   className="inline-flex h-7.5 sm:h-8 items-center justify-center gap-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 px-3 text-[11.5px] sm:text-[12px] font-medium text-white transition-all active:scale-[0.98] whitespace-nowrap !font-sans cursor-pointer"
                 >
                   <Home className="size-3 text-[#E5C158]" />
@@ -470,7 +503,7 @@ export function PlannerShell() {
 
                 <button
                   type="button"
-                  onClick={handleDismissDemoNextSteps}
+                  onClick={handleDismissPlanNav}
                   className="size-7 sm:size-7.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center text-white/60 hover:text-white transition-colors cursor-pointer !font-sans"
                   aria-label="Dismiss notice"
                   title="Close"

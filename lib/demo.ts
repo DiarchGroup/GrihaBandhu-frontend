@@ -1,3 +1,5 @@
+import { toCamelCase } from "@/lib/utils";
+
 export function isProjectDetailsFilled(projectId?: string | null, project?: any): boolean {
   const pid = projectId?.trim() || "";
 
@@ -73,17 +75,15 @@ export function markAdminCreatedProject(
       localStorage.setItem("grihabandhu_active_project_id", pid);
       sessionStorage.setItem("grihabandhu_active_project_id", pid);
       localStorage.setItem("grb_last_admin_project", pid);
-      sessionStorage.setItem("grb_last_admin_project", pid);
-
       const email = clientEmail?.trim() || undefined;
       const projectData = {
         id: pid,
         projectId: pid,
-        name: projectName?.trim() || "",
-        projectName: projectName?.trim() || "",
-        customerName: customerName?.trim() || "",
+        name: toCamelCase(projectName?.trim() || ""),
+        projectName: toCamelCase(projectName?.trim() || ""),
+        customerName: toCamelCase(customerName?.trim() || ""),
         clientEmail: email,
-        location: location?.trim() || "",
+        location: toCamelCase(location?.trim() || ""),
         totalBudgetInr: typeof totalBudgetInr === "number" && totalBudgetInr > 0 ? totalBudgetInr : null,
         isDemo: false,
       };

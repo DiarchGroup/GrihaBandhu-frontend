@@ -29,8 +29,8 @@ const ON_DEMAND: {
   icon: React.ElementType;
   hint: string;
 }[] = [
-  { type: "electrical", icon: Zap, hint: "Circuits & points" },
-  { type: "plumbing", icon: Droplets, hint: "Lines & drainage" },
+  { type: "electrical", icon: Zap, hint: "Circuits & power layout" },
+  { type: "plumbing", icon: Droplets, hint: "Lines & drainage plan" },
   { type: "vastu", icon: Compass, hint: "Zone compliance" },
   { type: "elevation", icon: Building2, hint: "Façade view" },
 ];
@@ -79,13 +79,15 @@ export default function DrawingAddRow({
     <div className={cn("mt-5 -mx-4 px-4 pt-5 border-t border-dashed", dark ? "border-white/[0.10]" : "border-[#ECE6DD]")}>
       {/* Section head: label carries the floor, the counter carries progress. */}
       <div className="flex items-center justify-between gap-3 mb-3">
-        <div className="flex items-center gap-2">
-          <span className={cn("flex size-5 items-center justify-center rounded-full", dark ? "bg-[#C9A24D]/12" : "bg-[#2B0A45]/[0.06]")}>
+        <div className="flex items-start gap-2">
+          <span className={cn("mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full", dark ? "bg-[#C9A24D]/12" : "bg-[#2B0A45]/[0.06]")}>
             <Sparkles className={cn("size-2.5", dark ? "text-[#C9A24D]" : "text-[#2B0A45]")} />
           </span>
-          <span className={cn("text-[10px] font-bold uppercase tracking-[0.14em]", dark ? "text-white/45" : "text-[#8F8A94]")}>
-            Add to {floor}
-          </span>
+          <div>
+            <span className={cn("block text-[10.5px] font-bold uppercase tracking-[0.14em]", dark ? "text-white/60" : "text-[#8F8A94]")}>
+              Add to {floor}
+            </span>
+          </div>
         </div>
         <span className={cn("font-mono text-[10px] tabular-nums", dark ? "text-white/35" : "text-[#A8A3AD]")}>
           {doneCount}/{ON_DEMAND.length}
@@ -186,6 +188,22 @@ export default function DrawingAddRow({
           );
         })}
       </div>
+
+      {isDemo && (
+        <div
+          className={cn(
+            "mt-3 flex items-center justify-center gap-2.5 rounded-[12px] border px-3.5 py-2.5 text-center transition-all",
+            dark
+              ? "border-[#C9A24D]/45 bg-[#15130F]/90 text-[#D4AF37]"
+              : "border-[#C9A24D]/40 bg-[#FFFDF7] text-[#8A6520]"
+          )}
+        >
+          <Sparkles className={cn("size-3.5 shrink-0", dark ? "text-[#C9A24D]" : "text-[#B8860B]")} />
+          <span className={cn("text-[11px] font-medium tracking-tight", dark ? "text-white/75" : "text-[#65606B]")}>
+            Upgrade to unlock this feature
+          </span>
+        </div>
+      )}
 
       {pending ? (
         <p className={cn("mt-2.5 flex items-center gap-1.5 text-[11px] leading-tight", dark ? "text-white/55" : "text-[#65606B]")}>

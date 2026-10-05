@@ -16,6 +16,7 @@ import AiPlannerTab from "./detail/AiPlannerTab";
 import MaterialsTab from "./detail/MaterialsTab";
 import BoqTab from "./detail/BoqTab";
 import FloorPlansTab from "./detail/FloorPlansTab";
+import RevisionTab from "./detail/RevisionTab";
 import DocumentsTab from "./detail/DocumentsTab";
 import PhotosTab from "./detail/PhotosTab";
 import UpdatesTab from "./detail/UpdatesTab";
@@ -277,6 +278,7 @@ export default function ProjectDetailView({
             </DemoRestrictedGate>
           )
         : tab === "floor-plans" ? <FloorPlansTab projectId={project.id} />
+        : tab === "revision" ? <RevisionTab projectId={project.id} />
         : tab === "documents" ? <DocumentsTab />
         : tab === "photos" ? <PhotosTab />
         : tab === "updates" ? <UpdatesTab />

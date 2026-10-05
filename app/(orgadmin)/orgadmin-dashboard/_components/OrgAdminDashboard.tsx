@@ -24,6 +24,7 @@ import {
   type Project,
 } from "@/lib/projects";
 import { isDemoProject } from "@/lib/demo";
+import { toCamelCase } from "@/lib/utils";
 import DemoProjectTag from "@/components/dashboard/DemoProjectTag";
 import { useScope } from "@/lib/scope";
 import AddProjectModal from "../../orgadmin-projects/_components/AddProjectModal";
@@ -418,8 +419,7 @@ export default function OrgAdminDashboard({
 }
 
 function capitalizeText(str?: string | null): string {
-  if (!str) return "";
-  return str.replace(/\b[a-z]/g, (l) => l.toUpperCase());
+  return toCamelCase(str);
 }
 
 function Row({ p, rowIndex = 0, onOpen, onEdit, onDeleted }: { p: Project; rowIndex?: number; onOpen?: () => void; onEdit: () => void; onDeleted: () => void }) {

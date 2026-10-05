@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Home, Milestone, CreditCard, FileText, Image as ImageIcon, MessageSquare, Camera, Sparkles, Package, Ruler, ClipboardList } from "lucide-react";
+import { Home, Milestone, CreditCard, FileText, Image as ImageIcon, MessageSquare, Camera, Sparkles, Package, Ruler, ClipboardList, FileDiff } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { PERMISSIONS, type Permission } from "@/lib/permissions";
 import { orgLabel, type Project } from "@/lib/projects";
@@ -55,6 +55,7 @@ export const TABS: Array<{
   { key: "materials", label: "Materials", icon: Package, permission: PERMISSIONS.boqCreateEstimate },
   { key: "boq", label: "BOQ", icon: ClipboardList, permission: PERMISSIONS.boqView },
   { key: "floor-plans", label: "Floor Plans", icon: Ruler, permission: PERMISSIONS.drawingView },
+  { key: "revision", label: "Revision", icon: FileDiff, permission: PERMISSIONS.drawingView },
   { key: "documents", label: "Documents", icon: FileText, permission: PERMISSIONS.documentApprove },
   { key: "photos", label: "Photos", icon: ImageIcon, permission: PERMISSIONS.logCreate },
   { key: "camera", label: "Camera", icon: Camera, permission: PERMISSIONS.cameraView },

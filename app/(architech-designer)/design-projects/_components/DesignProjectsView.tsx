@@ -16,10 +16,10 @@ import { PERMISSIONS, hasPermission, type ProjectAccess } from "@/lib/permission
 import { formatDate, formatTimestamp } from "@/lib/format-timestamp";
 import { FilterSelect } from "@/components/ui/filter-select";
 import DemoProjectTag from "@/components/dashboard/DemoProjectTag";
+import { toCamelCase } from "@/lib/utils";
 
 const PAGE_SIZE = 8;
 
-// Progress-filter option label -> inclusive [min, max] percent range.
 const PROGRESS_RANGES: Record<string, [number, number]> = {
   "0–25%": [0, 25],
   "26–50%": [26, 50],
@@ -442,17 +442,17 @@ function Row({
         <div className="inline-flex items-center gap-2 flex-wrap">
           <Link
             href={`/design-projects/${encodeURIComponent(p.id)}`}
-            className="font-bold text-white! underline-offset-2 hover:underline"
+            className="font-bold text-white! underline-offset-2 hover:underline capitalize"
           >
-            {p.name}
+            {toCamelCase(p.name)}
           </Link>
           {isDemo && <DemoProjectTag />}
         </div>
       </Td>
-      <Td className="font-medium text-zinc-200 py-4">{p.customerName ?? <Dash />}</Td>
+      <Td className="font-medium text-zinc-200 py-4 capitalize">{toCamelCase(p.customerName) || <Dash />}</Td>
       <Td className="text-zinc-200 py-4">
-        <span className="block max-w-[180px] truncate" title={p.location ?? undefined}>
-          {p.location ?? <Dash />}
+        <span className="block max-w-[180px] truncate capitalize" title={p.location ? toCamelCase(p.location) : undefined}>
+          {toCamelCase(p.location) || <Dash />}
         </span>
       </Td>
       <Td className="py-4">
@@ -495,7 +495,7 @@ function Row({
           )}
           {canUpload && (
             <Link
-              href={`/design-projects/${encodeURIComponent(p.id)}?tab=floor-plans`}
+              href={`/design-projects/${encodeURIComponent(p.id)}?tab=revision`}
               title="Upload revision"
               aria-label="Upload revision"
               className="group/up p-1 transition-colors cursor-pointer"

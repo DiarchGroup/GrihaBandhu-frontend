@@ -8,7 +8,7 @@ import { Select, type SelectOption } from "@/components/ui/select";
 // Contact enquiries go straight to the backend, not through a Next.js route.
 const BACKEND_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(/\/$/, "");
 
-const initialForm = { name: "", phone: "", email: "", city: "", helpType: "Build a new home", message: "" };
+const initialForm = { name: "", phone: "", email: "", city: "", plotSize: "", helpType: "Build a new home", message: "" };
 
 const HELP_OPTIONS: SelectOption[] = [
   { value: "Build a new home", label: "Build a new home" },
@@ -77,11 +77,24 @@ function ContactFormContent() {
     const payload = Object.fromEntries(Object.entries(form).filter(([, value]) => value.trim()));
 
     try {
-      const response = await fetch(`${BACKEND_BASE}/api/v1/contact`, {
+      const endpoint = BACKEND_BASE ? `${BACKEND_BASE}/api/v1/contact` : "/api/contact";
+      let response = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
+
+      if (!response.ok && BACKEND_BASE) {
+        const fallbackRes = await fetch("/api/contact", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        }).catch(() => null);
+        if (fallbackRes?.ok) {
+          response = fallbackRes;
+        }
+      }
+
       if (!response.ok) throw new Error("Could not send");
       setForm(initialForm);
       setStatus("success");
@@ -136,6 +149,12 @@ function ContactFormContent() {
               <label>
               <span>Project city</span>
                 <input autoComplete="address-level2" value={form.city} onChange={(e) => update("city", e.target.value)} placeholder="Where are you building?" />
+              </label>
+            </div>
+            <div className="lux-form-row">
+              <label>
+                <span>Plot size</span>
+                <input value={form.plotSize} onChange={(e) => update("plotSize", e.target.value)} placeholder="e.g. 30 x 40 ft" />
               </label>
             </div>
           </fieldset>

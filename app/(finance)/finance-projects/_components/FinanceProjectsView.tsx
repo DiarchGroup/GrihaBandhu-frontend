@@ -15,6 +15,7 @@ import { PERMISSIONS, hasPermission, type ProjectAccess } from "@/lib/permission
 import { FilterSelect } from "@/components/ui/filter-select";
 import { isDemoProject } from "@/lib/demo";
 import DemoProjectTag from "@/components/dashboard/DemoProjectTag";
+import { toCamelCase } from "@/lib/utils";
 
 const PAGE_SIZE = 8;
 
@@ -286,17 +287,17 @@ function TableRow({
             href={`/finance-projects/${encodeURIComponent(p.id)}`}
             className="font-bold text-white! hover:underline capitalize"
           >
-            {p.name ? p.name.replace(/\b[a-z]/g, (l) => l.toUpperCase()) : ""}
+            {toCamelCase(p.name)}
           </Link>
           {isDemo && <DemoProjectTag />}
         </div>
       </td>
       <td className="text-zinc-200 py-4 capitalize font-medium">
-        {p.customerName || "—"}
+        {toCamelCase(p.customerName) || "—"}
       </td>
       <td className="text-zinc-300 py-4 capitalize">
-        <span className="block max-w-[160px] truncate" title={p.location ?? undefined}>
-          {p.location || "—"}
+        <span className="block max-w-[160px] truncate capitalize" title={p.location ? toCamelCase(p.location) : undefined}>
+          {toCamelCase(p.location) || "—"}
         </span>
       </td>
       <td className="py-4">
@@ -346,8 +347,8 @@ function GridCard({
     >
       <div className="flex flex-col gap-2">
         <div className="flex items-start justify-between gap-2">
-          <h3 className="text-base font-bold text-white group-hover:text-[#E5C158] transition-colors">
-            {p.name}
+          <h3 className="text-base font-bold text-white group-hover:text-[#E5C158] transition-colors capitalize">
+            {toCamelCase(p.name)}
           </h3>
           {isDemo && <DemoProjectTag label="Demo" />}
         </div>
@@ -355,14 +356,14 @@ function GridCard({
         {p.customerName && (
           <div className="flex items-center gap-2 text-xs text-zinc-400">
             <User className="size-3.5 text-zinc-500" />
-            <span className="capitalize">{p.customerName}</span>
+            <span className="capitalize">{toCamelCase(p.customerName)}</span>
           </div>
         )}
 
         {p.location && (
           <div className="flex items-center gap-2 text-xs text-zinc-400">
             <MapPin className="size-3.5 text-zinc-500" />
-            <span className="capitalize truncate">{p.location}</span>
+            <span className="capitalize truncate">{toCamelCase(p.location)}</span>
           </div>
         )}
       </div>

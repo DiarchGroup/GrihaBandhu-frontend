@@ -121,6 +121,7 @@ export const contactSchema = z.object({
   phone: z.string().min(6),
   email: z.string().email().optional().or(z.literal("")),
   city: z.string().optional(),
+  plotSize: z.string().optional(),
   helpType: z.string().min(1),
   message: z.string().optional(),
 });

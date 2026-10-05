@@ -188,8 +188,8 @@ export const getAuthenticatedUser = cache(async function getAuthenticatedUser():
       throw error;
     }
 
-    if (error.name === "TimeoutError") {
-      console.warn("Timeout fetching authenticated user (backend may be down or unreachable).");
+    if (error.name === "TimeoutError" || isTransientNetworkError(error)) {
+      console.warn("Backend auth service is unreachable or DNS lookup failed.");
       return null;
     }
 

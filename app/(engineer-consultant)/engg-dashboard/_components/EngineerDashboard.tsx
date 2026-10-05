@@ -7,6 +7,7 @@ import { Loader2, Search, ChevronLeft, ChevronRight, Eye, FileStack, ClipboardCh
 import { Button } from "@/components/ui/button";
 import { fetchMyProjects, projectMatchesQuery, type Project } from "@/lib/projects";
 import { isDemoProject } from "@/lib/demo";
+import { toCamelCase } from "@/lib/utils";
 import DemoProjectTag from "@/components/dashboard/DemoProjectTag";
 import { useProjectsAccess } from "@/lib/client/use-projects-access";
 import { PERMISSIONS, hasPermission, type ProjectAccess } from "@/lib/permissions";
@@ -344,17 +345,17 @@ function Row({
             href={`/engg-projects/${encodeURIComponent(p.id)}`}
             className="font-bold text-white! underline-offset-2 hover:underline capitalize"
           >
-            {p.name ? p.name.replace(/\b[a-z]/g, (l) => l.toUpperCase()) : ""}
+            {toCamelCase(p.name)}
           </Link>
           {isDemo && <DemoProjectTag />}
         </div>
       </Td>
       <Td className="font-medium text-zinc-200 py-4 capitalize">
-        {p.customerName ? p.customerName.replace(/\b[a-z]/g, (l) => l.toUpperCase()) : <Dash />}
+        {toCamelCase(p.customerName) || <Dash />}
       </Td>
       <Td className="text-zinc-200 py-4">
-        <span className="block max-w-[180px] truncate capitalize" title={p.location ?? undefined}>
-          {p.location ? p.location.replace(/\b[a-z]/g, (l) => l.toUpperCase()) : <Dash />}
+        <span className="block max-w-[180px] truncate capitalize" title={p.location ? toCamelCase(p.location) : undefined}>
+          {toCamelCase(p.location) || <Dash />}
         </span>
       </Td>
       <Td className="py-4">

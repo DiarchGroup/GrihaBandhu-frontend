@@ -17,6 +17,7 @@ import {
 } from "@/lib/client/project-data";
 import { PERMISSIONS } from "@/lib/permissions";
 import { isDemoProject } from "@/lib/demo";
+import { toCamelCase } from "@/lib/utils";
 import PermissionGate from "@/components/dashboard/PermissionGate";
 import {
   SlidersHorizontal,
@@ -500,13 +501,16 @@ export default function DesignsPage() {
 
   const rawProjectName = project && !isForbidden(project) ? (project.project?.projectName ?? project.project?.project_name ?? project.project?.name ?? project.projectName ?? project.project_name ?? project.name ?? "Loading...") : "Loading...";
   const projectName = rawProjectName && rawProjectName !== "Loading..."
-    ? rawProjectName.trim().charAt(0).toUpperCase() + rawProjectName.trim().slice(1)
+    ? toCamelCase(rawProjectName)
     : rawProjectName;
-  const rawClientName = project && !isForbidden(project) ? (project.project?.customerName ?? project.project?.customer_name ?? project.project?.customer ?? project.customerName ?? project.customer_name ?? project.customer ?? "Loading...") : "Loading...";
+  const rawClientName = project && !isForbidden(project) ? (project.customerName ?? project.customer_name ?? project.customer ?? project.project?.customerName ?? project.project?.customer_name ?? project.project?.customer ?? "Loading...") : "Loading...";
   const clientName = rawClientName && rawClientName !== "Loading..."
-    ? rawClientName.trim().charAt(0).toUpperCase() + rawClientName.trim().slice(1)
+    ? toCamelCase(rawClientName)
     : rawClientName;
-  const projectLocation = project && !isForbidden(project) ? (project.project?.location ?? project.location ?? "Loading...") : "Loading...";
+  const rawLocation = project && !isForbidden(project) ? (project.project?.location ?? project.location ?? "Loading...") : "Loading...";
+  const projectLocation = rawLocation && rawLocation !== "Loading..."
+    ? toCamelCase(rawLocation)
+    : rawLocation;
   // The project record itself, for its own last-updated stamp.
   const projectRoot = project && !isForbidden(project) ? ((project as any).project ?? project) : null;
 

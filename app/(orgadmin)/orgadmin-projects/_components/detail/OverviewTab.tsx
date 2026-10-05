@@ -18,6 +18,7 @@ import { isAssignableRole, roleLabel } from "@/lib/project-roles";
 import { useOptionalProjectAccess } from "@/lib/client/project-access-context";
 import { isOrgAdminUser } from "@/lib/roles";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
+import { toCamelCase } from "@/lib/utils";
 
 type PersonRow = {
   userId: string;
@@ -161,8 +162,8 @@ export default function OverviewTab({
           <Panel className="px-2 py-2">
             {/* Two columns split by a hairline; rows split by another. */}
             <dl className="grid grid-cols-1 sm:grid-cols-2 sm:divide-x sm:divide-white/[0.06]">
-              <InfoRow label="Project Name" value={m.name} icon={<Briefcase className="size-4" strokeWidth={1.75} />} />
-              <InfoRow label="Customer" value={m.customer} icon={<User className="size-4" strokeWidth={1.75} />} />
+              <InfoRow label="Project Name" value={toCamelCase(m.name)} icon={<Briefcase className="size-4" strokeWidth={1.75} />} />
+              <InfoRow label="Customer" value={toCamelCase(m.customer)} icon={<User className="size-4" strokeWidth={1.75} />} />
             </dl>
             <div className="mx-3 h-px bg-white/[0.06]" />
 
@@ -185,7 +186,7 @@ export default function OverviewTab({
               </span>
               <span className="min-w-0 flex-1 leading-tight">
                 <dt className="text-[12px] text-white/50">Location</dt>
-                <dd className="mt-1 font-[Canela,serif] text-[14px] font-bold text-white!">{m.location}</dd>
+                <dd className="mt-1 font-[Canela,serif] text-[14px] font-bold text-white! capitalize">{toCamelCase(m.location)}</dd>
               </span>
               <img
                 src={mapThumbnail(m.location)}

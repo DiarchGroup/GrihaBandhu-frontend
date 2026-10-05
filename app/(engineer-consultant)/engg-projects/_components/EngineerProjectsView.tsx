@@ -16,6 +16,7 @@ import { PERMISSIONS, hasPermission, type ProjectAccess } from "@/lib/permission
 import { formatDate, formatTimestamp } from "@/lib/format-timestamp";
 import { FilterSelect } from "@/components/ui/filter-select";
 import DemoProjectTag from "@/components/dashboard/DemoProjectTag";
+import { toCamelCase } from "@/lib/utils";
 
 const PAGE_SIZE = 8;
 
@@ -442,17 +443,17 @@ function Row({
         <div className="inline-flex items-center gap-2 flex-wrap">
           <Link
             href={`/engg-projects/${encodeURIComponent(p.id)}`}
-            className="font-bold text-white! underline-offset-2 hover:underline"
+            className="font-bold text-white! underline-offset-2 hover:underline capitalize"
           >
-            {p.name}
+            {toCamelCase(p.name)}
           </Link>
           {isDemo && <DemoProjectTag />}
         </div>
       </Td>
-      <Td className="font-medium text-zinc-200 py-4">{p.customerName ?? <Dash />}</Td>
+      <Td className="font-medium text-zinc-200 py-4 capitalize">{toCamelCase(p.customerName) || <Dash />}</Td>
       <Td className="text-zinc-200 py-4">
-        <span className="block max-w-[180px] truncate" title={p.location ?? undefined}>
-          {p.location ?? <Dash />}
+        <span className="block max-w-[180px] truncate capitalize" title={p.location ? toCamelCase(p.location) : undefined}>
+          {toCamelCase(p.location) || <Dash />}
         </span>
       </Td>
       <Td className="py-4">

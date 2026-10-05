@@ -5,6 +5,7 @@ import { mapThumbnail } from "@/app/(orgadmin)/orgadmin-projects/_components/det
 import { type ProjectModel } from "./data";
 import { Card, Panel, InfoRow, StatusBadge } from "./shared";
 import { formatScheduleDate } from "@/lib/schedule";
+import { toCamelCase } from "@/lib/utils";
 
 export default function OverviewTab({
   m,
@@ -107,7 +108,7 @@ export default function OverviewTab({
                 </span>
                 <span className="min-w-0 flex-1 leading-tight">
                   <dt className="text-[13px] text-white/50">Location</dt>
-                  <dd className="mt-1.5 font-[Canela,serif] text-[15px] font-bold text-white!">{m.location}</dd>
+                  <dd className="mt-1.5 font-[Canela,serif] text-[15px] font-bold text-white! capitalize">{toCamelCase(m.location)}</dd>
                 </span>
                 {/* Hidden on the narrowest screens: the address needs the room
                     more than the decorative thumbnail does. */}

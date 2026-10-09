@@ -6,7 +6,6 @@ import {
   backendFetch,
   backendWrite,
   fetchProjectAccess,
-  getAdminProjectDetail,
   type AccessFailure,
 } from "@/lib/server/project-access";
 
@@ -80,84 +79,6 @@ export async function proxyProjectRead(
 
   const res = await backendFetch(backendPath);
   if (!res.ok) {
-    if (res.status === 404 || res.failure === "not-found" || res.status === 403 || res.failure === "forbidden") {
-      return fail(res.status || 404, genericFor(res.failure));
-    }
-    try {
-      const store = await cookies();
-      if (typeof store?.get === "function") {
-        const isAdmin =
-          (pid && store.get(`grb_admin_project_${pid}`)?.value === "true") ||
-          (pid && store.get(`grb_details_filled_${pid}`)?.value === "true") ||
-          (pid && store.get("grb_last_admin_project")?.value === pid);
-
-        if (isAdmin) {
-          if (backendPath.endsWith(`/projects/${encodeURIComponent(projectId)}`)) {
-            const name =
-              (pid && store.get(`grb_admin_project_name_${encodeURIComponent(pid)}`)?.value) ||
-              store.get("grb_last_admin_project_name")?.value;
-            const customer =
-              (pid && store.get(`grb_admin_project_customer_${encodeURIComponent(pid)}`)?.value) ||
-              store.get("grb_last_admin_project_customer")?.value;
-            const location =
-              (pid && store.get(`grb_admin_project_location_${encodeURIComponent(pid)}`)?.value) ||
-              store.get("grb_last_admin_project_location")?.value;
-            const budgetRaw =
-              (pid && store.get(`grb_admin_project_budget_${encodeURIComponent(pid)}`)?.value) ||
-              store.get("grb_last_admin_project_budget")?.value;
-            const budget = budgetRaw ? Number(budgetRaw) : null;
-
-            return NextResponse.json(
-              getAdminProjectDetail(
-                projectId,
-                name ? decodeURIComponent(name) : null,
-                customer ? decodeURIComponent(customer) : null,
-                location ? decodeURIComponent(location) : null,
-                budget && !isNaN(budget) ? budget : null
-              )
-            );
-          }
-
-          if (backendPath.endsWith("/designs")) {
-            return NextResponse.json({
-              documents: [],
-              revisions: { freeLimit: 3, used: 0, remaining: 3 },
-            });
-          }
-
-          if (backendPath.endsWith("/boq")) {
-            return NextResponse.json({
-              stages: [],
-              items: [],
-              totalInr: 0,
-            });
-          }
-
-          if (backendPath.endsWith("/live-monitor")) {
-            return NextResponse.json({
-              cameras: [
-                { id: 1, name: "Front elevation", image: "/customer/cam-front-elevation.webp", status: "live" },
-                { id: 2, name: "GF column zone", image: "/customer/cam-gf-column-zone.webp", status: "live" },
-              ],
-              logs: [],
-              stats: { activeCameras: 2, workDaysDone: 15 },
-            });
-          }
-
-          if (backendPath.endsWith("/payments")) {
-            return NextResponse.json({
-              summary: { scheduleTotal: 5000000, paidTotal: 1250000 },
-              milestones: [
-                { title: "Advance & Mobilization", status: "Paid", amountInr: 1250000, date: "Paid" },
-                { title: "Plinth & Foundation", status: "Due", amountInr: 1250000, date: "Upcoming" },
-                { title: "Structure & Slab", status: "Locked", amountInr: 1500000, date: "Upcoming" },
-                { title: "Finishing & Handover", status: "Locked", amountInr: 1000000, date: "Upcoming" },
-              ],
-            });
-          }
-        }
-      }
-    } catch {}
     return fail(res.status || 503, genericFor(res.failure));
   }
 

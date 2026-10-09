@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { StatusBadge } from "../../orgadmin-projects/_components/detail/shared";
 import type { ProjectTeamMember } from "./team-data";
+import { toCamelCase } from "@/lib/utils";
 
 export default function MemberDetailView({
   member, backHref = "/orgadmin-team",
@@ -53,14 +54,14 @@ export default function MemberDetailView({
 
         <div className="mt-7 border-t border-white/[0.06] pt-7">
           <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
-            <ReadOnlyField label="User name" value={member.manager} />
+            <ReadOnlyField label="User name" value={toCamelCase(member.manager)} />
             <ReadOnlyField label="Email address" value={member.email} />
             <ReadOnlyField label="Phone number" value={member.phone} />
-            <ReadOnlyField label="Location" value={member.location} />
-            <ReadOnlyField label="Project" value={member.projectName} />
+            <ReadOnlyField label="Location" value={toCamelCase(member.location)} />
+            <ReadOnlyField label="Project" value={toCamelCase(member.projectName)} />
             {/* The row's own person is the assignee; the project's customer is
                 who they report to. */}
-            <ReadOnlyField label="Manager" value={member.customerName} />
+            <ReadOnlyField label="Manager" value={toCamelCase(member.customerName)} />
           </div>
         </div>
       </div>

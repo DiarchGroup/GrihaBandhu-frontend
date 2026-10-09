@@ -165,7 +165,10 @@ export const getAuthenticatedUser = cache(async function getAuthenticatedUser():
     const sessionUser = toSessionUser(body);
     if (sessionUser) {
       const prefCookie = cookieStore.get("pref_skip_landing")?.value;
-      if (prefCookie === "true") {
+      const seenCookie = sessionUser.id
+        ? cookieStore.get(`gb_welcome_seen_${sessionUser.id}`)?.value
+        : undefined;
+      if (prefCookie === "true" || seenCookie === "1") {
         sessionUser.skipLandingPage = true;
       } else if (prefCookie === "false") {
         sessionUser.skipLandingPage = false;
@@ -185,8 +188,8 @@ export const getAuthenticatedUser = cache(async function getAuthenticatedUser():
       throw error;
     }
 
-    if (error.name === "TimeoutError") {
-      console.warn("Timeout fetching authenticated user (backend may be down or unreachable).");
+    if (error.name === "TimeoutError" || isTransientNetworkError(error)) {
+      console.warn("Backend auth service is unreachable or DNS lookup failed.");
       return null;
     }
 

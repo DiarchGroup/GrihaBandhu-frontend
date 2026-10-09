@@ -65,7 +65,7 @@ export function EmptyState({ message, action, icon }: { message: string, action?
   return (
     <div className="flex flex-col items-center justify-center p-12 text-center bg-[#131211] rounded-2xl border border-dashed border-white/[0.10]">
       {icon && <div className="size-12 rounded-full bg-white/[0.05] border border-white/[0.08] grid place-items-center mb-4 text-[#C9A24D]">{icon}</div>}
-      <p className="text-[14px] font-medium text-white/55 max-w-sm mb-6">{message}</p>
+      <p className={`text-[14px] font-medium text-white/55 max-w-sm ${action ? "mb-6" : ""}`}>{message}</p>
       {action}
     </div>
   );

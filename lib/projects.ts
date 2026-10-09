@@ -2,6 +2,7 @@ import { loginUrl } from "./login";
 import { PROJECT_MANAGER_ROLE_ID } from "./project-roles";
 import type { ProjectStatus } from "./project-status";
 import { markProjectDeleted } from "./demo";
+import { toCamelCase } from "./utils";
 
 export type Project = {
   id: string;
@@ -238,7 +239,10 @@ function toProjects(raw: any): Project[] {
         memberEmails = Array.from(new Set([...memberEmails, clientEmail]));
       }
 
-      const customerName = str(pick(p, "customer_name", "customerName", "customer"));
+      const rawCustomer = str(pick(p, "customer_name", "customerName", "customer")) || "";
+      const rawLocation = str(pick(p, "location", "site_location", "city")) || "";
+      const customerName = rawCustomer.includes("@") ? rawCustomer : toCamelCase(rawCustomer);
+
       // If customerName itself looks like an email, use it as clientEmail too
       if (!clientEmail && customerName && customerName.includes("@")) {
         clientEmail = customerName;
@@ -247,15 +251,15 @@ function toProjects(raw: any): Project[] {
 
       return {
         id: sid,
-        name: String(name),
+        name: toCamelCase(String(name)),
         organizationId,
-        customerName,
+        customerName: customerName ? toCamelCase(customerName) : undefined,
         clientEmail,
         customerPhone,
         clientPhone,
         memberEmails: memberEmails.length > 0 ? memberEmails : undefined,
         projectManagerUserId: str(pick(p, "project_manager_user_id", "projectManagerUserId", "pm_user_id")),
-        location: str(pick(p, "location", "site_location", "city")),
+        location: rawLocation ? toCamelCase(rawLocation) : undefined,
         progressPercent: num(pick(p, "progress_percent", "progressPercent", "progress")),
         daysOnSite: num(pick(p, "days_on_site", "daysOnSite")),
         daysRemaining: num(pick(p, "days_remaining", "daysRemaining", "days_left", "daysLeft")),

@@ -77,11 +77,24 @@ function ContactFormContent() {
     const payload = Object.fromEntries(Object.entries(form).filter(([, value]) => value.trim()));
 
     try {
-      const response = await fetch(`${BACKEND_BASE}/api/v1/contact`, {
+      const endpoint = BACKEND_BASE ? `${BACKEND_BASE}/api/v1/contact` : "/api/contact";
+      let response = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
+
+      if (!response.ok && BACKEND_BASE) {
+        const fallbackRes = await fetch("/api/contact", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        }).catch(() => null);
+        if (fallbackRes?.ok) {
+          response = fallbackRes;
+        }
+      }
+
       if (!response.ok) throw new Error("Could not send");
       setForm(initialForm);
       setStatus("success");

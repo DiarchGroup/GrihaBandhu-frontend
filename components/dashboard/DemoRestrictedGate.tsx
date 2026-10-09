@@ -242,6 +242,11 @@ export default function DemoRestrictedGate({
   const projectId = projectIdOverride || searchPid || access?.projectId || storedPid || "";
   const [copiedField, setCopiedField] = useState<"email" | "phone" | null>(null);
 
+  const isAccessProjectMatch = Boolean(
+    access?.project && (!projectIdOverride || projectIdOverride === access.projectId)
+  );
+  const initialProjectData = isAccessProjectMatch ? access?.project : undefined;
+
   const { data: project } = useQuery({
     queryKey: ["project-bff", projectId],
     queryFn: async () => {
@@ -254,22 +259,36 @@ export default function DemoRestrictedGate({
       }
       return null;
     },
+    initialData: initialProjectData as any,
     enabled: !!projectId,
     retry: false,
   });
 
-  const isDemo = isDemoProject(projectId, !isForbidden(project) ? project : null);
+  const effectiveProject = (!isForbidden(project) && project) || initialProjectData || null;
+
+  const isDemo =
+    access?.isDemo !== undefined && (!projectIdOverride || projectIdOverride === access.projectId)
+      ? access.isDemo
+      : isDemoProject(projectId, effectiveProject);
 
   useEffect(() => {
-    if (!isDemo && typeof window !== "undefined") {
+    if (!isDemo && typeof window !== "undefined" && projectId) {
       try {
         sessionStorage.removeItem("isDemoProject");
         localStorage.removeItem("isDemoProject");
+        sessionStorage.removeItem(`grihabandhu_demo_form_project_${projectId}`);
+        localStorage.removeItem(`grihabandhu_demo_form_project_${projectId}`);
+        if (sessionStorage.getItem("grihabandhu_last_demo_form_project_id") === projectId) {
+          sessionStorage.removeItem("grihabandhu_last_demo_form_project_id");
+        }
+        if (localStorage.getItem("grihabandhu_last_demo_form_project_id") === projectId) {
+          localStorage.removeItem("grihabandhu_last_demo_form_project_id");
+        }
       } catch {
         // ignore
       }
     }
-  }, [isDemo]);
+  }, [isDemo, projectId]);
 
   const handleCopy = async (field: "email" | "phone", text: string) => {
     try {

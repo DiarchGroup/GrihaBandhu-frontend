@@ -1,3 +1,5 @@
+import { toCamelCase } from "@/lib/utils";
+
 export function isProjectDetailsFilled(projectId?: string | null, project?: any): boolean {
   const pid = projectId?.trim() || "";
 
@@ -73,17 +75,15 @@ export function markAdminCreatedProject(
       localStorage.setItem("grihabandhu_active_project_id", pid);
       sessionStorage.setItem("grihabandhu_active_project_id", pid);
       localStorage.setItem("grb_last_admin_project", pid);
-      sessionStorage.setItem("grb_last_admin_project", pid);
-
       const email = clientEmail?.trim() || undefined;
       const projectData = {
         id: pid,
         projectId: pid,
-        name: projectName?.trim() || "",
-        projectName: projectName?.trim() || "",
-        customerName: customerName?.trim() || "",
+        name: toCamelCase(projectName?.trim() || ""),
+        projectName: toCamelCase(projectName?.trim() || ""),
+        customerName: toCamelCase(customerName?.trim() || ""),
         clientEmail: email,
-        location: location?.trim() || "",
+        location: toCamelCase(location?.trim() || ""),
         totalBudgetInr: typeof totalBudgetInr === "number" && totalBudgetInr > 0 ? totalBudgetInr : null,
         isDemo: false,
       };
@@ -320,14 +320,28 @@ export function isDemoProject(projectId?: string | null, project?: any): boolean
   // 1. Explicit project_type / projectType category from backend API payload takes highest priority
   if (project) {
     const root = project.project ?? project.data ?? project;
-    const rawCategory = (root.project_type ?? root.projectType ?? "").toString().trim().toUpperCase();
+    const rawCategory = (root.project_type ?? root.projectType ?? root.category ?? root.type ?? "").toString().trim().toUpperCase();
     if (rawCategory === "DEMO" || root.isDemo === true || root.is_demo === true) {
       if (isProjectDetailsFilled(pid, project) || isAdminCreatedProject(pid, project)) {
         return false;
       }
       return true;
     }
-    if (rawCategory === "REGULAR") {
+    if (rawCategory === "REGULAR" || root.isDemo === false || root.is_demo === false) {
+      if (pid && typeof window !== "undefined") {
+        try {
+          sessionStorage.removeItem(`grihabandhu_demo_form_project_${pid}`);
+          localStorage.removeItem(`grihabandhu_demo_form_project_${pid}`);
+          sessionStorage.removeItem("isDemoProject");
+          localStorage.removeItem("isDemoProject");
+          if (sessionStorage.getItem("grihabandhu_last_demo_form_project_id") === pid) {
+            sessionStorage.removeItem("grihabandhu_last_demo_form_project_id");
+          }
+          if (localStorage.getItem("grihabandhu_last_demo_form_project_id") === pid) {
+            localStorage.removeItem("grihabandhu_last_demo_form_project_id");
+          }
+        } catch {}
+      }
       return false;
     }
   }

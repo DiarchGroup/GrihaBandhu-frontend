@@ -1,5 +1,6 @@
 import type { DirectoryUser, Project, ProjectMember } from "@/lib/projects";
 import { roleLabel } from "@/lib/project-roles";
+import { toCamelCase } from "@/lib/utils";
 
 // One row of the Teams table: an organization member, from
 // GET /organizations/me/members. Project/role columns are gone — that endpoint
@@ -54,14 +55,14 @@ export function toProjectTeamMember(p: Project, m: ProjectMember): ProjectTeamMe
     // userId is unique within a project, so this keys the row.
     id: `${p.id}-${m.userId}`,
     projectId: p.id,
-    projectName: p.name,
-    customerName: p.customerName?.trim() || "—",
-    manager: m.name?.trim() || m.userId,
+    projectName: toCamelCase(p.name),
+    customerName: toCamelCase(p.customerName) || "—",
+    manager: toCamelCase(m.name) || m.userId,
     role: m.roleName?.trim() || roleLabel(m.roleId),
     progress: p.progressPercent ?? 0,
     email: m.email?.trim() || "—",
     phone: m.phone?.trim() || "—",
-    location: p.location?.trim() || "—",
+    location: toCamelCase(p.location) || "—",
   };
 }
 

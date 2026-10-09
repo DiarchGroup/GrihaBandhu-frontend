@@ -104,6 +104,15 @@ describe("lib/demo", () => {
       expect(isDemoProject("proj-103", { project_type: "DEMO", status: "In Progress" })).toBe(true);
       expect(isDemoProject("proj-104", { projectType: "DEMO", status: "Active" })).toBe(true);
     });
+
+    it("returns false and purges demo form flags when a demo form project is converted to REGULAR", () => {
+      markCreatedViaDemoForm("demo-converted-99");
+      expect(isDemoProject("demo-converted-99")).toBe(true);
+
+      expect(isDemoProject("demo-converted-99", { project_type: "REGULAR" })).toBe(false);
+      expect(sessionStorage.getItem("grihabandhu_demo_form_project_demo-converted-99")).toBeNull();
+      expect(localStorage.getItem("grihabandhu_demo_form_project_demo-converted-99")).toBeNull();
+    });
   });
 
   describe("markProjectDeleted and isProjectDeleted", () => {

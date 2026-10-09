@@ -255,7 +255,7 @@ function FilterSelect({
         <ul
           role="listbox"
           aria-label={placeholder}
-          className="absolute left-0 top-[calc(100%+6px)] z-[80] min-w-[200px] overflow-hidden rounded-xl border border-white/[0.09] bg-[#1A1918] p-1 shadow-[0_20px_45px_-15px_rgba(0,0,0,0.85)]"
+          className="absolute left-0 top-[calc(100%+6px)] z-[80] w-full min-w-[110px] overflow-hidden rounded-xl border border-white/[0.09] bg-[#1A1918] p-1 shadow-[0_20px_45px_-15px_rgba(0,0,0,0.85)]"
         >
           {items.map((opt, i) => (
             <li

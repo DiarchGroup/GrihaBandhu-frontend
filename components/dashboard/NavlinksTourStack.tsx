@@ -144,15 +144,21 @@ export default function NavlinksTourStack({ projectId: initialProjectId }: { pro
     Boolean(dismissedSteps[currentRouteId]) ||
     checkIsStepDismissed(projectId, currentRouteId);
 
-  // Mounted starts as true only if a project is available
-  const [mounted, setMounted] = useState<boolean>(hasProject);
-
   const isRestrictedDemoRoute =
     isDemo &&
     (pathname?.startsWith("/boq") ||
       pathname?.startsWith("/payments") ||
       pathname?.startsWith("/materials") ||
       pathname?.startsWith("/live-monitor"));
+
+  type TourStatus = "checking" | "show" | "hide";
+
+  const [tourStatus, setTourStatus] = useState<TourStatus>(() => {
+    if (!hasProject || isRestrictedDemoRoute) return "hide";
+    if (typeof window === "undefined") return "checking";
+    const isDismissed = Boolean(dismissedSteps[currentRouteId]) || checkIsStepDismissed(projectId, currentRouteId);
+    return isDismissed ? "hide" : "show";
+  });
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -168,12 +174,13 @@ export default function NavlinksTourStack({ projectId: initialProjectId }: { pro
     } catch {}
 
     if (!hasProject || isRestrictedDemoRoute) {
-      setMounted(false);
+      setTourStatus("hide");
       return;
     }
 
-    setMounted(true);
-  }, [hasProject, isRestrictedDemoRoute]);
+    const isDismissed = Boolean(dismissedSteps[currentRouteId]) || checkIsStepDismissed(projectId, currentRouteId);
+    setTourStatus(isDismissed ? "hide" : "show");
+  }, [hasProject, isRestrictedDemoRoute, projectId, currentRouteId, dismissedSteps]);
 
   // Order cards so current route is at index 0 (front), others stacked behind
   const activeIndex = baseCards.findIndex((c) => c.id === currentRouteId);
@@ -257,12 +264,12 @@ export default function NavlinksTourStack({ projectId: initialProjectId }: { pro
   }, [cards]);
 
   useIsomorphicLayoutEffect(() => {
-    if (!mounted || isCurrentRouteDismissed) return;
+    if (tourStatus !== "show") return;
     updatePosition();
-  }, [mounted, isCurrentRouteDismissed, currentRouteId, updatePosition]);
+  }, [tourStatus, currentRouteId, updatePosition]);
 
   useEffect(() => {
-    if (!mounted || isCurrentRouteDismissed) return;
+    if (tourStatus !== "show") return;
     const timer = setTimeout(updatePosition, 60);
     const handleResize = () => {
       updatePosition();
@@ -274,21 +281,22 @@ export default function NavlinksTourStack({ projectId: initialProjectId }: { pro
       window.removeEventListener("resize", handleResize);
       window.removeEventListener("scroll", handleResize);
     };
-  }, [mounted, isCurrentRouteDismissed, updatePosition]);
+  }, [tourStatus, updatePosition]);
 
   // Auto-dismiss after 10 seconds for the current link and persist so it does not show next time
   useEffect(() => {
-    if (!mounted || isRestrictedDemoRoute || isCurrentRouteDismissed) return;
+    if (tourStatus !== "show") return;
 
     const timer = setTimeout(() => {
       persistExplicitDismissal(currentRouteId);
       setDismissedSteps((prev) => ({ ...prev, [currentRouteId]: true }));
+      setTourStatus("hide");
     }, 10000);
 
     return () => clearTimeout(timer);
-  }, [mounted, isRestrictedDemoRoute, isCurrentRouteDismissed, currentRouteId, persistExplicitDismissal]);
+  }, [tourStatus, currentRouteId, persistExplicitDismissal]);
 
-  if (!hasProject || !mounted || isRestrictedDemoRoute || isCurrentRouteDismissed || cards.length === 0) return null;
+  if (tourStatus !== "show" || !hasProject || cards.length === 0) return null;
 
   const isLastLink = currentRouteId === (isDemo ? "designs" : "payments");
 

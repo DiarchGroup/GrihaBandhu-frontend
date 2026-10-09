@@ -22,8 +22,8 @@ export default function HeroActions({ initialState }: HeroActionsProps) {
   const [userState, setUserState] = useState<HeroActionsUserState | null>(initialState ?? null);
 
   useEffect(() => {
-    // If state is already hydrated from server, no need for redundant client network call
-    if (initialState) return;
+    // If state is already hydrated with logged-in user, no need for client network call
+    if (initialState?.isLoggedIn) return;
 
     let cancelled = false;
 
@@ -97,9 +97,37 @@ export default function HeroActions({ initialState }: HeroActionsProps) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [initialState]);
 
-  const handleLogin = () => {
+  const clearFromLogo = () => {
+    try {
+      document.cookie = "from_logo=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+      document.cookie = "from_logout=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+    } catch {}
+  };
+
+  const handleAction = async () => {
+    clearFromLogo();
+    if (userState?.isLoggedIn) {
+      return;
+    }
+
+    // Fast check: is user already logged in?
+    try {
+      const me = await fetchCurrentUser();
+      if (me) {
+        const rawUser = me.user ?? me.data ?? me;
+        const href = homeRouteForUser(rawUser) || "/dashboard";
+        setUserState({
+          isLoggedIn: true,
+          hasProject: false,
+          dashboardHref: href,
+        });
+        window.location.href = href;
+        return;
+      }
+    } catch {}
+
     try {
       sessionStorage.setItem(POST_LOGIN_REDIRECT_KEY, "/post-login");
     } catch {
@@ -114,13 +142,13 @@ export default function HeroActions({ initialState }: HeroActionsProps) {
   return (
     <div className="royal-hero-actions">
       {isLoggedIn ? (
-        <Link href={dashboardHref} className="royal-hero-primary">
+        <Link href={dashboardHref} onClick={clearFromLogo} className="royal-hero-primary">
           Explore dashboard <ArrowRight size={15} />
         </Link>
       ) : (
         <button
           type="button"
-          onClick={handleLogin}
+          onClick={handleAction}
           className="royal-hero-primary"
         >
           Explore dashboard <ArrowRight size={15} />

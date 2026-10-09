@@ -20,8 +20,10 @@ import {
   toAnswers,
   toGeneratePayload,
   toTranscript,
+  type PlannerAnswers,
+  type PlannerMessage,
 } from "../lib/planner-machine";
-import type { PlannerFieldId } from "../lib/planner-steps";
+import { PLANNER_STEPS, stepIndexOf, type PlannerFieldId } from "../lib/planner-steps";
 
 let messageSeq = 0;
 function nextMessageId(prefix: string): string {
@@ -29,15 +31,79 @@ function nextMessageId(prefix: string): string {
   return `${prefix}-${messageSeq}`;
 }
 
+type SavedPlannerSession = {
+  plan: PlannerPlan;
+  sessionId: string | null;
+  answers: PlannerAnswers;
+  transcript?: PlannerMessage[];
+};
+
+function getPlanStorageKey(projectId: string): string {
+  return `gb_ai_planner_plan_${projectId || "demo"}`;
+}
+
+function loadSavedPlannerSession(projectId: string): SavedPlannerSession | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = localStorage.getItem(getPlanStorageKey(projectId));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.plan && typeof parsed.plan === "object") {
+      return parsed;
+    }
+  } catch {}
+  return null;
+}
+
+function savePlannerSession(projectId: string, data: SavedPlannerSession): void {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(getPlanStorageKey(projectId), JSON.stringify(data));
+  } catch {}
+}
+
+function clearSavedPlannerSession(projectId: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.removeItem(getPlanStorageKey(projectId));
+  } catch {}
+}
+
 export function usePlanner() {
   const { projectId } = useProjectAccess();
   const queryClient = useQueryClient();
-  const [state, dispatch] = useReducer(plannerReducer, undefined, initialPlannerState);
-  const [plan, setPlan] = useState<PlannerPlan | null>(null);
+
+  const [plan, setPlan] = useState<PlannerPlan | null>(() => {
+    const saved = loadSavedPlannerSession(projectId);
+    return saved?.plan ?? null;
+  });
+
+  const [state, dispatch] = useReducer(plannerReducer, undefined, () => {
+    const saved = loadSavedPlannerSession(projectId);
+    if (saved) {
+      const answers = saved.answers || {};
+      const answered = Object.keys(answers) as PlannerFieldId[];
+      const resumeIndex = answered.length
+        ? Math.max(...answered.map((field) => stepIndexOf(field) + 1))
+        : PLANNER_STEPS.length;
+
+      return {
+        answers,
+        stepIndex: Math.max(resumeIndex, PLANNER_STEPS.length),
+        editing: null,
+        transcript: saved.transcript || [],
+        sessionId: saved.sessionId || null,
+        phase: "done" as const,
+        error: null,
+      };
+    }
+    return initialPlannerState();
+  });
+
   // Which floor is being drawn right now, for the progress copy. null when idle.
   const [drawingFloor, setDrawingFloor] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
-  const hydratedRef = useRef(false);
+  const hydratedRef = useRef(Boolean(loadSavedPlannerSession(projectId)));
 
   // Restore-on-reload: newest session, then its detail. There is no
   // "latest session" endpoint, so this is two hops by necessity.
@@ -62,19 +128,27 @@ export function usePlanner() {
 
   // Hydrate once, and never over the top of live work.
   useEffect(() => {
-    if (hydratedRef.current) return;
+    if (hydratedRef.current && plan) return;
     const detail = detailQuery.data;
-    if (!detail) return;
+    if (!detail || !detail.plan) return;
 
     hydratedRef.current = true;
+    const answers = toAnswers(detail.preferences);
+    const transcript = toTranscript(detail.messages);
     dispatch({
       type: "hydrate",
       sessionId: detail.sessionId,
-      transcript: toTranscript(detail.messages),
-      answers: toAnswers(detail.preferences),
+      transcript,
+      answers,
     });
     setPlan(detail.plan);
-  }, [detailQuery.data]);
+    savePlannerSession(projectId, {
+      plan: detail.plan,
+      sessionId: detail.sessionId,
+      answers,
+      transcript,
+    });
+  }, [detailQuery.data, plan, projectId]);
 
   const chatMutation = useMutation({
     mutationFn: (message: string) =>
@@ -159,11 +233,17 @@ export function usePlanner() {
             signal
           );
           if (!drawing) continue;
-          setPlan((current) =>
-            current
-              ? { ...current, drawings: [...current.drawings, drawing] }
-              : current
-          );
+          setPlan((current) => {
+            if (!current) return current;
+            const updatedPlan = { ...current, drawings: [...current.drawings, drawing] };
+            savePlannerSession(projectId, {
+              plan: updatedPlan,
+              sessionId,
+              answers: state.answers,
+              transcript: state.transcript,
+            });
+            return updatedPlan;
+          });
         } catch {
           // Swallowed on purpose: the banner is the report, and the next floor
           // still deserves its turn.
@@ -171,7 +251,7 @@ export function usePlanner() {
       }
       setDrawingFloor(null);
     },
-    [projectId]
+    [projectId, state.answers, state.transcript]
   );
 
   const generate = useCallback(async () => {
@@ -183,6 +263,12 @@ export function usePlanner() {
       const result = await generateMutation.mutateAsync(controller.signal);
       setPlan(result.plan);
       dispatch({ type: "generate/succeeded", sessionId: result.sessionId });
+      savePlannerSession(projectId, {
+        plan: result.plan,
+        sessionId: result.sessionId,
+        answers: state.answers,
+        transcript: state.transcript,
+      });
 
       // Only the list is invalidated. Seeding the detail cache from this
       // response would plant a record with no transcript and no preferences,
@@ -215,7 +301,7 @@ export function usePlanner() {
       abortRef.current = null;
       setDrawingFloor(null);
     }
-  }, [drawFloorsSequentially, generateMutation, projectId, queryClient]);
+  }, [drawFloorsSequentially, generateMutation, projectId, queryClient, state.answers, state.transcript]);
 
   const stopWaiting = useCallback(() => abortRef.current?.abort(), []);
 
@@ -239,6 +325,7 @@ export function usePlanner() {
     abortRef.current = null;
     hydratedRef.current = true;
     setPlan(null);
+    clearSavedPlannerSession(projectId);
     dispatch({ type: "reset" });
     queryClient.removeQueries({
       queryKey: ["ai-planner", "session", projectId],
@@ -252,7 +339,7 @@ export function usePlanner() {
     step: currentStep(state),
     ready: isGenerateReady(state),
     missing: missingRequiredFields(state),
-    isRestoring: sessionsQuery.isLoading || detailQuery.isLoading,
+    isRestoring: (sessionsQuery.isLoading || detailQuery.isLoading) && !plan,
     isReplying: chatMutation.isPending,
     answer,
     skip,
@@ -272,3 +359,4 @@ function isTimeout(error: unknown): boolean {
     (error.name === "TimeoutError" || error.name === "AbortError")
   );
 }
+

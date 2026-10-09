@@ -10,6 +10,7 @@ import { useProjectsAccess } from "@/lib/client/use-projects-access";
 import { PERMISSIONS, hasPermission, type ProjectAccess } from "@/lib/permissions";
 import { formatDate, formatTimestamp } from "@/lib/format-timestamp";
 import { isDemoProject } from "@/lib/demo";
+import { toCamelCase } from "@/lib/utils";
 import DemoProjectTag from "@/components/dashboard/DemoProjectTag";
 
 const PAGE_SIZE = 8;
@@ -85,7 +86,7 @@ export default function DesignDashboard({ designerName }: { designerName: string
   return (
     <div className="flex flex-1 flex-col gap-6">
       <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl sm:text-3xl font-serif font-extrabold tracking-tight !text-white">
+        <h1 className="text-2xl sm:text-3xl font-serif font-extrabold tracking-tight text-white!">
           Dashboard
         </h1>
         {/* An architect neither creates nor edits projects — drawings only. */}
@@ -277,9 +278,8 @@ export default function DesignDashboard({ designerName }: { designerName: string
                 type="button"
                 onClick={() => setPage(n as number)}
                 aria-current={n === page ? "page" : undefined}
-                className={`grid size-9 shrink-0 place-items-center rounded-full bg-[#1A1A1D] text-[13px] font-semibold transition-colors cursor-pointer ${
-                  n === page ? "text-white" : "text-zinc-400 hover:bg-white/[0.08] hover:text-white"
-                }`}
+                className={`grid size-9 shrink-0 place-items-center rounded-full bg-[#1A1A1D] text-[13px] font-semibold transition-colors cursor-pointer ${n === page ? "text-white" : "text-zinc-400 hover:bg-white/[0.08] hover:text-white"
+                  }`}
               >
                 {n}
               </button>
@@ -339,17 +339,17 @@ function Row({
         <div className="inline-flex items-center gap-2 flex-wrap">
           <Link
             href={`/design-projects/${encodeURIComponent(p.id)}`}
-            className="font-bold text-white! underline-offset-2 hover:underline"
+            className="font-bold text-white! underline-offset-2 hover:underline capitalize"
           >
-            {p.name}
+            {toCamelCase(p.name)}
           </Link>
           {isDemo && <DemoProjectTag />}
         </div>
       </Td>
-      <Td className="font-medium text-zinc-200 py-4">{p.customerName ?? <Dash />}</Td>
+      <Td className="font-medium text-zinc-200 py-4 capitalize">{toCamelCase(p.customerName) || <Dash />}</Td>
       <Td className="text-zinc-200 py-4">
-        <span className="block max-w-[180px] truncate" title={p.location ?? undefined}>
-          {p.location ?? <Dash />}
+        <span className="block max-w-[180px] truncate capitalize" title={p.location ? toCamelCase(p.location) : undefined}>
+          {toCamelCase(p.location) || <Dash />}
         </span>
       </Td>
       <Td className="py-4">
@@ -393,7 +393,7 @@ function Row({
           )}
           {canUpload && (
             <Link
-              href={`/design-projects/${encodeURIComponent(p.id)}?tab=floor-plans`}
+              href={`/design-projects/${encodeURIComponent(p.id)}?tab=revision`}
               title="Upload revision"
               aria-label="Upload revision"
               className="group/up p-1 transition-colors cursor-pointer"

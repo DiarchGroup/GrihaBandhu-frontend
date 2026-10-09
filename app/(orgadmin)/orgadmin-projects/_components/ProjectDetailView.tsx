@@ -16,6 +16,7 @@ import AiPlannerTab from "./detail/AiPlannerTab";
 import MaterialsTab from "./detail/MaterialsTab";
 import BoqTab from "./detail/BoqTab";
 import FloorPlansTab from "./detail/FloorPlansTab";
+import RevisionTab from "./detail/RevisionTab";
 import DocumentsTab from "./detail/DocumentsTab";
 import PhotosTab from "./detail/PhotosTab";
 import UpdatesTab from "./detail/UpdatesTab";
@@ -24,7 +25,6 @@ import { inrInWords } from "@/lib/format-inr-words";
 import { useOptionalProjectAccess } from "@/lib/client/project-access-context";
 import { PERMISSIONS } from "@/lib/permissions";
 import { isFinanceUserAccess } from "@/lib/roles";
-import DemoRestrictedGate from "@/components/dashboard/DemoRestrictedGate";
 
 export default function ProjectDetailView({
   project, onSaved, backHref = "/orgadmin-projects", initialTab,
@@ -259,34 +259,19 @@ export default function ProjectDetailView({
       </div>
 
       {tab === "overview" ? <OverviewTab m={m} projectId={project.id} projectName={project.name} />
-        : tab === "milestones" ? <MilestonesTab />
-        : tab === "payments" ? (
-            <DemoRestrictedGate title="Payments" projectIdOverride={project.id}>
-              <PaymentsTab projectId={project.id} />
-            </DemoRestrictedGate>
-          )
+        : tab === "milestones" ? <MilestonesTab projectId={project.id} />
+        : tab === "payments" ? <PaymentsTab projectId={project.id} />
         : tab === "ai-planner" ? <AiPlannerTab />
-        : tab === "materials" ? (
-            <DemoRestrictedGate title="Material Hub" projectIdOverride={project.id}>
-              <MaterialsTab projectId={project.id} />
-            </DemoRestrictedGate>
-          )
-        : tab === "boq" ? (
-            <DemoRestrictedGate title="BOQ Estimator" projectIdOverride={project.id}>
-              <BoqTab projectId={project.id} />
-            </DemoRestrictedGate>
-          )
+        : tab === "materials" ? <MaterialsTab projectId={project.id} />
+        : tab === "boq" ? <BoqTab projectId={project.id} />
         : tab === "floor-plans" ? <FloorPlansTab projectId={project.id} />
+        : tab === "revision" ? <RevisionTab projectId={project.id} />
         : tab === "documents" ? <DocumentsTab />
         : tab === "photos" ? <PhotosTab />
         : tab === "updates" ? <UpdatesTab />
         // Explicit rather than a catch-all: with tabs filtered by permission, an
         // unmatched key must render nothing instead of falling through to Camera.
-        : tab === "camera" ? (
-            <DemoRestrictedGate title="Live Monitor" projectIdOverride={project.id}>
-              <CameraTab projectId={project.id} />
-            </DemoRestrictedGate>
-          )
+        : tab === "camera" ? <CameraTab projectId={project.id} />
         : null}
 
       <AddProjectModal

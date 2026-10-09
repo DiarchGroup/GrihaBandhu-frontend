@@ -19,8 +19,13 @@ export async function POST(_request: Request, { params }: Params) {
     );
   }
 
-  return NextResponse.json(
+  const response = NextResponse.json(
     result.data ?? { success: true, message: "Project converted to regular project" },
     { status: result.status || 201 }
   );
+
+  response.cookies.set(`grb_admin_project_${projectId}`, "true", { path: "/", maxAge: 2592000, sameSite: "lax" });
+  response.cookies.set(`grb_details_filled_${projectId}`, "true", { path: "/", maxAge: 2592000, sameSite: "lax" });
+
+  return response;
 }

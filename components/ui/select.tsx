@@ -22,6 +22,7 @@ type SelectProps = {
   /** Dark/gold skin, matching the portal's dark pages. */
   dark?: boolean;
   "aria-label"?: string;
+  disabled?: boolean;
 };
 
 export function Select({
@@ -35,6 +36,7 @@ export function Select({
   optionClassName,
   dark,
   "aria-label": ariaLabel,
+  disabled = false,
 }: SelectProps) {
   const [open, setOpen] = React.useState(false);
   const [activeIndex, setActiveIndex] = React.useState(-1);
@@ -118,13 +120,15 @@ export function Select({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={ariaLabel}
-        onClick={() => setOpen((o) => !o)}
-        onKeyDown={handleKeyDown}
+        disabled={disabled}
+        onClick={() => !disabled && setOpen((o) => !o)}
+        onKeyDown={disabled ? undefined : handleKeyDown}
         className={cn(
           "flex h-11 w-full items-center justify-between gap-2 rounded-lg border pl-3 pr-3 text-left text-sm outline-none transition-colors",
           dark
             ? "border-white/[0.09] bg-[#161514] text-white hover:border-white/20 focus:border-[#C9A24D]/60 focus:ring-4 focus:ring-[#C9A24D]/15"
             : "border-[#e2e8f0] bg-white text-gray-900 focus:border-[#1d9e75] focus:ring-4 focus:ring-[#1d9e75]/10",
+          disabled && "opacity-50 cursor-not-allowed pointer-events-none",
           buttonClassName,
         )}
       >

@@ -16,14 +16,12 @@ import {
   writeProjectResource,
 } from "@/lib/client/project-data";
 import { PERMISSIONS } from "@/lib/permissions";
+import { isDemoProject } from "@/lib/demo";
+import { toCamelCase } from "@/lib/utils";
 import PermissionGate from "@/components/dashboard/PermissionGate";
 import {
   SlidersHorizontal,
-  ArrowUpDown,
-  Check,
-  Compass,
-  Building2,
-  Download,
+  ArrowUpDown, Download,
   Upload,
   Eye,
   Box,
@@ -41,7 +39,9 @@ import {
   AlertCircle,
   Sparkles,
   Maximize2,
-  Briefcase
+  Briefcase,
+  Compass,
+  Building2,
 } from "lucide-react";
 import DrawingAddRow from "@/features/ai-planner/components/drawing-add-row";
 import DrawingDetailModal, {
@@ -82,7 +82,7 @@ type MenuItem = {
 // click, Escape and Tab, and navigates with the arrow keys. Both menus use it so
 // they behave identically.
 function ToolbarMenu({
-  label, srLabel, icon, items, value, onChange, width = "min-w-[220px]",
+  label, srLabel, icon, items, value, onChange, width = "min-w-[140px]", triggerClassName,
 }: {
   label: string;
   srLabel: string;
@@ -91,6 +91,7 @@ function ToolbarMenu({
   value: string;
   onChange: (v: string) => void;
   width?: string;
+  triggerClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -181,7 +182,7 @@ function ToolbarMenu({
     <div ref={rootRef} className="relative shrink-0">
       <ToolbarButton
         icon={Trigger}
-        className={cn(darkButton, "px-9")}
+        className={cn(darkButton, triggerClassName)}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={`${srLabel}: ${items.find((i) => i.value === value)?.label ?? label}`}
@@ -204,7 +205,6 @@ function ToolbarMenu({
         >
           {items.map((item, i) => {
             const active = item.value === value;
-            const Icon = item.icon;
             // A pinned row holds its place at zero, but selecting it would only
             // empty the grid — so it reads as unavailable and doesn't respond.
             const empty = item.count === 0;
@@ -217,7 +217,7 @@ function ToolbarMenu({
                 onMouseEnter={() => !empty && setActiveIndex(i)}
                 onClick={() => !empty && pick(item.value)}
                 className={cn(
-                  "flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors",
+                  "flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium transition-colors",
                   empty
                     ? "cursor-not-allowed text-white/25"
                     : cn(
@@ -227,16 +227,6 @@ function ToolbarMenu({
                       ),
                 )}
               >
-                {Icon && (
-                  <span className={cn(
-                    "flex size-6 shrink-0 items-center justify-center rounded-lg border",
-                    active
-                      ? "border-[#C9A24D]/40 bg-[#C9A24D]/10 text-[#C9A24D]"
-                      : "border-white/[0.09] bg-white/[0.04] text-white/60",
-                  )}>
-                    <Icon className="size-3" />
-                  </span>
-                )}
                 <span className="min-w-0 flex-1 truncate">{item.label}</span>
                 {item.count !== undefined && (
                   <span className={cn(
@@ -246,7 +236,6 @@ function ToolbarMenu({
                     {empty ? "None" : item.count}
                   </span>
                 )}
-                {active && <Check className="size-3.5 shrink-0 text-[#C9A24D]" strokeWidth={2.5} />}
               </li>
             );
           })}
@@ -495,16 +484,20 @@ export default function DesignsPage() {
     enabled: !!projectId,
     retry: false,
   });
+  const isDemo = isDemoProject(projectId, project);
 
   const rawProjectName = project && !isForbidden(project) ? (project.project?.projectName ?? project.project?.project_name ?? project.project?.name ?? project.projectName ?? project.project_name ?? project.name ?? "Loading...") : "Loading...";
   const projectName = rawProjectName && rawProjectName !== "Loading..."
-    ? rawProjectName.trim().charAt(0).toUpperCase() + rawProjectName.trim().slice(1)
+    ? toCamelCase(rawProjectName)
     : rawProjectName;
-  const rawClientName = project && !isForbidden(project) ? (project.project?.customerName ?? project.project?.customer_name ?? project.project?.customer ?? project.customerName ?? project.customer_name ?? project.customer ?? "Loading...") : "Loading...";
+  const rawClientName = project && !isForbidden(project) ? (project.customerName ?? project.customer_name ?? project.customer ?? project.project?.customerName ?? project.project?.customer_name ?? project.project?.customer ?? "Loading...") : "Loading...";
   const clientName = rawClientName && rawClientName !== "Loading..."
-    ? rawClientName.trim().charAt(0).toUpperCase() + rawClientName.trim().slice(1)
+    ? toCamelCase(rawClientName)
     : rawClientName;
-  const projectLocation = project && !isForbidden(project) ? (project.project?.location ?? project.location ?? "Loading...") : "Loading...";
+  const rawLocation = project && !isForbidden(project) ? (project.project?.location ?? project.location ?? "Loading...") : "Loading...";
+  const projectLocation = rawLocation && rawLocation !== "Loading..."
+    ? toCamelCase(rawLocation)
+    : rawLocation;
   // The project record itself, for its own last-updated stamp.
   const projectRoot = project && !isForbidden(project) ? ((project as any).project ?? project) : null;
 
@@ -709,6 +702,10 @@ export default function DesignsPage() {
 
   const handleRevisionSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isDemo) {
+      showToast("Revision requests are disabled in Demo Project mode.");
+      return;
+    }
     if (!formData.details) {
       showToast("Please enter the revision request details.");
       return;
@@ -806,17 +803,19 @@ export default function DesignsPage() {
               onChange={(e) => setSearchQuery(e.target.value)}
               // The magnifier's colour/size are baked into the shared component,
               // so they're overridden from the container.
-              containerClassName="lg:max-w-none lg:flex-1 [&>svg]:size-4 [&>svg]:text-white/45 [&>svg]:left-5"
+              containerClassName="w-full lg:flex-1 lg:max-w-none [&>svg]:size-4 [&>svg]:text-white/45 [&>svg]:left-5"
               className={darkField}
             />
 
-            <ToolbarActions className="lg:w-auto gap-3">
+            <ToolbarActions className="lg:w-auto gap-3 shrink-0">
               <ToolbarMenu
                 label="Filter"
                 srLabel="Filter by drawing type"
                 icon={SlidersHorizontal}
                 value={typeFilter}
                 onChange={setTypeFilter}
+                width="w-[140px]"
+                triggerClassName="w-[140px] justify-center"
                 items={[
                   { value: "", label: "All drawings", icon: Layers, count: documents.length },
                   ...typeOptions,
@@ -828,7 +827,8 @@ export default function DesignsPage() {
                 icon={ArrowUpDown}
                 value={sortOrder}
                 onChange={(v) => setSortOrder(v as SortOrder)}
-                width="min-w-[190px]"
+                width="w-[110px]"
+                triggerClassName="w-[110px] justify-center"
                 items={[
                   { value: "", label: "Default" },
                   { value: "az", label: SORT_LABELS.az },
@@ -1117,8 +1117,8 @@ export default function DesignsPage() {
                 {/* Pill CTA, centred rather than full-width. */}
                 <div className="flex justify-center pt-1">
                   <button
-                    className="h-12 rounded-full px-7 text-[14px] font-medium transition-[filter] flex items-center justify-center gap-2.5 bg-[linear-gradient(100deg,#E3B25C_0%,#D7A44F_45%,#C08A33_100%)] hover:brightness-105 group disabled:opacity-60"
-                    disabled={revisionMutation.isPending}
+                    className="h-12 rounded-full px-7 text-[14px] font-medium transition-[filter] flex items-center justify-center gap-2.5 bg-[linear-gradient(100deg,#E3B25C_0%,#D7A44F_45%,#C08A33_100%)] hover:brightness-105 group disabled:opacity-60 disabled:cursor-not-allowed"
+                    disabled={revisionMutation.isPending || isDemo}
                     type="submit"
                     style={{ color: "#ffffff" }}
                   >
@@ -1152,27 +1152,6 @@ export default function DesignsPage() {
                       className="h-full rounded-full bg-[linear-gradient(90deg,#E3B25C_0%,#D9863A_100%)]"
                       style={{ width: `${((data?.revisions.used ?? 0) / (data?.revisions.freeLimit ?? 3)) * 100}%` }}
                     />
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-7 space-y-6">
-                <div className="flex items-start gap-4">
-                  <div className="size-9 rounded-full bg-white/[0.05] flex items-center justify-center shrink-0">
-                    <Clock className="size-4 text-[#C9A24D]" strokeWidth={1.75} />
-                  </div>
-                  <div>
-                    <p className="text-[14px] font-medium text-white/85 mb-1">Standard Turnaround</p>
-                    <p className="text-[12.5px] text-white/45">3-5 working days depending on complexity.</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-4">
-                  <div className="size-9 rounded-full bg-white/[0.05] flex items-center justify-center shrink-0">
-                    <AlertCircle className="size-4 text-[#C9A24D]" strokeWidth={1.75} />
-                  </div>
-                  <div>
-                    <p className="text-[14px] font-medium text-white/85 mb-1">Additional Revisions</p>
-                    <p className="text-[12.5px] text-white/45">Billed at ₹5,000 per drawing after free quota is exhausted.</p>
                   </div>
                 </div>
               </div>

@@ -26,6 +26,7 @@ import TeamTab from "./detail/TeamTab";
 import { PageHeader, PageHeaderMeta } from "@/components/ui/page-header";
 import { Tabs } from "@/components/ui/tabs";
 import { inrInWords } from "@/lib/format-inr-words";
+import { toCamelCase } from "@/lib/utils";
 
 type DashboardPayload = Record<string, unknown>;
 
@@ -103,15 +104,15 @@ export default function OwnerDashboard({
               className="pb-0 mb-0 border-b-0"
               title={
                 <div className="flex items-center gap-3 flex-wrap">
-                  <span className="text-[#C9923B] capitalize">{m.name}</span>
+                  <span className="text-[#C9923B] capitalize">{toCamelCase(m.name)}</span>
                   <EditProjectAction projectId={projectId} />
                 </div>
               }
               metadata={
                 <>
-                  <PageHeaderMeta dark label="Client" value={m.customer} icon={User} labelIcon />
+                  <PageHeaderMeta dark label="Client" value={toCamelCase(m.customer)} icon={User} labelIcon />
                   <PageHeaderMeta dark label="Current Stage" value={<StatusBadge status={m.status} />} icon={Activity} labelIcon />
-                  <PageHeaderMeta dark label="Location" value={m.location} icon={MapPin} labelIcon />
+                  <PageHeaderMeta dark label="Location" value={toCamelCase(m.location)} icon={MapPin} labelIcon />
                 </>
               }
               kpis={

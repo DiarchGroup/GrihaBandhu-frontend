@@ -16,6 +16,7 @@ import { PROJECT_STATUSES, toProjectStatus } from "@/lib/project-status";
 import { useProjectsAccess } from "@/lib/client/use-projects-access";
 import { PERMISSIONS, hasPermission, type ProjectAccess } from "@/lib/permissions";
 import { isDemoProject } from "@/lib/demo";
+import { toCamelCase } from "@/lib/utils";
 import DemoProjectTag from "@/components/dashboard/DemoProjectTag";
 
 const PAGE_SIZE = 8;
@@ -375,16 +376,16 @@ function Row({
     >
       <Td className={`${cell} pl-5`}>
         <div className="inline-flex items-center gap-2 flex-wrap">
-          <Link href={href} className="font-medium text-white! underline-offset-2 hover:underline">
-            {p.name}
+          <Link href={href} className="font-medium text-white! underline-offset-2 hover:underline capitalize">
+            {toCamelCase(p.name)}
           </Link>
           {isDemo && <DemoProjectTag />}
         </div>
       </Td>
-      <Td className={`${cell} text-white/80`}>{p.customerName ?? "—"}</Td>
+      <Td className={`${cell} text-white/80 capitalize`}>{toCamelCase(p.customerName) || "—"}</Td>
       <Td className={`${cell} text-white/70`}>
-        <span className="block max-w-[180px] truncate" title={p.location ?? undefined}>
-          {p.location ?? "—"}
+        <span className="block max-w-[180px] truncate capitalize" title={p.location ? toCamelCase(p.location) : undefined}>
+          {toCamelCase(p.location) || "—"}
         </span>
       </Td>
       <Td className={cell}><ProgressBar value={p.progressPercent} /></Td>
@@ -576,7 +577,7 @@ function ProjectCard({
             </span>
             <span className="inline-flex min-w-0 items-center gap-1.5">
               <MapPin className="size-3.5 shrink-0 text-[#C9A24D]" strokeWidth={1.75} />
-              <span className="truncate capitalize" title={p.location ?? undefined}>{p.location ?? "—"}</span>
+              <span className="truncate capitalize" title={p.location ? toCamelCase(p.location) : undefined}>{toCamelCase(p.location) || "—"}</span>
             </span>
           </p>
         </div>

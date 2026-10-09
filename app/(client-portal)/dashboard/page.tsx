@@ -41,7 +41,7 @@ export default async function DashboardPage({
   const { access, project } = result.data;
 
   return (
-    <ProjectAccessProvider projectId={projectId} access={access}>
+    <ProjectAccessProvider projectId={projectId} access={access} project={project}>
       <OwnerDashboard projectId={projectId} project={project} />
     </ProjectAccessProvider>
   );

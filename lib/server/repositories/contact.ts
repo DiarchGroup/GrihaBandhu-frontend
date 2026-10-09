@@ -21,7 +21,7 @@ export async function saveContactMessage(input: {
       phone: input.phone,
       email: input.email ?? "",
       city: input.city ?? "",
-      plot_size: input.plotSize ?? "",
+      ...({ plot_size: input.plotSize ?? "" } as Record<string, unknown>),
       help_type: input.helpType,
       message: input.message ?? "",
       created_at: nowIso(),

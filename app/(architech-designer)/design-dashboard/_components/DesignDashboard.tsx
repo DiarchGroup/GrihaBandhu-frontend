@@ -86,7 +86,7 @@ export default function DesignDashboard({ designerName }: { designerName: string
   return (
     <div className="flex flex-1 flex-col gap-6">
       <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl sm:text-3xl font-serif font-extrabold tracking-tight !text-white">
+        <h1 className="text-2xl sm:text-3xl font-serif font-extrabold tracking-tight text-white!">
           Dashboard
         </h1>
         {/* An architect neither creates nor edits projects — drawings only. */}
@@ -278,9 +278,8 @@ export default function DesignDashboard({ designerName }: { designerName: string
                 type="button"
                 onClick={() => setPage(n as number)}
                 aria-current={n === page ? "page" : undefined}
-                className={`grid size-9 shrink-0 place-items-center rounded-full bg-[#1A1A1D] text-[13px] font-semibold transition-colors cursor-pointer ${
-                  n === page ? "text-white" : "text-zinc-400 hover:bg-white/[0.08] hover:text-white"
-                }`}
+                className={`grid size-9 shrink-0 place-items-center rounded-full bg-[#1A1A1D] text-[13px] font-semibold transition-colors cursor-pointer ${n === page ? "text-white" : "text-zinc-400 hover:bg-white/[0.08] hover:text-white"
+                  }`}
               >
                 {n}
               </button>

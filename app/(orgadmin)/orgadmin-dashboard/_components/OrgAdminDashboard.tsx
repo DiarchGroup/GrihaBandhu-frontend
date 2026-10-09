@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   Folder, Layers, Users, Loader2, Search,
   MoreVertical, ChevronLeft, ChevronRight,
-  Pencil, Trash2, LayoutGrid, Timer, Eye,
+  Pencil, Trash2, LayoutGrid, Timer, Eye, Mail,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
@@ -28,6 +28,7 @@ import { toCamelCase } from "@/lib/utils";
 import DemoProjectTag from "@/components/dashboard/DemoProjectTag";
 import { useScope } from "@/lib/scope";
 import AddProjectModal from "../../orgadmin-projects/_components/AddProjectModal";
+import ContactInquiriesModal, { type ContactInquiry } from "./ContactInquiriesModal";
 
 const PAGE_SIZE = 8;
 
@@ -174,21 +175,65 @@ export default function OrgAdminDashboard({
   const scopeLabel = selectedOrg ? selectedOrg.label : resolvedOrgName || "All Organizations";
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [isInquiriesOpen, setIsInquiriesOpen] = useState(false);
+  const [inquiries, setInquiries] = useState<ContactInquiry[]>([]);
+  const [inquiriesCount, setInquiriesCount] = useState<number>(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadInquiries() {
+      try {
+        const res = await fetch("/api/contact");
+        if (res.ok) {
+          const data = await res.json();
+          const list = Array.isArray(data) ? data : (Array.isArray(data?.inquiries) ? data.inquiries : []);
+          if (!cancelled) {
+            setInquiries(list);
+            setInquiriesCount(list.length);
+          }
+        }
+      } catch {
+        // Leave empty if offline
+      }
+    }
+    loadInquiries();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
     <div className="flex flex-1 flex-col gap-6 ">
       {/* Top Page Header Row */}
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex items-center justify-between gap-4 flex-wrap">
         <h1 className="text-2xl sm:text-3xl font-serif font-extrabold tracking-tight !text-white">
           Dashboard
         </h1>
-        <Button
-          type="button"
-          onClick={() => setIsCreateOpen(true)}
-          className="whitespace-nowrap bg-gradient-to-r from-[#C8953C] via-[#D4A345] to-[#B8852C] hover:brightness-110 text-white font-bold text-xs sm:text-sm md:text-base px-4 py-2 sm:px-6 sm:py-3 rounded-full cursor-pointer transition-all shadow-[0_4px_20px_rgba(200,149,60,0.35)] border border-[#F5C77E]/40"
-        >
-          + Add new project
-        </Button>
+        <div className="flex items-center gap-3 flex-wrap">
+          <Button
+            type="button"
+            onClick={() => setIsCreateOpen(true)}
+            className="whitespace-nowrap bg-gradient-to-r from-[#C8953C] via-[#D4A345] to-[#B8852C] hover:brightness-110 text-white font-bold text-xs sm:text-sm md:text-base px-4 py-2 sm:px-6 sm:py-3 rounded-full cursor-pointer transition-all shadow-[0_4px_20px_rgba(200,149,60,0.35)] border border-[#F5C77E]/40"
+          >
+            + Add new project
+          </Button>
+
+          <button
+            type="button"
+            onClick={() => setIsInquiriesOpen(true)}
+            className="relative group inline-flex items-center gap-2 sm:gap-2.5 px-4 py-2 sm:px-5 sm:py-2.5 rounded-full bg-[#181614] hover:bg-[#221e1a] border border-[#C9A24D]/60 hover:border-[#E5C158] transition-all duration-200 cursor-pointer shadow-[0_2px_14px_rgba(201,162,77,0.18)] hover:shadow-[0_4px_20px_rgba(201,162,77,0.3)]"
+          >
+            <Mail className="size-4 text-[#E5C158] transition-transform duration-200 group-hover:scale-110" />
+            <span className="text-[#E5C158] font-serif font-bold text-xs sm:text-sm tracking-wide">
+              Contact Inquiries
+            </span>
+            {inquiriesCount > 0 && (
+              <span className="absolute -top-1.5 -right-1 bg-[#EF4444] text-white text-[11px] font-bold rounded-full min-w-5 h-5 px-1.5 flex items-center justify-center shadow-[0_2px_6px_rgba(239,68,68,0.5)] border border-[#181614]">
+                {inquiriesCount}
+              </span>
+            )}
+          </button>
+        </div>
       </div>
 
       {/* Hero Dark Container */}
@@ -413,6 +458,12 @@ export default function OrgAdminDashboard({
         onClose={() => { setEditProject(null); setIsCreateOpen(false); }}
         editProject={editProject}
         onSaved={loadProjects}
+      />
+
+      <ContactInquiriesModal
+        open={isInquiriesOpen}
+        inquiries={inquiries}
+        onClose={() => setIsInquiriesOpen(false)}
       />
     </div>
   );

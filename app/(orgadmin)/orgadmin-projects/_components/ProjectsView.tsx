@@ -450,7 +450,7 @@ function Row({ p, index, onEdit, onDeleted, onStatusChange }: { p: Project; inde
         </span>
       </Td>
       <Td className={cell}><ProgressBar value={p.progressPercent} /></Td>
-      <Td className={`${cell} font-semibold text-[#F97316]`}>{formatInr(p.amountPaidInr)}</Td>
+      <Td className={`${cell} font-semibold text-white`}>{formatInr(p.amountPaidInr)}</Td>
       <Td className={`${cell} text-white`}>{formatInr(p.totalBudgetInr)}</Td>
       <Td className={cell}><StatusSelect status={p.status} onChange={(s) => onStatusChange(p.id, s)} /></Td>
       <Td className={`${cell} pr-5 text-center`}>
@@ -585,7 +585,7 @@ function ProjectCard({ p, orgName }: {
           <span className="text-[12px] font-semibold text-white capitalize">{toCamelCase(p.customerName) || "—"}</span>
         </CardStat>
         <CardStat icon={<Wallet className="size-3.5" />} label="Amount Paid">
-          <span className="text-[12px] font-semibold text-[#F97316]">{formatInr(p.amountPaidInr)}</span>
+          <span className="text-[12px] font-semibold text-white">{formatInr(p.amountPaidInr)}</span>
         </CardStat>
         <CardStat icon={<IndianRupee className="size-3.5" />} label="Total budget">
           <span className="text-[12px] font-bold text-white">{formatInr(p.totalBudgetInr)}</span>

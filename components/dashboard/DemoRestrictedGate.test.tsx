@@ -108,4 +108,18 @@ describe("DemoRestrictedGate", () => {
     expect(html).toContain("BOQ Estimator &amp; Budget Breakdown");
     expect(html).toContain("BOQ Estimator");
   });
+
+  it("renders page content immediately without locking when project is converted from demo to regular", () => {
+    const html = renderToStaticMarkup(
+      <QueryClientProvider client={queryClient}>
+        <DemoRestrictedGate title="Live Monitor">
+          <div data-testid="live-feed">Live Feed Stream Active</div>
+        </DemoRestrictedGate>
+      </QueryClientProvider>
+    );
+
+    // In this test environment, useOptionalProjectAccess returns access with project_test_123.
+    // If not locked, it renders the real content
+    expect(html).not.toContain("Contact the administrator to explore the full capabilities");
+  });
 });

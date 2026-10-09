@@ -29,7 +29,7 @@ export default async function SupervisorSiteDetailPage({
   }
 
   return (
-    <ProjectAccessProvider projectId={projectId} access={result.data.access}>
+    <ProjectAccessProvider projectId={projectId} access={result.data.access} project={result.data.project}>
       <ProjectDetailLoader projectId={projectId} backHref="/sitesv-sites" />
     </ProjectAccessProvider>
   );

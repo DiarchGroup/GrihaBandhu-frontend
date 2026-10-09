@@ -67,9 +67,10 @@ export default async function PortalLayout({ children }: { children: ReactNode }
   // without kicking the logged-in user out to the marketing landing page.
   const effectiveProjectId = contextResult?.ok ? projectId : null;
   const access = contextResult?.ok ? contextResult.data.access : EMPTY_PROJECT_ACCESS;
+  const project = contextResult?.ok ? contextResult.data.project : null;
 
   return (
-    <ProjectAccessProvider projectId={effectiveProjectId} access={access}>
+    <ProjectAccessProvider projectId={effectiveProjectId} access={access} project={project}>
       <div className="flex flex-col h-screen bg-[var(--lux-paper)] text-[var(--lux-ink)] font-sans overflow-hidden dashboard-portal">
         <SessionSync />
         <UserJourneyTracker projectId={effectiveProjectId ?? undefined} organizationId={user.organizationId ?? undefined} />

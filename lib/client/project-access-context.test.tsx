@@ -122,4 +122,24 @@ describe("useProjectAccess", () => {
   it("throws outside a provider instead of guessing allow or deny", () => {
     expect(() => renderToStaticMarkup(<Probe />)).toThrow(/ProjectAccessProvider/);
   });
+
+  it("exposes project and isDemo in useProjectAccess", () => {
+    function DemoProbe() {
+      const { project, isDemo } = useProjectAccess();
+      return <span>demo:{String(isDemo)}|name:{String(project?.name)}</span>;
+    }
+
+    const html = renderToStaticMarkup(
+      <ProjectAccessProvider
+        projectId="reg-1"
+        access={toProjectAccess({ permissions: ["boq:view"] })}
+        project={{ name: "Sunrise Villa", project_type: "REGULAR" }}
+      >
+        <DemoProbe />
+      </ProjectAccessProvider>
+    );
+
+    expect(html).toContain("demo:false");
+    expect(html).toContain("name:Sunrise Villa");
+  });
 });

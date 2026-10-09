@@ -23,7 +23,7 @@ export default async function FinancePaymentDetailPage({
   }
 
   return (
-    <ProjectAccessProvider projectId={projectId} access={result.data.access}>
+    <ProjectAccessProvider projectId={projectId} access={result.data.access} project={result.data.project}>
       <ProjectDetailLoader projectId={projectId} backHref="/finance-payments" />
     </ProjectAccessProvider>
   );

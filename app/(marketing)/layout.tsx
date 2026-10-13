@@ -1,43 +1,20 @@
 import { ReactNode } from "react";
+import type { Metadata } from "next";
 import Navbar from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
-import { getAuthenticatedUser } from "@/lib/server/auth";
-import { resolveHomeRoute } from "@/lib/server/pm-access";
-import { redirect } from "next/navigation";
-import { cookies, headers } from "next/headers";
 
-export const dynamic = "force-dynamic";
+export const metadata: Metadata = {
+  robots: { index: true, follow: true },
+};
 
-export default async function MarketingLayout({ children }: { children: ReactNode }) {
-  const cookieStore = await cookies();
-  const headerStore = await headers();
-
-  const isFromLogo =
-    headerStore.get("x-from-logo") === "1" ||
-    cookieStore.get("from_logo")?.value === "1" ||
-    /(orgadmin|finance|pm-|sitesv-|design-|engg-|platformadmin|dashboard|welcome|client-portal)/i.test(headerStore.get("referer") || "");
-
-  const user = await getAuthenticatedUser();
-
-  // Auto-redirect guard: routes logged-in users to their dashboard/welcome,
-  // with an exception when navigating via clicking the logo to view the landing page.
-  if (!isFromLogo && user) {
-    const home = await resolveHomeRoute(user);
-    redirect(home);
-  }
-
-  const initialUser = user
-    ? {
-        name: user.name,
-        email: user.email,
-        orgRoles: user.orgRoles,
-        isPlatformAdmin: user.isPlatformAdmin,
-      }
-    : null;
-
+// Reads no cookies or headers on purpose: that keeps the marketing subpages
+// static, so navbar clicks are served from the CDN instead of a server render.
+// The signed-in redirect lives on the home page (page.tsx); the Navbar resolves
+// the current user client-side.
+export default function MarketingLayout({ children }: { children: ReactNode }) {
   return (
     <div className="marketing-site min-h-screen bg-white flex flex-col font-satoshi text-[#0D0B0E]">
-      <Navbar initialUser={initialUser} />
+      <Navbar />
       <div className="flex-1">
         {children}
       </div>

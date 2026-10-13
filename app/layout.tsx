@@ -15,6 +15,8 @@ const inter = { variable: "--font-inter-google" };
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.grihabandhu.com"),
+  // App routes are private by default; the public marketing layout opts in.
+  robots: { index: false, follow: false },
   title: "GrihaBandhu — Live Construction & Homebuilding in India",
   description: "India's premier live construction ecosystem. Design, manage, and monitor your home build on one platform with 24×7 live site cameras.",
   alternates: {

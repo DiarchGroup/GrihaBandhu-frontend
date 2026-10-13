@@ -66,7 +66,13 @@ export type GeneratePayload = {
   plotSize?: string;
   budget?: string;
   floors?: number;
+  // Explicit rooms per floor. Set by a floor-wise revision; overrides `floors`.
+  floorSpecs?: FloorSpec[];
+  // Floors a revision left alone: the backend keeps their drawings.
+  keepFloors?: string[];
 };
+
+export type FloorSpec = { floor: string; rooms: string[]; notes?: string };
 
 const RESOURCE = "ai-planner";
 

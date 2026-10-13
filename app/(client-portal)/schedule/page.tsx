@@ -13,6 +13,8 @@ import {
   CheckCircle2
 } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useProjectAccess } from "@/lib/client/project-access-context";
+import { fetchProjectResource, isForbidden, writeProjectResource } from "@/lib/client/project-data";
 
 type Milestone = {
   id: string;
@@ -23,6 +25,7 @@ type Milestone = {
 };
 
 export default function SchedulePage() {
+  const { projectId } = useProjectAccess();
   const queryClient = useQueryClient();
   const [showAddForm, setShowAddForm] = useState(false);
   const [title, setTitle] = useState("");
@@ -32,25 +35,20 @@ export default function SchedulePage() {
 
   // Fetch milestones
   const { data: milestones, isLoading, isError } = useQuery<Milestone[]>({
-    queryKey: ["milestones"],
+    queryKey: ["milestones", projectId],
     queryFn: async () => {
-      const res = await fetch("/api/milestones");
-      if (!res.ok) throw new Error("Failed to fetch milestones");
-      return res.json();
+      const payload = await fetchProjectResource<Milestone[]>(projectId, "milestones");
+      return isForbidden(payload) ? [] : payload;
     }
   });
 
   // Mutation to add milestone
   const addMutation = useMutation({
-    mutationFn: async (newMs: Omit<Milestone, "id" | "sort_order">) => {
-      const res = await fetch("/api/milestones", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newMs)
-      });
-      if (!res.ok) throw new Error("Failed to create milestone");
-      return res.json();
-    },
+    mutationFn: (newMs: Omit<Milestone, "id" | "sort_order">) =>
+      writeProjectResource(projectId, "milestones", {
+        ...newMs,
+        sort_order: (milestones?.length ?? 0) + 1
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["milestones"] });
       setTitle("");

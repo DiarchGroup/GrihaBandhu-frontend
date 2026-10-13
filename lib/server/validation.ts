@@ -1,22 +1,15 @@
 import { z } from "zod";
 
-export const boqPatchSchema = z.object({
-  id: z.string().min(1),
-  quantity: z.number().min(0),
-});
-
 export const designRevisionSchema = z.object({
   drawingType: z.string().min(1),
   details: z.string().min(3),
 });
 
-export const paymentIntentSchema = z.object({
-  paymentMilestoneId: z.string().optional(),
-  method: z.enum(["upi", "neft", "emi"]),
-});
-
-export const paymentConfirmSchema = z.object({
-  paymentIntentId: z.string().min(1),
+export const milestoneSchema = z.object({
+  title: z.string().trim().min(1),
+  date_label: z.string().trim().min(1),
+  status: z.enum(["Done", "Active", "Upcoming"]),
+  sort_order: z.number().int().min(0),
 });
 
 // Mirrors DrawingType in the backend's ai-provider.interface.ts. The backend
@@ -115,19 +108,3 @@ export const updateEstimateItemSchema = z.object({
 });
 
 export const emptyBodySchema = z.object({});
-
-export const contactSchema = z.object({
-  name: z.string().min(1),
-  phone: z.string().min(6),
-  email: z.string().email().optional().or(z.literal("")),
-  city: z.string().optional(),
-  plotSize: z.string().optional(),
-  helpType: z.string().min(1),
-  message: z.string().optional(),
-});
-
-export const franchiseSchema = z.object({
-  name: z.string().min(1),
-  phone: z.string().min(6),
-  city: z.string().optional(),
-});

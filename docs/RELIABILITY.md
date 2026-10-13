@@ -14,14 +14,12 @@ Last verified: 2026-07-24
 
 1. `npm ci`
 2. Copy `.env.example` to `.env.local` and supply secrets locally.
-3. `npm run db:up`
-4. `npx prisma migrate deploy && npx prisma db seed`
-5. `npm run dev`
-6. `npm run verify` before handoff
+3. Start the backend (`grihabandhu-backend`, `pnpm start:dev`); it owns the database.
+4. `npm run dev`
+5. `npm run verify` before handoff
 
-Use a distinct `PORT` for concurrent worktrees. PostgreSQL state is shared unless the worktree uses
-a distinct `DATABASE_URL`; avoid parallel destructive seed or migration experiments against the
-same database.
+Use a distinct `PORT` for concurrent worktrees. All worktrees share whatever backend
+`NEXT_PUBLIC_API_BASE_URL` points at.
 
 ## Production feedback loop
 

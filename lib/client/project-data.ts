@@ -36,7 +36,12 @@ function redirectToLogin(): never {
 // directory read is admin-only, so the browser can't do that join itself.
 // ai-planner reads sit beside its writes, which stay proxied for validation.
 function isProxiedRead(resource: string): boolean {
-  return resource === "members" || resource.startsWith("ai-planner");
+  return (
+    resource === "members" ||
+    // The backend serves these at /milestones/project/:id, not under /projects.
+    resource === "milestones" ||
+    resource.startsWith("ai-planner")
+  );
 }
 
 // Passthrough reads call the backend directly (rewritten by next.config.ts) —

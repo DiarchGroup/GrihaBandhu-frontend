@@ -10,12 +10,11 @@ GrihaBandhu is a Next.js 16 application with three user-facing surfaces:
 - Authenticated homeowner/project pages under `app/(client-portal)`.
 - Role-gated platform administration under `app/(orgadmin)`.
 
-The frontend currently has two data paths:
+The frontend has one persistence path: the standalone backend. It owns no database.
 
-1. Backend-owned identity and platform APIs are reached through `/api/v1/**` rewrites and
-   server-side helpers in `lib/server/backend.ts` and `lib/server/auth.ts`.
-2. App-owned feature APIs under `app/api/**` use repositories in
-   `lib/server/repositories/**`, backed by Prisma/PostgreSQL.
+1. Browser reads and simple writes reach the backend through `/api/v1/**` rewrites.
+2. `app/api/**` routes are a thin BFF: they validate, check project permission, and forward to
+   the backend via `lib/server/project-access.ts`. They never persist anything themselves.
 
 
 ## Runtime flow
@@ -82,13 +81,12 @@ Prefer dependencies in this direction:
 
 ```text
 app pages/layouts -> features/components -> lib public helpers
-app/api routes -> validation/auth/scope -> lib/server/repositories -> Prisma
+app/api routes -> validation/auth/scope -> backend (/api/v1)
 ```
 
 - Client components must not import `lib/server/**`.
-- Route handlers should not contain persistence queries when a repository can own them.
-- Repository modules may depend on Prisma and shared server helpers, but not on UI modules.
-- Cross-cutting authentication and scope must be resolved before a repository mutation.
+- Route handlers hold no persistence; data lives behind the backend API.
+- Cross-cutting authentication and project scope must be resolved before forwarding a mutation.
 
 ## Key directories
 
@@ -96,8 +94,7 @@ app/api routes -> validation/auth/scope -> lib/server/repositories -> Prisma
 - `features/`: cohesive feature UI and client-side behavior.
 - `components/`: shared layout, auth, provider, and UI components.
 - `lib/`: shared helpers and client-safe models.
-- `lib/server/`: server-only auth, backend access, validation, and persistence.
-- `prisma/`: canonical PostgreSQL schema, migrations, and seed data.
+- `lib/server/`: server-only auth, backend access, and validation.
 - `e2e/`: browser-level acceptance tests.
 - `docs/`: versioned product, engineering, quality, and plan knowledge.
 

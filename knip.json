@@ -6,5 +6,5 @@
     "scripts/**/*.mjs"
   ],
   "project": ["**/*.{ts,tsx}"],
-  "ignoreDependencies": ["@prisma/client", "tailwindcss"]
+  "ignoreDependencies": ["tailwindcss"]
 }

@@ -17,23 +17,7 @@ jobs:
     name: Validate application
     runs-on: ubuntu-latest
 
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_USER: grihabandhu
-          POSTGRES_PASSWORD: grihabandhu
-          POSTGRES_DB: grihabandhu
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U grihabandhu -d grihabandhu"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-
     env:
-      DATABASE_URL: postgresql://grihabandhu:grihabandhu@localhost:5432/grihabandhu
       NEXT_TELEMETRY_DISABLED: 1
 
     steps:
@@ -48,15 +32,6 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
-
-      - name: Generate Prisma client
-        run: npx prisma generate
-
-      - name: Apply database migrations
-        run: npx prisma migrate deploy
-
-      - name: Seed test database
-        run: npx prisma db seed
 
       - name: Validate agent harness
         run: npm run harness:check

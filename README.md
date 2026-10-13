@@ -21,7 +21,6 @@ TanStack Query · Zustand · Zod · OpenAI · Vitest · Playwright
 ```bash
 npm ci
 cp .env.example .env.local   # fill in WorkOS and OpenAI values
-npm run db:up                # starts local PostgreSQL and syncs schema (local DATABASE_URL only)
 npm run dev                  # http://localhost:3001 (override with PORT)
 ```
 
@@ -38,7 +37,6 @@ at it. Full environment contract lives in `.env.example`.
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run build` | Production build |
 | `npm run verify` | Full local gate: harness check, tests, build, typecheck |
-| `npm run db:up` / `db:down` | Start / stop local PostgreSQL; schema sync refuses non-local `DATABASE_URL` |
 | `npm run knip` | Unused code and dependency scan |
 
 Run `npm run verify` before opening a PR.
@@ -47,8 +45,8 @@ Run `npm run verify` before opening a PR.
 
 1. Identity and platform APIs — `/api/v1/**` rewrites to the standalone backend, via
    `lib/server/backend.ts` and `lib/server/auth.ts`.
-2. App-owned feature APIs — `app/api/**` routes delegating to `lib/server/repositories/**`
-   backed by Prisma/PostgreSQL.
+2. BFF routes — `app/api/**` validate, check project permission, and forward to the backend.
+   The frontend owns no database.
 
 Client components must never import `lib/server/**`.
 

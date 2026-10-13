@@ -216,14 +216,12 @@ export async function backendWrite<T = unknown>(
   };
 }
 
-import { DEFAULT_PROJECT_ID } from "./project-context";
 import { PERMISSIONS } from "@/lib/permissions";
 
 function isDemoProjectId(projectId: string): boolean {
   if (!projectId) return false;
   const p = projectId.trim().toLowerCase();
   return (
-    p === DEFAULT_PROJECT_ID.toLowerCase() ||
     p === "demo" ||
     p.startsWith("demo-") ||
     p.startsWith("grb-")

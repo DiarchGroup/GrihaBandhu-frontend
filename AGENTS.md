@@ -14,7 +14,6 @@ This file is a map, not the full manual. Read only the documents relevant to the
 ## Commands
 
 - Install: `npm ci`
-- Start dependencies: `npm run db:up`
 - Develop: `npm run dev` (defaults to port 3001; override with `PORT`)
 - Unit tests: `npm test`
 - Type check: `npm run typecheck`
@@ -28,7 +27,7 @@ This file is a map, not the full manual. Read only the documents relevant to the
 - Treat request bodies, URL parameters, backend responses, and AI output as untrusted boundaries.
 - Keep server-only code in `lib/server/**`; never import it into client components.
 - Preserve authentication, organization, role, and project scope on every protected data path.
-- Use repository modules from `lib/server/repositories/**` for local persistence behavior.
+- The frontend owns no database: persist through the backend API (`/api/v1/**`), never locally.
 - Keep route handlers thin: validate, authorize/scope, delegate, and translate errors.
 - Do not expose secrets through `NEXT_PUBLIC_*`, browser bundles, logs, or fixtures.
 - Add or update tests with behavior changes. For UI changes, verify the affected flow in a browser.

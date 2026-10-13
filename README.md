@@ -21,7 +21,7 @@ TanStack Query · Zustand · Zod · OpenAI · Vitest · Playwright
 ```bash
 npm ci
 cp .env.example .env.local   # fill in WorkOS and OpenAI values
-npm run db:up                # starts PostgreSQL via docker compose, syncs schema (prisma db push)
+npm run db:up                # starts local PostgreSQL and syncs schema (local DATABASE_URL only)
 npm run dev                  # http://localhost:3001 (override with PORT)
 ```
 
@@ -38,7 +38,7 @@ at it. Full environment contract lives in `.env.example`.
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run build` | Production build |
 | `npm run verify` | Full local gate: harness check, tests, build, typecheck |
-| `npm run db:up` / `db:down` | Start / stop PostgreSQL |
+| `npm run db:up` / `db:down` | Start / stop local PostgreSQL; schema sync refuses non-local `DATABASE_URL` |
 | `npm run knip` | Unused code and dependency scan |
 
 Run `npm run verify` before opening a PR.

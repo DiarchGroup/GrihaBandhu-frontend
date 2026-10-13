@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, X, ArrowRight, Home, Grid3X3, Layers, UtensilsCrossed, Compass, Wallet, Info } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { type PlannerStep, type PlannerFieldId } from "../lib/planner-steps";
 import type { PlannerAnswers } from "../lib/planner-machine";
@@ -11,7 +11,7 @@ const STEP_HINTS: Partial<Record<PlannerFieldId, string>> = {
   bhk: "Choose the core family capacity.",
   floors: "Determine the vertical spread.",
   kitchen: "Select your preferred cooking layout.",
-  specials: "Add specialized spaces.",
+  specials: "Pick as many as you like, or add your own.",
   features: "Select architectural features.",
   vastu: "Vastu compliance level.",
   budget: "Set your approximate budget.",
@@ -134,6 +134,7 @@ export function QuickReplies({
   disabled,
   onAnswer,
   onSkip,
+  onBack,
   onCancelEdit,
 }: {
   step: PlannerStep;
@@ -142,6 +143,7 @@ export function QuickReplies({
   disabled: boolean;
   onAnswer: (value: string | string[] | number, label: string) => void;
   onSkip: () => void;
+  onBack?: () => void;
   onCancelEdit: () => void;
 }) {
   const existing = answers[step.id];
@@ -151,10 +153,41 @@ export function QuickReplies({
     typeof existing === "string" ? existing : ""
   );
 
+  const [custom, setCustom] = useState("");
+
   useEffect(() => {
     setSelected(toArray(existing));
     setText(typeof existing === "string" ? existing : "");
+    setCustom("");
   }, [step.id, existing]);
+
+  // A multi step also offers whatever the user typed in themselves, so a
+  // restored answer outside the preset list still shows as a selected chip.
+  const options =
+    step.kind === "text"
+      ? []
+      : [
+          ...step.options,
+          ...(step.kind === "multi"
+            ? selected
+                .filter((value) => !step.options.some((o) => o.value === value))
+                .map((value) => ({ value, label: value, hint: undefined }))
+            : []),
+        ];
+
+  // Long lists (special rooms) get smaller chips so they stay on one screen.
+  const compact = options.length > 8;
+
+  const addCustom = () => {
+    const value = custom.trim();
+    if (!value || step.kind !== "multi") return;
+    const preset = step.options.find(
+      (o) => o.value.toLowerCase() === value.toLowerCase() || o.label.toLowerCase() === value.toLowerCase()
+    );
+    const next = preset?.value ?? value;
+    setSelected((prev) => (prev.includes(next) ? prev : [...prev, next]));
+    setCustom("");
+  };
 
   const handleContinue = () => {
     if (step.kind === "text") {
@@ -206,14 +239,9 @@ export function QuickReplies({
               {step.question}
             </h3>
             {STEP_HINTS[step.id] && (
-              <div className="flex items-center gap-2 mt-2">
-                <p className="text-[13px] text-white/50 font-medium">
-                  {STEP_HINTS[step.id]}
-                </p>
-                <button className="text-white/20 hover:text-white/60 transition-colors" title="Why we ask?">
-                  <Info className="size-3.5" />
-                </button>
-              </div>
+              <p className="mt-2 text-[13px] text-white/50 font-medium">
+                {STEP_HINTS[step.id]}
+              </p>
             )}
           </div>
 
@@ -221,6 +249,7 @@ export function QuickReplies({
             <button
               type="button"
               onClick={onCancelEdit}
+              aria-label="Cancel editing"
               className="shrink-0 size-10 rounded-full border border-white/10 flex items-center justify-center text-white/50 hover:text-white hover:bg-white/5 transition-all cursor-pointer"
             >
               <X className="size-4" />
@@ -254,8 +283,8 @@ export function QuickReplies({
               />
             </div>
           ) : (
-            <div className="flex flex-wrap gap-3">
-              {step.options.map((option) => {
+            <div className={cn("flex flex-wrap", compact ? "gap-2" : "gap-3")}>
+              {options.map((option) => {
                 const isSelected = selected.includes(option.value);
                 // Simplify label by stripping long descriptions, e.g. "1 BHK" -> "1 BHK"
                 return (
@@ -263,6 +292,7 @@ export function QuickReplies({
                     key={option.value}
                     type="button"
                     disabled={disabled}
+                    aria-pressed={isSelected}
                     onClick={() => {
                       if (step.kind === "single") {
                         setSelected([option.value]);
@@ -275,7 +305,8 @@ export function QuickReplies({
                       }
                     }}
                     className={cn(
-                      "relative group text-left px-5 py-4 rounded-xl border transition-all duration-300 ease-out flex flex-col justify-center min-w-[120px]",
+                      "relative group text-left rounded-xl border transition-all duration-300 ease-out flex flex-col justify-center",
+                      compact ? "px-3.5 py-2.5" : "px-5 py-4 min-w-[120px]",
                       isSelected
                         ? "border-[#C9A24D] bg-[#C9A24D]/10"
                         : "border-white/10 bg-transparent hover:bg-white/5 hover:border-white/20",
@@ -291,28 +322,73 @@ export function QuickReplies({
                         {isSelected && <Check className="size-2.5 text-black" strokeWidth={3} />}
                       </div>
                       <span className={cn(
-                        "text-[16px] font-bold tracking-tight transition-colors duration-300",
+                        "font-bold tracking-tight transition-colors duration-300",
+                        compact ? "text-[14px]" : "text-[16px]",
                         isSelected ? "text-[#C9A24D]" : "text-white"
                       )}>
                         {option.label}
                       </span>
                     </div>
+                    {option.hint && (
+                      <span className="mt-1 pl-7 text-[12px] text-white/40">{option.hint}</span>
+                    )}
                   </button>
                 );
               })}
+              {step.kind === "multi" && (
+                <div className="flex items-center gap-2 rounded-xl border border-dashed border-white/15 pl-4 pr-2 min-h-[44px]">
+                  <input
+                    value={custom}
+                    maxLength={40}
+                    disabled={disabled}
+                    onChange={(event) => setCustom(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        addCustom();
+                      }
+                    }}
+                    placeholder="Something else..."
+                    aria-label="Add your own"
+                    className="w-40 bg-transparent text-[15px] font-medium text-white placeholder:text-white/30 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={addCustom}
+                    disabled={disabled || !custom.trim()}
+                    aria-label="Add"
+                    className="size-8 rounded-full border border-white/15 flex items-center justify-center text-white/70 hover:text-white hover:border-white/30 cursor-pointer disabled:opacity-25 disabled:cursor-not-allowed transition-colors"
+                  >
+                    <Plus className="size-4" />
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>
 
         {/* Action Area */}
         <div className="flex items-center gap-4">
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              disabled={disabled}
+              aria-label="Previous question"
+              className="size-12 rounded-full border border-white/10 flex items-center justify-center text-white/60 hover:text-white hover:bg-white/5 cursor-pointer disabled:opacity-50 transition-all"
+            >
+              <ArrowLeft className="size-4" />
+            </button>
+          )}
           <button
             type="button"
             onClick={handleContinue}
             disabled={!isContinueEnabled()}
-            className="h-12 w-[160px] rounded-full bg-[#C9A24D] text-black text-[14px] font-bold tracking-wide flex items-center justify-center gap-2 cursor-pointer disabled:opacity-20 disabled:cursor-not-allowed transition-all hover:bg-[#D4A34A]"
+            className="h-12 min-w-[160px] px-6 rounded-full bg-[#C9A24D] text-black text-[14px] font-bold tracking-wide flex items-center justify-center gap-2 cursor-pointer disabled:opacity-20 disabled:cursor-not-allowed transition-all hover:bg-[#D4A34A]"
           >
-            Continue
+            {step.kind === "multi" && selected.length === 0 && step.noneLabel
+              ? `${step.noneLabel}, continue`
+              : "Continue"}
             <ArrowRight className="size-4 ml-1" />
           </button>
 

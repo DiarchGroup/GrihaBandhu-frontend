@@ -56,6 +56,9 @@ export function ProgressRail({
                 type="button"
                 disabled={!isClickable}
                 onClick={() => onEdit(step.id)}
+                title={FIELD_LABELS[step.id]}
+                aria-label={`${FIELD_LABELS[step.id]}${isDone ? " - edit" : ""}`}
+                aria-current={isActive ? "step" : undefined}
                 className="group relative flex items-center justify-center size-4 outline-none cursor-pointer disabled:cursor-default"
               >
                 <div 

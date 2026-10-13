@@ -45,6 +45,7 @@ export function PlannerShell() {
     cancelEdit,
     sendMessage,
     generate,
+    reviseFloors,
     stopWaiting,
     checkForPlan,
     clear,
@@ -73,6 +74,12 @@ export function PlannerShell() {
       : "";
 
   const isGenerating = state.phase === "generating";
+  // Back re-opens the step before the pending one. Not offered mid-edit, where
+  // the cancel button already returns to the pending question.
+  const previousStep =
+    step && !state.editing
+      ? PLANNER_STEPS[PLANNER_STEPS.findIndex((s) => s.id === step.id) - 1]
+      : undefined;
   const canClear =
     !isGenerating &&
     (plan != null ||
@@ -188,6 +195,7 @@ export function PlannerShell() {
                   disabled={isGenerating}
                   onAnswer={(value, label) => answer(step.id, value, label)}
                   onSkip={() => skip(step.id)}
+                  onBack={previousStep ? () => edit(previousStep.id) : undefined}
                   onCancelEdit={cancelEdit}
                 />
               </div>
@@ -230,7 +238,7 @@ export function PlannerShell() {
               />
             ) : plan ? (
               <div className="space-y-6 pb-24">
-                <PlanSummary plan={plan} answers={state.answers} projectId={projectId} sessionId={state.sessionId} drawingFloor={drawingFloor} onGenerated={checkForPlan}>
+                <PlanSummary plan={plan} answers={state.answers} drawingFloor={drawingFloor} onRevise={reviseFloors}>
                   <MissingFloors
                     projectId={projectId}
                     sessionId={state.sessionId}

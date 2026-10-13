@@ -9,6 +9,8 @@ import {
   postPlannerChat,
   postPlannerDrawing,
   postPlannerGenerate,
+  type FloorSpec,
+  type GeneratePayload,
   type PlannerPlan,
 } from "../lib/api";
 import {
@@ -17,6 +19,7 @@ import {
   isGenerateReady,
   missingRequiredFields,
   plannerReducer,
+  reviseAnswers,
   toAnswers,
   toGeneratePayload,
   toTranscript,
@@ -85,8 +88,8 @@ export function usePlanner() {
   });
 
   const generateMutation = useMutation({
-    mutationFn: (signal: AbortSignal) =>
-      postPlannerGenerate(projectId, toGeneratePayload(state), signal),
+    mutationFn: (input: { payload: GeneratePayload; signal: AbortSignal }) =>
+      postPlannerGenerate(projectId, input.payload, input.signal),
   });
 
   // Free text goes to /chat for advice and deliberately does not advance the
@@ -174,14 +177,29 @@ export function usePlanner() {
     [projectId]
   );
 
-  const generate = useCallback(async () => {
+  // `redraw` narrows the run to a floor-wise revision: the written plan is
+  // still regenerated (it is one fast text call), but only the named floors
+  // lose their drawings and get redrawn — at about a minute a floor, redrawing
+  // the ones nobody touched is the cost worth avoiding.
+  const run = useCallback(async (payload: GeneratePayload, redraw?: string[]) => {
     const controller = new AbortController();
     abortRef.current = controller;
     dispatch({ type: "generate/started" });
 
+    const revising = redraw && plan && payload.sessionId ? redraw : null;
+    const kept = revising
+      ? plan!.drawings.filter((d) => !revising.includes(d.floor))
+      : [];
+    if (revising) {
+      payload.keepFloors = plan!.floors.filter((f) => !revising.includes(f));
+    }
+
     try {
-      const result = await generateMutation.mutateAsync(controller.signal);
-      setPlan(result.plan);
+      const result = await generateMutation.mutateAsync({
+        payload,
+        signal: controller.signal,
+      });
+      setPlan({ ...result.plan, drawings: kept });
       dispatch({ type: "generate/succeeded", sessionId: result.sessionId });
 
       // Only the list is invalidated. Seeding the detail cache from this
@@ -195,7 +213,9 @@ export function usePlanner() {
       if (result.sessionId) {
         await drawFloorsSequentially(
           result.sessionId,
-          result.plan.floors,
+          revising
+            ? result.plan.floors.filter((f) => revising.includes(f))
+            : result.plan.floors,
           controller.signal
         );
       }
@@ -215,7 +235,29 @@ export function usePlanner() {
       abortRef.current = null;
       setDrawingFloor(null);
     }
-  }, [drawFloorsSequentially, generateMutation, projectId, queryClient]);
+  }, [drawFloorsSequentially, generateMutation, plan, projectId, queryClient]);
+
+  const generate = useCallback(
+    () => run(toGeneratePayload(state)),
+    [run, state]
+  );
+
+  // Applies edited per-floor rooms and redraws just the floors that changed.
+  const reviseFloors = useCallback(
+    (floorSpecs: FloorSpec[], changed: string[]) => {
+      dispatch({ type: "floors/revised", floorSpecs });
+      // The dispatch has not landed in `state` yet, so build from the same
+      // pure function the reducer uses.
+      return run(
+        toGeneratePayload({
+          ...state,
+          answers: reviseAnswers(state.answers, floorSpecs),
+        }),
+        changed
+      );
+    },
+    [run, state]
+  );
 
   const stopWaiting = useCallback(() => abortRef.current?.abort(), []);
 
@@ -260,6 +302,7 @@ export function usePlanner() {
     cancelEdit,
     sendMessage,
     generate,
+    reviseFloors,
     stopWaiting,
     checkForPlan,
     clear,

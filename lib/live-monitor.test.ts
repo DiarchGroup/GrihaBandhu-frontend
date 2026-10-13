@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cameraTitle, isLive, stillFor, toCameras, toLogs, toStats } from "./live-monitor";
+import { cameraTitle, isLive, stillFor, toCameras, toLogs, toStats, toToday } from "./live-monitor";
 
 // Captured verbatim from the deployed API for project_6f2e8f54… — the contract
 // the tab actually runs against. Note `activityLogs`, not `logs`, and that a
@@ -7,7 +7,7 @@ import { cameraTitle, isLive, stillFor, toCameras, toLogs, toStats } from "./liv
 const DEPLOYED_EMPTY = { daysOnSite: 85, cameras: [], activityLogs: [] };
 
 // What GET /projects/:projectId/live-monitor returns for the seeded project
-// (see prisma/seed.ts site_cameras + site_activity_logs).
+// (site_cameras + site_activity_logs rows).
 const PAYLOAD = {
   cameras: [
     { id: "cam-1", name: "Camera 1", location: "Front elevation", status: "live", activeViewers: 2, streamUrl: "/placeholder-stream/front" },
@@ -138,6 +138,13 @@ describe("the deployed API's actual response", () => {
 
   it("keeps a real zero distinct from absent", () => {
     expect(toStats({ daysOnSite: 0 }).daysOnSite).toBe(0);
+  });
+});
+
+describe("today's site log figures", () => {
+  it("reads them, keeping unreported (null) distinct from zero", () => {
+    expect(toToday({ workersToday: 14, photosToday: 0 })).toEqual({ workersToday: 14, photosToday: 0 });
+    expect(toToday({ workersToday: null })).toEqual({ workersToday: null, photosToday: null });
   });
 });
 

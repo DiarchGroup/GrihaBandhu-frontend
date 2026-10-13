@@ -278,8 +278,8 @@ export default function ProjectDetailView({
           )
         : tab === "floor-plans" ? <FloorPlansTab projectId={project.id} />
         : tab === "documents" ? <DocumentsTab />
-        : tab === "photos" ? <PhotosTab />
-        : tab === "updates" ? <UpdatesTab />
+        : tab === "photos" ? <PhotosTab projectId={project.id} />
+        : tab === "updates" ? <UpdatesTab projectId={project.id} />
         // Explicit rather than a catch-all: with tabs filtered by permission, an
         // unmatched key must render nothing instead of falling through to Camera.
         : tab === "camera" ? (

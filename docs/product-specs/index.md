@@ -15,7 +15,10 @@ Last verified: 2026-08-05
 ## Homeowner portal
 
 - Dashboard and analytics.
-- Project schedule, inspections, team, contractors, and live monitoring.
+- Project schedule, team, contractors, and live monitoring.
+- Daily site log: supervisors post a summary, headcount, weather and photos from the site page;
+  homeowners see the feed and today's figures on Live Monitor, admins under Photos and Updates.
+  Camera tiles appear only when the project has cameras provisioned.
 - Designs, materials, BOQ estimation, payments, and AI planner.
 - Planner-generated BOQ estimates use confirmed dimensions and a deterministic
   server engine. Homeowners see the preliminary range immediately; only an

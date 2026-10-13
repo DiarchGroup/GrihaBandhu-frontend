@@ -97,7 +97,15 @@ async function main() {
   while (Date.now() < deadline) {
     if (await canConnect(DB_HOST, DB_PORT)) {
       log("Postgres is accepting connections.");
-      // Apply schema so tables exist (safe/idempotent for the demo DB).
+      const databaseUrl = new URL(process.env.DATABASE_URL ?? "");
+      if (!["localhost", "127.0.0.1", "::1"].includes(databaseUrl.hostname)) {
+        console.error(
+          "[ensure-db] Refusing `prisma db push`: DATABASE_URL must point to local PostgreSQL. Check your .env before syncing the schema.",
+        );
+        process.exit(1);
+      }
+
+      // Apply schema only to the local development database.
       log("Syncing Prisma schema (db push)...");
       execSync("npx prisma db push", { stdio: "inherit", shell: IS_WINDOWS });
       return;

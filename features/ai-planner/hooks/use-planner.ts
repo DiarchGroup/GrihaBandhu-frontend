@@ -104,7 +104,7 @@ export function usePlanner() {
         dispatch({
           type: "advice/received",
           id: nextMessageId("b"),
-          text: reply || "I didn't catch that — could you rephrase?",
+          text: reply || "I didn't catch that - could you rephrase?",
           sessionId,
         });
       } catch (error) {

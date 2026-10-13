@@ -49,7 +49,7 @@ function CopyValue({ value, wide }: { value: string; wide?: boolean }) {
     <button
       type="button"
       onClick={copy}
-      title={`${value} — click to copy`}
+      title={`${value} - click to copy`}
       className={cn(
         "group/copy inline-flex max-w-full items-center gap-1.5 rounded-md px-1.5 py-0.5 transition-colors hover:bg-white/[0.06] cursor-pointer",
         // Narrow values sit right-aligned with their row; wide ones fill it.
@@ -182,7 +182,7 @@ export default function DrawingDetailModal({
             {/* Header */}
             <div className="shrink-0 border-b border-white/[0.08] px-6 pb-4 pt-5 md:px-7">
               {/* Close sits on the title row now that the status/category chips
-                  are gone — status lives in the record list below. In flow, not
+                  are gone - status lives in the record list below. In flow, not
                   absolute: an absolute button over a scrolling pane got clipped. */}
               <div className="flex items-start gap-3">
                 {/* Inline colour: `.dashboard-portal h2` outranks a utility class. */}
@@ -209,7 +209,7 @@ export default function DrawingDetailModal({
             </div>
 
             {/* The full record. Scrolls independently so the actions never move.
-                Grouped rather than one flat list — eleven undifferentiated rows
+                Grouped rather than one flat list - eleven undifferentiated rows
                 give the eye nowhere to land. The bottom mask fades the cut-off
                 row so a mid-row slice reads as "more below", not as breakage. */}
             <div

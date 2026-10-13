@@ -131,7 +131,7 @@ export default function PMProjectsView({ orgName }: { orgName: string }) {
             <span className="leading-tight">
               <span className="block text-[13px] font-medium text-white/85">Assigned Projects</span>
               <span className="block text-[19px] font-bold text-[#C9A24D] tabular-nums">
-                {loading ? "—" : totalProjects}
+                {loading ? "-" : totalProjects}
               </span>
             </span>
           </div>
@@ -194,7 +194,7 @@ export default function PMProjectsView({ orgName }: { orgName: string }) {
           <AlertCircle className="mt-px size-3.5 shrink-0" />
           <span className="min-w-0">
             <span className="font-bold">{statusError.name}</span>
-            <span className="text-[#F04438]/70"> — </span>
+            <span className="text-[#F04438]/70"> - </span>
             {statusError.message}
           </span>
         </p>
@@ -343,11 +343,11 @@ function Row({
           {isDemo && <DemoProjectTag />}
         </div>
       </Td>
-      <Td className={`${cell} text-white/80`}>{p.customerName ?? "—"}</Td>
+      <Td className={`${cell} text-white/80`}>{p.customerName ?? "-"}</Td>
       {/* title on the span, not the Td — that wrapper only forwards className. */}
       <Td className={`${cell} text-white/70`}>
         <span className="block max-w-[180px] truncate" title={p.location ?? undefined}>
-          {p.location ?? "—"}
+          {p.location ?? "-"}
         </span>
       </Td>
       <Td className={cell}><ProgressBar value={p.progressPercent} /></Td>
@@ -357,7 +357,7 @@ function Row({
         {canEdit ? (
           <StatusSelect status={p.status} onChange={(s) => onStatusChange(p.id, s)} />
         ) : (
-          <span className="text-white/70">{p.status ?? "—"}</span>
+          <span className="text-white/70">{p.status ?? "-"}</span>
         )}
       </Td>
       <Td className={`${cell} pr-5 text-center`}>
@@ -471,14 +471,14 @@ function ProjectCard({ p, orgName }: { p: Project; orgName: string }) {
             </span>
             <span className="inline-flex min-w-0 items-center gap-1">
               <MapPin className="size-3 shrink-0 text-[#C9A24D]" strokeWidth={1.75} />
-              <span className="truncate" title={p.location ?? undefined}>{p.location ?? "—"}</span>
+              <span className="truncate" title={p.location ?? undefined}>{p.location ?? "-"}</span>
             </span>
           </p>
         </div>
         <div className="flex shrink-0 items-center">
           <span className={`inline-flex items-center gap-1.5 text-[12.5px] font-medium ${statusText(p.status)}`}>
             <span className="size-1 shrink-0 rounded-full bg-current" />
-            <span className="whitespace-nowrap">{p.status || "—"}</span>
+            <span className="whitespace-nowrap">{p.status || "-"}</span>
           </span>
         </div>
       </div>
@@ -488,7 +488,7 @@ function ProjectCard({ p, orgName }: { p: Project; orgName: string }) {
           <ProgressBar value={p.progressPercent} />
         </CardStat>
         <CardStat icon={<User className="size-3.5" />} label="Customer name">
-          <span className="text-[12px] font-semibold text-white">{p.customerName ?? "—"}</span>
+          <span className="text-[12px] font-semibold text-white">{p.customerName ?? "-"}</span>
         </CardStat>
         <CardStat icon={<Wallet className="size-3.5" />} label="Amount Paid">
           <span className="text-[12px] font-semibold text-[#F97316]">{formatInr(p.amountPaidInr)}</span>
@@ -585,7 +585,7 @@ function Th({ children, className = "" }: { children: React.ReactNode; className
 function Td({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return <td className={`px-3 py-5 align-middle ${className}`}>{children}</td>;
 }
-function Dash() { return <span className="text-white/35">—</span>; }
+function Dash() { return <span className="text-white/35">-</span>; }
 
 function PagerButton({ children, disabled, onClick, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (

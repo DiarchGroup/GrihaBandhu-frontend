@@ -15,13 +15,13 @@ const inter = { variable: "--font-inter-google" };
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.grihabandhu.com"),
-  title: "GrihaBandhu — Live Construction & Homebuilding in India",
+  title: "GrihaBandhu - Live Construction & Homebuilding in India",
   description: "India's premier live construction ecosystem. Design, manage, and monitor your home build on one platform with 24×7 live site cameras.",
   alternates: {
     canonical: "https://www.grihabandhu.com",
   },
   openGraph: {
-    title: "Grihabandhu — India's First Live Construction Ecosystem",
+    title: "Grihabandhu - India's First Live Construction Ecosystem",
     description: "India's first live construction ecosystem. Design, manage and monitor your home build on one platform with 24×7 live site cameras.",
     url: "https://www.grihabandhu.com",
     siteName: "Grihabandhu.com",

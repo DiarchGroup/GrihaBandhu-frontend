@@ -132,7 +132,7 @@ export function HeroProgressCard({ percent, note }: { percent?: number; note: st
             <circle cx="18" cy="18" r={r} fill="none" stroke="#22C55E" strokeWidth="3.5" strokeLinecap="round" strokeDasharray={`${dash} ${c}`} />
           </svg>
           <span className={`absolute text-[12px] font-bold tabular-nums ${known ? "text-white" : "text-white/40"}`}>
-            {known ? `${Math.round(clamped)}%` : "—"}
+            {known ? `${Math.round(clamped)}%` : "-"}
           </span>
         </span>
       </div>

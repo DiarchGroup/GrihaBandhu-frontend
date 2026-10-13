@@ -73,7 +73,7 @@ export default function CameraTab({ projectId }: { projectId: string }) {
   const liveCount = cameras.filter(isLive).length;
 
   // An empty collection reads "—": nothing registered isn't a measured zero.
-  const DASH = "—";
+  const DASH = "-";
 
   return (
     <div className="flex flex-col gap-4">
@@ -116,7 +116,7 @@ export default function CameraTab({ projectId }: { projectId: string }) {
             <div className="relative aspect-video overflow-hidden rounded-2xl border border-zinc-800 bg-[#0D0B0E]">
               <img
                 src={stillFor(active, activeIndex)}
-                alt={`Feed — ${cameraTitle(active)}`}
+                alt={`Feed - ${cameraTitle(active)}`}
                 className="absolute inset-0 size-full object-cover opacity-80"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent" />
@@ -153,7 +153,7 @@ export default function CameraTab({ projectId }: { projectId: string }) {
                       type="button"
                       onClick={() => setActiveId(cam.id)}
                       aria-pressed={selected}
-                      title={`${cameraTitle(cam)} — ${cam.name}`}
+                      title={`${cameraTitle(cam)} - ${cam.name}`}
                       className={`group relative aspect-video w-[180px] shrink-0 overflow-hidden rounded-xl border-2 transition-all lg:w-full ${
                         selected
                           ? "border-[#C9A24D] shadow-[0_0_18px_-4px_rgba(201,162,77,0.45)]"
@@ -190,7 +190,7 @@ export default function CameraTab({ projectId }: { projectId: string }) {
             {logs.map((log) => (
               <li key={log.id} className="flex items-start gap-3 py-3">
                 <span className="mt-1 w-[62px] shrink-0 text-[11px] font-semibold tabular-nums text-white/45">
-                  {log.time ?? "—"}
+                  {log.time ?? "-"}
                 </span>
                 {log.badge && (
                   <span

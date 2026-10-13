@@ -187,7 +187,7 @@ export default function EditRoleModal({
                   />
                   <p className="text-[11.5px] leading-snug text-white/45">
                     {locked
-                      ? `${member.role} isn't an assignable project role — it can't be changed here.`
+                      ? `${member.role} isn't an assignable project role - it can't be changed here.`
                       : `Currently ${member.role}.`}
                   </p>
                 </div>

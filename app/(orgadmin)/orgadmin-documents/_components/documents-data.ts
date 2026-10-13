@@ -146,7 +146,7 @@ export function formatSize(kb: number): string {
 }
 
 export function formatDate(isoStr?: string): string {
-  if (!isoStr) return "—";
+  if (!isoStr) return "-";
   const d = new Date(isoStr);
   if (isNaN(d.getTime())) return isoStr;
   return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });

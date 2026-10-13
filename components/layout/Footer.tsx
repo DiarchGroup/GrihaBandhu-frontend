@@ -54,7 +54,7 @@ export function Footer() {
                 className="h-8 w-auto object-contain"
               />
             </Link>
-            <p>Architecture, construction, and transparent project delivery—considered as one seamless experience.</p>
+            <p>Architecture, construction, and transparent project delivery-considered as one seamless experience.</p>
           </div>
           <nav className="lux-footer-explore" aria-label="Explore">
             <h3>Explore</h3>

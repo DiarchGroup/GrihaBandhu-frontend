@@ -34,9 +34,9 @@ function toRow(m: ProjectMember): PersonRow {
     roleId: m.roleId,
     // Prefer the backend's own role name; fall back to labelling the id.
     role: m.roleName || roleLabel(m.roleId),
-    name: m.name || (m.email && m.email !== "—" ? m.email.split("@")[0] : "") || m.roleName || "Team Member",
-    email: m.email || "—",
-    phone: m.phone || "—",
+    name: m.name || (m.email && m.email !== "-" ? m.email.split("@")[0] : "") || m.roleName || "Team Member",
+    email: m.email || "-",
+    phone: m.phone || "-",
   };
 }
 
@@ -288,7 +288,7 @@ export default function OverviewTab({
               />
             </div>
             {/* Inviting POSTs to /projects/:projectId/members, so it needs the
-                real id — hidden rather than shown broken without one. */}
+                real id - hidden rather than shown broken without one. */}
             {projectId && (
               <GoldButton onClick={() => setInviteOpen(true)}>
                 <UserPlus className="size-3.5" strokeWidth={2} /> Invite Team Member
@@ -346,7 +346,7 @@ export default function OverviewTab({
           body={
             <>
               <span className="font-medium text-white/85">{removing.name}</span> will lose{" "}
-              {removing.role === "—" ? "their role" : `their ${removing.role} role`} on this
+              {removing.role === "-" ? "their role" : `their ${removing.role} role`} on this
               project. You can invite them again later.
             </>
           }

@@ -187,7 +187,7 @@ export function EstimateApproval({
       ) : (
         <>
           {/* Bare mode sits in a header row, where a paragraph would push the
-              buttons out of line — the same warning rides the checkbox there. */}
+              buttons out of line - the same warning rides the checkbox there. */}
           {!bare && (
             <p className="mb-4 text-[13px] leading-relaxed text-white/55">
               Approving locks every item at these rates. Send it back instead if

@@ -136,7 +136,7 @@ export default function EditBoqLineModal({
                   Update the line
                 </h3>
                 <p className="mt-2.5 text-center text-[12.5px] leading-relaxed text-white/75">
-                  Adjust the quantity or rate factors — totals are recalculated as soon as you save.
+                  Adjust the quantity or rate factors - totals are recalculated as soon as you save.
                 </p>
               </div>
             </aside>

@@ -107,7 +107,7 @@ export default function DesignDashboard({ designerName }: { designerName: string
             <span className="text-[#E5C158] font-serif font-bold">{designerName}</span>
           </h2>
           <p className="text-xs sm:text-sm text-zinc-400 mt-1.5 font-medium">
-            Architect/Designer — here&apos;s what&apos;s happening across your projects
+            Architect/Designer - here&apos;s what&apos;s happening across your projects
           </p>
         </div>
 
@@ -117,7 +117,7 @@ export default function DesignDashboard({ designerName }: { designerName: string
             <span className="text-xs font-medium text-zinc-400">Assigned Projects</span>
             <div className="flex items-end justify-between relative z-10">
               <span className="text-3xl font-extrabold text-[#E5C158]">
-                {loading ? "—" : String(projects.length)}
+                {loading ? "-" : String(projects.length)}
               </span>
               <img
                 src="/admin/dash-projects-created.webp"
@@ -132,7 +132,7 @@ export default function DesignDashboard({ designerName }: { designerName: string
             <span className="text-xs font-medium text-zinc-400">Active Projects</span>
             <div className="flex items-end justify-between relative z-10">
               <span className="text-3xl font-extrabold text-[#E5C158]">
-                {loading ? "—" : String(active)}
+                {loading ? "-" : String(active)}
               </span>
               <img
                 src="/admin/dash-in-progress.webp"
@@ -148,7 +148,7 @@ export default function DesignDashboard({ designerName }: { designerName: string
             <div className="flex items-end justify-between relative z-10">
               <div className="min-w-0">
                 <span className="block text-3xl font-extrabold leading-none text-[#E5C158]">
-                  {loading || avgProgress === null ? "—" : `${avgProgress}%`}
+                  {loading || avgProgress === null ? "-" : `${avgProgress}%`}
                 </span>
                 <span className="block text-[11px] font-medium text-zinc-500">
                   Across your projects
@@ -169,7 +169,7 @@ export default function DesignDashboard({ designerName }: { designerName: string
             <div className="flex items-end justify-between relative z-10">
               <div className="min-w-0">
                 <span className={`block text-3xl font-extrabold leading-none ${soonest !== null && soonest <= 0 ? "text-[#F04438]" : "text-[#E5C158]"}`}>
-                  {loading || soonest === null ? "—" : String(soonest)}
+                  {loading || soonest === null ? "-" : String(soonest)}
                 </span>
                 <span className="block text-[11px] font-medium text-zinc-500">
                   {soonest !== null && soonest <= 0 ? "Overdue" : "Days left, soonest"}
@@ -354,7 +354,7 @@ function Row({
       </Td>
       <Td className="py-4">
         <span className={`text-xs font-bold tabular-nums !font-sans ${progressTextColor}`}>
-          {hasProgress ? `${Math.round(progressVal)}%` : "—"}
+          {hasProgress ? `${Math.round(progressVal)}%` : "-"}
         </span>
       </Td>
       <Td className="text-zinc-200 py-4 whitespace-nowrap">
@@ -410,7 +410,7 @@ function Row({
 function Td({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return <td className={`px-3 py-3 align-middle ${className}`}>{children}</td>;
 }
-function Dash() { return <span className="text-zinc-500">—</span>; }
+function Dash() { return <span className="text-zinc-500">-</span>; }
 
 function PagerButton({ children, disabled, onClick, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (

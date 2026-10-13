@@ -7,7 +7,7 @@ import { orgLabel } from "@/lib/projects";
 // (GET /api/v1/organizations) — proven to return names — and matches by id.
 // Falls back to the derived label ("Org XXXXXXXX") only if that fails.
 export const resolveOrgName = cache(async function resolveOrgName(organizationId: string | undefined | null): Promise<string> {
-  if (!organizationId) return "—";
+  if (!organizationId) return "-";
   const fallback = orgLabel(organizationId);
 
   // Try the user's own organization endpoint first (/api/v1/organizations/me)

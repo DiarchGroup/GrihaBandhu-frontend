@@ -291,10 +291,10 @@ function GstRateRowView({
         </span>
       </Td>
       <Td className={`${cell} whitespace-nowrap tabular-nums text-white/70`}>
-        {from ?? "—"}
+        {from ?? "-"}
       </Td>
       <Td className={`${cell} whitespace-nowrap tabular-nums ${to ? "text-white/70" : "text-white/30"}`}>
-        {to ?? "—"}
+        {to ?? "-"}
       </Td>
       <Td className={`${cell} pr-5`}>
         {/* View only: the API is append-only, with no edit or delete. A new rate

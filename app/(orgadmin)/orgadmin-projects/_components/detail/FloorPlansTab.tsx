@@ -172,7 +172,7 @@ export default function FloorPlansTab({ projectId }: { projectId: string }) {
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                   {visibleDrawings.map((d) => {
                     const title = d.floor
-                      ? `${DRAWING_TYPE_LABELS[d.drawingType]} — ${d.floor}`
+                      ? `${DRAWING_TYPE_LABELS[d.drawingType]} - ${d.floor}`
                       : DRAWING_TYPE_LABELS[d.drawingType];
                     return (
                       <div

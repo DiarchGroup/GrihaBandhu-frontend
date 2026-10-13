@@ -21,7 +21,7 @@ export default async function SiteSupervisorProfilePage() {
         email={user?.email ?? ""}
         phone={user?.phone ?? ""}
         role="Site Supervisor"
-        orgName={orgName === "—" ? "" : orgName}
+        orgName={orgName === "-" ? "" : orgName}
         fallbackInitials="SS"
       />
       <PermissionsSection access={access} scope={projectName} />

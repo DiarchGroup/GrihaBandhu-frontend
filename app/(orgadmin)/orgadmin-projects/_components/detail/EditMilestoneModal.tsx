@@ -31,7 +31,7 @@ const STATUS_OPTIONS = [
 function draftFrom(ms: PaymentInstallment): MilestoneDraft {
   return {
     label: ms.title,
-    dateLabel: ms.date === "—" ? "" : ms.date,
+    dateLabel: ms.date === "-" ? "" : ms.date,
     amountInr: ms.amount ? String(ms.amount) : "",
     status: ms.status === "due" ? "Due" : "Locked",
   };
@@ -187,7 +187,7 @@ export default function EditMilestoneModal({
                       <span className="size-1.5 rounded-full bg-[#22C55E]" /> Paid
                     </span>
                     <p className="text-[11.5px] leading-snug text-white/45">
-                      Already paid — status can&apos;t be changed.
+                      Already paid - status can&apos;t be changed.
                     </p>
                   </>
                 ) : (

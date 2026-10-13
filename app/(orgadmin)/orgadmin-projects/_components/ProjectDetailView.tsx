@@ -73,7 +73,7 @@ export default function ProjectDetailView({
   const [unlocking, setUnlocking] = useState(false);
   const [unlockedSuccess, setUnlockedSuccess] = useState(false);
   const [resolvedEmail, setResolvedEmail] = useState<string | null>(
-    project.clientEmail || (m.clientEmail !== "—" ? m.clientEmail : null)
+    project.clientEmail || (m.clientEmail !== "-" ? m.clientEmail : null)
   );
   const [resolvedPhone, setResolvedPhone] = useState<string | null>(
     project.clientPhone || project.customerPhone || (m as any).clientPhone || null
@@ -164,7 +164,7 @@ export default function ProjectDetailView({
             <User className="size-3.5 shrink-0 text-[#C9A24D]" strokeWidth={2} />
             {formattedCustomer}
           </span>
-          {(resolvedEmail || (m.clientEmail && m.clientEmail !== "—")) && (
+          {(resolvedEmail || (m.clientEmail && m.clientEmail !== "-")) && (
             <span className="inline-flex items-center gap-1.5 text-[12.5px] text-white/60">
               <Mail className="size-3.5 shrink-0 text-[#C9A24D]" strokeWidth={1.75} />
               {resolvedEmail || m.clientEmail}
@@ -304,10 +304,10 @@ function CopyableId({ id }: { id: string }) {
   const [copied, setCopied] = useState(false);
 
   // Nothing to copy when the model reports the id as absent.
-  if (id === "—") {
+  if (id === "-") {
     return (
       <span className="inline-flex items-center gap-1.5">
-        <Hash className="size-3.5 text-[#C9A24D]" strokeWidth={1.75} /> —
+        <Hash className="size-3.5 text-[#C9A24D]" strokeWidth={1.75} /> -
       </span>
     );
   }

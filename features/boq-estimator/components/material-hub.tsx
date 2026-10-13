@@ -468,7 +468,7 @@ export function MaterialHub() {
     // materials falls through to the grid's empty state.
     const seen = new Map<string, string>();
     for (const m of materials) {
-      if (!m.category || m.category === "—") continue;
+      if (!m.category || m.category === "-") continue;
       const key = m.category.toLowerCase();
       if (!seen.has(key)) seen.set(key, categoryLabel(m.category));
     }
@@ -492,7 +492,7 @@ export function MaterialHub() {
     // their counts stay stable as the supplier filter changes.
     const byCategory = new Map<string, { label: string; items: Material[] }>();
     for (const m of materials) {
-      if (!m.category || m.category === "—") continue;
+      if (!m.category || m.category === "-") continue;
       const key = m.category.toLowerCase();
       const entry = byCategory.get(key);
       if (entry) entry.items.push(m);
@@ -837,7 +837,7 @@ export function MaterialHub() {
                               {/* This column is the unit of sale, not a rate — the
                                 rate is the priced column on the right. */}
                               <p className="text-[10px] font-bold uppercase tracking-widest text-white/40 mb-1">Unit</p>
-                              <p className="text-[13px] font-medium text-white/85 truncate">{m.unit || "—"}</p>
+                              <p className="text-[13px] font-medium text-white/85 truncate">{m.unit || "-"}</p>
                             </div>
                             <div className="text-right min-w-0">
                               <p className="text-[10px] font-bold uppercase tracking-widest text-white/40 mb-1">Rate</p>

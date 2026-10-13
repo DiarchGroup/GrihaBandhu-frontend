@@ -46,13 +46,13 @@ export default function ProfileView({
 
           <div className="relative min-w-0 flex-1 text-center sm:pb-1 sm:text-left">
             <h2 className="truncate font-[Canela,serif] text-[24px] font-bold leading-tight text-white!">
-              {name || "—"}
+              {name || "-"}
             </h2>
             <span className="mt-3 block h-px w-10 bg-[#C9A24D]/45 mx-auto sm:mx-0" />
             {/* Set as a caption rather than a badge: the role is a title, and
                 letter-spaced small caps read as one instead of a status chip. */}
             <p className="mt-2 text-[12px] font-semibold uppercase tracking-[0.16em] text-[#C9A24D]">
-              {roleLabel || "—"}
+              {roleLabel || "-"}
             </p>
           </div>
         </div>

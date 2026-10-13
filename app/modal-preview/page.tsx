@@ -8,7 +8,7 @@ import DrawingAddRow from "@/features/ai-planner/components/drawing-add-row";
 export default function ModalPreview() {
   return (
     <DrawingDetailModal
-      title="Electrical layout — Ground floor"
+      title="Electrical layout - Ground floor"
       subtitle="Generated in AI Studio (electrical layout for Ground floor)"
       thumb="/images/electrical_layout.webp"
       fileUrl="/images/electrical_layout.webp"

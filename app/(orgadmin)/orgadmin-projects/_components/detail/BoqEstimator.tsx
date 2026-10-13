@@ -112,11 +112,11 @@ export default function BoqEstimator({
     () =>
       materials
         .map((m) => {
-          const parts = [m.category, m.unit].filter((p) => p && p !== "—");
+          const parts = [m.category, m.unit].filter((p) => p && p !== "-");
           return {
             value: m.id,
             label: parts.length
-              ? `${m.name} — ${parts.map((p, i) => (i === 0 ? categoryLabel(p) : p)).join(" · ")}`
+              ? `${m.name} - ${parts.map((p, i) => (i === 0 ? categoryLabel(p) : p)).join(" · ")}`
               : m.name,
           };
         })
@@ -213,7 +213,7 @@ export default function BoqEstimator({
                   Estimate an item
                 </h3>
                 <p className="mt-2.5 text-center text-[12.5px] leading-relaxed text-white/75">
-                  Pick a catalogue material, or describe a custom one — rates and
+                  Pick a catalogue material, or describe a custom one - rates and
                   totals are calculated for you.
                 </p>
               </div>
@@ -295,7 +295,7 @@ export default function BoqEstimator({
                   hint={
                     customUnit.trim() !== ""
                       ? `Measured in ${customUnit.trim()}.`
-                      : selectedMaterial && selectedMaterial.unit !== "—"
+                      : selectedMaterial && selectedMaterial.unit !== "-"
                         ? `Measured in ${selectedMaterial.unit}.`
                         : undefined
                   } />
@@ -362,7 +362,7 @@ function OrDivider({ superseded }: { superseded?: boolean }) {
       </div>
       <p className="mt-3 text-center text-[12px] leading-snug text-white/45">
         {superseded
-          ? "Not sent — clear the material above to type a one-off item instead."
+          ? "Not sent - clear the material above to type a one-off item instead."
           : "Type a one-off item by hand instead of picking from the catalogue."}
       </p>
     </div>

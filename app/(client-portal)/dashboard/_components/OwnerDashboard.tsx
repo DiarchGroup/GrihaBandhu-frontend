@@ -85,7 +85,7 @@ export default function OwnerDashboard({
       {/* One constrained column so the hero, tabs and content share an edge. */}
       <div className="max-w-[1400px] mx-auto w-full space-y-5 sm:space-y-8">
         {/* Hero container: gold border with a soft glow spread evenly on all four
-          sides. Wraps the title + KPI row only — the tabs and tab content sit on
+          sides. Wraps the title + KPI row only - the tabs and tab content sit on
           the plain black page below it. */}
         <div className="relative overflow-hidden rounded-3xl border border-[#C9923B]/80 bg-[#121214] p-4 pt-4 sm:p-6 sm:pt-5 md:p-8 md:pt-6 shadow-[0_0_38px_-1px_rgba(201,146,59,0.30),inset_0_0_60px_-14px_rgba(201,146,59,0.38)]">
           {/* House illustration placed above the Total Budget KPI */}
@@ -119,7 +119,7 @@ export default function OwnerDashboard({
                   <HeroProgressCard percent={m.progress ?? 0} />
                   <HeroStat
                     label="Days Left"
-                    value={m.daysLeft === null ? "—" : String(m.daysLeft)}
+                    value={m.daysLeft === null ? "-" : String(m.daysLeft)}
                     image="/customer/project-timeline.webp"
                     imageClassName="scale-[1.18]"
                   />
@@ -144,7 +144,7 @@ export default function OwnerDashboard({
                     <>
                       <HeroStat
                         label="Days on Site"
-                        value={m.daysOnSite === null ? "—" : String(m.daysOnSite)}
+                        value={m.daysOnSite === null ? "-" : String(m.daysOnSite)}
                         image="/customer/dash-projects-created.webp"
                       />
                     </>

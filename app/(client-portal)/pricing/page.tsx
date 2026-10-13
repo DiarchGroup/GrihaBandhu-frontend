@@ -79,7 +79,7 @@ export default function PricingPage() {
           Transparent Pricing. Built for Every Stage.
         </h1>
         <p className="mt-2 text-sm text-[#6B7280] leading-relaxed max-w-2xl">
-          Choose the level of construction management that matches your project — from AI planning to end-to-end execution.
+          Choose the level of construction management that matches your project - from AI planning to end-to-end execution.
         </p>
       </div>
 

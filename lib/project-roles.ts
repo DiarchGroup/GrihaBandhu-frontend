@@ -24,7 +24,7 @@ const LABELS = new Map<string, string>(PROJECT_ROLES.map((r) => [r.id, r.label])
 // degrade to a readable form rather than showing nothing:
 // "role_cost_estimator" -> "Cost Estimator".
 export function roleLabel(roleId?: string | null): string {
-  if (!roleId) return "—";
+  if (!roleId) return "-";
   const known = LABELS.get(roleId);
   if (known) return known;
   return roleId

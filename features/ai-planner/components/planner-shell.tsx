@@ -120,7 +120,7 @@ export function PlannerShell() {
         sessionStorage.removeItem(`gb_demo_plan_nav_dismissed_${projectId || "demo"}`);
       } catch {}
     }
-    showToast("Planner cleared — answer the questions to generate a new plan.");
+    showToast("Planner cleared - answer the questions to generate a new plan.");
   }
 
   async function handleDownload() {

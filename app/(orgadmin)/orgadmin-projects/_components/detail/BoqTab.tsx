@@ -117,7 +117,7 @@ export default function BoqTab({ projectId }: { projectId: string }) {
         </div>
 
         {sub !== "items" ? (
-          <Placeholder>{SUB_TABS.find((t) => t.key === sub)?.label} — coming soon.</Placeholder>
+          <Placeholder>{SUB_TABS.find((t) => t.key === sub)?.label} - coming soon.</Placeholder>
         ) : loading ? (
           <Placeholder>
             <span className="inline-flex items-center gap-2">
@@ -255,7 +255,7 @@ function ItemRow({ line, onView, onEdit, onDelete, showWrites = true }: {
     <tr className="border-b border-white/[0.05] text-[13px] text-white/75 transition-colors last:border-0 hover:bg-[#141312]">
       <td className="px-4 py-4 font-medium text-white whitespace-nowrap">{line.material}</td>
       <td className="px-4 py-4 capitalize whitespace-nowrap">{line.category}</td>
-      <td className="px-4 py-4 tabular-nums whitespace-nowrap">{line.hsnSac ?? "—"}</td>
+      <td className="px-4 py-4 tabular-nums whitespace-nowrap">{line.hsnSac ?? "-"}</td>
       <td className="px-4 py-4 whitespace-nowrap">{line.unit}</td>
       <td className="px-4 py-4 tabular-nums whitespace-nowrap">{qty(line.quantity)}</td>
       <td className="px-4 py-4 tabular-nums whitespace-nowrap">{money(line.unitRateInr)}</td>
@@ -298,7 +298,7 @@ function TotalsSummary({ totals }: { totals: BoqTotals }) {
   return (
     <section className="overflow-hidden rounded-2xl border border-[#C9A24D]/40 bg-[#0D0C0B] px-6 py-5 shadow-[0_0_22px_-6px_rgba(201,162,77,0.20)]">
       {/* Evenly distributed across the card on wide screens, stacked rows on
-          narrow — the grand total keeps its own emphasis in both. */}
+          narrow - the grand total keeps its own emphasis in both. */}
       <dl className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
         <Amount label="Subtotal" value={money(totals.subtotal)} />
         {tax.map((t) => (

@@ -170,7 +170,7 @@ export default function MaterialsTab({ projectId }: { projectId: string }) {
                           {line.category}
                         </td>
                         <td className="px-4 py-4 tabular-nums whitespace-nowrap">
-                          {line.hsnSac ?? "—"}
+                          {line.hsnSac ?? "-"}
                         </td>
                         <td className="px-4 py-4 whitespace-nowrap">
                           {line.unit}

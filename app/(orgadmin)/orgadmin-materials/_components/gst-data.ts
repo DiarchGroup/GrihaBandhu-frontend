@@ -27,7 +27,7 @@ function toRow(g: any): GstRateRow | null {
   const rate = g?.ratePercent ?? g?.rate_percent ?? g?.rate;
   return {
     id: String(id),
-    hsnSacCode: String(code ?? "—"),
+    hsnSacCode: String(code ?? "-"),
     ratePercent: Number.isFinite(Number(rate)) ? Number(rate) : 0,
     effectiveFrom: orNull(g?.effectiveFrom ?? g?.effective_from ?? g?.createdAt ?? g?.created_at),
     effectiveTo: orNull(g?.effectiveTo ?? g?.effective_to),

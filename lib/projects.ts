@@ -672,7 +672,7 @@ function toPaymentInstallments(raw: any): PaymentInstallment[] {
       return {
         id: typeof row.id === "string" ? row.id : undefined,
         title: String(row.label ?? row.title ?? "Installment"),
-        date: typeof date === "string" && date.trim() !== "" ? date : "—",
+        date: typeof date === "string" && date.trim() !== "" ? date : "-",
         amount: Number.isFinite(amount) ? amount : 0,
         status: toPaymentStatus(row.status),
       };
@@ -791,13 +791,13 @@ function toProjectBoq(raw: any): ProjectBoq {
       return {
         id: boqStr(row.id),
         materialId: boqStr(row.materialId, row.material_id),
-        material: boqStr(row.label, row.material, row.name, row.description) ?? "—",
-        category: boqStr(row.category) ?? "—",
+        material: boqStr(row.label, row.material, row.name, row.description) ?? "-",
+        category: boqStr(row.category) ?? "-",
         type: boqStr(row.type, row.lineType, row.line_type) ?? "Material",
         status: boqStr(row.status),
         hsnSac: boqStr(row.hsnSac, row.hsn_sac_code, row.hsn_sac, row.hsn, row.sac),
         supplier: boqStr(row.supplier, row.supplierName, row.supplier_name, row.vendor),
-        unit: boqStr(row.unit) ?? "—",
+        unit: boqStr(row.unit) ?? "-",
         quantity,
         // Quantity after wastage; falls back to the ordered quantity.
         effectiveQuantity: boqNum(snap.effectiveQuantity, row.effective_quantity) ?? quantity,
@@ -1268,7 +1268,7 @@ export async function compareEstimateVersions(
     itemsRemoved: lines(root.itemsRemoved ?? root.items_removed),
     itemsChanged: changed.map((c: any) => ({
       id: boqStr(c?.id) ?? "",
-      label: boqStr(c?.label, c?.material, c?.name) ?? "—",
+      label: boqStr(c?.label, c?.material, c?.name) ?? "-",
       changedFields: Array.isArray(c?.changedFields ?? c?.changed_fields)
         ? (c.changedFields ?? c.changed_fields).map(String)
         : [],
@@ -1295,7 +1295,7 @@ function toChangeRequest(row: any): EstimateChangeRequest | null {
   return {
     id,
     estimateId: boqStr(row.estimateId, row.estimate_id),
-    reason: boqStr(row.reason, row.note, row.message) ?? "—",
+    reason: boqStr(row.reason, row.note, row.message) ?? "-",
     status: boqStr(row.status, row.state) ?? "OPEN",
     resolvedBy: boqStr(row.resolvedBy, row.resolved_by),
     resolvedAt: boqStr(row.resolvedAt, row.resolved_at),
@@ -1397,7 +1397,7 @@ export async function approveEstimate(
   );
   if (res.status === 409) {
     throw new Error(
-      "This estimate can't be approved — it's already approved, or a change request is still open."
+      "This estimate can't be approved - it's already approved, or a change request is still open."
     );
   }
   // See requestEstimateChanges: the raw 404 names both ids and reads as a bug.

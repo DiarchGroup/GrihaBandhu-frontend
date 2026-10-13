@@ -93,7 +93,7 @@ export default function DesignProjectsView() {
             Drawings
           </h1>
           <p className="mt-2 text-xs sm:text-sm text-zinc-400 font-medium">
-            Architect/Designer — every project assigned to you
+            Architect/Designer - every project assigned to you
           </p>
         </div>
 
@@ -111,7 +111,7 @@ export default function DesignProjectsView() {
             <span className="leading-tight">
               <span className="block text-[13px] font-medium text-white/85">Assigned Projects</span>
               <span className="block text-[19px] font-bold text-[#C9A24D] tabular-nums">
-                {loading ? "—" : totalProjects}
+                {loading ? "-" : totalProjects}
               </span>
             </span>
           </div>
@@ -336,7 +336,7 @@ function ProjectCard({ p }: { p: Project }) {
           </h3>
           <p className="mt-1 flex min-w-0 items-center gap-1 text-[11px] text-white/50">
             <MapPin className="size-3 shrink-0 text-[#C9A24D]" strokeWidth={1.75} />
-            <span className="truncate" title={p.location ?? undefined}>{p.location ?? "—"}</span>
+            <span className="truncate" title={p.location ?? undefined}>{p.location ?? "-"}</span>
           </p>
         </div>
         <StatusPill status={p.status} />
@@ -347,16 +347,16 @@ function ProjectCard({ p }: { p: Project }) {
           <ProgressInline value={p.progressPercent} />
         </CardStat>
         <CardStat icon={<User className="size-3.5" />} label="Customer name">
-          <span className="text-[12px] font-semibold text-white truncate block">{p.customerName ?? "—"}</span>
+          <span className="text-[12px] font-semibold text-white truncate block">{p.customerName ?? "-"}</span>
         </CardStat>
         <CardStat icon={<CalendarDays className="size-3.5" />} label="Days left">
           <span className="text-[12px] font-semibold text-white tabular-nums">
-            {p.daysRemaining !== undefined ? p.daysRemaining : "—"}
+            {p.daysRemaining !== undefined ? p.daysRemaining : "-"}
           </span>
         </CardStat>
         <CardStat icon={<FileStack className="size-3.5" />} label="Last update">
           <span className="text-[12px] font-semibold text-white" title={formatTimestamp(p.lastUpdatedAt) ?? undefined}>
-            {formatDate(p.lastUpdatedAt) ?? "—"}
+            {formatDate(p.lastUpdatedAt) ?? "-"}
           </span>
         </CardStat>
       </div>
@@ -393,7 +393,7 @@ function ProgressInline({ value }: { value?: number }) {
         />
       </span>
       <span className={`text-[11px] font-semibold tabular-nums ${text}`}>
-        {has ? `${Math.round(value)}%` : "—"}
+        {has ? `${Math.round(value)}%` : "-"}
       </span>
     </span>
   );
@@ -457,7 +457,7 @@ function Row({
       </Td>
       <Td className="py-4">
         <span className={`text-xs font-bold tabular-nums !font-sans ${progressTextColor}`}>
-          {hasProgress ? `${Math.round(progressVal)}%` : "—"}
+          {hasProgress ? `${Math.round(progressVal)}%` : "-"}
         </span>
       </Td>
       <Td className="text-zinc-200 py-4 whitespace-nowrap">
@@ -512,7 +512,7 @@ function Row({
 function Td({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return <td className={`px-3 py-3 align-middle ${className}`}>{children}</td>;
 }
-function Dash() { return <span className="text-zinc-500">—</span>; }
+function Dash() { return <span className="text-zinc-500">-</span>; }
 
 function PagerButton({ children, disabled, onClick, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (

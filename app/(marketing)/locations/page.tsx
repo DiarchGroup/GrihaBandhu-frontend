@@ -5,13 +5,13 @@ import Link from "next/link";
 import JsonLd from "@/components/seo/JsonLd";
 
 export const metadata: Metadata = {
-  title: "Cities We Build In — Patna, Ranchi, Lucknow | GrihaBandhu",
+  title: "Cities We Build In - Patna, Ranchi, Lucknow | GrihaBandhu",
   description: "Find GrihaBandhu studios and active homebuilding sites across Patna, Ranchi, Lucknow, Bhopal, Varanasi, and Bhubaneswar. Check your location today.",
   alternates: {
     canonical: "https://www.grihabandhu.com/locations",
   },
   openGraph: {
-    title: "Cities We Build In — Patna, Ranchi, Lucknow | GrihaBandhu",
+    title: "Cities We Build In - Patna, Ranchi, Lucknow | GrihaBandhu",
     description: "Find GrihaBandhu studios and active homebuilding sites across Patna, Ranchi, Lucknow, Bhopal, Varanasi, and Bhubaneswar. Check your location today.",
     url: "https://www.grihabandhu.com/locations",
     siteName: "Grihabandhu.com",

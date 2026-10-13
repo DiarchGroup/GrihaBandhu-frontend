@@ -64,7 +64,7 @@ export default function MissingFloors({
       <div className="rounded-2xl border border-[#C9923B]/45 bg-[#121214] p-4 flex items-center gap-2.5">
         <Loader2 className="size-4 shrink-0 animate-spin text-[#C9A24D]" />
         <p className="text-[13px] text-white/70">
-          Drawing {drawingFloor.toLowerCase()} — {done} of {plan.floors.length}{" "}
+          Drawing {drawingFloor.toLowerCase()} - {done} of {plan.floors.length}{" "}
           done. Each floor is drawn separately, so this takes about a minute
           apiece.
         </p>
@@ -87,7 +87,7 @@ export default function MissingFloors({
           <p className="mt-0.5 text-[12px] text-[#8A6520]">
             The plan covers {plan.floors.length} floor
             {plan.floors.length === 1 ? "" : "s"}. Render the missing ones
-            individually — the drawings you already have are kept.
+            individually - the drawings you already have are kept.
           </p>
           <div className="mt-2.5 flex flex-wrap gap-1.5">
             {missing.map((floor) => {

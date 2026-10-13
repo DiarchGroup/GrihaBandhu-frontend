@@ -22,7 +22,7 @@ const contactSchema = {
   "@context": "https://schema.org",
   "@type": "ContactPage",
   "@id": "https://www.grihabandhu.com/contact#webpage",
-  "name": "Contact GrihaBandhu — Start Your Home Construction Project",
+  "name": "Contact GrihaBandhu - Start Your Home Construction Project",
   "description": "Connect with our architects and project specialists to discuss your custom home construction project.",
   "mainEntity": {
     "@type": "LocalBusiness",

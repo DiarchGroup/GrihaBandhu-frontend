@@ -256,8 +256,8 @@ export default function PaymentsEscrowPage() {
   // The *Label fields only exist in the local shape; the backend sends raw
   // integers, so format them as INR rather than printing "4000000".
   const scheduleLabel =
-    summary.scheduleTotalLabel ?? (scheduleTotal === null ? "—" : inr(scheduleTotal));
-  const paidLabel = summary.paidTotalLabel ?? (paidTotal === null ? "—" : inr(paidTotal));
+    summary.scheduleTotalLabel ?? (scheduleTotal === null ? "-" : inr(scheduleTotal));
+  const paidLabel = summary.paidTotalLabel ?? (paidTotal === null ? "-" : inr(paidTotal));
 
   // The unreleased remainder — what's still due. Only meaningful with both totals.
   const escrowBalance =

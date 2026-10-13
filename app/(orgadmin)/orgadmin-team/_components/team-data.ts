@@ -18,10 +18,10 @@ export function toTeamMember(u: DirectoryUser): TeamMember {
     id: u.id,
     // Falls back to the id: without a name there's no other identity to show.
     name: u.name?.trim() || u.email?.trim() || u.id,
-    email: u.email?.trim() || "—",
-    phone: u.phone?.trim() || "—",
+    email: u.email?.trim() || "-",
+    phone: u.phone?.trim() || "-",
     // Prefer the backend's own name; fall back to labelling the id.
-    role: u.roleName?.trim() || (u.roleId ? roleLabel(u.roleId) : "—"),
+    role: u.roleName?.trim() || (u.roleId ? roleLabel(u.roleId) : "-"),
   };
 }
 
@@ -55,13 +55,13 @@ export function toProjectTeamMember(p: Project, m: ProjectMember): ProjectTeamMe
     id: `${p.id}-${m.userId}`,
     projectId: p.id,
     projectName: p.name,
-    customerName: p.customerName?.trim() || "—",
+    customerName: p.customerName?.trim() || "-",
     manager: m.name?.trim() || m.userId,
     role: m.roleName?.trim() || roleLabel(m.roleId),
     progress: p.progressPercent ?? 0,
-    email: m.email?.trim() || "—",
-    phone: m.phone?.trim() || "—",
-    location: p.location?.trim() || "—",
+    email: m.email?.trim() || "-",
+    phone: m.phone?.trim() || "-",
+    location: p.location?.trim() || "-",
   };
 }
 

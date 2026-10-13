@@ -108,7 +108,7 @@ export default function SupervisorDashboard({
             <span className="text-[#E5C158] font-serif font-bold">{supervisorName}</span>
           </h2>
           <p className="text-xs sm:text-sm text-zinc-400 mt-1.5 font-medium">
-            Site Supervisor — here&apos;s what&apos;s happening across your sites
+            Site Supervisor - here&apos;s what&apos;s happening across your sites
           </p>
         </div>
 
@@ -117,7 +117,7 @@ export default function SupervisorDashboard({
             <span className="text-xs font-medium text-zinc-400">Assigned Sites</span>
             <div className="flex items-end justify-between relative z-10">
               <span className="text-3xl font-extrabold text-[#E5C158]">
-                {loading ? "—" : String(projects.length)}
+                {loading ? "-" : String(projects.length)}
               </span>
               <img
                 src="/admin/dash-projects-created.webp"
@@ -132,7 +132,7 @@ export default function SupervisorDashboard({
             <span className="text-xs font-medium text-zinc-400">Active Sites</span>
             <div className="flex items-end justify-between relative z-10">
               <span className="text-3xl font-extrabold text-[#E5C158]">
-                {loading ? "—" : String(active)}
+                {loading ? "-" : String(active)}
               </span>
               <img
                 src="/admin/dash-in-progress.webp"
@@ -148,7 +148,7 @@ export default function SupervisorDashboard({
             <div className="flex items-end justify-between relative z-10">
               <div className="min-w-0">
                 <span className={`block text-3xl font-extrabold leading-none ${awaitingLog > 0 ? "text-[#FB923C]" : "text-[#E5C158]"}`}>
-                  {loading ? "—" : String(awaitingLog)}
+                  {loading ? "-" : String(awaitingLog)}
                 </span>
                 <span className="block text-[11px] font-medium text-zinc-500">
                   No log today
@@ -168,7 +168,7 @@ export default function SupervisorDashboard({
             <div className="flex items-end justify-between relative z-10">
               <div className="min-w-0">
                 <span className="block text-3xl font-extrabold leading-none text-[#E5C158]">
-                  {loading || avgProgress === null ? "—" : `${avgProgress}%`}
+                  {loading || avgProgress === null ? "-" : `${avgProgress}%`}
                 </span>
                 <span className="block text-[11px] font-medium text-zinc-500">
                   {needsAttention > 0 ? `${needsAttention} delayed or on hold` : "Across your sites"}
@@ -355,7 +355,7 @@ function Row({
       </Td>
       <Td className="py-4">
         <span className={`text-xs font-bold tabular-nums !font-sans ${progressTextColor}`}>
-          {hasProgress ? `${Math.round(progressVal)}%` : "—"}
+          {hasProgress ? `${Math.round(progressVal)}%` : "-"}
         </span>
       </Td>
       <Td className="text-zinc-200 font-medium py-4 tabular-nums">
@@ -424,7 +424,7 @@ function Row({
 function Td({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return <td className={`px-3 py-3 align-middle ${className}`}>{children}</td>;
 }
-function Dash() { return <span className="text-zinc-500">—</span>; }
+function Dash() { return <span className="text-zinc-500">-</span>; }
 
 function PagerButton({ children, disabled, onClick, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (

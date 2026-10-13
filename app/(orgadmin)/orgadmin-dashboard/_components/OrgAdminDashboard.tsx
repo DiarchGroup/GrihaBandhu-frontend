@@ -205,7 +205,7 @@ export default function OrgAdminDashboard({
             </span>
           </h2>
           <p className="text-xs sm:text-sm text-zinc-400 mt-1.5 font-medium">
-            Org Admin — here&apos;s what&apos;s happening across your organization
+            Org Admin - here&apos;s what&apos;s happening across your organization
           </p>
         </div>
 
@@ -239,7 +239,7 @@ export default function OrgAdminDashboard({
             <span className="text-xs font-medium text-zinc-400">Projects Created</span>
             <div className="flex items-end justify-between relative z-10">
               <span className="text-3xl font-extrabold text-[#E5C158]">
-                {loading ? "—" : String(totalProjects)}
+                {loading ? "-" : String(totalProjects)}
               </span>
             </div>
             <div className={METRIC_ART_CONTAINER}>
@@ -257,7 +257,7 @@ export default function OrgAdminDashboard({
             <span className="text-xs font-medium text-zinc-400">Total Revenue</span>
             <div className="flex items-end justify-between relative z-10">
               <span className="text-2xl sm:text-[25px] font-extrabold text-[#E5C158] truncate">
-                {loading ? "—" : `₹${Math.round(totalRevenue).toLocaleString("en-IN")}`}
+                {loading ? "-" : `₹${Math.round(totalRevenue).toLocaleString("en-IN")}`}
               </span>
             </div>
             <div className={METRIC_ART_CONTAINER}>
@@ -275,7 +275,7 @@ export default function OrgAdminDashboard({
             <span className="text-xs font-medium text-zinc-400">Pending Amount</span>
             <div className="flex items-end justify-between relative z-10">
               <span className="text-2xl sm:text-[25px] font-extrabold text-[#E5C158] truncate">
-                {loading ? "—" : `₹${Math.round(totalPending).toLocaleString("en-IN")}`}
+                {loading ? "-" : `₹${Math.round(totalPending).toLocaleString("en-IN")}`}
               </span>
             </div>
             <div className={METRIC_ART_CONTAINER}>
@@ -494,14 +494,14 @@ function Row({ p, rowIndex = 0, onOpen, onEdit, onDeleted }: { p: Project; rowIn
       </Td>
       <Td className="py-4">
         <span className={`text-xs font-bold tabular-nums !font-sans ${progressTextColor}`}>
-          {hasProgress ? `${Math.round(progressVal)}%` : "—"}
+          {hasProgress ? `${Math.round(progressVal)}%` : "-"}
         </span>
       </Td>
       <Td className="text-white font-extrabold py-4">
-        {p.totalBudgetInr === undefined ? "—" : formatInr(p.totalBudgetInr)}
+        {p.totalBudgetInr === undefined ? "-" : formatInr(p.totalBudgetInr)}
       </Td>
       <Td className="text-white font-extrabold py-4">
-        {p.amountPaidInr === undefined ? "—" : formatInr(p.amountPaidInr)}
+        {p.amountPaidInr === undefined ? "-" : formatInr(p.amountPaidInr)}
       </Td>
       <Td className="py-4"><StatusPill status={p.status} index={rowIndex} /></Td>
       <Td className="px-4 text-center py-4">
@@ -606,7 +606,7 @@ function Th({ children, className = "" }: { children: React.ReactNode; className
 function Td({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return <td className={`px-3 py-3 align-middle ${className}`}>{children}</td>;
 }
-function Dash() { return <span className="text-zinc-500">—</span>; }
+function Dash() { return <span className="text-zinc-500">-</span>; }
 
 function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
   return (

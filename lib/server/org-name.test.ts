@@ -50,7 +50,7 @@ describe("resolveOrgName", () => {
   });
 
   it("returns a dash with no organization id, calling nothing", async () => {
-    expect(await resolveOrgName(undefined)).toBe("—");
+    expect(await resolveOrgName(undefined)).toBe("-");
     expect(backendGet).not.toHaveBeenCalled();
   });
 });

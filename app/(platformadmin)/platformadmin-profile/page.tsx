@@ -14,7 +14,7 @@ export default async function PlatformAdminProfilePage() {
 
   // A platform admin belongs to no single org — they operate across all of
   // them — so say that instead of leaving the field looking unfilled.
-  const org = orgName === "—" ? "All organizations" : orgName;
+  const org = orgName === "-" ? "All organizations" : orgName;
   const access = fullAccess({ platformAdmin: true });
 
   return (

@@ -93,11 +93,11 @@ export default function AddBoqLineModal({
     () =>
       materials
         .map((m) => {
-          const parts = [m.category, m.unit].filter((p) => p && p !== "—");
+          const parts = [m.category, m.unit].filter((p) => p && p !== "-");
           return {
             value: m.id,
             label: parts.length
-              ? `${m.name} — ${parts.map((p, i) => (i === 0 ? categoryLabel(p) : p)).join(" · ")}`
+              ? `${m.name} - ${parts.map((p, i) => (i === 0 ? categoryLabel(p) : p)).join(" · ")}`
               : m.name,
           };
         })
@@ -172,7 +172,7 @@ export default function AddBoqLineModal({
                   Add to the estimate
                 </h3>
                 <p className="mt-2.5 text-center text-[12.5px] leading-relaxed text-white/75">
-                  Pick a material and quantity — rates and totals are calculated for you.
+                  Pick a material and quantity - rates and totals are calculated for you.
                 </p>
               </div>
             </aside>
@@ -225,7 +225,7 @@ export default function AddBoqLineModal({
                   inputRef={firstFieldRef} value={quantity} onChange={setQuantity}
                   placeholder="Eg:- 250"
                   hint={
-                    selectedMaterial && selectedMaterial.unit !== "—"
+                    selectedMaterial && selectedMaterial.unit !== "-"
                       ? `Measured in ${selectedMaterial.unit}.`
                       : undefined
                   } />

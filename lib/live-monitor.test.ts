@@ -117,7 +117,7 @@ describe("the deployed API's actual response", () => {
     expect(toCameras(DEPLOYED_EMPTY)).toEqual([]);
   });
 
-  it("reads activityLogs — the deployed key — as well as logs", () => {
+  it("reads activityLogs - the deployed key - as well as logs", () => {
     const row = { id: "l1", time: "9:00 AM", description: "Site opened" };
     expect(toLogs({ activityLogs: [row] })).toHaveLength(1);
     expect(toLogs({ logs: [row] })).toHaveLength(1);          // local repository
@@ -183,23 +183,23 @@ describe("summary cards against the deployed response", () => {
     const logs = toLogs(raw);
     const live = cams.filter(isLive).length;
     return {
-      daysOnSite: stats.daysOnSite === null ? "—" : String(stats.daysOnSite),
-      cameras: cams.length === 0 ? "—" : `${live}/${cams.length}`,
-      activityLogs: logs.length === 0 ? "—" : String(logs.length),
+      daysOnSite: stats.daysOnSite === null ? "-" : String(stats.daysOnSite),
+      cameras: cams.length === 0 ? "-" : `${live}/${cams.length}`,
+      activityLogs: logs.length === 0 ? "-" : String(logs.length),
     };
   };
 
   it("shows the real figure and dashes the two empty collections", () => {
     expect(cardValues(DEPLOYED_EMPTY)).toEqual({
       daysOnSite: "85",
-      cameras: "—",
-      activityLogs: "—",
+      cameras: "-",
+      activityLogs: "-",
     });
   });
 
   it("fills all three once the backend has cameras and logs", () => {
     expect(cardValues(PAYLOAD)).toEqual({
-      daysOnSite: "—",      // this fixture nests nothing at the root or stats
+      daysOnSite: "-",      // this fixture nests nothing at the root or stats
       cameras: "4/4",
       activityLogs: "2",
     });
@@ -207,7 +207,7 @@ describe("summary cards against the deployed response", () => {
 
   it("dashes every card when the response is empty or malformed", () => {
     for (const bad of [{}, null, "nope"]) {
-      expect(cardValues(bad)).toEqual({ daysOnSite: "—", cameras: "—", activityLogs: "—" });
+      expect(cardValues(bad)).toEqual({ daysOnSite: "-", cameras: "-", activityLogs: "-" });
     }
   });
 });

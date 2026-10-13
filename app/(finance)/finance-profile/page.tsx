@@ -18,7 +18,7 @@ export default async function FinanceProfilePage() {
         email={user?.email ?? ""}
         phone={user?.phone ?? ""}
         role="Finance User"
-        orgName={orgName === "—" ? "" : orgName}
+        orgName={orgName === "-" ? "" : orgName}
         fallbackInitials="FU"
       />
       <PermissionsSection access={access} scope={projectName} />

@@ -147,7 +147,7 @@ function priceBuckets(rates: number[]): PriceBucket[] {
           ? `Over ${compactInr(min)}`
           : min === 0
             ? `Under ${compactInr(max)}`
-            : `${compactInr(min)} – ${compactInr(max)}`,
+            : `${compactInr(min)} - ${compactInr(max)}`,
       min,
       max,
     });

@@ -21,10 +21,10 @@ const PAGE_SIZE = 8;
 
 // Progress-filter option label -> inclusive [min, max] percent range.
 const PROGRESS_RANGES: Record<string, [number, number]> = {
-  "0–25%": [0, 25],
-  "26–50%": [26, 50],
-  "51–75%": [51, 75],
-  "76–100%": [76, 100],
+  "0-25%": [0, 25],
+  "26-50%": [26, 50],
+  "51-75%": [51, 75],
+  "76-100%": [76, 100],
 };
 const PROGRESS_OPTIONS = Object.keys(PROGRESS_RANGES);
 

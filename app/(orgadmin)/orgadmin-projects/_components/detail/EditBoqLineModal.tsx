@@ -20,7 +20,7 @@ export default function EditBoqLineModal({
   onSaved?: () => void;
 }) {
   const [quantity, setQuantity] = useState("");
-  // Optional in the DTO, bounded 0–100. Prefilled from the line so an untouched
+  // Optional in the DTO, bounded 0-100. Prefilled from the line so an untouched
   // field round-trips its stored value rather than resetting it.
   const [wastagePercent, setWastagePercent] = useState("");
   const [marginPercent, setMarginPercent] = useState("");

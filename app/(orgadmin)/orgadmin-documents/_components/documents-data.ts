@@ -31,7 +31,7 @@ export type DocumentProject = {
   location?: string;
   organization: string;
   status: string;
-  progress: number; // 0–100
+  progress: number; // 0-100
   daysOnSite: number;
   daysLeft: number;
   amountPaid: number;
@@ -50,9 +50,9 @@ const TEMPLATES: { name: string; category: DocCategory; sizeKb: number }[] = [
   { name: "Contract Agreement.pdf", category: "Contracts", sizeKb: 1126 },
   { name: "Building Permit.pdf", category: "Permits", sizeKb: 512 },
   { name: "Soil Test Report.pdf", category: "Reports", sizeKb: 1840 },
-  { name: "Payment Receipt – Booking.pdf", category: "Receipts", sizeKb: 340 },
+  { name: "Payment Receipt - Booking.pdf", category: "Receipts", sizeKb: 340 },
   { name: "MEP Layout.dwg", category: "Drawings", sizeKb: 6100 },
-  { name: "Inspection Report – Foundation.pdf", category: "Reports", sizeKb: 980 },
+  { name: "Inspection Report - Foundation.pdf", category: "Reports", sizeKb: 980 },
 ];
 
 const UPLOADERS = ["Arun Kumar", "Neha Sharma", "Rajesh Sundaram", "Vikram Iyer"];
@@ -67,7 +67,7 @@ function filesFor(p: DocumentProject): DocFile[] {
   const start = new Date(p.startDate).getTime();
   const end = new Date(p.endDate).getTime();
   const span = Math.max(end - start, 1);
-  // 5–8 documents per project.
+  // 5-8 documents per project.
   const count = 5 + (seed % 4);
 
   return TEMPLATES.slice(0, count).map((t, i): DocFile => {
@@ -92,7 +92,7 @@ export function toDocumentProject(p: Project, index: number): DocumentProject {
   const seed = seedFrom(p.id || p.name);
   const budget = p.totalBudgetInr ?? 15000000 + (seed % 25) * 1000000;
   const startYear = 2026;
-  const startMonth = seed % 6; // Jan–Jun
+  const startMonth = seed % 6; // Jan-Jun
   const start = new Date(startYear, startMonth, 1);
   const end = new Date(startYear, startMonth + 11, 28);
   const DAY = 86400000;

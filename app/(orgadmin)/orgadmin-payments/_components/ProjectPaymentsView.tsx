@@ -124,7 +124,7 @@ export default function ProjectPaymentsView({ project }: { project: PaymentProje
                       </Td>
                       <Td className={`${cell} whitespace-nowrap text-white/70`}>{formatDate(it.dueDate)}</Td>
                       <Td className={`${cell} font-semibold text-white/85`}>{inr(it.amount)}</Td>
-                      <Td className={`${cell} whitespace-nowrap text-white/70`}>{it.paidDate ? formatDate(it.paidDate) : "–"}</Td>
+                      <Td className={`${cell} whitespace-nowrap text-white/70`}>{it.paidDate ? formatDate(it.paidDate) : "-"}</Td>
                       <Td className={`${cell} pr-5`}><StatusBadge status={it.status} /></Td>
                     </tr>
                   );

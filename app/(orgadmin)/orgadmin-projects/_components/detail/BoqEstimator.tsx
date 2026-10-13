@@ -34,7 +34,7 @@ export default function BoqEstimator({
   const [customRateInr, setCustomRateInr] = useState("");
   const [customHsnSacCode, setCustomHsnSacCode] = useState("");
   const [quantity, setQuantity] = useState("");
-  // Optional, bounded 0–100. Left blank they're omitted from the payload so the
+  // Optional, bounded 0-100. Left blank they're omitted from the payload so the
   // backend applies its own defaults rather than being pinned to 0.
   const [wastagePercent, setWastagePercent] = useState("");
   const [marginPercent, setMarginPercent] = useState("");

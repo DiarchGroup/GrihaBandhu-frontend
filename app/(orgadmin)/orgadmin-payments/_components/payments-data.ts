@@ -22,7 +22,7 @@ export type PaymentProject = {
   customerPhone?: string;
   organization: string;
   status: string;
-  // 0–100 from the API; undefined when it sends none.
+  // 0-100 from the API; undefined when it sends none.
   progress?: number;
   daysOnSite: number;
   daysLeft: number;

@@ -181,7 +181,7 @@ function ContactFormContent() {
             <span className="lux-contact-info-number">02</span>
             <p className="lux-kicker">Visit our studio</p>
             <p><MapPin size={18} /> <span>{activeStudio.address}</span></p>
-            <p><Clock3 size={18} /> <span>Mon–Sat · 9:00 AM–6:00 PM</span></p>
+            <p><Clock3 size={18} /> <span>Mon-Sat · 9:00 AM-6:00 PM</span></p>
           </div>
         </aside>
       </section>

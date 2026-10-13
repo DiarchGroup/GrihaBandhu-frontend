@@ -879,7 +879,7 @@ export async function fetchProjectBoq(projectId: string): Promise<ProjectBoq> {
   return toProjectBoq(body);
 }
 
-// Exactly CreateBoqLineDto. Rate/totals resolve server-side; percents are 0–100.
+// Exactly CreateBoqLineDto. Rate/totals resolve server-side; percents are 0-100.
 export type NewBoqLinePayload = {
   materialId: string;
   quantity: number;

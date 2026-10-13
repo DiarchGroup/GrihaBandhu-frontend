@@ -735,7 +735,7 @@ export function BoqPanel() {
                   <div className="rounded-xl border border-[#C9A24D]/25 bg-[#C9A24D]/[0.05] p-4">
                     <p className="text-[10px] font-bold uppercase tracking-widest text-[#C9A24D]">Cost range</p>
                     <p className="mt-2 text-[15px] font-semibold text-white">
-                      {inr(draft?.costLowInr ?? current.costLowInr ?? 0)} – {inr(draft?.costHighInr ?? current.costHighInr ?? 0)}
+                      {inr(draft?.costLowInr ?? current.costLowInr ?? 0)} - {inr(draft?.costHighInr ?? current.costHighInr ?? 0)}
                     </p>
                     <p className="mt-1 text-[11px] text-white/40">Before document-level tax; subject to verification.</p>
                   </div>

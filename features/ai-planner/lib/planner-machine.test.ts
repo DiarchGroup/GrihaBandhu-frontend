@@ -5,6 +5,7 @@ import {
   isGenerateReady,
   missingRequiredFields,
   plannerReducer,
+  reviseAnswers,
   toAnswers,
   toGeneratePayload,
   type PlannerAction,
@@ -283,6 +284,54 @@ describe("toGeneratePayload", () => {
     );
 
     expect(toGeneratePayload(state).sessionId).toBe("planner_7");
+  });
+});
+
+describe("floor-wise revision", () => {
+  const SPECS = [
+    { floor: "Ground floor", rooms: ["Living room", "Kitchen"] },
+    { floor: "First floor", rooms: ["Master bedroom"], notes: "one bedroom only" },
+  ];
+
+  it("sends the revised floors with the next generate", () => {
+    const state = run([...ALL_REQUIRED, { type: "floors/revised", floorSpecs: SPECS }]);
+
+    expect(toGeneratePayload(state).floorSpecs).toEqual(SPECS);
+  });
+
+  // Otherwise the backend re-homes it on a floor of its own choosing.
+  it("drops a special that was removed from every floor", () => {
+    const answers = reviseAnswers({ specials: ["pooja room", "gym"] }, [
+      { floor: "Ground floor", rooms: ["Living room", "Pooja Room"] },
+    ]);
+
+    expect(answers.specials).toEqual(["pooja room"]);
+  });
+
+  it("is discarded when an answer that reshapes the house changes", () => {
+    const state = run([
+      ...ALL_REQUIRED,
+      { type: "floors/revised", floorSpecs: SPECS },
+      answer("bhk", "2", "2 BHK"),
+    ]);
+
+    expect(state.answers.floorSpecs).toBeUndefined();
+  });
+
+  it("survives an answer that does not touch the layout", () => {
+    const state = run([
+      ...ALL_REQUIRED,
+      { type: "floors/revised", floorSpecs: SPECS },
+      answer("budget", "85 lakh"),
+    ]);
+
+    expect(state.answers.floorSpecs).toEqual(SPECS);
+  });
+
+  it("is restored from a persisted session, dropping malformed entries", () => {
+    expect(
+      toAnswers({ floorSpecs: [...SPECS, { floor: 3 }, null] }).floorSpecs
+    ).toEqual(SPECS);
   });
 
 

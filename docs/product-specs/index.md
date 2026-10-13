@@ -22,6 +22,8 @@ Last verified: 2026-08-05
   admin/QS-published verified version can be approved into the project BOQ.
 - The AI planner is backed by the real backend service: it interviews the owner in chat, then
   generates a written plan and architectural drawings that persist across reloads.
+  A generated plan can be revised floor by floor (rooms added, removed or moved, plus per-floor
+  notes); only the floors that changed are redrawn.
 - Account settings.
 - Authenticated pages use a white-first workspace with royal purple navigation and primary actions,
   restrained gold premium/status accents, and shared responsive sidebar/topbar behavior.

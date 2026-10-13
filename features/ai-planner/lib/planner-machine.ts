@@ -1,4 +1,4 @@
-import type { GeneratePayload, PlannerHistoryEntry } from "./api";
+import type { FloorSpec, GeneratePayload, PlannerHistoryEntry } from "./api";
 import {
   PLANNER_STEPS,
   REQUIRED_FIELDS,
@@ -15,7 +15,20 @@ export type PlannerAnswers = {
   plotSize?: string;
   budget?: string;
   floors?: number;
+  // Not a step: set by a floor-wise revision of a generated plan. While present
+  // it, not the auto-allocator, decides which rooms sit on which floor.
+  floorSpecs?: FloorSpec[];
 };
+
+// Re-answering any of these changes what the house contains, so a revision made
+// against the old layout no longer describes it.
+const LAYOUT_FIELDS: readonly PlannerFieldId[] = [
+  "bhk",
+  "floors",
+  "kitchen",
+  "specials",
+  "features",
+];
 
 export type PlannerMessage = {
   id: string;
@@ -56,6 +69,7 @@ export type PlannerAction =
   | { type: "skip"; field: PlannerFieldId }
   | { type: "edit"; field: PlannerFieldId }
   | { type: "edit/cancel" }
+  | { type: "floors/revised"; floorSpecs: FloorSpec[] }
   | { type: "advice/sent"; id: string; text: string }
   | { type: "advice/received"; id: string; text: string; sessionId: string }
   | { type: "advice/failed"; id: string; message: string }
@@ -125,9 +139,12 @@ export function plannerReducer(
         ? Math.max(state.stepIndex, index + 1)
         : index + 1;
 
+      const answers = { ...state.answers, [action.field]: action.value };
+      if (LAYOUT_FIELDS.includes(action.field)) delete answers.floorSpecs;
+
       return {
         ...state,
-        answers: { ...state.answers, [action.field]: action.value },
+        answers,
         stepIndex: nextIndex,
         editing: null,
         transcript: append(
@@ -159,6 +176,12 @@ export function plannerReducer(
 
     case "edit/cancel":
       return { ...state, editing: null };
+
+    case "floors/revised":
+      return {
+        ...state,
+        answers: reviseAnswers(state.answers, action.floorSpecs),
+      };
 
     // Free-typed advice deliberately touches ONLY the transcript (and sessionId
     // on the first reply). stepIndex, answers and editing are untouched by
@@ -241,7 +264,9 @@ export function plannerReducer(
       const answers = Object.keys(action.answers).length
         ? action.answers
         : state.answers;
-      const answered = Object.keys(answers) as PlannerFieldId[];
+      const answered = (Object.keys(answers) as PlannerFieldId[]).filter(
+        (field) => stepIndexOf(field) >= 0
+      );
       const resumeIndex = answered.length
         ? Math.max(...answered.map((field) => stepIndexOf(field) + 1))
         : 0;
@@ -309,11 +334,31 @@ export function toGeneratePayload(state: PlannerState): GeneratePayload {
   if (a.plotSize) payload.plotSize = a.plotSize;
   if (a.budget) payload.budget = a.budget;
   if (a.floors !== undefined) payload.floors = a.floors;
+  if (a.floorSpecs?.length) payload.floorSpecs = a.floorSpecs;
 
   // No drawingTypes: generate renders one floor plan per floor and nothing else.
   // `floors` is capped at 5 by the schema on both sides, which is the whole
   // budget now that overlays are requested one at a time from Designs.
   return payload;
+}
+
+// Applies a floor-wise revision. A special the user removed from every floor
+// must also leave `specials`: the backend gives any special missing from the
+// explicit floors a home of its own, which would silently put it back.
+export function reviseAnswers(
+  answers: PlannerAnswers,
+  floorSpecs: FloorSpec[]
+): PlannerAnswers {
+  const placed = new Set(
+    floorSpecs.flatMap((spec) => spec.rooms.map((room) => room.toLowerCase()))
+  );
+  return {
+    ...answers,
+    floorSpecs,
+    ...(answers.specials
+      ? { specials: answers.specials.filter((s) => placed.has(s.toLowerCase())) }
+      : {}),
+  };
 }
 
 // Rebuilds a transcript from a persisted session's messages.
@@ -344,6 +389,21 @@ export function toAnswers(preferences: unknown): PlannerAnswers {
   }
   if (Array.isArray(raw.features)) {
     answers.features = raw.features.filter((s): s is string => typeof s === "string");
+  }
+  if (Array.isArray(raw.floorSpecs)) {
+    const specs = raw.floorSpecs.flatMap((entry): FloorSpec[] => {
+      if (!entry || typeof entry !== "object") return [];
+      const spec = entry as Record<string, unknown>;
+      if (typeof spec.floor !== "string" || !Array.isArray(spec.rooms)) return [];
+      return [
+        {
+          floor: spec.floor,
+          rooms: spec.rooms.filter((r): r is string => typeof r === "string"),
+          ...(typeof spec.notes === "string" && spec.notes ? { notes: spec.notes } : {}),
+        },
+      ];
+    });
+    if (specs.length) answers.floorSpecs = specs;
   }
   return answers;
 }

@@ -3,32 +3,25 @@
 import React, { useMemo } from "react";
 import { BarChart3, Layout, Shield, Home, Lightbulb, AlertTriangle, FileText, CheckCircle2, IndianRupee } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { PlannerPlan, PlannerRoom } from "../lib/api";
+import type { FloorSpec, PlannerPlan } from "../lib/api";
+import { FloorSpaces } from "./floor-spaces";
 import { PLANNER_STEPS, FIELD_LABELS } from "../lib/planner-steps";
 import type { PlannerAnswers } from "../lib/planner-machine";
 
-export function PlanSummary({ 
-  plan, 
+export function PlanSummary({
+  plan,
   answers,
+  drawingFloor,
+  onRevise,
   children,
-  ...props 
-}: { 
-  plan: PlannerPlan; 
+}: {
+  plan: PlannerPlan;
   answers?: PlannerAnswers;
+  // Non-null while a floor is being drawn; revising waits until it is done.
+  drawingFloor?: string | null;
+  onRevise?: (floorSpecs: FloorSpec[], changed: string[]) => void;
   children?: React.ReactNode;
-  [key: string]: any;
 }) {
-  const byFloor = useMemo(() => {
-    const map = new Map<string, PlannerRoom[]>();
-    for (const room of plan.rooms) {
-      const f = room.floor || "General";
-      const arr = map.get(f) ?? [];
-      arr.push(room);
-      map.set(f, arr);
-    }
-    return Array.from(map.entries());
-  }, [plan.rooms]);
-
   const insights = useMemo(() => {
     const allText = `${plan.extraInfo || ""} \n ${plan.nextStep || ""}`;
     return allText.split('\n').map(l => l.replace(/^[-*•]\s*/, '').trim()).filter(l => l.length > 0);
@@ -89,6 +82,14 @@ export function PlanSummary({
         {children}
       </div>
 
+      {/* Room schedule per floor, and where a single floor gets revised. */}
+      <FloorSpaces
+        plan={plan}
+        floorSpecs={answers?.floorSpecs}
+        disabled={!!drawingFloor}
+        onRevise={onRevise}
+      />
+
       {/* 3. Metrics */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="flex flex-col items-center p-6 bg-[#121214]/60 border border-white/5 rounded-2xl">
@@ -116,30 +117,6 @@ export function PlanSummary({
             {summaryPoints.map((point, i) => (
               <div key={i} className="p-5 rounded-2xl bg-[#121214]/40 border border-white/5 hover:border-[#C9A24D]/30 transition-colors">
                 <p className="text-[14px] text-white/70 leading-relaxed font-medium">{point.replace(/^[-*•]\s*/, '')}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* 5. Spaces (Compact Schedule) */}
-      {byFloor.length > 0 && (
-        <div className="space-y-6">
-          <h3 className="text-[18px] font-bold text-white tracking-tight">Spaces</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {byFloor.map(([floor, rooms]) => (
-              <div key={floor} className="flex flex-col bg-[#121214]/60 rounded-2xl border border-white/5 overflow-hidden">
-                <div className="px-5 py-3 border-b border-white/5 bg-[#161618]">
-                  <span className="text-[12px] font-bold text-[#C9A24D] uppercase tracking-widest">{floor}</span>
-                </div>
-                <div className="p-3 flex flex-col gap-1">
-                  {rooms.map((room, i) => (
-                    <div key={i} className="flex items-center justify-between px-3 py-2 rounded-lg hover:bg-white/5 transition-colors">
-                      <span className="text-[14px] font-medium text-white/90">{room.name || "Room"}</span>
-                      {room.size && <span className="text-[12px] font-mono text-white/40">{room.size}</span>}
-                    </div>
-                  ))}
-                </div>
               </div>
             ))}
           </div>

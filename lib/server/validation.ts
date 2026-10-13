@@ -49,6 +49,8 @@ export const plannerPreferencesSchema = z.object({
   budget: z.string().optional(),
   floors: z.number().int().min(1).max(5).optional(),
   floorSpecs: z.array(plannerFloorSpecSchema).max(5).optional(),
+  // Floor-wise revision: floors whose stored drawings survive this regenerate.
+  keepFloors: z.array(z.string()).max(5).optional(),
   // No drawingTypes: generate renders floor plans only. The backend still accepts
   // the field for older clients, but nothing here sends it, and zod's default
   // key-stripping drops it if something tries.

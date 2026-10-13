@@ -74,7 +74,7 @@ export type PlannerAction =
     };
 
 const GREETING =
-  "I'm your GrihaBandhu design assistant. Answer a few questions and I'll draw up a plan — you can also just type a question at any point.";
+  "I'm your GrihaBandhu design assistant. Answer a few questions and I'll draw up a plan - you can also just type a question at any point.";
 
 export function initialPlannerState(): PlannerState {
   return {
@@ -189,7 +189,7 @@ export function plannerReducer(
             id: `resume-${pending.id}-${action.id}`,
             sender: "bot",
             kind: "system",
-            text: `Back to it — ${pending.question}`,
+            text: `Back to it - ${pending.question}`,
           })
         : transcript;
 

@@ -237,7 +237,7 @@ export default function AddProjectModal({
   const pmHint = loadingContacts && isEdit
     ? "Looking this up from the project's team…"
     : pmId !== "" && !pmKnown
-      ? `Currently ${pmId} — not in this organization's member list.`
+      ? `Currently ${pmId} - not in this organization's member list.`
       : isEdit
         ? "Leave blank to keep the current manager."
         : undefined;
@@ -433,7 +433,7 @@ export default function AddProjectModal({
                 </h3>
                 <p className="mt-2.5 text-center text-[12.5px] leading-relaxed text-white/75">
                   {isEdit
-                    ? "Adjust the project details — changes apply as soon as you save."
+                    ? "Adjust the project details - changes apply as soon as you save."
                     : "Fill in the project details to help us plan and track everything in one place."}
                 </p>
               </div>
@@ -463,7 +463,7 @@ export default function AddProjectModal({
                   placeholder="Eg:- John Doe" />
 
                 {/* Not marked required on edit: the project payload omits these
-                    two, so they're resolved from the members list instead — and
+                    two, so they're resolved from the members list instead - and
                     a blank still means "keep whatever is stored" if it can't be. */}
                 <Field label="Email" required={!isEdit} type="email"
                   value={form.clientEmail} onChange={set("clientEmail")}
@@ -518,7 +518,7 @@ export default function AddProjectModal({
                     ariaLabel="Status"
                   />
                   <p className="text-[11.5px] leading-snug text-white/45">
-                    Set manually — it won't follow progress or dates.
+                    Set manually - it won't follow progress or dates.
                   </p>
                 </div>
 
@@ -559,7 +559,7 @@ export default function AddProjectModal({
                   hint={
                     scheduleTouched
                       ? durationDays !== null
-                        ? `Derived — ${durationDays} day schedule.`
+                        ? `Derived - ${durationDays} day schedule.`
                         : "Derived from the schedule."
                       : undefined
                   }

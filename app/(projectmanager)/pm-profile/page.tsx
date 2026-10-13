@@ -21,7 +21,7 @@ export default async function PMProfilePage() {
         email={user?.email ?? ""}
         phone={user?.phone ?? ""}
         role="Project Manager"
-        orgName={orgName === "—" ? "" : orgName}
+        orgName={orgName === "-" ? "" : orgName}
         fallbackInitials="PM"
       />
       <PermissionsSection access={access} scope={projectName} />

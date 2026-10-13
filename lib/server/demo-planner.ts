@@ -129,8 +129,8 @@ export function generateDemoPlan(
   const estimatedCost = payload.budget
     ? payload.budget
     : bhk.includes("4") || bhk.includes("5")
-      ? "₹68,50,000 – ₹82,00,000 (Turnkey Construction + Finishes)"
-      : "₹48,00,000 – ₹58,50,000 (Turnkey Construction + Finishes)";
+      ? "₹68,50,000 - ₹82,00,000 (Turnkey Construction + Finishes)"
+      : "₹48,00,000 - ₹58,50,000 (Turnkey Construction + Finishes)";
 
   const isStrictVastu = !payload.vastu || !payload.vastu.toLowerCase().includes("non");
   const vastuScore = isStrictVastu

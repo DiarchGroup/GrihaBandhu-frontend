@@ -76,7 +76,7 @@ function PermissionRow({ label, allowed }: { label: string; allowed: boolean }) 
       <span className={`text-[12.5px] ${allowed ? "font-medium text-white/85" : "text-white/35"}`}>
         {label}
       </span>
-      <span className="sr-only">{allowed ? " — granted" : " — not granted"}</span>
+      <span className="sr-only">{allowed ? " - granted" : " - not granted"}</span>
     </li>
   );
 }

@@ -66,8 +66,8 @@ export default function LiveMonitorPage() {
     projectRoot?.projectName ??
     projectRoot?.project_name ??
     projectRoot?.name ??
-    "—";
-  const projectName = rawProjectName && rawProjectName !== "—"
+    "-";
+  const projectName = rawProjectName && rawProjectName !== "-"
     ? rawProjectName.trim().charAt(0).toUpperCase() + rawProjectName.trim().slice(1)
     : rawProjectName;
 
@@ -149,7 +149,7 @@ export default function LiveMonitorPage() {
     <PermissionGate permission={PERMISSIONS.projectView} title="Live Monitor">
       <DemoRestrictedGate title="Live Monitor">
       {/* space-y is generous because the panels' outer glow bleeds past their
-          borders — at 32px the gap read as touching. */}
+          borders - at 32px the gap read as touching. */}
       <div className="-mx-4 -mt-6 -mb-12 min-h-screen sm:-mx-8 bg-black p-3 sm:p-5 md:p-8 space-y-8 sm:space-y-12 lg:space-y-16 font-sans text-white selection:bg-[#C9A24D] selection:text-black animate-fadeIn select-none relative z-0">
 
         {/* One constrained column so the hero and content share an edge. */}
@@ -185,26 +185,26 @@ export default function LiveMonitorPage() {
               <>
                 <HeroStat
                   label="Camera Online"
-                  value={root ? `${camerasOnline}/${cameras.length}` : "—"}
+                  value={root ? `${camerasOnline}/${cameras.length}` : "-"}
                   image="/customer/camera-lens.webp"
                   imageClassName="scale-[1.08]"
                 />
                 <HeroStat
                   label="Days On Site"
-                  value={daysOnSite === null ? "—" : String(daysOnSite)}
+                  value={daysOnSite === null ? "-" : String(daysOnSite)}
                   image="/customer/site-plan.webp"
                   imageClassName="scale-[1.3]"
                 />
                 <HeroStat
                   label="AI Detection"
-                  value={!root ? "—" : aiLogCount > 0 ? `${aiLogCount}` : "Idle"}
+                  value={!root ? "-" : aiLogCount > 0 ? `${aiLogCount}` : "Idle"}
                   image="/customer/ai-detection-mesh.webp"
                 />
                 <HeroStat
                   label="Stream Health"
                   value={
                     !root
-                      ? "—"
+                      ? "-"
                       : cameras.length === 0
                         ? "No feeds"
                         : `${camerasOnline}/${cameras.length}`
@@ -223,7 +223,7 @@ export default function LiveMonitorPage() {
 
           {/* Main Feed */}
           <div className="bg-[#0D0B0E] rounded-[32px] overflow-hidden shadow-2xl border border-zinc-800 relative group aspect-video lg:aspect-auto h-full min-h-[500px]">
-            <img src={activeCamera.image} alt={`Live feed — ${activeCamera.name}`} className="absolute inset-0 w-full h-full object-cover opacity-80" />
+            <img src={activeCamera.image} alt={`Live feed - ${activeCamera.name}`} className="absolute inset-0 w-full h-full object-cover opacity-80" />
 
             {/* AI Detection Overlays (Simulated) */}
             <div className="absolute top-[30%] left-[40%] w-[120px] h-[180px] border-2 border-purple-400 rounded-lg shadow-[0_0_15px_rgba(192,132,252,0.3)] bg-purple-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-700">
@@ -469,7 +469,7 @@ export default function LiveMonitorPage() {
             </div>
 
             {/* The density blobs and the zone labels are baked into img5, so no
-                CSS overlay here — a second set would double up on the artwork. */}
+                CSS overlay here - a second set would double up on the artwork. */}
             <div className="relative flex-1 bg-[#0B0B0C] rounded-[18px] min-h-[200px] overflow-hidden isolate">
               <img
                 src="/customer/site-heatmap.webp"

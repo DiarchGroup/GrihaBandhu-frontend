@@ -31,9 +31,9 @@ function truncateSummary(text: string, maxWords = 80): string {
 function formatCurrency(val?: string): string {
   if (!val) return "TBD";
   let s = val.replace(/lakhs?/gi, "L").replace(/crores?/gi, "Cr");
-  s = s.replace(/to/gi, "–").replace(/\s+/g, " ").trim();
+  s = s.replace(/to/gi, "-").replace(/\s+/g, " ").trim();
   s = s.replace(/INR\s+/g, "INR ");
-  s = s.replace(/L\s*–\s*(?:INR\s*)?/g, "–"); 
+  s = s.replace(/L\s*-\s*(?:INR\s*)?/g, "-"); 
   return s;
 }
 

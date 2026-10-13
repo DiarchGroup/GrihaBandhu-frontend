@@ -21,7 +21,7 @@ export default async function EngineerProfilePage() {
         email={user?.email ?? ""}
         phone={user?.phone ?? ""}
         role="Engineer/Consultant"
-        orgName={orgName === "—" ? "" : orgName}
+        orgName={orgName === "-" ? "" : orgName}
         fallbackInitials="EC"
       />
       <PermissionsSection access={access} scope={projectName} />

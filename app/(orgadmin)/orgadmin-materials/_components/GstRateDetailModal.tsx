@@ -121,7 +121,7 @@ export default function GstRateDetailModal({
           <p className="rounded-2xl border border-white/[0.07] bg-[#131211] px-4 py-3.5 text-[12.5px] leading-relaxed text-white/60">
             {live
               ? "This is the rate currently applied to this code. Recording a new rate will close this entry and start a new one."
-              : "This entry is historical — a newer rate has replaced it. It's kept so past invoices stay reproducible."}
+              : "This entry is historical - a newer rate has replaced it. It's kept so past invoices stay reproducible."}
           </p>
         </div>
       </div>

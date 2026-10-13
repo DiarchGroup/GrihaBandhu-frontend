@@ -111,7 +111,7 @@ export default function MaterialDetailModal({
               value={
                 material.rateInr > 0
                   ? `₹${material.rateInr.toLocaleString("en-IN")} / ${material.unit}`
-                  : "—"
+                  : "-"
               }
             />
           </div>

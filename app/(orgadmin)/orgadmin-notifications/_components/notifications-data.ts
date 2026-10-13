@@ -7,7 +7,7 @@ export type NotificationRow = {
   priority: Priority;
   recipients: string; // RECIPIENT_OPTIONS value
   sentBy: string;
-  sentOn: string; // ISO — formatted at render, not at creation
+  sentOn: string; // ISO - formatted at render, not at creation
   read: boolean;
 };
 
@@ -60,7 +60,7 @@ export const SEED_NOTIFICATIONS: NotificationRow[] = [
 // "20 May 2026" over "04:15 PM" — the two lines the history table stacks.
 export function formatSentOn(iso: string): { date: string; time: string } {
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return { date: "—", time: "" };
+  if (Number.isNaN(d.getTime())) return { date: "-", time: "" };
   return {
     date: d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }),
     time: d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true }),

@@ -21,7 +21,7 @@ export default async function DesignProfilePage() {
         email={user?.email ?? ""}
         phone={user?.phone ?? ""}
         role="Architect/Designer"
-        orgName={orgName === "—" ? "" : orgName}
+        orgName={orgName === "-" ? "" : orgName}
         fallbackInitials="AR"
       />
       <PermissionsSection access={access} scope={projectName} />

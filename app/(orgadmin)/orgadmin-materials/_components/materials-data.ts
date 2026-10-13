@@ -58,8 +58,8 @@ function toRow(m: any): MaterialRow | null {
   return {
     id: String(id),
     name: String(m?.name ?? id),
-    category: String(m?.category ?? "—"),
-    unit: String(m?.unit ?? "—"),
+    category: String(m?.category ?? "-"),
+    unit: String(m?.unit ?? "-"),
     rateInr: Number.isFinite(Number(rate)) ? Number(rate) : 0,
     selected: toBool(m?.selected),
     itemType: toItemType(m?.itemType ?? m?.item_type),
@@ -236,7 +236,7 @@ export function rollup(rows: MaterialRow[]): MaterialsRollup {
   const supplierIds = new Set(rows.map((r) => r.supplierId).filter(Boolean));
   return {
     total: rows.length,
-    categories: new Set(rows.map((r) => r.category).filter((c) => Boolean(c) && c !== "—")).size,
+    categories: new Set(rows.map((r) => r.category).filter((c) => Boolean(c) && c !== "-")).size,
     selected: rows.filter((r) => r.selected).length,
     suppliers: supplierIds.size,
     avgRateInr: rates.length
@@ -252,7 +252,7 @@ export function rollup(rows: MaterialRow[]): MaterialsRollup {
 export function unitByCategory(rows: MaterialRow[]): Record<string, string> {
   const tally = new Map<string, Map<string, number>>();
   for (const r of rows) {
-    if (!r.category || r.category === "—" || !r.unit || r.unit === "—") continue;
+    if (!r.category || r.category === "-" || !r.unit || r.unit === "-") continue;
     const key = r.category.toLowerCase();
     const units = tally.get(key) ?? new Map<string, number>();
     units.set(r.unit, (units.get(r.unit) ?? 0) + 1);

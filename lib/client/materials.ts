@@ -58,8 +58,8 @@ function toMaterial(m: any): Material | null {
   return {
     id: String(id),
     name: String(m?.name ?? id),
-    category: String(m?.category ?? "—"),
-    unit: String(m?.unit ?? "—"),
+    category: String(m?.category ?? "-"),
+    unit: String(m?.unit ?? "-"),
     rateInr: Number.isFinite(Number(rate)) ? Number(rate) : 0,
     selected: toBool(m?.selected),
     description: orNull(m?.description),

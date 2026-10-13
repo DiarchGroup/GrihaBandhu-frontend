@@ -259,25 +259,25 @@ export default function ContractorsPage() {
                 <div className="grid grid-cols-2 gap-2">
                   <div className="flex items-center gap-1.5">
                     <span className={`size-2.5 rounded-full flex items-center justify-center text-[7px] text-white ${c.compliance.rera ? "bg-[#22C55E]" : "bg-[#6B7280]/20"}`}>
-                      {c.compliance.rera ? "✓" : "—"}
+                      {c.compliance.rera ? "✓" : "-"}
                     </span>
                     <span>RERA Compliant</span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <span className={`size-2.5 rounded-full flex items-center justify-center text-[7px] text-white ${c.compliance.laborLicense ? "bg-[#22C55E]" : "bg-[#6B7280]/20"}`}>
-                      {c.compliance.laborLicense ? "✓" : "—"}
+                      {c.compliance.laborLicense ? "✓" : "-"}
                     </span>
                     <span>Labor License</span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <span className={`size-2.5 rounded-full flex items-center justify-center text-[7px] text-white ${c.compliance.insurance ? "bg-[#22C55E]" : "bg-[#6B7280]/20"}`}>
-                      {c.compliance.insurance ? "✓" : "—"}
+                      {c.compliance.insurance ? "✓" : "-"}
                     </span>
                     <span>CAR Insurance</span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <span className={`size-2.5 rounded-full flex items-center justify-center text-[7px] text-white ${c.compliance.gst ? "bg-[#22C55E]" : "bg-[#6B7280]/20"}`}>
-                      {c.compliance.gst ? "✓" : "—"}
+                      {c.compliance.gst ? "✓" : "-"}
                     </span>
                     <span>GST Registered</span>
                   </div>

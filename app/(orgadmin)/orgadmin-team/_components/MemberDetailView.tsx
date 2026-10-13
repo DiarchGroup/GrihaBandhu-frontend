@@ -12,7 +12,7 @@ export default function MemberDetailView({
 }) {
   const router = useRouter();
   const initials =
-    member.manager.trim().split(/\s+/).map((w) => w[0]).join("").toUpperCase().slice(0, 2) || "—";
+    member.manager.trim().split(/\s+/).map((w) => w[0]).join("").toUpperCase().slice(0, 2) || "-";
 
   return (
     <section className="flex flex-1 flex-col gap-5">
@@ -73,7 +73,7 @@ function ReadOnlyField({ label, value }: { label: string; value: string }) {
     <div className="flex min-w-0 flex-col gap-2">
       <span className="text-[13px] font-medium text-white/85">{label}</span>
       <p className="truncate rounded-xl border border-white/[0.07] bg-[#131211] px-4 py-3 text-[12.5px] text-white/70">
-        {value || "—"}
+        {value || "-"}
       </p>
     </div>
   );

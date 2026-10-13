@@ -191,7 +191,7 @@ export default function DrawingAddRow({
         <p className={cn("mt-2.5 flex items-center gap-1.5 text-[11px] leading-tight", dark ? "text-white/55" : "text-[#65606B]")}>
           <Loader2 className={cn("size-3 shrink-0 animate-spin", dark ? "text-[#C9A24D]" : "text-[#2B0A45]")} />
           Drawing the {DRAWING_TYPE_LABELS[pending].toLowerCase()} from this floor
-          plan — around a minute.
+          plan - around a minute.
         </p>
       ) : null}
       {error ? (

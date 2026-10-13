@@ -21,10 +21,10 @@ import DemoProjectTag from "@/components/dashboard/DemoProjectTag";
 const PAGE_SIZE = 8;
 
 const PROGRESS_RANGES: Record<string, [number, number]> = {
-  "0–25%": [0, 25],
-  "26–50%": [26, 50],
-  "51–75%": [51, 75],
-  "76–100%": [76, 100],
+  "0-25%": [0, 25],
+  "26-50%": [26, 50],
+  "51-75%": [51, 75],
+  "76-100%": [76, 100],
 };
 const PROGRESS_OPTIONS = Object.keys(PROGRESS_RANGES);
 const STATUS_OPTIONS = PROJECT_STATUSES;
@@ -119,7 +119,7 @@ export default function FinancePaymentsView() {
             <span className="leading-tight">
               <span className="block text-[13px] font-medium text-white/85">Assigned Projects</span>
               <span className="block text-[19px] font-bold text-[#C9A24D] tabular-nums">
-                {loading ? "—" : totalProjects}
+                {loading ? "-" : totalProjects}
               </span>
             </span>
           </div>
@@ -180,7 +180,7 @@ export default function FinancePaymentsView() {
           <AlertCircle className="mt-px size-3.5 shrink-0" />
           <span className="min-w-0">
             <span className="font-bold">{statusError.name}</span>
-            <span className="text-[#F04438]/70"> — </span>
+            <span className="text-[#F04438]/70"> - </span>
             {statusError.message}
           </span>
         </p>
@@ -381,10 +381,10 @@ function Row({
           {isDemo && <DemoProjectTag />}
         </div>
       </Td>
-      <Td className={`${cell} text-white/80`}>{p.customerName ?? "—"}</Td>
+      <Td className={`${cell} text-white/80`}>{p.customerName ?? "-"}</Td>
       <Td className={`${cell} text-white/70`}>
         <span className="block max-w-[180px] truncate" title={p.location ?? undefined}>
-          {p.location ?? "—"}
+          {p.location ?? "-"}
         </span>
       </Td>
       <Td className={cell}><ProgressBar value={p.progressPercent} /></Td>
@@ -396,7 +396,7 @@ function Row({
         ) : (
           <span className={`inline-flex items-center gap-1.5 text-[12.5px] font-medium ${statusText(p.status)}`}>
             <span className="size-1 shrink-0 rounded-full bg-current" />
-            <span className="whitespace-nowrap">{p.status || "—"}</span>
+            <span className="whitespace-nowrap">{p.status || "-"}</span>
           </span>
         )}
       </Td>
@@ -458,7 +458,7 @@ function Row({
             </button>
           )}
           {!canView && !canPayment && !canBoq && !canCamera && !canDelete && (
-            <span className="text-zinc-500">—</span>
+            <span className="text-zinc-500">-</span>
           )}
         </div>
         {confirmDelete && (
@@ -576,7 +576,7 @@ function ProjectCard({
             </span>
             <span className="inline-flex min-w-0 items-center gap-1.5">
               <MapPin className="size-3.5 shrink-0 text-[#C9A24D]" strokeWidth={1.75} />
-              <span className="truncate capitalize" title={p.location ?? undefined}>{p.location ?? "—"}</span>
+              <span className="truncate capitalize" title={p.location ?? undefined}>{p.location ?? "-"}</span>
             </span>
           </p>
         </div>
@@ -593,11 +593,11 @@ function ProjectCard({
           <span className={`text-[15px] font-bold tabular-nums ${
             p.progressPercent === undefined ? "text-zinc-500" : p.progressPercent >= 80 ? "text-[#22C55E]" : p.progressPercent >= 50 ? "text-[#F97316]" : "text-[#DC2626]"
           }`}>
-            {p.progressPercent !== undefined ? `${Math.round(p.progressPercent)}%` : "—"}
+            {p.progressPercent !== undefined ? `${Math.round(p.progressPercent)}%` : "-"}
           </span>
         </CardStat>
         <CardStat icon={<User className="size-[18px] text-zinc-400" strokeWidth={1.75} />} label="Customer name">
-          <span className="text-[15px] font-bold text-white capitalize">{p.customerName ?? "—"}</span>
+          <span className="text-[15px] font-bold text-white capitalize">{p.customerName ?? "-"}</span>
         </CardStat>
         <CardStat icon={<Wallet className="size-[18px] text-zinc-400" strokeWidth={1.75} />} label="Amount Paid">
           <span className="text-[15px] font-bold text-[#F97316] tabular-nums">{formatInr(p.amountPaidInr)}</span>
@@ -687,7 +687,7 @@ function Th({ children, className = "" }: { children: React.ReactNode; className
 function Td({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return <td className={`px-3 py-5 align-middle ${className}`}>{children}</td>;
 }
-function Dash() { return <span className="text-white/35">—</span>; }
+function Dash() { return <span className="text-white/35">-</span>; }
 
 function PagerButton({ children, disabled, onClick, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (

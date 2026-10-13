@@ -199,7 +199,7 @@ export function DrawingGallery({
                 key={drawing.id}
                 type="button"
                 onClick={() => setActiveIndex(index)}
-                title={`${drawing.floor} — ${DRAWING_TYPE_LABELS[drawing.drawingType]}`}
+                title={`${drawing.floor} - ${DRAWING_TYPE_LABELS[drawing.drawingType]}`}
                 className={cn(
                   "shrink-0 w-28 aspect-[4/3] rounded-[14px] overflow-hidden border bg-[#0E0E0F] group transition-all cursor-pointer",
                   index === activeIndex

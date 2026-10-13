@@ -287,7 +287,7 @@ function SupplierRowView({
           title={s.contactInfo ?? undefined}
           className={`block max-w-[420px] truncate ${s.contactInfo ? "text-white/70" : "text-white/30"}`}
         >
-          {s.contactInfo?.split("\n").map((l) => l.trim()).filter(Boolean).join(" · ") || "—"}
+          {s.contactInfo?.split("\n").map((l) => l.trim()).filter(Boolean).join(" · ") || "-"}
         </span>
       </Td>
       <Td className={`${cell} pr-5`}>

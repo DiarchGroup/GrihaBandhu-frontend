@@ -8,7 +8,7 @@ import {
 
 // Kept for the toolbar chips; inert until real counts exist to filter on.
 const STATUS_OPTIONS = ["Approved", "Pending", "Rejected"] as const;
-const VOLUME_OPTIONS = ["1–5 documents", "6–10 documents", "11+ documents"];
+const VOLUME_OPTIONS = ["1-5 documents", "6-10 documents", "11+ documents"];
 
 // Placeholder until the documents backend lands. No counts are computed here.
 const SOON = "Coming soon";

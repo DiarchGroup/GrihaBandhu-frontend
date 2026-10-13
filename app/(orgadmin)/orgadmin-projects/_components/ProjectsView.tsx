@@ -36,10 +36,10 @@ const PAGE_SIZE = 8;
 
 // Progress-filter option label -> inclusive [min, max] percent range.
 const PROGRESS_RANGES: Record<string, [number, number]> = {
-  "0–25%": [0, 25],
-  "26–50%": [26, 50],
-  "51–75%": [51, 75],
-  "76–100%": [76, 100],
+  "0-25%": [0, 25],
+  "26-50%": [26, 50],
+  "51-75%": [51, 75],
+  "76-100%": [76, 100],
 };
 const PROGRESS_OPTIONS = Object.keys(PROGRESS_RANGES);
 
@@ -169,7 +169,7 @@ export default function ProjectsView({ myOrgId, orgName, isPlatformAdmin = false
   const pageStart = (page - 1) * PAGE_SIZE;
   const pageRows = filtered.slice(pageStart, pageStart + PAGE_SIZE);
 
-  const scopeLabel = myOrg ? myOrg.label : isPlatformAdmin ? "All Organizations" : "—";
+  const scopeLabel = myOrg ? myOrg.label : isPlatformAdmin ? "All Organizations" : "-";
 
   return (
     <div className="flex flex-1 flex-col gap-5">
@@ -192,7 +192,7 @@ export default function ProjectsView({ myOrgId, orgName, isPlatformAdmin = false
             <span className="leading-tight">
               <span className="block text-[13px] font-medium text-white/85">Total Projects</span>
               <span className="block text-[19px] font-bold text-[#C9A24D] tabular-nums">
-                {loading ? "—" : totalProjects}
+                {loading ? "-" : totalProjects}
               </span>
             </span>
           </div>
@@ -272,7 +272,7 @@ export default function ProjectsView({ myOrgId, orgName, isPlatformAdmin = false
           <AlertCircle className="mt-px size-3.5 shrink-0" />
           <span className="min-w-0">
             <span className="font-bold">{statusError.name}</span>
-            <span className="text-[#F04438]/70"> — </span>
+            <span className="text-[#F04438]/70"> - </span>
             {statusError.message}
           </span>
         </p>
@@ -415,7 +415,7 @@ function Row({ p, index, onEdit, onDeleted, onStatusChange }: { p: Project; inde
       <Td className={`${cell} pl-5`}>
         {/* A real link, not an onClick: middle-click and open-in-new-tab work.
             text-white! because a portal-scoped rule otherwise wins over plain
-            text-white and renders the name dim — same reason the headings on
+            text-white and renders the name dim - same reason the headings on
             this page use it. */}
         <div className="inline-flex items-center gap-2 flex-wrap">
           <Link
@@ -429,7 +429,7 @@ function Row({ p, index, onEdit, onDeleted, onStatusChange }: { p: Project; inde
       </Td>
       <Td className={`${cell} text-white/80`}>
         <div className="flex flex-col">
-          <span>{p.customerName ?? "—"}</span>
+          <span>{p.customerName ?? "-"}</span>
           {p.clientEmail && (
             <span className="text-[11px] text-zinc-400 font-normal lowercase tracking-normal">
               {p.clientEmail}
@@ -445,7 +445,7 @@ function Row({ p, index, onEdit, onDeleted, onStatusChange }: { p: Project; inde
       {/* title on the span, not the Td — that wrapper only forwards className. */}
       <Td className={`${cell} text-white/70`}>
         <span className="block max-w-[180px] truncate" title={p.location ?? undefined}>
-          {p.location ?? "—"}
+          {p.location ?? "-"}
         </span>
       </Td>
       <Td className={cell}><ProgressBar value={p.progressPercent} /></Td>
@@ -564,14 +564,14 @@ function ProjectCard({ p, orgName }: {
             </span>
             <span className="inline-flex min-w-0 items-center gap-1">
               <MapPin className="size-3 shrink-0 text-[#C9A24D]" strokeWidth={1.75} />
-              <span className="truncate" title={p.location ?? undefined}>{p.location ?? "—"}</span>
+              <span className="truncate" title={p.location ?? undefined}>{p.location ?? "-"}</span>
             </span>
           </p>
         </div>
         <div className="flex shrink-0 items-center">
           <span className={`inline-flex items-center gap-1.5 text-[12.5px] font-medium ${statusText(p.status)}`}>
             <span className="size-1 shrink-0 rounded-full bg-current" />
-            <span className="whitespace-nowrap">{p.status || "—"}</span>
+            <span className="whitespace-nowrap">{p.status || "-"}</span>
           </span>
         </div>
       </div>
@@ -581,7 +581,7 @@ function ProjectCard({ p, orgName }: {
           <ProgressBar value={p.progressPercent} />
         </CardStat>
         <CardStat icon={<User className="size-3.5" />} label="Customer name">
-          <span className="text-[12px] font-semibold text-white">{p.customerName ?? "—"}</span>
+          <span className="text-[12px] font-semibold text-white">{p.customerName ?? "-"}</span>
         </CardStat>
         <CardStat icon={<Wallet className="size-3.5" />} label="Amount Paid">
           <span className="text-[12px] font-semibold text-[#F97316]">{formatInr(p.amountPaidInr)}</span>
@@ -793,7 +793,7 @@ function Th({ children, className = "" }: { children: React.ReactNode; className
 function Td({ children, className = "", onClick }: { children: React.ReactNode; className?: string; onClick?: React.MouseEventHandler<HTMLTableCellElement> }) {
   return <td onClick={onClick} className={`px-3 py-5 align-middle ${className}`}>{children}</td>;
 }
-function Dash() { return <span className="text-white/35">—</span>; }
+function Dash() { return <span className="text-white/35">-</span>; }
 
 function PagerButton({ children, disabled, onClick, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (

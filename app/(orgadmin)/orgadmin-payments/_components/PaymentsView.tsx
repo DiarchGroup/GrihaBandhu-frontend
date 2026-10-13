@@ -128,7 +128,7 @@ export default function PaymentsView(_props: { myOrgId: string | null; orgName: 
         <StatCard label="Pending" value={inr(totals.pending)} sub="Budget not yet collected" image="/admin/payment-wallet-alert.webp" loading={rows === null} />
         <StatCard
           label="Collection rate"
-          value={totals.rate !== undefined ? `${totals.rate}%` : "—"}
+          value={totals.rate !== undefined ? `${totals.rate}%` : "-"}
           sub={totals.rate !== undefined ? "Collected of total budget" : "No budget recorded"}
           image="/admin/payment-wallet-cash.webp"
           loading={rows === null}
@@ -261,7 +261,7 @@ function StatCard({ label, value, sub, image, loading, imgClass }: {
       <div className="min-w-0 flex-1">
         <p className="text-[11.5px] sm:text-[12px] text-white/60 leading-tight">{label}</p>
         <p className="mt-1.5 font-[Canela,serif] text-[17px] sm:text-[20px] md:text-[22px] font-bold leading-tight text-white! tabular-nums">
-          {loading ? "—" : value}
+          {loading ? "-" : value}
         </p>
         <p className="mt-1.5 text-[10.5px] sm:text-[11px] text-white/40 leading-tight">{loading ? "Loading…" : sub}</p>
       </div>
@@ -302,7 +302,7 @@ function PaymentRow({ p, index, onOpen }: {
           the money ones. title= shows it whole on hover. */}
       <Td className={cell}>
         <span className="block max-w-[160px] truncate text-white/85" title={p.customerName ?? undefined}>
-          {p.customerName?.trim() || "—"}
+          {p.customerName?.trim() || "-"}
         </span>
       </Td>
       <Td className={`${cell} whitespace-nowrap text-white/85 tabular-nums`}>{inr(p.totalBudget)}</Td>
@@ -321,7 +321,7 @@ function PaymentRow({ p, index, onOpen }: {
             />
           </span>
           <span className={`w-9 shrink-0 text-right text-[11px] font-semibold tabular-nums ${hasProgress ? "text-white/70" : "text-white/40"}`}>
-            {hasProgress ? `${Math.round(pct)}%` : "—"}
+            {hasProgress ? `${Math.round(pct)}%` : "-"}
           </span>
         </span>
       </Td>

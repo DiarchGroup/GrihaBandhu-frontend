@@ -84,13 +84,13 @@ export default function MaterialsView({ tabBar }: { tabBar?: React.ReactNode }) 
   const categoryOptions = useMemo(() => {
     const seen = [...new Set(rows.map((r) => r.category).filter(Boolean))];
     const named = seen
-      .filter((c) => c !== "—")
+      .filter((c) => c !== "-")
       .map((c) => ({ value: c, label: categoryLabel(c) }))
       .sort((a, b) => a.label.localeCompare(b.label));
     return [
       { value: "", label: "All categories" },
       ...named,
-      ...(seen.includes("—") ? [{ value: "—", label: "Uncategorised" }] : []),
+      ...(seen.includes("-") ? [{ value: "-", label: "Uncategorised" }] : []),
     ];
   }, [rows]);
 
@@ -374,7 +374,7 @@ function MaterialRowView({
       </Td>
       <Td className={`${cell} whitespace-nowrap text-white/70`}>{categoryLabel(m.category)}</Td>
       <Td className={`${cell} whitespace-nowrap ${m.hsnSacCode ? "font-mono text-white/70" : "text-white/30"}`}>
-        {m.hsnSacCode ?? "—"}
+        {m.hsnSacCode ?? "-"}
       </Td>
       <Td className={cell}>
         {/* Supplier names run long; truncation goes on the span so the shared
@@ -383,12 +383,12 @@ function MaterialRowView({
           title={supplier ?? undefined}
           className={`block max-w-[180px] truncate ${supplier ? "text-white/70" : "text-white/30"}`}
         >
-          {supplier ?? "—"}
+          {supplier ?? "-"}
         </span>
       </Td>
       <Td className={`${cell} whitespace-nowrap text-white/70`}>{m.unit}</Td>
       <Td className={`${cell} whitespace-nowrap text-right font-semibold text-white`}>
-        {m.rateInr > 0 ? `${inr(m.rateInr)} / ${m.unit}` : "—"}
+        {m.rateInr > 0 ? `${inr(m.rateInr)} / ${m.unit}` : "-"}
       </Td>
       <Td className={`${cell} pr-5`}>
         {/* Bare icon buttons, matching the team/projects action clusters. */}

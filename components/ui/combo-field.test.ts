@@ -3,9 +3,9 @@ import { filterOptions } from "./combo-field";
 
 // Labels as the BOQ material picker builds them: "Name — Category · unit".
 const OPTIONS = [
-  { value: "aggregate-20", label: "20mm Coarse Aggregate — Aggregate · cft" },
-  { value: "cement-opc-53", label: "OPC 53 Grade Cement — Cement · bag" },
-  { value: "steel-fe-550", label: "TMT Fe 550 Steel — Structural Steel · kg" },
+  { value: "aggregate-20", label: "20mm Coarse Aggregate - Aggregate · cft" },
+  { value: "cement-opc-53", label: "OPC 53 Grade Cement - Cement · bag" },
+  { value: "steel-fe-550", label: "TMT Fe 550 Steel - Structural Steel · kg" },
 ];
 
 const ids = (opts: readonly { value: string }[]) => opts.map((o) => o.value);
@@ -46,7 +46,7 @@ describe("filterOptions", () => {
 
   it("offers the full list while a strict field displays its selection", () => {
     // searching=false: the shown label must not filter the list to itself.
-    const shown = "OPC 53 Grade Cement — Cement · bag";
+    const shown = "OPC 53 Grade Cement - Cement · bag";
     expect(filterOptions(OPTIONS, shown, false)).toHaveLength(3);
     expect(ids(filterOptions(OPTIONS, shown, true))).toEqual(["cement-opc-53"]);
   });

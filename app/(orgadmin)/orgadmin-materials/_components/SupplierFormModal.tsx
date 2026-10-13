@@ -166,7 +166,7 @@ export default function SupplierFormModal({
                     className="no-scrollbar w-full resize-none rounded-xl border border-white/[0.07] bg-[#131211] px-3.5 py-2.5 text-[13px] leading-relaxed text-[#F3EEE6] outline-none transition-colors placeholder:text-[#5F5A55] hover:border-white/[0.14] focus:border-[#C9A24D]/50 focus:ring-2 focus:ring-[#C9A24D]/12"
                   />
                   <p className="text-[11.5px] leading-snug text-white/45">
-                    Phone, email, address — one free-text field, formatted however you like.
+                    Phone, email, address - one free-text field, formatted however you like.
                   </p>
                 </div>
               </div>

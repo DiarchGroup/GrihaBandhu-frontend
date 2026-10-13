@@ -415,7 +415,7 @@ const TONES = {
 
 // Share of the project's documents, matching the list page's sub-labels.
 function share(n: number, total: number): string {
-  return total ? `${((n / total) * 100).toFixed(2)}% of total` : "—";
+  return total ? `${((n / total) * 100).toFixed(2)}% of total` : "-";
 }
 
 function MiniStat({

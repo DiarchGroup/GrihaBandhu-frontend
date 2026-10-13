@@ -31,8 +31,8 @@ export default function EditMemberModal({
   // for a missing value, not real data, so it seeds as blank.
   useEffect(() => {
     if (!open || !member) return;
-    setName(member.name === "—" ? "" : member.name);
-    setEmail(member.email === "—" ? "" : member.email);
+    setName(member.name === "-" ? "" : member.name);
+    setEmail(member.email === "-" ? "" : member.email);
     setError(null);
     setSubmitting(false);
   }, [open, member]);
@@ -55,8 +55,8 @@ export default function EditMemberModal({
 
   const emailOk = email.trim() === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
   const changed =
-    name.trim() !== (member.name === "—" ? "" : member.name) ||
-    email.trim() !== (member.email === "—" ? "" : member.email);
+    name.trim() !== (member.name === "-" ? "" : member.name) ||
+    email.trim() !== (member.email === "-" ? "" : member.email);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

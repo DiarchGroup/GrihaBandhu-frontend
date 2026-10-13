@@ -19,10 +19,10 @@ import DemoProjectTag from "@/components/dashboard/DemoProjectTag";
 const PAGE_SIZE = 8;
 
 const PROGRESS_RANGES: Record<string, [number, number]> = {
-  "0–25%": [0, 25],
-  "26–50%": [26, 50],
-  "51–75%": [51, 75],
-  "76–100%": [76, 100],
+  "0-25%": [0, 25],
+  "26-50%": [26, 50],
+  "51-75%": [51, 75],
+  "76-100%": [76, 100],
 };
 const PROGRESS_OPTIONS = Object.keys(PROGRESS_RANGES);
 const STATUS_OPTIONS = PROJECT_STATUSES;
@@ -292,23 +292,23 @@ function TableRow({
         </div>
       </td>
       <td className="text-zinc-200 py-4 capitalize font-medium">
-        {p.customerName || "—"}
+        {p.customerName || "-"}
       </td>
       <td className="text-zinc-300 py-4 capitalize">
         <span className="block max-w-[160px] truncate" title={p.location ?? undefined}>
-          {p.location || "—"}
+          {p.location || "-"}
         </span>
       </td>
       <td className="py-4">
         <span className={`text-xs font-bold tabular-nums ${progressTextColor}`}>
-          {hasProgress ? `${Math.round(progressVal)}%` : "—"}
+          {hasProgress ? `${Math.round(progressVal)}%` : "-"}
         </span>
       </td>
       <td className="text-white font-extrabold py-4">
-        {p.totalBudgetInr !== undefined ? `₹${p.totalBudgetInr.toLocaleString("en-IN")}` : "—"}
+        {p.totalBudgetInr !== undefined ? `₹${p.totalBudgetInr.toLocaleString("en-IN")}` : "-"}
       </td>
       <td className="text-white font-extrabold py-4">
-        {p.amountPaidInr !== undefined ? `₹${p.amountPaidInr.toLocaleString("en-IN")}` : "—"}
+        {p.amountPaidInr !== undefined ? `₹${p.amountPaidInr.toLocaleString("en-IN")}` : "-"}
       </td>
       <td className="py-4">
         <StatusBadge status={p.status} index={rowIndex} />
@@ -370,7 +370,7 @@ function GridCard({
       <div className="border-t border-zinc-800/80 pt-3 flex flex-col gap-3">
         <div className="flex items-center justify-between text-xs">
           <span className="text-zinc-400">Progress</span>
-          <span className="text-white font-bold">{p.progressPercent !== undefined ? `${Math.round(p.progressPercent)}%` : "—"}</span>
+          <span className="text-white font-bold">{p.progressPercent !== undefined ? `${Math.round(p.progressPercent)}%` : "-"}</span>
         </div>
 
         <div className="w-full bg-zinc-800 h-1.5 rounded-full overflow-hidden">
@@ -384,13 +384,13 @@ function GridCard({
           <div className="bg-[#18181A] p-2 rounded-xl border border-zinc-800/60">
             <span className="block text-[10px] text-zinc-500">Total Budget</span>
             <span className="font-extrabold text-white">
-              {p.totalBudgetInr !== undefined ? `₹${p.totalBudgetInr.toLocaleString("en-IN")}` : "—"}
+              {p.totalBudgetInr !== undefined ? `₹${p.totalBudgetInr.toLocaleString("en-IN")}` : "-"}
             </span>
           </div>
           <div className="bg-[#18181A] p-2 rounded-xl border border-zinc-800/60">
             <span className="block text-[10px] text-zinc-500">Amount Paid</span>
             <span className="font-extrabold text-emerald-400">
-              {p.amountPaidInr !== undefined ? `₹${p.amountPaidInr.toLocaleString("en-IN")}` : "—"}
+              {p.amountPaidInr !== undefined ? `₹${p.amountPaidInr.toLocaleString("en-IN")}` : "-"}
             </span>
           </div>
         </div>

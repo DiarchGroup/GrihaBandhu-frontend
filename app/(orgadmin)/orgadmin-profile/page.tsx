@@ -12,7 +12,7 @@ export default async function AdminProfilePage() {
   const user = await getAuthenticatedUser();
   const orgName = await resolveOrgName(user?.organizationId);
 
-  const org = orgName === "—" ? "" : orgName;
+  const org = orgName === "-" ? "" : orgName;
   // An org admin administers the organization rather than being assigned to
   // projects, so /projects/mine is empty. Their access is org-wide.
   const access = fullAccess({ organizationId: user?.organizationId ?? null });

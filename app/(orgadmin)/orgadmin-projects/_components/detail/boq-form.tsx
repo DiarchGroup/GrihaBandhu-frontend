@@ -31,7 +31,7 @@ export function Field({
 }
 
 // A blank percent is valid — the caller omits it from the payload. A filled one
-// has to land inside 0–100, matching the DTOs' bounds.
+// has to land inside 0-100, matching the DTOs' bounds.
 export function percentOk(v: string): boolean {
   if (v.trim() === "") return true;
   const n = Number(v);

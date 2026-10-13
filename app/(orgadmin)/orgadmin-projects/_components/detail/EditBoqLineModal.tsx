@@ -20,7 +20,7 @@ export default function EditBoqLineModal({
   onSaved?: () => void;
 }) {
   const [quantity, setQuantity] = useState("");
-  // Optional in the DTO, bounded 0–100. Prefilled from the line so an untouched
+  // Optional in the DTO, bounded 0-100. Prefilled from the line so an untouched
   // field round-trips its stored value rather than resetting it.
   const [wastagePercent, setWastagePercent] = useState("");
   const [marginPercent, setMarginPercent] = useState("");
@@ -136,7 +136,7 @@ export default function EditBoqLineModal({
                   Update the line
                 </h3>
                 <p className="mt-2.5 text-center text-[12.5px] leading-relaxed text-white/75">
-                  Adjust the quantity or rate factors — totals are recalculated as soon as you save.
+                  Adjust the quantity or rate factors - totals are recalculated as soon as you save.
                 </p>
               </div>
             </aside>

@@ -17,7 +17,7 @@ import type { ProjectTeamMember } from "./team-data";
 import AddUserModal from "./AddUserModal";
 
 function inr(n?: number): string {
-  if (n === undefined) return "—";
+  if (n === undefined) return "-";
   return `₹${n.toLocaleString("en-IN")}`;
 }
 

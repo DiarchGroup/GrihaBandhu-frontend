@@ -13,7 +13,7 @@ export default async function AdminSettingsPage() {
       fullName={user?.name ?? ""}
       email={user?.email ?? ""}
       phone={user?.phone ?? ""}
-      orgName={orgName === "—" ? "" : orgName}
+      orgName={orgName === "-" ? "" : orgName}
     />
   );
 }

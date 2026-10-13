@@ -355,7 +355,7 @@ function EstimateRow({ projectId, estimate, open, onToggle, onChanged, approverN
         }`}
       >
         {/* The payload carries no name, so the version identifies the estimate.
-            Still a toggle — the chevron just moved to the Actions column. */}
+            Still a toggle - the chevron just moved to the Actions column. */}
         <td className="px-5 py-5 whitespace-nowrap">
           <button
             type="button"
@@ -365,7 +365,7 @@ function EstimateRow({ projectId, estimate, open, onToggle, onChanged, approverN
               open ? "text-[#C9A24D]" : "text-white hover:text-[#C9A24D]"
             }`}
           >
-            Version {estimate.version ?? "—"}
+            Version {estimate.version ?? "-"}
           </button>
         </td>
         <td className="px-5 py-5">
@@ -391,7 +391,7 @@ function EstimateRow({ projectId, estimate, open, onToggle, onChanged, approverN
           ) : loading ? (
             <span className="block h-5 w-8 animate-pulse rounded-md bg-white/[0.06]" />
           ) : (
-            <span className="text-white/30">—</span>
+            <span className="text-white/30">-</span>
           )}
         </td>
         <td className="px-5 py-5 whitespace-nowrap">
@@ -400,7 +400,7 @@ function EstimateRow({ projectId, estimate, open, onToggle, onChanged, approverN
           ) : loading ? (
             <span className="block h-5 w-20 animate-pulse rounded-md bg-white/[0.06]" />
           ) : (
-            <span className="text-white/30">—</span>
+            <span className="text-white/30">-</span>
           )}
         </td>
         {/* The API returns a raw user id, resolved to a name against the user
@@ -417,7 +417,7 @@ function EstimateRow({ projectId, estimate, open, onToggle, onChanged, approverN
               {approverName ?? shortId(estimate.approvedBy)}
             </span>
           ) : (
-            <span className="text-white/30">—</span>
+            <span className="text-white/30">-</span>
           )}
         </td>
         <td className="px-5 py-5 whitespace-nowrap">
@@ -538,7 +538,7 @@ function EstimateRow({ projectId, estimate, open, onToggle, onChanged, approverN
                             >
                               <td className="px-4 py-3.5 font-medium text-white">{item.material}</td>
                               <td className="px-4 py-3.5 capitalize whitespace-nowrap">{item.category}</td>
-                              <td className="px-4 py-3.5 tabular-nums whitespace-nowrap">{item.hsnSac ?? "—"}</td>
+                              <td className="px-4 py-3.5 tabular-nums whitespace-nowrap">{item.hsnSac ?? "-"}</td>
                               <td className="px-4 py-3.5 whitespace-nowrap">{item.unit}</td>
                               <td className="px-4 py-3.5 tabular-nums whitespace-nowrap">{qty(item.quantity)}</td>
                               <td className="px-4 py-3.5 tabular-nums whitespace-nowrap">{money(item.unitRateInr)}</td>
@@ -731,7 +731,7 @@ function ChangeRequestBanner({ request, busy, onResolve }: {
           autoFocus
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          placeholder="Optional note — eg:- Switched to tiles, updated pricing."
+          placeholder="Optional note - eg:- Switched to tiles, updated pricing."
           className="mt-3 h-9 w-full rounded-lg border border-white/[0.09] bg-[#131211] px-3 text-[12.5px] text-[#F3EEE6] placeholder:text-[#5F5A55] outline-none focus:border-[#FB923C]/50"
         />
       )}
@@ -809,7 +809,7 @@ function VersionHistory({
                       : "bg-white/[0.06] text-white/50 hover:text-white"
                   }`}
                 >
-                  v{e.version ?? "—"}
+                  v{e.version ?? "-"}
                 </button>
               );
             })}
@@ -1017,9 +1017,9 @@ function SecondaryButton({ children, icon, onClick, disabled }: {
 // Date over time, so the two columns of timestamps scan down the page rather
 // than reading as one long string.
 function DateCell({ iso }: { iso?: string }) {
-  if (!iso) return <span className="text-white/30">—</span>;
+  if (!iso) return <span className="text-white/30">-</span>;
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return <span className="text-white/30">—</span>;
+  if (Number.isNaN(d.getTime())) return <span className="text-white/30">-</span>;
   return (
     <span className="leading-tight">
       <span className="block text-[12.5px] text-white/75">
@@ -1042,9 +1042,9 @@ function shortId(id: string): string {
 // ISO timestamp → "13 Aug 2026, 17:28". Dashes when the field is null, which is
 // how approved_by / approved_at arrive on a draft.
 function formatDateTime(iso?: string): string {
-  if (!iso) return "—";
+  if (!iso) return "-";
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
+  if (Number.isNaN(d.getTime())) return "-";
   return d.toLocaleString("en-IN", {
     day: "numeric", month: "short", year: "numeric",
     hour: "2-digit", minute: "2-digit",

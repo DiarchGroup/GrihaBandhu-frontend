@@ -102,32 +102,32 @@ export default function ViewBoqLineModal({
             <Stat label="Base amount" value={money(line.baseInr)} />
             <Stat
               label={`Margin ${line.marginPercent}%`}
-              value={line.marginInr > 0 ? `+${money(line.marginInr).slice(1)}` : "—"}
+              value={line.marginInr > 0 ? `+${money(line.marginInr).slice(1)}` : "-"}
               tone={line.marginInr > 0 ? "up" : undefined}
             />
             <Stat
               label={`Discount ${line.discountPercent}%`}
-              value={line.discountInr > 0 ? `−${money(line.discountInr).slice(1)}` : "—"}
+              value={line.discountInr > 0 ? `−${money(line.discountInr).slice(1)}` : "-"}
               tone={line.discountInr > 0 ? "down" : undefined}
             />
           </div>
 
           {/* Everything else the response carries, so nothing is hidden.
-              Identifiers and audit fields sit last — reference material rather
+              Identifiers and audit fields sit last - reference material rather
               than figures. */}
           <dl className="mt-3 grid grid-cols-1 gap-x-8 rounded-xl border border-white/[0.06] bg-[#131211] px-4 py-1 sm:grid-cols-2">
             <Row label="Type" value={line.type} />
             <Row label="Unit" value={line.unit} />
-            <Row label="HSN/SAC" value={line.hsnSac ?? "—"} />
-            <Row label="Supplier" value={line.supplier ?? "—"} />
+            <Row label="HSN/SAC" value={line.hsnSac ?? "-"} />
+            <Row label="Supplier" value={line.supplier ?? "-"} />
             <Row label="Wastage" value={`${line.wastagePercent}%`} />
             <Row label="Margin" value={`${line.marginPercent}%`} />
             <Row label="Discount" value={`${line.discountPercent}%`} />
-            <Row label="Line GST" value={line.gstInr === undefined ? "—" : money(line.gstInr)} />
-            <Row label="Position" value={line.sortOrder === undefined ? "—" : `#${line.sortOrder}`} />
+            <Row label="Line GST" value={line.gstInr === undefined ? "-" : money(line.gstInr)} />
+            <Row label="Position" value={line.sortOrder === undefined ? "-" : `#${line.sortOrder}`} />
             <Row
               label="Calculation version"
-              value={line.calculationVersion === undefined ? "—" : `v${line.calculationVersion}`}
+              value={line.calculationVersion === undefined ? "-" : `v${line.calculationVersion}`}
             />
             <Row label="Created" value={stamp(line.createdAt)} />
             <Row label="Last updated" value={stamp(line.updatedAt)} />
@@ -141,7 +141,7 @@ export default function ViewBoqLineModal({
 
 // ISO or Postgres timestamp → "12 Aug 2026, 5:30 PM". Absent reads "—".
 function stamp(iso?: string): string {
-  return formatTimestamp(iso) ?? "—";
+  return formatTimestamp(iso) ?? "-";
 }
 
 // One figure in the build-up strip.

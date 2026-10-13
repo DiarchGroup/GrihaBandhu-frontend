@@ -26,10 +26,10 @@ export function validateSchedule(draft: ScheduleDraft): ScheduleValidation {
   if (rawStart === "" && rawEnd === "") return { ok: true, hasSchedule: false };
 
   if (rawStart === "") {
-    return { ok: false, field: "startDate", message: "Add a start date — a schedule needs both dates." };
+    return { ok: false, field: "startDate", message: "Add a start date - a schedule needs both dates." };
   }
   if (rawEnd === "") {
-    return { ok: false, field: "endDate", message: "Add an end date — a schedule needs both dates." };
+    return { ok: false, field: "endDate", message: "Add an end date - a schedule needs both dates." };
   }
 
   const start = parseDay(rawStart);

@@ -51,7 +51,7 @@ export default function OrganizationsTable({
   const avgPerOrg =
     organizations.length > 0 ? Math.round(totalProjects / organizations.length) : 0;
 
-  const metric = (value: number) => (failure ? "—" : String(value));
+  const metric = (value: number) => (failure ? "-" : String(value));
 
   return (
     <div className="flex flex-1 flex-col gap-6">
@@ -69,7 +69,7 @@ export default function OrganizationsTable({
             <span className="text-[#E5C158] font-serif font-bold">{adminName}</span>
           </h2>
           <p className="text-xs sm:text-sm text-zinc-400 mt-1.5 font-medium">
-            Platform Admin — here&apos;s what&apos;s happening across every organization
+            Platform Admin - here&apos;s what&apos;s happening across every organization
           </p>
         </div>
 
@@ -245,7 +245,7 @@ export default function OrganizationsTable({
 
 // Undefined means that org's project call failed — a dash, not a misleading 0.
 function Count({ value, muted = false }: { value?: number; muted?: boolean }) {
-  if (value === undefined) return <span className="text-zinc-500">—</span>;
+  if (value === undefined) return <span className="text-zinc-500">-</span>;
   return (
     <span className={`font-extrabold tabular-nums ${muted ? "text-[#FACC15]" : "text-white"}`}>
       {value}
@@ -255,8 +255,8 @@ function Count({ value, muted = false }: { value?: number; muted?: boolean }) {
 
 // Backend dates are ISO strings; anything unparseable renders as a dash.
 function formatDate(value?: string) {
-  if (!value) return <span className="text-zinc-500">—</span>;
+  if (!value) return <span className="text-zinc-500">-</span>;
   const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return <span className="text-zinc-500">—</span>;
+  if (Number.isNaN(d.getTime())) return <span className="text-zinc-500">-</span>;
   return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
 }

@@ -33,8 +33,8 @@ type FormState = typeof EMPTY;
 function toForm(m: MaterialRow): FormState {
   return {
     name: m.name,
-    category: m.category === "—" ? "" : m.category,
-    unit: m.unit === "—" ? "" : m.unit,
+    category: m.category === "-" ? "" : m.category,
+    unit: m.unit === "-" ? "" : m.unit,
     // A stored 0 is a real value, so it seeds as "0" rather than blank — the
     // field is required now and must not silently look unfilled.
     rate: String(m.rateInr),
@@ -90,7 +90,7 @@ export default function MaterialFormModal({
   const hsnOptions = useMemo(() => {
     const live = new Map<string, GstRateRow>();
     for (const r of gstRates) {
-      if (!isCurrent(r) || r.hsnSacCode === "—") continue;
+      if (!isCurrent(r) || r.hsnSacCode === "-") continue;
       live.set(r.hsnSacCode, r);
     }
     const rows = [...live.values()]
@@ -138,7 +138,7 @@ export default function MaterialFormModal({
   // a material whose category/unit is no longer in the catalogue.
   const categoryOptions = useMemo(
     () =>
-      [...new Set([...categories, form.category].filter((c) => c && c !== "—"))]
+      [...new Set([...categories, form.category].filter((c) => c && c !== "-"))]
         .map((c) => ({ value: c, label: categoryLabel(c) }))
         .sort((a, b) => a.label.localeCompare(b.label)),
     [categories, form.category],
@@ -178,7 +178,7 @@ export default function MaterialFormModal({
     // Unit comes from the category; a category with no catalogued unit can't be
     // saved, since the API requires one.
     if (!form.unit.trim()) {
-      return setError("This category has no unit set yet — pick another category.");
+      return setError("This category has no unit set yet - pick another category.");
     }
 
     // Required on create by CreateMaterialDto — blank used to be sent as 0, which

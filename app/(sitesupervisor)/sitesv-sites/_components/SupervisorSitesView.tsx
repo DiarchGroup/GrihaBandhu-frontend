@@ -16,10 +16,10 @@ const PAGE_SIZE = 8;
 
 // Progress-filter option label -> inclusive [min, max] percent range.
 const PROGRESS_RANGES: Record<string, [number, number]> = {
-  "0–25%": [0, 25],
-  "26–50%": [26, 50],
-  "51–75%": [51, 75],
-  "76–100%": [76, 100],
+  "0-25%": [0, 25],
+  "26-50%": [26, 50],
+  "51-75%": [51, 75],
+  "76-100%": [76, 100],
 };
 const PROGRESS_OPTIONS = Object.keys(PROGRESS_RANGES);
 
@@ -86,7 +86,7 @@ export default function SupervisorSitesView() {
             Your Sites
           </h1>
           <p className="text-xs sm:text-sm text-zinc-400 mt-1.5 font-medium">
-            Site Supervisor — every site assigned to you
+            Site Supervisor - every site assigned to you
           </p>
         </div>
         <Button
@@ -305,7 +305,7 @@ function Row({
       </Td>
       <Td className="py-4">
         <span className={`text-xs font-bold tabular-nums !font-sans ${progressTextColor}`}>
-          {hasProgress ? `${Math.round(progressVal)}%` : "—"}
+          {hasProgress ? `${Math.round(progressVal)}%` : "-"}
         </span>
       </Td>
       <Td className="text-zinc-200 font-medium py-4 tabular-nums">
@@ -364,7 +364,7 @@ function Row({
 function Td({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return <td className={`px-3 py-3 align-middle ${className}`}>{children}</td>;
 }
-function Dash() { return <span className="text-zinc-500">—</span>; }
+function Dash() { return <span className="text-zinc-500">-</span>; }
 
 function PagerButton({ children, disabled, onClick, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (

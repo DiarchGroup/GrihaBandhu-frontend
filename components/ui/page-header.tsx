@@ -60,7 +60,7 @@ export function PageHeader({ badge, title, metadata, chips, kpis, className, dar
       </div>
 
       {/* Right Column: KPIs. auto-rows-fr + equal columns keep every tile the
-          same height and width regardless of label length — flex sized them to
+          same height and width regardless of label length - flex sized them to
           content, so a longer label made its card wider than its neighbours. */}
       {kpis && (
         <div

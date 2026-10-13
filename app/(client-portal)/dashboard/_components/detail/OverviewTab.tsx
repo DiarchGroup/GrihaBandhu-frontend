@@ -48,7 +48,7 @@ export default function OverviewTab({
 
           {/* Always rendered, unlike the rows above: the schedule endpoint isn't
               live yet, so an absent date shows "Not set" rather than hiding the
-              row — otherwise the section is invisible until the backend ships.
+              row - otherwise the section is invisible until the backend ships.
               Swap back to a `(m.startDate || m.endDate) &&` guard once it does,
               so unscheduled projects drop the row instead. */}
           <div className="mx-3 h-px bg-white/[0.06]" />

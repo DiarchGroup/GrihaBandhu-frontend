@@ -22,7 +22,7 @@ export type PaymentProject = {
   customerPhone?: string;
   organization: string;
   status: string;
-  // 0–100 from the API; undefined when it sends none.
+  // 0-100 from the API; undefined when it sends none.
   progress?: number;
   daysOnSite: number;
   daysLeft: number;
@@ -135,7 +135,7 @@ export function inr(n: number): string {
 // Dates arrive as backend labels ("Week 4", "15 Mar 2026"), so a real date is
 // reformatted and anything else passes through unchanged.
 export function formatDate(value?: string): string {
-  if (!value || value.trim() === "") return "—";
+  if (!value || value.trim() === "") return "-";
   const d = new Date(value);
   if (isNaN(d.getTime())) return value;
   return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });

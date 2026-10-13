@@ -149,7 +149,7 @@ export function HeroStat({
   /** Inline artwork, for tiles with no matching image asset. */
   art?: React.ReactNode;
 }) {
-  const displayValue = value ?? "—";
+  const displayValue = value ?? "-";
 
   return (
     <div className={heroShell}>

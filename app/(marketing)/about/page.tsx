@@ -4,13 +4,13 @@ import EditorialPage from "@/components/marketing/EditorialPage";
 import JsonLd from "@/components/seo/JsonLd";
 
 export const metadata: Metadata = {
-  title: "About GrihaBandhu — Trusted Modern Home Construction India",
+  title: "About GrihaBandhu - Trusted Modern Home Construction India",
   description: "Discover GrihaBandhu's mission to eliminate construction anxiety. Learn about our multidisciplinary team of architects, engineers, and digital innovators.",
   alternates: {
     canonical: "https://www.grihabandhu.com/about",
   },
   openGraph: {
-    title: "About GrihaBandhu — Trusted Modern Home Construction India",
+    title: "About GrihaBandhu - Trusted Modern Home Construction India",
     description: "Discover GrihaBandhu's mission to eliminate construction anxiety. Learn about our multidisciplinary team of architects, engineers, and digital innovators.",
     url: "https://www.grihabandhu.com/about",
     siteName: "Grihabandhu.com",
@@ -23,7 +23,7 @@ const aboutSchema = {
   "@type": "AboutPage",
   "@id": "https://www.grihabandhu.com/about#webpage",
   "url": "https://www.grihabandhu.com/about",
-  "name": "About GrihaBandhu — Trusted Modern Home Construction India",
+  "name": "About GrihaBandhu - Trusted Modern Home Construction India",
   "description": "GrihaBandhu's mission to eliminate construction anxiety through architectural excellence, structural rigor, and live transparency.",
   "mainEntity": {
     "@type": "Organization",
@@ -45,11 +45,11 @@ export default function AboutPage() {
         eyebrow="About GrihaBandhu"
         title="A better way"
         accent="to build home."
-        intro="GrihaBandhu was created to replace construction anxiety with clarity—bringing excellent design, disciplined execution, and homeowner confidence together."
+        intro="GrihaBandhu was created to replace construction anxiety with clarity-bringing excellent design, disciplined execution, and homeowner confidence together."
         image="/images/luxury_villa_daylight.webp"
         imageAlt="A modern luxury villa exterior with daylight landscaping"
         imageClassName="lux-page-hero-image--card"
-        statement="A home should carry your story—not the stress of how it was made."
+        statement="A home should carry your story-not the stress of how it was made."
         statementCopy="We are a multidisciplinary team of architects, engineers, project managers, and technology specialists. Our shared purpose is simple: make building a home feel as thoughtful as living in one."
         features={[
           { icon: Compass, title: "Design with purpose", copy: "Every plan begins with climate, context, Vastu, and the daily rhythms of your family." },

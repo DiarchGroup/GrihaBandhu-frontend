@@ -429,7 +429,7 @@ function matchesCategory(doc: DesignDocument, category: string): boolean {
 }
 
 function formatBytes(bytes?: number): string {
-  if (bytes == null || !Number.isFinite(bytes)) return "—";
+  if (bytes == null || !Number.isFinite(bytes)) return "-";
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
@@ -437,7 +437,7 @@ function formatBytes(bytes?: number): string {
 
 // Long form for the detail modal, where the exact timestamp is useful.
 function formatDateTime(iso?: string): string {
-  if (!iso) return "—";
+  if (!iso) return "-";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   return d.toLocaleString(undefined, {
@@ -609,11 +609,11 @@ export default function DesignsPage() {
             value: isAi
               ? formatDateTime(openDoc.createdAt)
               : (seed?.appDate ??
-                (openDoc.status === "Approved" ? "—" : "Pending")),
+                (openDoc.status === "Approved" ? "-" : "Pending")),
           },
           {
             label: "Format",
-            value: seed?.pages ?? (openDoc.fileType?.toUpperCase() || "—"),
+            value: seed?.pages ?? (openDoc.fileType?.toUpperCase() || "-"),
           },
           { label: "Size", value: seed?.size ?? formatBytes(openDoc.bytes) },
         ];
@@ -773,7 +773,7 @@ export default function DesignsPage() {
                 />
                 <HeroStat
                   label="Revisions left"
-                  value={isLoading ? "…" : String(data?.revisions.remaining ?? "—")}
+                  value={isLoading ? "…" : String(data?.revisions.remaining ?? "-")}
                   image="/customer/checklist-sheet.webp"
                 />
               </>

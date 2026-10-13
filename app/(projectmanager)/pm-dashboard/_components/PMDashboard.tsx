@@ -103,7 +103,7 @@ export default function PMDashboard({ managerName }: { managerName: string }) {
             <span className="text-[#E5C158] font-serif font-bold">{managerName}</span>
           </h2>
           <p className="text-xs sm:text-sm text-zinc-400 mt-1.5 font-medium">
-            Project Manager — here&apos;s what&apos;s happening across your projects
+            Project Manager - here&apos;s what&apos;s happening across your projects
           </p>
         </div>
 
@@ -112,7 +112,7 @@ export default function PMDashboard({ managerName }: { managerName: string }) {
             <span className="text-xs font-medium text-zinc-400">Assigned Projects</span>
             <div className="flex items-end justify-between relative z-10">
               <span className="text-3xl font-extrabold text-[#E5C158]">
-                {loading ? "—" : String(projects.length)}
+                {loading ? "-" : String(projects.length)}
               </span>
               <img
                 src="/admin/dash-projects-created.webp"
@@ -127,7 +127,7 @@ export default function PMDashboard({ managerName }: { managerName: string }) {
             <span className="text-xs font-medium text-zinc-400">In Progress</span>
             <div className="flex items-end justify-between relative z-10">
               <span className="text-3xl font-extrabold text-[#E5C158]">
-                {loading ? "—" : String(inProgress)}
+                {loading ? "-" : String(inProgress)}
               </span>
               <img
                 src="/admin/dash-in-progress.webp"
@@ -144,7 +144,7 @@ export default function PMDashboard({ managerName }: { managerName: string }) {
             <div className="flex items-end justify-between relative z-10">
               <div className="min-w-0">
                 <span className={`block text-3xl font-extrabold leading-none ${needsAttention > 0 ? "text-[#F04438]" : "text-[#E5C158]"}`}>
-                  {loading ? "—" : String(needsAttention)}
+                  {loading ? "-" : String(needsAttention)}
                 </span>
                 <span className="block text-[11px] font-medium text-zinc-500">
                   Delayed or on hold
@@ -165,7 +165,7 @@ export default function PMDashboard({ managerName }: { managerName: string }) {
             <div className="flex items-end justify-between relative z-10">
               <div className="min-w-0">
                 <span className="block text-3xl font-extrabold leading-none text-[#E5C158]">
-                  {loading || avgProgress === null ? "—" : `${avgProgress}%`}
+                  {loading || avgProgress === null ? "-" : `${avgProgress}%`}
                 </span>
                 <span className="block text-[11px] font-medium text-zinc-500">
                   Across your projects
@@ -351,7 +351,7 @@ function Row({
       </Td>
       <Td className="py-4">
         <span className={`text-xs font-bold tabular-nums !font-sans ${progressTextColor}`}>
-          {hasProgress ? `${Math.round(progressVal)}%` : "—"}
+          {hasProgress ? `${Math.round(progressVal)}%` : "-"}
         </span>
       </Td>
       <Td className="text-white font-extrabold py-4">{formatInr(p.totalBudgetInr)}</Td>
@@ -390,7 +390,7 @@ function Row({
 function Td({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return <td className={`px-3 py-3 align-middle ${className}`}>{children}</td>;
 }
-function Dash() { return <span className="text-zinc-500">—</span>; }
+function Dash() { return <span className="text-zinc-500">-</span>; }
 
 function PagerButton({ children, disabled, onClick, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (

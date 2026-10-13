@@ -8,7 +8,7 @@ export default function AiPlannerPage() {
   return (
     <PermissionGate permission={PERMISSIONS.drawingView} title="AI Planner">
       {/* Negative margins cancel the portal layout's gutter so the planner runs
-          full-bleed under the navbar. No horizontal padding here — the shell
+          full-bleed under the navbar. No horizontal padding here - the shell
           owns its own gutters so the header rule spans the full width. */}
       <div className="-mx-4 -mt-6 -mb-12 sm:-mx-8 bg-black font-sans text-white selection:bg-[#C9A24D] selection:text-black animate-fadeIn select-none relative z-0">
 

@@ -30,13 +30,13 @@ import { cookies, headers } from "next/headers";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "GrihaBandhu — Live Construction & Homebuilding in India",
+  title: "GrihaBandhu - Live Construction & Homebuilding in India",
   description: "Build your dream home with India's premier live construction ecosystem. Transparent pricing, 24/7 site cameras, and dedicated architects from plot to handover.",
   alternates: {
     canonical: "https://www.grihabandhu.com",
   },
   openGraph: {
-    title: "Grihabandhu — India's First Live Construction Ecosystem",
+    title: "Grihabandhu - India's First Live Construction Ecosystem",
     description: "India's first live construction ecosystem. Design, manage and monitor your home build on one platform with 24×7 live site cameras.",
     url: "https://www.grihabandhu.com",
     siteName: "Grihabandhu.com",
@@ -177,7 +177,7 @@ export default async function MarketingPage({
 
         <div className="royal-hero-message">
           <h1>Build with confidence.<br />Live with ease.</h1>
-          <p>Architecture, construction, payments, and live progress—coordinated through one accountable team.</p>
+          <p>Architecture, construction, payments, and live progress-coordinated through one accountable team.</p>
         </div>
 
         <HeroActions initialState={heroInitialState} />
@@ -186,7 +186,7 @@ export default async function MarketingPage({
       <section className="royal-manifesto">
         <div className="royal-section-title">
           <h2>REDEFINING<br />INDIAN HOMEBUILDING</h2>
-          <p>From visionary architecture to accountable execution—one seamless system for modern living.</p>
+          <p>From visionary architecture to accountable execution-one seamless system for modern living.</p>
         </div>
 
         <div className="royal-manifesto-grid royal-manifesto-grid-copy-only">

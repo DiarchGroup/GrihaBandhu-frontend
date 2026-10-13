@@ -187,7 +187,7 @@ export function EstimateGenerator({
                 <p className="mt-1 text-[13px] text-white/55">
                   {preview
                     ? "Nothing enters the estimate until every material requirement has a catalogue choice."
-                    : "Quantities come from these confirmed measurements—not the rendered image."}
+                    : "Quantities come from these confirmed measurements-not the rendered image."}
                 </p>
               </div>
               <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="text-white/50 hover:text-white">
@@ -245,7 +245,7 @@ export function EstimateGenerator({
                           <option value="">Select a relevant material</option>
                           {requirement.materialOptions.map((material) => (
                             <option key={material.id} value={material.id}>
-                              {material.name} — ₹{material.rateInr.toLocaleString("en-IN")} / {material.unit}
+                              {material.name} - ₹{material.rateInr.toLocaleString("en-IN")} / {material.unit}
                             </option>
                           ))}
                         </select>

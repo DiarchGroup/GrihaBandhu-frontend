@@ -35,7 +35,7 @@ const METHOD_LABEL: Record<string, string> = {
 // "12-JUL-2026", matching how the schedule's dates read.
 function requestDate(iso?: string): string {
   const d = iso ? new Date(iso) : new Date();
-  if (Number.isNaN(d.getTime())) return "—";
+  if (Number.isNaN(d.getTime())) return "-";
   const month = d.toLocaleString("en-US", { month: "short" }).toUpperCase();
   return `${d.getDate()}-${month}-${d.getFullYear()}`;
 }
@@ -202,7 +202,7 @@ export default function PaymentsTab({ projectId }: { projectId: string }) {
                 <Fragment key={req.intentId ?? i}>
                 <tr className="group text-[12.5px]">
                   <Td className={`${cell} pl-5 font-mono text-[11.5px] font-medium text-white`}>
-                    {req.intentId ?? "—"}
+                    {req.intentId ?? "-"}
                   </Td>
                   <Td className={`${cell} text-white`}>{req.milestone}</Td>
                   <Td className={`${cell} text-white/55`}>{req.requestedOn}</Td>
@@ -282,10 +282,10 @@ export default function PaymentsTab({ projectId }: { projectId: string }) {
         setRequests((rows) => [
           {
             intentId: intent.id,
-            milestone: row?.title ?? "—",
+            milestone: row?.title ?? "-",
             requestedOn: requestDate(intent.createdAt),
             amount: intent.amountInr ?? row?.amount ?? 0,
-            method: METHOD_LABEL[intent.method ?? ""] ?? (intent.method ?? "—").toUpperCase(),
+            method: METHOD_LABEL[intent.method ?? ""] ?? (intent.method ?? "-").toUpperCase(),
             confirmed: (intent.status ?? "").toLowerCase() === "paid",
           },
           ...rows,

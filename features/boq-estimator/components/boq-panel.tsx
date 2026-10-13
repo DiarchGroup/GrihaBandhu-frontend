@@ -162,11 +162,11 @@ function fromEstimate(detail: EstimateDetail): BoqResponse {
       id: l.id || `estimate-line-${i}`,
       materialId: l.materialId,
       label: l.material,
-      category: l.category === "—" ? "" : l.category,
+      category: l.category === "-" ? "" : l.category,
       quantity: l.quantity,
       effectiveQuantity: l.effectiveQuantity,
       unitRate: l.unitRateInr,
-      unit: l.unit === "—" ? "" : l.unit,
+      unit: l.unit === "-" ? "" : l.unit,
       base: l.baseInr,
       wastagePercent: l.wastagePercent,
       marginPercent: l.marginPercent,
@@ -419,7 +419,7 @@ export function BoqPanel() {
             metadata={
               <>
                 {/* The figures below are the approved BOQ. A pending draft is
-                  flagged here so the client knows a revision is in play — its
+                  flagged here so the client knows a revision is in play - its
                   detail sits in the estimator section further down. */}
                 {hasPendingDraft && (
                   <PageHeaderMeta
@@ -436,7 +436,7 @@ export function BoqPanel() {
             kpis={
               <>
                 {/* Values as the backend reports them; "--" only while loading.
-                  Ordered as the estimate builds up — count, then base, then tax,
+                  Ordered as the estimate builds up - count, then base, then tax,
                   landing on the grand total. */}
                 <HeroStat label="Lines" value={hasTotals ? String(lines.length) : "--"} image="/customer/boq-lines.webp" />
                 <HeroStat label="Sub total" value={hasTotals ? inr(subtotal) : "--"} compact image="/customer/boq-subtotal.webp" />
@@ -473,7 +473,7 @@ export function BoqPanel() {
               />
 
               {/* overflow-visible undoes ToolbarActions' default overflow-x-auto,
-                which is a clipping context — it cropped the open dropdown to the
+                which is a clipping context - it cropped the open dropdown to the
                 row's height. The panels are absolutely positioned, so no z-index
                 can escape it. */}
               <ToolbarActions className="lg:w-auto gap-3 overflow-visible">
@@ -551,12 +551,12 @@ export function BoqPanel() {
                             <span className="block truncate">{line.label}</span>
                           </td>
                           <td className="py-5 px-4 text-[13.5px] capitalize text-[#C9A24D]">
-                            {line.category || "—"}
+                            {line.category || "-"}
                           </td>
                           {/* Read-only: the backend exposes GET only here, so
                             there's nothing to persist an edit to yet. */}
                           <Td className="text-[#4ADE80]">{qty(line.quantity)}</Td>
-                          <td className="py-5 px-4 text-[13.5px] text-white/75">{line.unit || "—"}</td>
+                          <td className="py-5 px-4 text-[13.5px] text-white/75">{line.unit || "-"}</td>
                           <Td className="text-white/85">{inr(line.unitRate)}</Td>
                           <Td className="text-white/85">{inr(line.taxable)}</Td>
                           <Td className="text-white/85">{inr(line.gst)}</Td>
@@ -735,7 +735,7 @@ export function BoqPanel() {
                   <div className="rounded-xl border border-[#C9A24D]/25 bg-[#C9A24D]/[0.05] p-4">
                     <p className="text-[10px] font-bold uppercase tracking-widest text-[#C9A24D]">Cost range</p>
                     <p className="mt-2 text-[15px] font-semibold text-white">
-                      {inr(draft?.costLowInr ?? current.costLowInr ?? 0)} – {inr(draft?.costHighInr ?? current.costHighInr ?? 0)}
+                      {inr(draft?.costLowInr ?? current.costLowInr ?? 0)} - {inr(draft?.costHighInr ?? current.costHighInr ?? 0)}
                     </p>
                     <p className="mt-1 text-[11px] text-white/40">Before document-level tax; subject to verification.</p>
                   </div>
@@ -750,7 +750,7 @@ export function BoqPanel() {
                   <div className="rounded-xl border border-white/[0.07] bg-black/20 p-4">
                     <p className="text-[10px] font-bold uppercase tracking-widest text-white/45">Rate basis</p>
                     <p className="mt-2 text-[12px] text-white/65">{draft?.rateBookVersion ?? current.rateBookVersion ?? "Provisional rate book"}</p>
-                    <p className="mt-1 text-[11px] text-white/40">Revision {draft?.designRevision ?? current.designRevision ?? "—"}</p>
+                    <p className="mt-1 text-[11px] text-white/40">Revision {draft?.designRevision ?? current.designRevision ?? "-"}</p>
                   </div>
                   <div className="lg:col-span-3 rounded-xl border border-[#FB923C]/25 bg-[#FB923C]/[0.04] p-4">
                     <p className="text-[10px] font-bold uppercase tracking-widest text-[#FB923C]">Assumptions and exclusions</p>
@@ -765,7 +765,7 @@ export function BoqPanel() {
               )}
 
               {/* The estimate's own lines, with the full rate build-up the
-                  summary above only totals. Read-only — the client acts through
+                  summary above only totals. Read-only - the client acts through
                   the approval card, not here. The detail endpoint is only
                   queried for a draft, so an approved estimate shows figures
                   alone. */}
@@ -825,7 +825,7 @@ export function BoqPanel() {
 // Day and month over the year, so the two dates in the summary stay short.
 function shortDate(iso: string): string {
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
+  if (Number.isNaN(d.getTime())) return "-";
   return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 }
 

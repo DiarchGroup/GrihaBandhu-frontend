@@ -15,16 +15,9 @@ import PermissionGate from "@/components/dashboard/PermissionGate";
 import DemoRestrictedGate from "@/components/dashboard/DemoRestrictedGate";
 import { PageHeader, PageHeaderMeta } from "@/components/ui/page-header";
 import { formatLastUpdated, newestTimestamp } from "@/lib/format-timestamp";
+import { cameraTitle, isLive, stillFor, toCameras, toToday } from "@/lib/live-monitor";
+import SiteLogFeed from "@/features/site-logs/site-log-feed";
 import { HeroStat } from "@/app/(client-portal)/dashboard/_components/detail/shared";
-
-// Camera feeds. Shared by the main viewport and the thumbnail rail so selecting
-// a thumbnail swaps the large feed to the same still.
-const CAMERAS = [
-  { id: 1, name: "Front elevation", image: "/customer/cam-front-elevation.webp" },
-  { id: 2, name: "GF column zone", image: "/customer/cam-gf-column-zone.webp" },
-  { id: 3, name: "Site overview", image: "/customer/cam-site-overview.webp" },
-  { id: 4, name: "Material yard", image: "/customer/cam-material-yard.webp" },
-];
 
 // First value that parses as a finite number, else null — the same figure
 // appears under different keys depending on the payload shape.
@@ -38,8 +31,7 @@ function firstNumber(candidates: unknown[]): number | null {
 }
 
 export default function LiveMonitorPage() {
-  const [activeCam, setActiveCam] = useState(1);
-  const activeCamera = CAMERAS.find((c) => c.id === activeCam) ?? CAMERAS[0];
+  const [activeCam, setActiveCam] = useState<string | null>(null);
   const { projectId, can } = useProjectAccess();
 
   // GET /api/v1/projects/:projectId/live-monitor via the BFF proxy, which
@@ -79,6 +71,18 @@ export default function LiveMonitorPage() {
   const cameras: any[] = Array.isArray(root?.cameras) ? root.cameras : [];
   const logs: any[] = Array.isArray(root?.logs) ? root.logs : [];
   const stats = root?.stats ?? {};
+
+  // Camera tiles come only from the project's site_cameras rows. With none
+  // provisioned the whole viewport is absent rather than showing stock stills.
+  const cams = toCameras(monitor).map((c, i) => ({
+    id: c.id,
+    number: i + 1,
+    name: cameraTitle(c),
+    image: stillFor(c, i),
+    live: isLive(c),
+  }));
+  const activeCamera = cams.find((c) => c.id === activeCam) ?? cams[0];
+  const { workersToday, photosToday } = toToday(monitor);
 
   // Cameras report status: "live" (see the site_cameras seed / repository).
   const camerasOnline = Number.isFinite(Number(stats?.activeCameras))
@@ -219,6 +223,7 @@ export default function LiveMonitorPage() {
         </div>
 
         {/* ── 2. PREMIUM SURVEILLANCE DASHBOARD ────────────────────────────────── */}
+        {activeCamera && (
         <div className="grid lg:grid-cols-[1fr_360px] gap-6 lg:gap-8 relative z-10">
 
           {/* Main Feed */}
@@ -239,7 +244,7 @@ export default function LiveMonitorPage() {
             </div>
 
             {/* Top Overlays */}
-            <div className="absolute top-4 left-4 flex gap-2">
+            <div className={cn("absolute top-4 left-4 flex gap-2", !activeCamera.live && "hidden")}>
               <div className="bg-yellow-500/20 backdrop-blur-md border border-yellow-500/30 px-3 py-1.5 rounded-full flex items-center gap-1.5">
                 <span className="size-2 rounded-full bg-yellow-500 animate-pulse" />
                 <span className="text-[10px] font-bold uppercase tracking-widest text-yellow-100">Live</span>
@@ -248,7 +253,7 @@ export default function LiveMonitorPage() {
 
             <div className="absolute top-4 right-4 flex gap-2">
               <div className="bg-black/40 backdrop-blur-md border border-white/10 px-3 py-1.5 rounded-full flex items-center gap-2">
-                <span className="text-[10px] font-mono font-bold text-zinc-300">ID: CAM-{activeCamera.id} // Camera {activeCamera.id}</span>
+                <span className="text-[10px] font-mono font-bold text-zinc-300">ID: CAM-{activeCamera.number} // Camera {activeCamera.number}</span>
               </div>
               <div className="bg-purple-500/20 backdrop-blur-md border border-purple-500/30 px-3 py-1.5 rounded-full flex items-center gap-1.5">
                 <Wifi className="size-3 text-purple-400" />
@@ -369,20 +374,20 @@ export default function LiveMonitorPage() {
 
           {/* Secondary Cameras Grid */}
           <div className="flex flex-col gap-4">
-            {CAMERAS.map(cam => (
+            {cams.map(cam => (
               <div key={cam.id} className={cn(
                 "relative bg-zinc-900 rounded-[20px] overflow-hidden flex-1 group cursor-pointer border-2 transition-all duration-300",
-                activeCam === cam.id ? "border-[#D4A34A] shadow-[0_0_20px_rgba(212,163,74,0.15)]" : "border-transparent opacity-60 hover:opacity-100"
+                activeCamera.id === cam.id ? "border-[#D4A34A] shadow-[0_0_20px_rgba(212,163,74,0.15)]" : "border-transparent opacity-60 hover:opacity-100"
               )} onClick={() => setActiveCam(cam.id)}>
                 <img src={cam.image} alt={cam.name} className="absolute inset-0 w-full h-full object-cover opacity-60 group-hover:scale-105 transition-transform duration-700" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
 
-                <div className="absolute top-2 left-2 bg-yellow-500/20 border border-yellow-500/30 px-1.5 py-0.5 rounded-sm flex items-center gap-1">
+                <div className={cn("absolute top-2 left-2 bg-yellow-500/20 border border-yellow-500/30 px-1.5 py-0.5 rounded-sm flex items-center gap-1", !cam.live && "hidden")}>
                   <span className="size-1.5 rounded-full bg-yellow-500 animate-pulse" />
                   <span className="text-[8px] font-bold uppercase tracking-widest text-yellow-100">Live</span>
                 </div>
                 <div className="absolute top-2 right-2 text-[9px] font-mono text-zinc-300 bg-black/40 px-1.5 py-0.5 rounded-sm">
-                  Camera {cam.id}
+                  Camera {cam.number}
                 </div>
 
                 <div className="absolute bottom-3 left-3">
@@ -395,6 +400,7 @@ export default function LiveMonitorPage() {
             ))}
           </div>
         </div>
+        )}
 
         {/* ── 3. ACTIVITY TIMELINE, STATS & AI INSIGHTS ────────────────────────── */}
         <div className="grid lg:grid-cols-3 gap-8 relative z-10">
@@ -403,17 +409,11 @@ export default function LiveMonitorPage() {
           <div className="bg-[#121214] border border-[#C9923B]/80 rounded-[32px] p-8 shadow-[0_0_38px_-1px_rgba(201,146,59,0.30),inset_0_0_60px_-14px_rgba(201,146,59,0.38)] flex flex-col justify-between">
             <div className="mb-6">
               <h3 className="font-serif text-[24px] tracking-tight leading-none mb-1.5" style={{ color: "#E9E7E4" }}>Activity Timeline</h3>
-              <p className="text-[11px] font-medium text-white/50">Chronological site monitor logs.</p>
+              <p className="text-[11px] font-medium text-white/50">Daily logs and photos from your site team.</p>
             </div>
 
-            <div className="flex flex-col items-center justify-center py-10 px-4 text-center my-auto min-h-[200px] rounded-[20px] bg-white/[0.02] border border-dashed border-white/10">
-              <div className="size-11 rounded-full bg-white/[0.04] border border-[#C9A24D]/30 grid place-items-center mb-3 text-[#E5C158]">
-                <Clock className="size-5" />
-              </div>
-              <p className="text-[14px] font-semibold text-white/90">No data for now</p>
-              <p className="text-[12px] text-zinc-400 mt-1 max-w-xs leading-snug">
-                Activity timeline entries will be logged here as construction progresses.
-              </p>
+            <div className="-mx-4 max-h-[520px] overflow-y-auto">
+              <SiteLogFeed projectId={projectId} />
             </div>
           </div>
 
@@ -421,18 +421,21 @@ export default function LiveMonitorPage() {
           <div className="bg-[#121214] border border-[#C9923B]/80 rounded-[32px] p-8 shadow-[0_0_38px_-1px_rgba(201,146,59,0.30),inset_0_0_60px_-14px_rgba(201,146,59,0.38)] flex flex-col justify-between">
             <div className="mb-6">
               <h3 className="font-serif text-[24px] tracking-tight leading-none mb-1.5" style={{ color: "#E9E7E4" }}>Site Statistics</h3>
-              <p className="text-[11px] font-medium text-white/50">Key operational metrics verified today.</p>
+              <p className="text-[11px] font-medium text-white/50">From today&apos;s site log.</p>
             </div>
 
-            <div className="flex flex-col items-center justify-center py-10 px-4 text-center my-auto min-h-[200px] rounded-[20px] bg-white/[0.02] border border-dashed border-white/10">
-              <div className="size-11 rounded-full bg-white/[0.04] border border-[#C9A24D]/30 grid place-items-center mb-3 text-[#E5C158]">
-                <Activity className="size-5" />
-              </div>
-              <p className="text-[14px] font-semibold text-white/90">No data for now</p>
-              <p className="text-[12px] text-zinc-400 mt-1 max-w-xs leading-snug">
-                Key operational metrics will be displayed here once site telemetry is active.
-              </p>
-            </div>
+            <dl className="my-auto grid grid-cols-2 gap-4">
+              {[
+                { label: "Workers today", value: workersToday, icon: HardHat },
+                { label: "Photos today", value: photosToday, icon: Camera },
+              ].map(({ label, value, icon: Icon }) => (
+                <div key={label} className="rounded-[20px] border border-white/10 bg-white/[0.02] p-5 text-center">
+                  <Icon className="mx-auto mb-3 size-5 text-[#E5C158]" />
+                  <dd className="font-serif text-[32px] leading-none text-white">{value ?? "–"}</dd>
+                  <dt className="mt-2 text-[11px] font-medium text-white/50">{label}</dt>
+                </div>
+              ))}
+            </dl>
           </div>
 
           {/* AI Insights (Intelligent Recommendations) */}

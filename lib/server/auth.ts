@@ -1,6 +1,5 @@
 import { cache } from "react";
 import { cookies } from "next/headers";
-import { DEFAULT_PROJECT_ID } from "./project-context";
 import {
   currentCookieHeader,
   noteRotation,
@@ -129,7 +128,7 @@ export const getAuthenticatedUser = cache(async function getAuthenticatedUser():
         name: "Ranjan Ojha",
         email: "ranjan@example.com",
         phone: "+91 98765 43210",
-        project_id: DEFAULT_PROJECT_ID,
+        project_id: "",
         // Opt-in: the default mock is a portal member, so the admin section
         // redirects it away. Set this to exercise /admin-* under PLAYWRIGHT_TEST.
         ...(process.env.PLAYWRIGHT_TEST_ADMIN === "true"

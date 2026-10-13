@@ -2,6 +2,8 @@ import { getAuthenticatedUser } from "@/lib/server/auth";
 import { loadProjectContext } from "@/lib/server/project-access";
 import { ProjectAccessProvider } from "@/lib/client/project-access-context";
 import ExternalRedirect from "@/components/auth/ExternalRedirect";
+import SiteLogForm from "@/features/site-logs/site-log-form";
+import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import NoProjectAccess from "@/components/dashboard/NoProjectAccess";
 import ProjectDetailLoader from "../../../(orgadmin)/orgadmin-projects/_components/ProjectDetailLoader";
 
@@ -30,6 +32,13 @@ export default async function SupervisorSiteDetailPage({
 
   return (
     <ProjectAccessProvider projectId={projectId} access={result.data.access}>
+      {/* Posting is the supervisor's main job here, so it sits above the
+          detail tabs. The backend enforces log:create; this only hides the form. */}
+      {hasPermission(result.data.access, PERMISSIONS.logCreate) && (
+        <div className="mx-auto mb-6 w-full max-w-xl">
+          <SiteLogForm projectId={projectId} />
+        </div>
+      )}
       <ProjectDetailLoader projectId={projectId} backHref="/sitesv-sites" />
     </ProjectAccessProvider>
   );

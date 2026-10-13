@@ -94,6 +94,15 @@ export function toStats(raw: unknown): SiteStats {
   };
 }
 
+// From today's site log. Null = not reported, which is not the same as 0.
+export function toToday(raw: unknown): { workersToday: number | null; photosToday: number | null } {
+  const root = (raw as any)?.data ?? raw;
+  return {
+    workersToday: firstNumber((root as any)?.workersToday),
+    photosToday: firstNumber((root as any)?.photosToday),
+  };
+}
+
 export function isLive(c: SiteCamera): boolean {
   return (c.status ?? "").toLowerCase() === "live";
 }

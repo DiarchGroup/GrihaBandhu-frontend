@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { backendWrite } from "@/lib/server/project-access";
-import { DEFAULT_PROJECT_ID } from "@/lib/server/project-context";
 
 const requestSchema = z.object({
   phone: z.string().regex(/^\+91\d{10}$/, "Use the phone number used to request the code."),

@@ -6,6 +6,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { PERMISSIONS } from "@/lib/permissions";
 import { useProjectAccess } from "@/lib/client/project-access-context";
 import { fetchProjectResource, isForbidden } from "@/lib/client/project-data";
+import { addProjectMemberByEmail } from "@/lib/projects";
 import PermissionGate from "@/components/dashboard/PermissionGate";
 
 type TeamMember = {
@@ -53,9 +54,8 @@ function TeamContent() {
   const { projectId } = useProjectAccess();
   const queryClient = useQueryClient();
   const [showAddForm, setShowAddForm] = useState(false);
-  const [name, setName] = useState("");
-  const [role, setRole] = useState("Site Engineer");
-  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [role, setRole] = useState("role_site_supervisor");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // Project members (needs project:view, enforced server-side).
@@ -69,22 +69,15 @@ function TeamContent() {
     }
   });
 
-  // Mutation to add team member
+  // Assigns a project role by email; the backend invites the address if it
+  // isn't an organization member yet.
   const addMutation = useMutation({
-    mutationFn: async (newMember: Omit<TeamMember, "id" | "initials" | "sort_order">) => {
-      const res = await fetch("/api/team", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newMember)
-      });
-      if (!res.ok) throw new Error("Failed to add team member");
-      return res.json();
-    },
+    mutationFn: (payload: { email: string; roleId: string }) =>
+      addProjectMemberByEmail(projectId, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["team"] });
-      setName("");
-      setRole("Site Engineer");
-      setPhone("");
+      setEmail("");
+      setRole("role_site_supervisor");
       setShowAddForm(false);
       setErrorMessage(null);
     },
@@ -95,11 +88,11 @@ function TeamContent() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !role) {
-      setErrorMessage("Please enter a name and select a role.");
+    if (!email || !role) {
+      setErrorMessage("Please enter an email and select a role.");
       return;
     }
-    addMutation.mutate({ name, role, phone: phone || null });
+    addMutation.mutate({ email: email.trim(), roleId: role });
   };
 
   return (
@@ -137,12 +130,12 @@ function TeamContent() {
           )}
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <label className="block font-inter text-[10px] font-bold uppercase tracking-wider text-[#6B7280]">Stakeholder Name</label>
+              <label className="block font-inter text-[10px] font-bold uppercase tracking-wider text-[#6B7280]">Stakeholder Email</label>
               <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Ramesh Singh"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="e.g. ramesh@example.com"
                 className="w-full h-10 border border-[#E5E7EB] bg-white rounded-xl px-4 text-xs font-inter text-[#111111] outline-none focus:border-[#D6A34A]"
                 required
               />
@@ -154,24 +147,14 @@ function TeamContent() {
                 onChange={(e) => setRole(e.target.value)}
                 className="w-full h-10 border border-[#E5E7EB] rounded-xl px-4 text-xs font-inter text-[#111111] bg-white outline-none focus:border-[#D6A34A]"
               >
-                <option value="Project Manager">Project Manager</option>
-                <option value="Site Engineer">Site Engineer</option>
-                <option value="Lead Architect">Lead Architect</option>
-                <option value="Civil Contractor">Civil Contractor</option>
-                <option value="Electrical Contractor">Electrical Contractor</option>
-                <option value="Supervisor">Supervisor</option>
+                <option value="role_project_manager">Project Manager</option>
+                <option value="role_site_supervisor">Site Supervisor</option>
+                <option value="role_architect_designer">Architect / Designer</option>
+                <option value="role_engineer_consultant">Engineer / Consultant</option>
+                <option value="role_finance_user">Finance</option>
+                <option value="role_readonly_auditor">Read-only Auditor</option>
               </select>
             </div>
-          </div>
-          <div className="space-y-1.5">
-            <label className="block font-inter text-[10px] font-bold uppercase tracking-wider text-[#6B7280]">Phone Number</label>
-            <input
-              type="text"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="e.g. +91 98765 43210"
-              className="w-full h-10 border border-[#E5E7EB] bg-white rounded-xl px-4 text-xs font-inter text-[#111111] outline-none focus:border-[#D6A34A]"
-            />
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <button

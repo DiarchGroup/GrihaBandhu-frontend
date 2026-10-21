@@ -22,4 +22,8 @@ Only `contents: read` GitHub permission, credential persistence disabled on chec
 
 ## Verification
 
+Active-production and rollback evidence includes a validated HTTPS `*.vercel.app` deployment URL when present. URLs with credentials, query strings, fragments, ports, paths or other hosts are omitted. The original IDs and commits remain available independently of URL availability.
+
+The separate manual deployment workflow preserves `.git` and verifies the exact commit's mapped GitHub author using a scoped read-only GitHub API call before installing the CLI or deploying. The required author is `DiarchGroup`, the confirmed Vercel-linked identity. A PR opened by another account does not satisfy this requirement: merge the reviewed release PR while signed in as DiarchGroup. Failed/unmapped/mismatched author checks stop deployment. No commit history or author identity is rewritten; Git deployment and production readiness remain separately gated.
+
 `node --test scripts/production-preflight.checks.mjs` runs entirely locally with mocked SSH, database/provider fixtures and canary secret/customer text. It checks fail-closed readiness, metadata-only calls, error redaction, and workflow guards. Standard automatic CI also runs these tests without production secrets. Existing application CI remains enabled. Production authentication, topology, backup recovery, schema and deployment identity remain unverified until the manual inspection actually runs.

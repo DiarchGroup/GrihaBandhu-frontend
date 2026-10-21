@@ -1,6 +1,6 @@
 # Architecture
 
-Last verified: 2026-08-05
+Last verified: 2026-10-21
 
 ## System context
 
@@ -100,6 +100,12 @@ app/api routes -> validation/auth/scope -> backend (/api/v1)
 
 ## Deployment
 
-CI provisions PostgreSQL, applies migrations, seeds, builds, type-checks, and runs unit tests.
-Pushes to `main` build and publish the standalone Docker image to GHCR. Environment contracts are
-documented in `.env.example`; production secrets must remain outside the repository.
+CI validates the harness, builds, type-checks, and runs unit tests. Vercel deployment and GHCR
+image publication require explicit manual workflow invocation; image publication is restricted to
+`main`. Frontend owns no database: backend migrations are separately reviewed and applied before
+any later production rollout. Environment contracts are documented in `.env.example`; production
+secrets remain outside the repository.
+
+## Audit corrections (2026-10-21)
+
+Milestones use `/api/v1/projects/:projectId/milestones`; creation requires `milestone:edit` and sends only the milestone DTO, never `project_id`. Empty permission lists deny protected operations. Backend failures remain failures: project cookies and demo-shaped identifiers cannot grant permissions or synthesize project, financial or camera facts. Real demo projects use the backend onboarding and project APIs.

@@ -99,7 +99,7 @@ const VARIANTS: Record<
     profileHref: "/finance-profile",
   },
   platformadmin: {
-    items: [{ label: "Overview", href: "/platformadmin-overview", isOverview: true }],
+    items: [{ label: "Overview", href: "/platformadmin-overview", isOverview: true }, { label: "Enquiry intake", href: "/platformadmin-intake" }],
     roleLabel: "Access Role",
     roleValue: "Platform Admin",
     initials: "PA",

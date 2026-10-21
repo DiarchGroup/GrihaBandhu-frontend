@@ -10,9 +10,6 @@ name: Deploy to Vercel
 # workflow is the only deploy path.
 
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
 
 concurrency:
@@ -29,8 +26,8 @@ jobs:
     # A BLOCKED deployment leaves the CLI polling forever, so cap the job instead of
     # letting it burn the 6-hour default.
     timeout-minutes: 20
-    # Fork PRs cannot read secrets; skip instead of failing the check.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    # CI stays automatic; deployment requires an explicit manual invocation.
+    if: github.event_name == 'workflow_dispatch'
 
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}

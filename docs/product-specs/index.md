@@ -1,6 +1,6 @@
 # Product Surface Catalog
 
-Last verified: 2026-08-05
+Last verified: 2026-10-21
 
 ## Public
 
@@ -42,3 +42,5 @@ Last verified: 2026-08-05
 This is a navigation-level catalog. Add a dedicated product spec before changing a complex workflow
 or its acceptance criteria, then link it here. A product spec should state users, permissions,
 happy path, failure/empty states, out-of-scope behavior, and verification evidence.
+
+See [enquiry capture and honest operational states](enquiry-intake.md) for the audited behavior, CRM boundary and unavailable capabilities.

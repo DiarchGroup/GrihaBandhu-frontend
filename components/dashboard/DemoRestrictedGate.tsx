@@ -30,9 +30,9 @@ interface FeaturePreviewInfo {
 const FEATURE_PREVIEWS: Record<string, FeaturePreviewInfo> = {
   "Live Monitor": {
     image: "/customer/preview-live-monitor.webp",
-    alt: "Live Monitor 24×7 Camera Surveillance",
-    tag: "24×7 Live Camera Feeds",
-    desc: "AI-assisted multi-angle site monitoring with real-time health alerts.",
+    alt: "Site Monitoring Preview",
+    tag: "Site Logs and Camera Records",
+    desc: "Recorded site updates and provisioned camera metadata. Video streaming and AI detection are unavailable.",
     objectPosition: "center top",
   },
   "BOQ Estimator": {
@@ -51,8 +51,8 @@ const FEATURE_PREVIEWS: Record<string, FeaturePreviewInfo> = {
   },
   "Payments": {
     image: "/customer/preview-payments.webp",
-    alt: "Payments & Escrow Billing Overview",
-    tag: "Milestone Escrow Billing",
+    alt: "Recorded Milestone Payments Overview",
+    tag: "Manual Milestone Payments",
     desc: "Secure stage-wise milestone approvals and verified GST billing.",
     objectPosition: "center top",
   },

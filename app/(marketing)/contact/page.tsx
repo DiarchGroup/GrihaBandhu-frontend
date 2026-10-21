@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, Suspense } from "react";
+import { useRef, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowRight, Check, Clock3, Mail, MapPin, Phone } from "lucide-react";
 import { Select, type SelectOption } from "@/components/ui/select";
@@ -8,7 +8,7 @@ import { Select, type SelectOption } from "@/components/ui/select";
 // Contact enquiries go straight to the backend, not through a Next.js route.
 const BACKEND_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(/\/$/, "");
 
-const initialForm = { name: "", phone: "", email: "", city: "", plotSize: "", helpType: "Build a new home", message: "" };
+const initialForm = { name: "", phone: "", email: "", city: "", plotSize: "", helpType: "Build a new home", message: "", timeframe: "exploring", consentToContact: false };
 
 const HELP_OPTIONS: SelectOption[] = [
   { value: "Build a new home", label: "Build a new home" },
@@ -66,6 +66,8 @@ const STUDIOS: Record<string, { address: string, query: string, label: string }>
 function ContactFormContent() {
   const [form, setForm] = useState(initialForm);
   const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
+  const [reference, setReference] = useState<string | null>(null);
+  const retry = useRef<{ key: string; payload: string } | null>(null);
   const searchParams = useSearchParams();
   const locationParam = searchParams.get('location')?.toLowerCase() || 'patna';
   
@@ -74,15 +76,23 @@ function ContactFormContent() {
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setStatus("sending");
-    const payload = Object.fromEntries(Object.entries(form).filter(([, value]) => value.trim()));
+    const source = ["hero", "locations", "referral", "campaign"].includes(searchParams.get("source") ?? "") ? searchParams.get("source")! : "contact";
+    const intents: Record<string, string> = { "Build a new home": "construction", "Architecture and design": "design", "Interiors": "interiors", "Take over an existing project": "takeover", "Franchise enquiry": "franchise" };
+    const payload = JSON.stringify({ ...Object.fromEntries(Object.entries(form).filter(([, value]) => typeof value !== "string" || value.trim())), source, intent: intents[form.helpType] ?? "consultation" });
+    if (!retry.current || retry.current.payload !== payload) retry.current = { key: crypto.randomUUID(), payload };
 
     try {
       const response = await fetch(`${BACKEND_BASE}/api/v1/contact`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ ...JSON.parse(payload), idempotencyKey: retry.current.key }),
       });
       if (!response.ok) throw new Error("Could not send");
+      const body = await response.json();
+      const receipt = body?.data ?? body;
+      if (typeof receipt?.reference !== "string" || !/^contact_[0-9a-f-]{36}$/.test(receipt.reference)) throw new Error("No capture reference");
+      setReference(receipt.reference);
+      retry.current = null;
       setForm(initialForm);
       setStatus("success");
     } catch {
@@ -90,9 +100,10 @@ function ContactFormContent() {
     }
   };
 
-  const update = (field: keyof typeof form, value: string) => {
+  const update = (field: keyof typeof form, value: string | boolean) => {
     setForm((current) => ({ ...current, [field]: value }));
     if (status !== "idle") setStatus("idle");
+    setReference(null);
   };
 
   return (
@@ -159,13 +170,23 @@ function ContactFormContent() {
             <span>About your project</span>
             <textarea value={form.message} onChange={(e) => update("message", e.target.value)} placeholder="Land size, project stage, aspirations, or anything else we should know…" rows={5} />
           </label>
+          <label>
+            <span>When are you planning to start?</span>
+            <select aria-label="When are you planning to start?" value={form.timeframe} onChange={(e) => update("timeframe", e.target.value)} className="rounded-xl border border-white/30 bg-[#161519] p-3 text-white">
+              <option value="exploring">Still exploring</option><option value="within-3-months">Within 3 months</option><option value="3-6-months">In 3–6 months</option><option value="later">Later</option>
+            </select>
+          </label>
+          <label className="!flex !flex-row items-start gap-3">
+            <input type="checkbox" required checked={form.consentToContact} onChange={(e) => update("consentToContact", e.target.checked)} className="!w-5 !h-5" />
+            <span>I agree to be contacted about this enquiry and to its handoff to Diarch360 for follow-up.</span>
+          </label>
           <div className="lux-form-submit">
             <button type="submit" className="lux-contact-submit" disabled={status === "sending"}>
               {status === "sending" ? "Sending…" : "Send enquiry"} <ArrowRight size={16} />
             </button>
             <p className={`lux-form-status is-${status}`} role="status" aria-live="polite">
-              {status === "success" && <><Check size={15} /> Thank you. We&apos;ll call you within four working hours.</>}
-              {status === "error" && "We couldn’t send this just now. Please call or email us directly."}
+              {status === "success" && <><Check size={15} /> Enquiry saved. Your reference: {reference}. Our team can use this to follow up.</>}
+              {status === "error" && "We couldn’t confirm this submission. Retry to check the same enquiry, or call or email us directly."}
             </p>
           </div>
         </form>

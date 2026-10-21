@@ -17,7 +17,7 @@ import { PERMISSIONS } from "@/lib/permissions";
 import { useProjectAccess } from "@/lib/client/project-access-context";
 import { fetchProjectResource, isForbidden, type Forbidden } from "@/lib/client/project-data";
 
-import { inr, useProjectModel } from "./detail/data";
+import { inr, toPaymentDue, useProjectModel } from "./detail/data";
 import { StatusBadge, HeroStat, HeroProgressCard } from "./detail/shared";
 import OverviewTab from "./detail/OverviewTab";
 import MembersTab from "./detail/MembersTab";
@@ -26,6 +26,15 @@ import TeamTab from "./detail/TeamTab";
 import { PageHeader, PageHeaderMeta } from "@/components/ui/page-header";
 import { Tabs } from "@/components/ui/tabs";
 import { inrInWords } from "@/lib/format-inr-words";
+import { buildInsights, type InsightTone } from "@/lib/project-insights";
+import { fetchSiteLogs } from "@/lib/site-logs";
+
+const TONE_DOT: Record<InsightTone, string> = {
+  risk: "bg-[#EF4444]",
+  warn: "bg-[#F59E0B]",
+  good: "bg-[#22C55E]",
+  info: "bg-white/40",
+};
 
 type DashboardPayload = Record<string, unknown>;
 
@@ -77,6 +86,35 @@ export default function OwnerDashboard({
   }, [project, dashboard]);
 
   const m = useProjectModel(merged);
+
+  // Same key as the live-monitor feed, so the two share one cached read.
+  const { data: logs, isError: logsFailed } = useQuery({
+    queryKey: ["site-logs", projectId],
+    queryFn: () => fetchSiteLogs(projectId),
+    retry: false,
+  });
+  const { data: payments, isError: paymentsFailed } = useQuery({
+    queryKey: ["project-payments", projectId],
+    queryFn: () => fetchProjectResource<unknown>(projectId, "payments"),
+    enabled: canViewPayments,
+    retry: false,
+  });
+  const paymentDue = useMemo(
+    () => (!payments || paymentsFailed || isForbidden(payments) ? null : toPaymentDue(payments)),
+    [payments, paymentsFailed],
+  );
+
+  // Payment figures stay out of the insights unless payment:view is held.
+  const insights = useMemo(
+    () =>
+      buildInsights({
+        ...m,
+        ...(canViewPayments ? {} : { totalBudget: null, amountPaid: null }),
+        paymentDue: canViewPayments ? paymentDue : null,
+        lastLogDate: logsFailed ? null : logs?.[0]?.logDate ?? null,
+      }),
+    [m, canViewPayments, paymentDue, logs, logsFailed],
+  );
 
   // Negative margins cancel the portal layout's gutter (px-4 sm:px-8 pt-6
   // pb-12) so the dark surface runs edge to edge under the navbar.
@@ -168,40 +206,64 @@ export default function OwnerDashboard({
 
         <div className="w-full grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-8">
           <div className="lg:col-span-2 space-y-5 sm:space-y-8">
-            {tab === "overview" && <OverviewTab m={m} />}
+            {tab === "overview" && (
+              <OverviewTab
+                m={m}
+                projectId={projectId}
+                canViewPayments={canViewPayments && !isForbidden(payments)}
+                paymentState={paymentsFailed ? "error" : payments === undefined ? "loading" : "ready"}
+                paymentDue={paymentDue}
+                logs={logs}
+                logsFailed={logsFailed}
+                onOpenMilestones={() => setTab("milestones")}
+              />
+            )}
             {tab === "team" && <TeamTab team={m.team} />}
             {tab === "members" && <MembersTab projectId={projectId} />}
             {tab === "milestones" && <MilestonesTab milestones={m.milestones} />}
           </div>
 
           {/* Analytics Sidebar */}
-          <div className="lg:col-span-1 flex flex-col">
-            <div className="flex-1 overflow-hidden rounded-3xl border border-[#C9923B]/80 bg-[#121214] shadow-[0_0_38px_-1px_rgba(201,146,59,0.30),inset_0_0_60px_-14px_rgba(201,146,59,0.38)] flex flex-col p-5">
+          <div className="lg:col-span-1">
+            <div className="lg:sticky lg:top-5 overflow-hidden rounded-3xl border border-[#C9923B]/80 bg-[#121214] shadow-[0_0_38px_-1px_rgba(201,146,59,0.30),inset_0_0_60px_-14px_rgba(201,146,59,0.38)] flex flex-col p-5">
               <div className="flex items-center gap-3 mb-6">
                 <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/[0.06] text-[#C9A24D]">
                   <Sparkles className="size-4" strokeWidth={1.75} />
                 </span>
-                <h3 className="font-[Canela,serif] text-[15px] font-bold text-white!">AI Project Insights</h3>
+                <h3 className="font-[Canela,serif] text-[15px] font-bold text-white!">Project Insights</h3>
               </div>
 
-              {/* Empty State */}
-              <div className="flex-1 flex flex-col items-center justify-center text-center p-6 py-12 rounded-2xl border border-dashed border-[#C9923B]/25 bg-[#17161A]/50">
-                <div className="relative mb-3.5 flex items-center justify-center">
-                  <div className="relative w-[68px] sm:w-[76px] h-[40px] sm:h-[46px]">
-                    <img
-                      src="/customer/ai-insights-house.webp"
-                      alt="House Illustration"
-                      className="w-full h-full object-contain pointer-events-none select-none"
-                    />
+              {insights.length > 0 ? (
+                <ul className="flex-1 space-y-3">
+                  {insights.map(i => (
+                    <li key={i.title} className="flex gap-3 rounded-2xl border border-white/[0.08] bg-[#17161A]/50 p-3.5">
+                      <span className={`mt-1.5 size-2 shrink-0 rounded-full ${TONE_DOT[i.tone]}`} aria-hidden="true" />
+                      <div className="min-w-0">
+                        <p className="text-[13px] font-semibold text-white">{i.title}</p>
+                        <p className="mt-0.5 text-[12.5px] leading-relaxed text-white/55">{i.detail}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="flex-1 flex flex-col items-center justify-center text-center p-6 py-12 rounded-2xl border border-dashed border-[#C9923B]/25 bg-[#17161A]/50">
+                  <div className="relative mb-3.5 flex items-center justify-center">
+                    <div className="relative w-[68px] sm:w-[76px] h-[40px] sm:h-[46px]">
+                      <img
+                        src="/customer/ai-insights-house.webp"
+                        alt="House Illustration"
+                        className="w-full h-full object-contain pointer-events-none select-none"
+                      />
+                    </div>
                   </div>
+                  <h4 className="font-[Canela,serif] text-[16px] font-bold text-white mb-1.5">
+                    Nothing to show
+                  </h4>
+                  <p className="text-[12.5px] text-white/50 leading-relaxed max-w-[240px]">
+                    Insights appear as schedule and site activity become available.
+                  </p>
                 </div>
-                <h4 className="font-[Canela,serif] text-[16px] font-bold text-white mb-1.5">
-                  Nothing to show
-                </h4>
-                <p className="text-[12.5px] text-white/50 leading-relaxed max-w-[240px]">
-                  No insights or risks detected yet. AI tracking will populate as site activity begins.
-                </p>
-              </div>
+              )}
 
               <button
                 disabled

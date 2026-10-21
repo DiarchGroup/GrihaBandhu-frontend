@@ -140,7 +140,37 @@ function buildModel(p: any) {
     liveCameraCount: num(root.liveCameraCount ?? root.live_camera_count ?? p?.liveCameraCount ?? p?.live_camera_count),
     materialsCatalogCount: num(root.materialsCatalogCount ?? root.materials_catalog_count ?? p?.materialsCatalogCount ?? p?.materials_catalog_count),
     team: (Array.isArray(root.team) ? root.team : Array.isArray(p?.team) ? p.team : []) as TeamMember[],
-    milestones: (Array.isArray(root.milestones) ? root.milestones : Array.isArray(p?.milestones) ? p.milestones : []) as Milestone[],
+    milestones: (Array.isArray(root.milestones) ? root.milestones : Array.isArray(p?.milestones) ? p.milestones : [] as unknown[]).map(toMilestone) as Milestone[],
+  };
+}
+
+// The backend stores "Done" | "Active" | "Upcoming" with a free-text
+// date_label; older payloads used the lowercase trio and `date`.
+function toMilestone(raw: any): Milestone {
+  const key = String(raw?.status ?? "").toLowerCase();
+  return {
+    title: str(raw?.title) ?? "Untitled milestone",
+    date: str(raw?.date ?? raw?.dateLabel ?? raw?.date_label) ?? "",
+    status:
+      key === "done" || key === "completed" || key === "complete" ? "completed"
+      : key === "active" || key === "in-progress" || key === "in progress" ? "in-progress"
+      : "pending",
+  };
+}
+
+export type PaymentDue = { label: string; amount: number | null; date: string | null };
+
+// GET /projects/:id/payments → { milestones, paidTotal, scheduleTotal, dueMilestone }.
+export function toPaymentDue(raw: unknown): PaymentDue | null {
+  const root: any = (raw as any)?.data ?? raw;
+  const list: any[] = Array.isArray(root?.milestones) ? root.milestones : [];
+  const due = root?.dueMilestone ?? list.find(ms => ms?.status === "Due");
+  const label = str(due?.label);
+  if (!label) return null;
+  return {
+    label,
+    amount: num(due.amountInr ?? due.amount_inr ?? due.amount),
+    date: str(due.date ?? due.dateLabel ?? due.date_label),
   };
 }
 

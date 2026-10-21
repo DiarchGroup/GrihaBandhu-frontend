@@ -24,7 +24,7 @@ Use a distinct `PORT` for concurrent worktrees. All worktrees share whatever bac
 ## Production feedback loop
 
 GitHub Actions is the required repeatable gate. The release workflow publishes a standalone
-container only from `main`. A successful image build does not by itself verify authentication,
+container only through an explicit manual main-branch run. A successful image build does not by itself verify authentication,
 external backend reachability, WorkOS configuration, or production database migrations; those
 must be checked in the deployment environment.
 

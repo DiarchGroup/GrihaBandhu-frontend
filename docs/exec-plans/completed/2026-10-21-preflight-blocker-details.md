@@ -22,7 +22,7 @@ Extend existing read-only evidence with the missing diagnostic detail from the f
 ## Decision log
 
 - 2026-10-21: Preserve read-only status/index guards and fixed targets; expose no file contents or raw provider errors. No installs/restarts/migrations/credentials/provider sends are performed by the preflight.
-- 2026-10-21: Release author must map to DiarchGroup. The frontend PR needs a legitimate merge using that GitHub account; never rewrite commit metadata to impersonate it.
+- 2026-10-21: Release author must map to DiarchGroup. Require a genuine release commit authored by that account and verify the exact resulting commit. The account clicking merge alone is insufficient; never rewrite commit metadata to impersonate it.
 
 ## Verification
 
@@ -36,4 +36,4 @@ Revert these additive diagnostics/guard changes if needed; no production data ch
 
 8 safety tests including authorized identity, retained Git metadata and URL redaction; npm run verify passed:333 application tests/35 files,build/typecheck.
 
-No production workflow, migration, credential/grant change or provider send performed. Existing connection cannot dispatch workflows or author a GitHub merge as DiarchGroup. Operator and backup evidence remain explicit pending steps.
+No production workflow, migration, credential/grant change or provider send performed. Existing connection cannot dispatch workflows or author a release commit as DiarchGroup. Operator and backup evidence remain explicit pending steps.

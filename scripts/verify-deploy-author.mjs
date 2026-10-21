@@ -16,6 +16,6 @@ export async function verifyDeployAuthor(env = process.env, request = fetch) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const verified = await verifyDeployAuthor();
-  if (!verified) console.error('::error::Release commit must be authored by the Vercel-linked DiarchGroup GitHub account. Merge the reviewed PR while signed in as DiarchGroup.');
+  if (!verified) console.error('::error::Release commit must be genuinely authored by the Vercel-linked DiarchGroup GitHub account. The account clicking merge alone does not establish commit authorship. Verify the resulting release commit author before deploying.');
   process.exitCode = verified ? 0 : 1;
 }

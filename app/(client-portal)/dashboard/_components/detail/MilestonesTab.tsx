@@ -11,11 +11,6 @@ export default function MilestonesTab({ milestones }: { milestones: Milestone[] 
       <EmptyState
         icon={<Flag className="size-6" />}
         message="No milestones have been created for this project yet."
-        action={
-          <button className="h-10 px-6 mt-2 rounded-full border border-[#C9A24D]/40 bg-[#241E12] text-[#C9A24D] text-[12px] font-bold hover:bg-[#2E2617] transition-all cursor-pointer">
-            + Add Milestone
-          </button>
-        }
       />
     );
   }

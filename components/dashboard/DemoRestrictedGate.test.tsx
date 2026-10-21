@@ -57,7 +57,7 @@ describe("DemoRestrictedGate", () => {
     expect(html).toContain("max-w-[960px]");
     // Left preview screenshot image for Live Monitor
     expect(html).toContain("/customer/preview-live-monitor.webp");
-    expect(html).toContain("Live Monitor 24×7 Camera Surveillance");
+    expect(html).toContain("Site Monitoring Preview");
     // Gate text & buttons
     expect(html).toContain("Live Monitor");
     expect(html).toContain("Explore AI planner");

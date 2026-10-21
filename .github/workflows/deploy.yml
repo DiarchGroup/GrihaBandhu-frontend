@@ -29,8 +29,8 @@ jobs:
     # A BLOCKED deployment leaves the CLI polling forever, so cap the job instead of
     # letting it burn the 6-hour default.
     timeout-minutes: 20
-    # Fork PRs cannot read secrets; skip instead of failing the check.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    # Draft PRs are review-only and must not deploy. Forks cannot read secrets.
+    if: github.event_name != 'pull_request' || (github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository)
 
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}

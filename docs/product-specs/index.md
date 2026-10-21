@@ -48,3 +48,12 @@ happy path, failure/empty states, out-of-scope behavior, and verification eviden
 See [enquiry capture and honest operational states](enquiry-intake.md) for the audited behavior, CRM boundary and unavailable capabilities.
 
 - [Design revision requests and review](design-revisions.md): homeowner requests, staff feedback and included quota.
+
+## Homeowner overview
+
+The dashboard summarizes schedule pace, milestone stages, payment totals and the
+latest site log from existing project APIs. Payment cards respect `payment:view`;
+loading and failed reads never claim no payment is due or no site update exists.
+Project Insights are fixed rules over available data, not an AI/model call.
+Overdue milestones require a specific day and never flag a target due today.
+The customer milestone tab stays read-only; creation remains in the management UI.

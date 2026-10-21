@@ -200,7 +200,7 @@ export async function backendWrite<T = unknown>(
   const body = await res.json().catch(() => null);
 
   if (!res.ok) {
-    console.error(`[backendWrite] ${init.method} ${path} failed with status ${res.status}:`, body);
+    console.error(`[backendWrite] ${init.method} ${path} failed with status ${res.status}`);
     return {
       ok: false,
       status: res.status,

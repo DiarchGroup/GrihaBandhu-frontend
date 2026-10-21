@@ -33,7 +33,7 @@ describe("milestone BFF contract", () => {
     expect(mocks.write).toHaveBeenCalledWith("/api/v1/projects/project%2F1/milestones", expect.objectContaining({ method: "POST", body }));
   });
 
-  it.each([[], [PERMISSIONS.projectEdit]])("denies a caller without milestone:edit (%j)", async (permissions) => {
+  it.each([{ permissions: [] }, { permissions: [PERMISSIONS.projectEdit] }])("denies a caller without milestone:edit (%j)", async ({ permissions }) => {
     mocks.access.mockResolvedValue({ ok: true, data: { ...EMPTY_PROJECT_ACCESS, permissions } });
     expect((await POST(request(), params)).status).toBe(403);
     expect(mocks.write).not.toHaveBeenCalled();

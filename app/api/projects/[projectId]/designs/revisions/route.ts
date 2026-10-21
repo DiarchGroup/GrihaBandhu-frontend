@@ -9,7 +9,7 @@ export async function POST(request: Request, { params }: Params) {
   return proxyProjectWrite(
     request,
     projectId,
-    PERMISSIONS.drawingUploadRevision,
+    PERMISSIONS.drawingRequestRevision,
     `/api/v1/projects/${encodeURIComponent(projectId)}/designs/revisions`,
     designRevisionSchema
   );

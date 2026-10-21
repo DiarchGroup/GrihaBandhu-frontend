@@ -47,6 +47,8 @@ happy path, failure/empty states, out-of-scope behavior, and verification eviden
 
 See [enquiry capture and honest operational states](enquiry-intake.md) for the audited behavior, CRM boundary and unavailable capabilities.
 
+- [Design revision requests and review](design-revisions.md): homeowner requests, staff feedback and included quota.
+
 ## Homeowner overview
 
 The dashboard summarizes schedule pace, milestone stages, payment totals and the

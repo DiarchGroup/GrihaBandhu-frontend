@@ -1,5 +1,6 @@
 "use client";
 
+import RevisionRequests from "@/features/designs/revision-requests";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -78,6 +79,8 @@ export default function FloorPlansTab({ projectId }: { projectId: string }) {
   }, [plan]);
 
   return (
+    <div className="space-y-6">
+    <RevisionRequests projectId={projectId} />
     <TabSection title="Floor Plans" icon={<Ruler className="size-4" strokeWidth={1.75} />}>
       {isLoading ? (
         <Placeholder>
@@ -300,6 +303,7 @@ export default function FloorPlansTab({ projectId }: { projectId: string }) {
         </div>
       )}
     </TabSection>
+    </div>
   );
 }
 

@@ -1,8 +1,15 @@
 import { z } from "zod";
 
 export const designRevisionSchema = z.object({
-  drawingType: z.string().min(1),
-  details: z.string().min(3),
+  requestKey: z.string().uuid().optional(),
+  drawingType: z.enum(["2D floor plan", "3D elevation", "Electrical layout", "Plumbing layout", "Vastu plan", "floor-plan", "elevation", "electrical", "plumbing", "vastu"]),
+  details: z.string().trim().min(3).max(5000),
+});
+
+export const designRevisionReviewSchema = z.object({
+  status: z.enum(["In review", "Completed", "Rejected"]),
+  expectedStatus: z.enum(["Submitted", "In review"]),
+  note: z.string().trim().min(3).max(5000),
 });
 
 export const milestoneSchema = z.object({

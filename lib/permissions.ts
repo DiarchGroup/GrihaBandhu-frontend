@@ -14,6 +14,7 @@ export const PERMISSIONS = {
   // Gates the client's approve / request-changes actions on an estimate.
   estimateApprove: "estimate:approve",
   drawingView: "drawing:view",
+  drawingRequestRevision: "drawing:request_revision",
   drawingUploadRevision: "drawing:upload_revision",
   paymentView: "payment:view",
   paymentTriggerRequest: "payment:trigger_request",
@@ -33,7 +34,7 @@ export const CUSTOMER_PORTAL_PERMISSIONS: ReadonlyArray<string> = [
   PERMISSIONS.projectView,
   PERMISSIONS.dashboardView,
   PERMISSIONS.drawingView,
-  PERMISSIONS.drawingUploadRevision,
+  PERMISSIONS.drawingRequestRevision,
   PERMISSIONS.boqView,
   PERMISSIONS.boqCreateEstimate,
   PERMISSIONS.estimateGenerate,
@@ -64,6 +65,7 @@ export const PERMISSION_GROUPS: ReadonlyArray<{
     area: "Drawings",
     items: [
       { permission: PERMISSIONS.drawingView, label: "View drawings" },
+      { permission: PERMISSIONS.drawingRequestRevision, label: "Request design revisions" },
       { permission: PERMISSIONS.drawingUploadRevision, label: "Upload revisions" },
     ],
   },

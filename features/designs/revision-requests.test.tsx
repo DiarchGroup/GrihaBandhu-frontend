@@ -20,13 +20,13 @@ async function render() {
 }
 afterEach(async () => { await act(async () => root?.unmount()); container?.remove(); client?.clear(); vi.resetAllMocks(); mocks.permissions = []; });
 it("shows homeowner request history and feedback without review controls", async () => {
-  mocks.permissions = [PERMISSIONS.drawingRequestRevision];
+  mocks.permissions = [PERMISSIONS.drawingRequestRevision, PERMISSIONS.drawingUploadRevision];
   mocks.read.mockResolvedValue([{ ...row, status: "In review", review_note: "Checking your changes" }]);
   await render(); expect(mocks.read).toHaveBeenCalledWith("project_1", "designs/revisions");
   expect(container.textContent).toContain("Checking your changes"); expect(container.textContent).toContain("In review"); expect(container.querySelector("form")).toBeNull();
 });
 it("shows staff review controls only for open requests", async () => {
-  mocks.permissions = [PERMISSIONS.drawingUploadRevision]; mocks.read.mockResolvedValue([row, { ...row, id: "closed", status: "Completed" }]);
+  mocks.permissions = [PERMISSIONS.drawingReviewRevision]; mocks.read.mockResolvedValue([row, { ...row, id: "closed", status: "Completed" }]);
   await render(); expect(container.querySelectorAll("form")).toHaveLength(1);
   expect(container.querySelector("textarea")).toHaveAttribute("required");
   expect(Array.from(container.querySelectorAll("button")).find(b => b.textContent === "Save review")).toBeDisabled();

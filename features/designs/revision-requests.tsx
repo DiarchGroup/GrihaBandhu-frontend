@@ -15,7 +15,7 @@ type Revision = z.infer<typeof requestsSchema>[number];
 
 export default function RevisionRequests({ projectId }: { projectId: string }) {
   const { access } = useProjectAccess();
-  const canReview = hasPermission(access, PERMISSIONS.drawingUploadRevision);
+  const canReview = hasPermission(access, PERMISSIONS.drawingReviewRevision);
   const query = useQuery({
     queryKey: ["design-revisions", projectId],
     queryFn: async () => {

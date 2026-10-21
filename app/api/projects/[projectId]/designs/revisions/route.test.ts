@@ -9,7 +9,7 @@ const request = (body: unknown) => new Request("http://localhost/api", { method:
 const body = { drawingType: "2D floor plan", details: "  Move kitchen wall  " };
 beforeEach(() => {
   vi.resetAllMocks();
-  mocks.access.mockResolvedValue({ ok: true, data: { ...EMPTY_PROJECT_ACCESS, permissions: [PERMISSIONS.drawingRequestRevision] } });
+  mocks.access.mockResolvedValue({ ok: true, data: { ...EMPTY_PROJECT_ACCESS, permissions: [PERMISSIONS.drawingRequestRevision, PERMISSIONS.drawingUploadRevision] } });
   mocks.write.mockResolvedValue({ ok: true, status: 201, data: { id: "rev1" } });
 });
 it("lets a homeowner submit without upload authority and strips tenant and status fields", async () => {
@@ -23,7 +23,7 @@ it("denies homeowner review and unauthorized submission", async () => {
   expect(mocks.write).not.toHaveBeenCalled();
 });
 it("forwards a staff review with scoped encoded identifiers", async () => {
-  mocks.access.mockResolvedValue({ ok: true, data: { ...EMPTY_PROJECT_ACCESS, permissions: [PERMISSIONS.drawingUploadRevision] } });
+  mocks.access.mockResolvedValue({ ok: true, data: { ...EMPTY_PROJECT_ACCESS, permissions: [PERMISSIONS.drawingReviewRevision] } });
   const review = { status: "In review", expectedStatus: "Submitted", note: "Checking layout" };
   expect((await PATCH(request(review), params)).status).toBe(201);
   expect(mocks.write).toHaveBeenCalledWith("/api/v1/projects/project%2F1/designs/revisions/rev%2F1", expect.objectContaining({ method: "PATCH", body: review }));

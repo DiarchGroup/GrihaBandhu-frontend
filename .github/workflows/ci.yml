@@ -33,6 +33,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Test read-only preflight safety without production access
+        run: node --test scripts/production-preflight.checks.mjs
+
       - name: Validate agent harness
         run: npm run harness:check
 

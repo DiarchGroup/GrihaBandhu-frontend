@@ -77,7 +77,7 @@ describe("DemoRestrictedGate", () => {
     );
 
     expect(html).toContain("/customer/preview-payments.webp");
-    expect(html).toContain("Payments &amp; Escrow Billing Overview");
+    expect(html).toContain("Recorded Milestone Payments Overview");
     expect(html).toContain("Payments");
   });
 

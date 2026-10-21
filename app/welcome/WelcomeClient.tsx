@@ -338,7 +338,7 @@ export default function WelcomeClient({ user, destination }: WelcomeClientProps)
           © {new Date().getFullYear()} GRIHABANDHU. ALL RIGHTS RESERVED.
         </div>
         <div className="font-mono text-[9px] sm:text-[10px] text-muted-foreground/40 tracking-[0.2em] uppercase">
-          RERA REGISTERED · GRB-BIHAR-2026
+          A DIARCH GROUP PLATFORM
         </div>
       </footer>
     </main>

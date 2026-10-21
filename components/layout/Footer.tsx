@@ -97,7 +97,7 @@ export function Footer() {
 
           <div className="lux-footer-bottom">
             <div><strong>© 2026 GrihaBandhu</strong><span>A DiArch Group Platform</span></div>
-            <div><strong>RERA Registered</strong><span>Thoughtfully Built in India</span></div>
+            <div><strong>GrihaBandhu</strong><span>Thoughtfully Built in India</span></div>
           </div>
         </div>
     </footer>

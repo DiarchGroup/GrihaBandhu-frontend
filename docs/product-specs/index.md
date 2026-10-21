@@ -46,3 +46,5 @@ or its acceptance criteria, then link it here. A product spec should state users
 happy path, failure/empty states, out-of-scope behavior, and verification evidence.
 
 See [enquiry capture and honest operational states](enquiry-intake.md) for the audited behavior, CRM boundary and unavailable capabilities.
+
+- [Design revision requests and review](design-revisions.md): homeowner requests, staff feedback and included quota.

@@ -15,7 +15,7 @@ import {
   isForbidden,
   writeProjectResource,
 } from "@/lib/client/project-data";
-import { PERMISSIONS } from "@/lib/permissions";
+
 import PermissionGate from "@/components/dashboard/PermissionGate";
 import {
   SlidersHorizontal,
@@ -43,6 +43,8 @@ import {
   Maximize2,
   Briefcase
 } from "lucide-react";
+import RevisionRequests from "@/features/designs/revision-requests";
+import { hasPermission, PERMISSIONS } from "@/lib/permissions";
 import DrawingAddRow from "@/features/ai-planner/components/drawing-add-row";
 import DrawingDetailModal, {
   type DrawingDetail,
@@ -261,6 +263,7 @@ const drawingTypeOptions: SelectOption[] = [
   { value: "2D floor plan", label: "2D floor plan" },
   { value: "3D elevation", label: "3D elevation" },
   { value: "Electrical layout", label: "Electrical layout" },
+  { value: "Plumbing layout", label: "Plumbing layout" },
   { value: "Vastu plan", label: "Vastu plan" },
 ];
 
@@ -291,6 +294,15 @@ function normalizeDesignsPayload(raw: unknown): DesignsResponse {
   const body = root as Record<string, unknown> | null;
   const docs = Array.isArray(body?.documents) ? body!.documents : [];
   const rev = (body?.revisions ?? body?.revisionQuota ?? {}) as Record<string, unknown>;
+
+  const quota = {
+    freeLimit: rev.freeLimit ?? rev.free_limit,
+    used: rev.used,
+    remaining: rev.remaining,
+  };
+  if (![quota.freeLimit, quota.used, quota.remaining].every(value => typeof value === "number" && Number.isSafeInteger(value) && value >= 0) || quota.freeLimit === 0) {
+    throw new Error("Revision quota is unavailable. Please refresh before submitting a request.");
+  }
 
   return {
     documents: docs.map((entry, i) => {
@@ -333,9 +345,9 @@ function normalizeDesignsPayload(raw: unknown): DesignsResponse {
       } satisfies DesignDocument;
     }),
     revisions: {
-      freeLimit: Number(rev.freeLimit ?? rev.free_limit ?? 3),
-      used: Number(rev.used ?? 0),
-      remaining: Number(rev.remaining ?? 3),
+      freeLimit: quota.freeLimit as number,
+      used: quota.used as number,
+      remaining: quota.remaining as number,
     },
   };
 }
@@ -488,7 +500,8 @@ export default function DesignsPage() {
   // refetch (e.g. a new on-demand drawing invalidates the designs query).
   const [openDocId, setOpenDocId] = useState<string | null>(null);
 
-  const { projectId } = useProjectAccess();
+  const { projectId, access } = useProjectAccess();
+  const canRequestRevision = hasPermission(access, PERMISSIONS.drawingRequestRevision);
   const { data: project } = useQuery({
     queryKey: ["project", projectId],
     queryFn: () => fetchProjectResource<any>(projectId, ""),
@@ -691,13 +704,16 @@ export default function DesignsPage() {
     ];
   }, [documents, activeCategory, typeFilter, searchQuery, sortOrder]);
 
+  const revisionRequestKey = useRef<string | null>(null);
   const revisionMutation = useMutation({
-    mutationFn: (input: { drawingType: string; details: string }) =>
+    mutationFn: (input: { drawingType: string; details: string; requestKey: string }) =>
       writeProjectResource(projectId, "designs/revisions", input),
     onSuccess: () => {
-      showToast(`Revision request submitted for ${formData.drawingType}! Architect will respond within 3 working days.`);
+      revisionRequestKey.current = null;
+      showToast("Revision request submitted. Track its status and architect feedback below.");
       setFormData({ drawingType: "2D floor plan", details: "" });
       queryClient.invalidateQueries({ queryKey: ["designs", projectId] });
+      queryClient.invalidateQueries({ queryKey: ["design-revisions", projectId] });
     },
     onError: (err) => showToast(err instanceof Error ? err.message : "Unable to submit revision."),
   });
@@ -709,11 +725,13 @@ export default function DesignsPage() {
 
   const handleRevisionSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.details) {
-      showToast("Please enter the revision request details.");
+    if (!canRequestRevision || !data || data.revisions.remaining <= 0 || isError) return;
+    if (formData.details.trim().length < 3) {
+      showToast("Please enter at least 3 characters describing the changes.");
       return;
     }
-    revisionMutation.mutate(formData);
+    revisionRequestKey.current ??= crypto.randomUUID();
+    revisionMutation.mutate({ ...formData, details: formData.details.trim(), requestKey: revisionRequestKey.current });
   };
 
   const categories = [
@@ -733,7 +751,7 @@ export default function DesignsPage() {
 
         {/* TOAST */}
         {toastText && (
-          <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[9999] flex items-center gap-3 bg-[#121214]/95 backdrop-blur-xl text-white px-5 py-3.5 rounded-full border border-[#C9923B]/50 shadow-[0_20px_40px_rgba(0,0,0,0.55)] animate-fadeInUp select-none font-sans">
+          <div role="status" aria-live="polite" className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[9999] w-[calc(100%-2rem)] max-w-lg flex items-center gap-3 bg-[#121214]/95 backdrop-blur-xl text-white px-5 py-3.5 rounded-2xl sm:rounded-full border border-[#C9923B]/50 shadow-[0_20px_40px_rgba(0,0,0,0.55)] animate-fadeInUp select-none font-sans">
             <CheckCircle2 className="size-4 text-[#C9A24D]" />
             <span className="text-[13px] font-medium leading-tight">{toastText}</span>
           </div>
@@ -1079,6 +1097,8 @@ export default function DesignsPage() {
         ) : null}
 
         {/* ── 4. REVISION REQUEST MODULE ──────────────────────── */}
+        <RevisionRequests projectId={projectId} />
+
         <section id="revision-form-section" className="bg-[#0B0B0C] rounded-[32px] border border-[#C9923B]/70 shadow-[inset_0_0_90px_-20px_rgba(201,146,59,0.20)] overflow-hidden mt-8">
           <div className="grid gap-8 p-6 md:p-8 lg:grid-cols-2">
             {/* Left: the form, on its own inset card raised off the section ground. */}
@@ -1086,10 +1106,10 @@ export default function DesignsPage() {
               <div className="mb-7">
                 {/* Inline colour: `.dashboard-portal h2` outranks a utility class. */}
                 <h2 className="font-header text-[21px] leading-tight tracking-[-0.01em] mb-2.5" style={{ color: "#E9E7E4" }}>Request a Revision</h2>
-                <p className="text-[13.5px] text-white/55">Need changes? Submit a request and our architects will review it immediately.</p>
+                <p className="text-[13.5px] text-white/55">Submit a request for the project architect to review. Track progress and feedback below.</p>
               </div>
 
-              <form onSubmit={handleRevisionSubmit} className="space-y-6">
+              {canRequestRevision && <form onSubmit={handleRevisionSubmit} className="space-y-6">
                 <div className="space-y-5">
                   <div>
                     <label className="block font-header text-[14px] font-bold text-white/85 mb-3">01 / Drawing Type</label>
@@ -1108,7 +1128,9 @@ export default function DesignsPage() {
                     <textarea
                       className="w-full min-h-[105px] rounded-[18px] border border-white/[0.06] bg-[#0E0E0F] px-5 py-4 text-[14px] text-white outline-none focus:border-[#C9A24D]/50 focus:ring-2 focus:ring-[#C9A24D]/15 hover:border-white/15 transition-all placeholder:text-white/35 resize-none"
                       onChange={(e) => setFormData({ ...formData, details: e.target.value })}
-                      placeholder={'eg"- master bedroom extended by 2ft'}
+                      aria-label="Revision details"
+                      required minLength={3} maxLength={5000}
+                      placeholder="For example: extend the master bedroom by 2 ft"
                       value={formData.details}
                     />
                   </div>
@@ -1118,7 +1140,7 @@ export default function DesignsPage() {
                 <div className="flex justify-center pt-1">
                   <button
                     className="h-12 rounded-full px-7 text-[14px] font-medium transition-[filter] flex items-center justify-center gap-2.5 bg-[linear-gradient(100deg,#E3B25C_0%,#D7A44F_45%,#C08A33_100%)] hover:brightness-105 group disabled:opacity-60"
-                    disabled={revisionMutation.isPending}
+                    disabled={revisionMutation.isPending || !data || isError || data.revisions.remaining <= 0}
                     type="submit"
                     style={{ color: "#ffffff" }}
                   >
@@ -1132,7 +1154,8 @@ export default function DesignsPage() {
                     )}
                   </button>
                 </div>
-              </form>
+              </form>}
+              {canRequestRevision && data?.revisions.remaining === 0 && <p role="status" className="mt-4 text-white/70">All 3 included requests have been used. Paid revisions are not available online.</p>}
             </div>
 
             {/* Right: quota + policy notes, straight on the section ground. */}
@@ -1142,11 +1165,11 @@ export default function DesignsPage() {
               {/* Count and bar share a row — the bar reads as the count's gauge. */}
               <div className="rounded-[18px] bg-[#1A1A1B] px-5 py-4">
                 <div className="flex items-center justify-between gap-4">
-                  <p className="text-[14px] font-medium text-white/75">Free Revisions Left</p>
+                  <p className="text-[14px] font-medium text-white/75">Included requests left</p>
                   <History className="size-4 shrink-0 text-[#C9A24D]" strokeWidth={1.75} />
                 </div>
                 <div className="mt-2.5 flex items-center gap-4">
-                  <p className="text-[18px] font-semibold leading-none text-white tabular-nums">{data?.revisions.remaining ?? 3}</p>
+                  <p className="text-[18px] font-semibold leading-none text-white tabular-nums">{isLoading ? "…" : data?.revisions.remaining ?? "Unavailable"}</p>
                   <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/[0.08]">
                     <div
                       className="h-full rounded-full bg-[linear-gradient(90deg,#E3B25C_0%,#D9863A_100%)]"
@@ -1162,8 +1185,8 @@ export default function DesignsPage() {
                     <Clock className="size-4 text-[#C9A24D]" strokeWidth={1.75} />
                   </div>
                   <div>
-                    <p className="text-[14px] font-medium text-white/85 mb-1">Standard Turnaround</p>
-                    <p className="text-[12.5px] text-white/45">3-5 working days depending on complexity.</p>
+                    <p className="text-[14px] font-medium text-white/85 mb-1">Request policy</p>
+                    <p className="text-[12.5px] text-white/45">3 included requests per project. Each submitted request counts, including completed or rejected requests. The architect will share updates here; response times vary.</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-4">
@@ -1172,7 +1195,7 @@ export default function DesignsPage() {
                   </div>
                   <div>
                     <p className="text-[14px] font-medium text-white/85 mb-1">Additional Revisions</p>
-                    <p className="text-[12.5px] text-white/45">Billed at ₹5,000 per drawing after free quota is exhausted.</p>
+                    <p className="text-[12.5px] text-white/45">Paid revisions are not available online. No payment is collected through this form.</p>
                   </div>
                 </div>
               </div>

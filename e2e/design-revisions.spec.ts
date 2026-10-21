@@ -15,7 +15,7 @@ test.beforeAll(async () => {
     const url = new URL(req.url!, "http://localhost");
     const send = (data: unknown, status = 200) => { res.writeHead(status, { "content-type": "application/json" }); res.end(JSON.stringify(data)); };
     if (url.pathname.endsWith("/projects/mine")) return send([project]);
-    if (url.pathname.endsWith("/revision-test/me")) return send({ identity: { platformAdmin: false, organizationId: "org-test", orgRoles: ["member"] }, project: { roles: [{ id: architect ? "role_architect_designer" : "role_client_homeowner", name: architect ? "Architect/Designer" : "Client/Homeowner" }] }, permissions: ["project:view", "dashboard:view", "drawing:view", ...(architect ? ["drawing:upload_revision"] : ["drawing:request_revision"])] });
+    if (url.pathname.endsWith("/revision-test/me")) return send({ identity: { platformAdmin: false, organizationId: "org-test", orgRoles: ["member"] }, project: { roles: [{ id: architect ? "role_architect_designer" : "role_client_homeowner", name: architect ? "Architect/Designer" : "Client/Homeowner" }] }, permissions: ["project:view", "dashboard:view", "drawing:view", ...(architect ? ["drawing:upload_revision", "drawing:review_revision"] : ["drawing:request_revision", "drawing:upload_revision"])] });
     if (url.pathname.endsWith("/projects/revision-test")) return send(project);
     if (url.pathname.endsWith("/auth/me")) return send({ id: "test-user", name: "Test User", email: "test@example.com" });
     if (url.pathname.endsWith("/designs")) return send({ documents: [], revisions: { freeLimit: 3, used: requests.length, remaining: Math.max(3 - requests.length, 0) } });

@@ -15,6 +15,7 @@ export const PERMISSIONS = {
   estimateApprove: "estimate:approve",
   drawingView: "drawing:view",
   drawingRequestRevision: "drawing:request_revision",
+  drawingReviewRevision: "drawing:review_revision",
   drawingUploadRevision: "drawing:upload_revision",
   paymentView: "payment:view",
   paymentTriggerRequest: "payment:trigger_request",
@@ -66,6 +67,7 @@ export const PERMISSION_GROUPS: ReadonlyArray<{
     items: [
       { permission: PERMISSIONS.drawingView, label: "View drawings" },
       { permission: PERMISSIONS.drawingRequestRevision, label: "Request design revisions" },
+      { permission: PERMISSIONS.drawingReviewRevision, label: "Review design requests" },
       { permission: PERMISSIONS.drawingUploadRevision, label: "Upload revisions" },
     ],
   },

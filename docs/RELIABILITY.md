@@ -27,3 +27,7 @@ GitHub Actions is the required repeatable gate. The release workflow publishes a
 container only from `main`. A successful image build does not by itself verify authentication,
 external backend reachability, WorkOS configuration, or production database migrations; those
 must be checked in the deployment environment.
+
+## Manual release boundary (2026-10-21)
+
+GitHub CI still runs on pull requests and main pushes. Vercel deployment and GHCR image publication now run only through workflow_dispatch; merging does not invoke either workflow. Automatic Vercel Git deployment remains disabled in vercel.json. Select and invoke any later release explicitly after reviewing the coordinated backend migrations and disabled CRM integration. No deployment was invoked while establishing these gates.

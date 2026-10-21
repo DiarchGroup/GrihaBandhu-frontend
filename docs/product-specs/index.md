@@ -16,6 +16,8 @@ Last verified: 2026-10-21
 
 - Dashboard and analytics.
 - Project schedule, team, contractors, and live monitoring.
+- Customer dashboard milestones are read-only, including the empty state; no milestone creation
+  button is shown there.
 - Daily site log: supervisors post a summary, headcount, weather and photos from the site page;
   homeowners see the feed and today's figures on Live Monitor, admins under Photos and Updates.
   Camera tiles appear only when the project has cameras provisioned.

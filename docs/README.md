@@ -26,3 +26,5 @@ This directory is the versioned system of record for product and engineering kno
 
 Documents marked `Last verified` must be refreshed when their owning behavior changes. Run
 `npm run harness:check` to validate required structure, links, and freshness.
+
+Production release and recovery: [Deployment runbook](deployment.md).

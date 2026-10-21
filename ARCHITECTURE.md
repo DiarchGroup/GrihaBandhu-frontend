@@ -100,11 +100,11 @@ app/api routes -> validation/auth/scope -> backend (/api/v1)
 
 ## Deployment
 
-CI validates the harness, builds, type-checks, and runs unit tests. Vercel deployment and GHCR
-image publication require explicit manual workflow invocation; image publication is restricted to
-`main`. Frontend owns no database: backend migrations are separately reviewed and applied before
-any later production rollout. Environment contracts are documented in `.env.example`; production
-secrets remain outside the repository.
+CI validates the harness, builds, type-checks, and runs unit tests. Main pushes deploy through
+GitHub Actions after reusable CI passes. Production builds are staged without assigning domains,
+then backend/homepage health checks gate promotion. GHCR image publication stays manual.
+The frontend owns no database; backend deployment owns backups and Prisma migrations.
+See [deployment and recovery](docs/deployment.md).
 
 ## Audit corrections (2026-10-21)
 

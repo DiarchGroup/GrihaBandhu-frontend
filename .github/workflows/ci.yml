@@ -1,6 +1,7 @@
 name: CI
 
 on:
+  workflow_call:
   pull_request:
   push:
     branches: [main]
@@ -34,7 +35,7 @@ jobs:
         run: npm ci
 
       - name: Test read-only preflight safety without production access
-        run: node --test scripts/production-preflight.checks.mjs
+        run: node --test scripts/production-preflight.checks.mjs scripts/deploy-production.checks.mjs
 
       - name: Validate agent harness
         run: npm run harness:check

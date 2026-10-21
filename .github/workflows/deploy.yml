@@ -10,24 +10,29 @@ name: Deploy to Vercel
 # workflow is the only deploy path.
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
   group: deploy-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
+  validate:
+    uses: ./.github/workflows/ci.yml
+
   deploy:
+    needs: validate
     name: Build and deploy
     runs-on: ubuntu-latest
     # A BLOCKED deployment leaves the CLI polling forever, so cap the job instead of
     # letting it burn the 6-hour default.
     timeout-minutes: 20
-    # CI stays automatic; deployment requires an explicit manual invocation.
-    if: github.event_name == 'workflow_dispatch'
+    if: github.ref == 'refs/heads/main'
 
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
@@ -55,15 +60,5 @@ jobs:
       # The build runs on Vercel, not here. Every project environment variable is
       # of type `sensitive`, so `vercel pull` cannot read the values back and a
       # local `vercel build` would compile against the literal `[SENSITIVE]`.
-      - name: Deploy
-        run: |
-          set -euo pipefail
-          meta=(--meta "commit=$GITHUB_SHA" --meta "ref=$GITHUB_REF_NAME" --meta "run=$GITHUB_RUN_ID")
-          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
-            url=$(vercel deploy --prod --yes --token="$VERCEL_TOKEN" "${meta[@]}")
-            target=production
-          else
-            url=$(vercel deploy --yes --token="$VERCEL_TOKEN" "${meta[@]}")
-            target=preview
-          fi
-          echo "Deployed **$target**: $url" >> "$GITHUB_STEP_SUMMARY"
+      - name: Stage, health-check and promote production
+        run: bash scripts/deploy-production.sh

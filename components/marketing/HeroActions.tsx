@@ -113,15 +113,18 @@ export default function HeroActions({ initialState }: HeroActionsProps) {
 
   return (
     <div className="royal-hero-actions">
+      <Link href="/contact?source=hero" className="royal-hero-primary">
+        Request a consultation <ArrowRight size={15} />
+      </Link>
       {isLoggedIn ? (
-        <Link href={dashboardHref} className="royal-hero-primary">
+        <Link href={dashboardHref} className="royal-hero-secondary">
           Explore dashboard <ArrowRight size={15} />
         </Link>
       ) : (
         <button
           type="button"
           onClick={handleLogin}
-          className="royal-hero-primary"
+          className="royal-hero-secondary"
         >
           Explore dashboard <ArrowRight size={15} />
         </button>

@@ -24,7 +24,6 @@ import {
   Compass,
   Building2,
   Download,
-  Upload,
   Eye,
   Box,
   Clock,
@@ -710,7 +709,7 @@ export default function DesignsPage() {
       writeProjectResource(projectId, "designs/revisions", input),
     onSuccess: () => {
       revisionRequestKey.current = null;
-      showToast("Revision request submitted. Track its status and architect feedback below.");
+      showToast("Revision request submitted. Track status and architect feedback in Revision requests.");
       setFormData({ drawingType: "2D floor plan", details: "" });
       queryClient.invalidateQueries({ queryKey: ["designs", projectId] });
       queryClient.invalidateQueries({ queryKey: ["design-revisions", projectId] });
@@ -857,13 +856,13 @@ export default function DesignsPage() {
                 Download all
               </ToolbarButton>
 
-              <PrimaryCTAButton
+              {canRequestRevision && <PrimaryCTAButton
                 onClick={() => document.getElementById("revision-form-section")?.scrollIntoView({ behavior: "smooth" })}
-                icon={Upload}
+                icon={ArrowRight}
                 className={darkCta}
               >
-                Upload revision
-              </PrimaryCTAButton>
+                Request revision
+              </PrimaryCTAButton>}
             </ToolbarActions>
           </ToolbarContainer>
         </div>
@@ -1106,7 +1105,7 @@ export default function DesignsPage() {
               <div className="mb-7">
                 {/* Inline colour: `.dashboard-portal h2` outranks a utility class. */}
                 <h2 className="font-header text-[21px] leading-tight tracking-[-0.01em] mb-2.5" style={{ color: "#E9E7E4" }}>Request a Revision</h2>
-                <p className="text-[13.5px] text-white/55">Submit a request for the project architect to review. Track progress and feedback below.</p>
+                <p className="text-[13.5px] text-white/55">Submit a request for the project architect to review. Track progress and feedback in Revision requests.</p>
               </div>
 
               {canRequestRevision && <form onSubmit={handleRevisionSubmit} className="space-y-6">

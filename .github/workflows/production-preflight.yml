@@ -1,0 +1,39 @@
+name: Read-only production preflight
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: read-only-production-preflight
+  cancel-in-progress: false
+
+jobs:
+  inspect:
+    if: github.repository == 'DiarchGroup/GrihaBandhu-frontend' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Read existing Vercel project and production metadata only
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          umask 077
+          report=$(mktemp)
+          trap 'rm -f "$report"' EXIT
+          preflight_status=0
+          node scripts/production-preflight.mjs > "$report" || preflight_status=$?
+          cat "$report"
+          { echo 'Read-only evidence; this workflow never approves or starts deployment.'; echo '```json'; cat "$report"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$preflight_status"

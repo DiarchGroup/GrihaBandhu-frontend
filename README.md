@@ -52,8 +52,10 @@ Client components must never import `lib/server/**`.
 
 ## Deployment
 
-CI provisions PostgreSQL, migrates, seeds, builds, type-checks, and runs unit tests. Pushes to
-`main` publish the standalone Docker image to GHCR. Production secrets stay out of the repo.
+CI builds, type-checks, and runs unit and preflight-safety tests. Vercel deployment and GHCR
+publication require separate manual workflows; merging does not deploy. Before rollout, run the
+[read-only production preflight](docs/production-preflight.md) and review backend migrations and
+backup/rollback evidence. Production secrets stay out of the repo.
 
 ## Docs
 

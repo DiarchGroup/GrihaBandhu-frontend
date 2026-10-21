@@ -53,7 +53,7 @@ const FEATURE_PREVIEWS: Record<string, FeaturePreviewInfo> = {
     image: "/customer/preview-payments.webp",
     alt: "Recorded Milestone Payments Overview",
     tag: "Manual Milestone Payments",
-    desc: "Secure stage-wise milestone approvals and verified GST billing.",
+    desc: "Review recorded milestone payments and scheduled totals. Payments are confirmed manually by the project team.",
     objectPosition: "center top",
   },
 };

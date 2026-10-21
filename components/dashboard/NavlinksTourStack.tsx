@@ -98,7 +98,7 @@ const ALL_TOUR_CARDS: TourCard[] = [
     id: "payments",
     label: "Payments",
     path: "/payments",
-    line: "Authorize stage-wise milestone payments safely and download verified GST invoices.",
+    line: "Review recorded payments, scheduled balances and milestone status. Payments are confirmed manually by your project team.",
   },
 ];
 

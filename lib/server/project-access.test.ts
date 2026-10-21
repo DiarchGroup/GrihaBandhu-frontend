@@ -111,6 +111,11 @@ describe("session rotation", () => {
 });
 
 describe("fetchProjectAccess", () => {
+  it("does not grant demo permissions when the backend is unavailable", async () => {
+    fetchMock.mockResolvedValue(jsonResponse(503));
+    expect(await fetchProjectAccess("demo-123")).toMatchObject({ ok: false, failure: "unavailable" });
+  });
+
   it("parses permissions from /me", async () => {
     fetchMock.mockResolvedValue(
       jsonResponse(200, {

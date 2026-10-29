@@ -87,7 +87,9 @@ describe("UserActionTracker", () => {
     });
 
     expect(sid).toBe("sess_test_123");
-    expect(sessionStorage.getItem("grihabandhu_user_session_id")).toBe("sess_test_123");
+    expect(sessionStorage.getItem("grihabandhu_user_session_id")).toBe(
+      "sess_test_123",
+    );
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/v1/user-action/sessions/start",
       expect.objectContaining({
@@ -111,7 +113,9 @@ describe("UserActionTracker", () => {
 
   it("deduplicates identical activity events within debounce window", async () => {
     sessionStorage.setItem("grihabandhu_user_session_id", "sess_existing_456");
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) });
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue({ ok: true, json: async () => ({}) });
     vi.stubGlobal("fetch", fetchMock);
 
     // Call 1
@@ -157,4 +161,19 @@ describe("UserActionTracker", () => {
       }),
     );
   });
+  it.each([
+    { ok: false, body: {} },
+    { ok: true, body: { tracking: false, sessionId: null } },
+    { ok: true, body: {} },
+  ])(
+    "does not cache an unconfirmed or opted-out session",
+    async ({ ok, body }) => {
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValue({ ok, json: async () => body });
+      vi.stubGlobal("fetch", fetchMock);
+      await expect(userActionTracker.startSession()).resolves.toBeNull();
+      expect(sessionStorage.getItem("grihabandhu_user_session_id")).toBeNull();
+    },
+  );
 });

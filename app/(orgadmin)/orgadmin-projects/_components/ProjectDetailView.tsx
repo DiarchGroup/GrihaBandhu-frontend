@@ -2,8 +2,27 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Hash, User, Mail, Phone, Copy, Check, ChevronRight, CalendarDays, Home, CircleDollarSign, Pencil, Unlock, Loader2, ArrowRight } from "lucide-react";
-import { fetchProjectContacts, invalidateProjectCache, type Project } from "@/lib/projects";
+import {
+  Hash,
+  User,
+  Mail,
+  Phone,
+  Copy,
+  Check,
+  ChevronRight,
+  CalendarDays,
+  Home,
+  CircleDollarSign,
+  Pencil,
+  Unlock,
+  Loader2,
+  ArrowRight,
+} from "lucide-react";
+import {
+  fetchProjectContacts,
+  invalidateProjectCache,
+  type Project,
+} from "@/lib/projects";
 import { isDemoProject } from "@/lib/demo";
 import { convertProjectToRegular } from "@/lib/convert-project";
 import DemoProjectTag from "@/components/dashboard/DemoProjectTag";
@@ -29,7 +48,10 @@ import { isFinanceUserAccess } from "@/lib/roles";
 import DemoRestrictedGate from "@/components/dashboard/DemoRestrictedGate";
 
 export default function ProjectDetailView({
-  project, onSaved, backHref = "/orgadmin-projects", initialTab,
+  project,
+  onSaved,
+  backHref = "/orgadmin-projects",
+  initialTab,
 }: {
   project: Project;
   // Refetches the project after an edit so the header and stats update.
@@ -42,8 +64,21 @@ export default function ProjectDetailView({
 }) {
   const router = useRouter();
   const m = useProjectModel(project);
-  const pace = schedulePace({ progress: project.progressPercent ?? null, daysOnSite: m.daysOnSite, durationDays: m.durationDays });
-  const paceLabel = m.daysLeft < 0 && m.progress < 100 ? "Past end date" : pace ? ({ behind: "Behind schedule", on: "On schedule", ahead: "Ahead of schedule" }[pace.verdict]) : "Reported progress";
+  const pace = schedulePace({
+    progress: project.progressPercent ?? null,
+    daysOnSite: m.daysOnSite,
+    durationDays: m.durationDays,
+  });
+  const paceLabel =
+    m.daysLeft < 0 && m.progress < 100
+      ? "Past end date"
+      : pace
+        ? {
+            behind: "Behind schedule",
+            on: "On schedule",
+            ahead: "Ahead of schedule",
+          }[pace.verdict]
+        : "Reported progress";
 
   // Null outside a ProjectAccessProvider — the org-admin section renders this
   // view without one, and an admin is not permission-gated here. Only sections
@@ -65,7 +100,9 @@ export default function ProjectDetailView({
     const allowed = (key: string) => visibleTabs.some((t) => t.key === key);
     if (initialTab && allowed(initialTab)) return initialTab;
     // Overview is gated on dashboard:view, so it can be absent too.
-    return allowed("overview") ? "overview" : (visibleTabs[0]?.key ?? "overview");
+    return allowed("overview")
+      ? "overview"
+      : (visibleTabs[0]?.key ?? "overview");
   });
 
   useEffect(() => {
@@ -78,10 +115,13 @@ export default function ProjectDetailView({
   const [unlockError, setUnlockError] = useState<string | null>(null);
   const [unlockedSuccess, setUnlockedSuccess] = useState(false);
   const [resolvedEmail, setResolvedEmail] = useState<string | null>(
-    project.clientEmail || (m.clientEmail !== "-" ? m.clientEmail : null)
+    project.clientEmail || (m.clientEmail !== "-" ? m.clientEmail : null),
   );
   const [resolvedPhone, setResolvedPhone] = useState<string | null>(
-    project.clientPhone || project.customerPhone || (m as any).clientPhone || null
+    project.clientPhone ||
+      project.customerPhone ||
+      (m as any).clientPhone ||
+      null,
   );
 
   useEffect(() => {
@@ -96,7 +136,9 @@ export default function ProjectDetailView({
         if (c.clientPhone) setResolvedPhone(c.clientPhone);
       }
     });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [project.id, project.clientEmail, project.customerName]);
 
   const handleUnlockProject = async () => {
@@ -112,20 +154,38 @@ export default function ProjectDetailView({
         window.location.reload();
       }, 500);
     } catch (error) {
-      setUnlockError(error instanceof Error ? error.message : "Couldn't convert this project. Please refresh and try again.");
+      setUnlockError(
+        error instanceof Error
+          ? error.message
+          : "Couldn't convert this project. Please refresh and try again.",
+      );
     } finally {
       setUnlocking(false);
     }
   };
 
-  const formattedName = m.name ? m.name.replace(/\b[a-z]/g, (l) => l.toUpperCase()) : "";
-  const formattedCustomer = m.customer ? m.customer.replace(/\b[a-z]/g, (l) => l.toUpperCase()) : "";
+  const formattedName = m.name
+    ? m.name.replace(/\b[a-z]/g, (l) => l.toUpperCase())
+    : "";
+  const formattedCustomer = m.customer
+    ? m.customer.replace(/\b[a-z]/g, (l) => l.toUpperCase())
+    : "";
   const isDemo = isDemoProject(project.id, project) || m.projectType === "DEMO";
 
   return (
     <div className="flex flex-1 flex-col gap-5">
-      {unlockError && <p role="alert" className="rounded-xl border border-red-400/30 p-4 text-sm text-red-400">{unlockError}</p>}
-      <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-[13px]">
+      {unlockError && (
+        <p
+          role="alert"
+          className="rounded-xl border border-red-400/30 p-4 text-sm text-red-400"
+        >
+          {unlockError}
+        </p>
+      )}
+      <nav
+        aria-label="Breadcrumb"
+        className="flex items-center gap-2 text-[13px]"
+      >
         <button
           type="button"
           onClick={() => router.push(backHref)}
@@ -134,7 +194,9 @@ export default function ProjectDetailView({
           Project
         </button>
         <ChevronRight className="size-3.5 text-white/30" />
-        <span className="truncate font-semibold text-white capitalize">{formattedName}</span>
+        <span className="truncate font-semibold text-white capitalize">
+          {formattedName}
+        </span>
       </nav>
 
       <div className="flex flex-col gap-4">
@@ -155,12 +217,18 @@ export default function ProjectDetailView({
 
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           <span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-white capitalize">
-            <User className="size-3.5 shrink-0 text-[#C9A24D]" strokeWidth={2} />
+            <User
+              className="size-3.5 shrink-0 text-[#C9A24D]"
+              strokeWidth={2}
+            />
             {formattedCustomer}
           </span>
           {(resolvedEmail || (m.clientEmail && m.clientEmail !== "-")) && (
             <span className="inline-flex items-center gap-1.5 text-[12.5px] text-white/60">
-              <Mail className="size-3.5 shrink-0 text-[#C9A24D]" strokeWidth={1.75} />
+              <Mail
+                className="size-3.5 shrink-0 text-[#C9A24D]"
+                strokeWidth={1.75}
+              />
               {resolvedEmail || m.clientEmail}
             </span>
           )}
@@ -170,7 +238,10 @@ export default function ProjectDetailView({
               className="inline-flex items-center gap-1.5 text-[12.5px] text-white/60 transition-colors hover:text-white"
               title={`Call ${resolvedPhone.trim()}`}
             >
-              <Phone className="size-3.5 shrink-0 text-[#C9A24D]" strokeWidth={1.75} />
+              <Phone
+                className="size-3.5 shrink-0 text-[#C9A24D]"
+                strokeWidth={1.75}
+              />
               {resolvedPhone.trim()}
             </a>
           ) : null}
@@ -181,10 +252,28 @@ export default function ProjectDetailView({
 
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
           <HeroProgressCard percent={m.progress} note={paceLabel} />
-          <HeroStat label="Days on site" value={String(m.daysOnSite)} icon={<Home className="size-4" strokeWidth={1.75} />} />
-          <HeroStat label="Days left" value={String(m.daysLeft)} icon={<CalendarDays className="size-4" strokeWidth={1.75} />} />
-          <HeroStat label="Amount paid" value={inr(m.amountPaid)} note={inrInWords(m.amountPaid)} icon={<CircleDollarSign className="size-4" strokeWidth={1.75} />} />
-          <HeroStat label="Total budget" value={inr(m.totalBudget)} note={inrInWords(m.totalBudget)} icon={<CircleDollarSign className="size-4" strokeWidth={1.75} />} />
+          <HeroStat
+            label="Days on site"
+            value={String(m.daysOnSite)}
+            icon={<Home className="size-4" strokeWidth={1.75} />}
+          />
+          <HeroStat
+            label="Days left"
+            value={String(m.daysLeft)}
+            icon={<CalendarDays className="size-4" strokeWidth={1.75} />}
+          />
+          <HeroStat
+            label="Amount paid"
+            value={inr(m.amountPaid)}
+            note={inrInWords(m.amountPaid)}
+            icon={<CircleDollarSign className="size-4" strokeWidth={1.75} />}
+          />
+          <HeroStat
+            label="Total budget"
+            value={inr(m.totalBudget)}
+            note={inrInWords(m.totalBudget)}
+            icon={<CircleDollarSign className="size-4" strokeWidth={1.75} />}
+          />
         </div>
       </div>
 
@@ -196,7 +285,10 @@ export default function ProjectDetailView({
             </div>
             <div className="h-5 w-px bg-white/20 shrink-0" />
             <p className="text-[13px] text-white/90 truncate">
-              Convert from demo to regular and unlock the <strong className="font-semibold text-[#E5C158]">full potential.</strong>
+              Convert from demo to regular and unlock the{" "}
+              <strong className="font-semibold text-[#E5C158]">
+                full potential.
+              </strong>
             </p>
           </div>
 
@@ -252,36 +344,42 @@ export default function ProjectDetailView({
         </nav>
       </div>
 
-      {tab === "overview" ? <OverviewTab m={m} projectId={project.id} projectName={project.name} />
-        : tab === "milestones" ? <MilestonesTab />
-        : tab === "payments" ? (
-            <DemoRestrictedGate title="Payments" projectIdOverride={project.id}>
-              <PaymentsTab projectId={project.id} />
-            </DemoRestrictedGate>
-          )
-        : tab === "ai-planner" ? <AiPlannerTab projectId={project.id} />
-        : tab === "materials" ? (
-            <DemoRestrictedGate title="Material Hub" projectIdOverride={project.id}>
-              <MaterialsTab projectId={project.id} />
-            </DemoRestrictedGate>
-          )
-        : tab === "boq" ? (
-            <DemoRestrictedGate title="BOQ Estimator" projectIdOverride={project.id}>
-              <BoqTab projectId={project.id} />
-            </DemoRestrictedGate>
-          )
-        : tab === "floor-plans" ? <FloorPlansTab projectId={project.id} />
-        : tab === "documents" ? <DocumentsTab />
-        : tab === "photos" ? <PhotosTab projectId={project.id} />
-        : tab === "updates" ? <UpdatesTab projectId={project.id} />
-        // Explicit rather than a catch-all: with tabs filtered by permission, an
-        // unmatched key must render nothing instead of falling through to Camera.
-        : tab === "camera" ? (
-            <DemoRestrictedGate title="Live Monitor" projectIdOverride={project.id}>
-              <CameraTab projectId={project.id} />
-            </DemoRestrictedGate>
-          )
-        : null}
+      {tab === "overview" ? (
+        <OverviewTab m={m} projectId={project.id} projectName={project.name} />
+      ) : tab === "milestones" ? (
+        <MilestonesTab projectId={project.id} />
+      ) : tab === "payments" ? (
+        <DemoRestrictedGate title="Payments" projectIdOverride={project.id}>
+          <PaymentsTab projectId={project.id} />
+        </DemoRestrictedGate>
+      ) : tab === "ai-planner" ? (
+        <AiPlannerTab projectId={project.id} />
+      ) : tab === "materials" ? (
+        <DemoRestrictedGate title="Material Hub" projectIdOverride={project.id}>
+          <MaterialsTab projectId={project.id} />
+        </DemoRestrictedGate>
+      ) : tab === "boq" ? (
+        <DemoRestrictedGate
+          title="BOQ Estimator"
+          projectIdOverride={project.id}
+        >
+          <BoqTab projectId={project.id} />
+        </DemoRestrictedGate>
+      ) : tab === "floor-plans" ? (
+        <FloorPlansTab projectId={project.id} />
+      ) : tab === "documents" ? (
+        <DocumentsTab projectId={project.id} />
+      ) : tab === "photos" ? (
+        <PhotosTab projectId={project.id} />
+      ) : tab === "updates" ? (
+        <UpdatesTab projectId={project.id} />
+      ) : // Explicit rather than a catch-all: with tabs filtered by permission, an
+      // unmatched key must render nothing instead of falling through to Camera.
+      tab === "camera" ? (
+        <DemoRestrictedGate title="Live Monitor" projectIdOverride={project.id}>
+          <CameraTab projectId={project.id} />
+        </DemoRestrictedGate>
+      ) : null}
 
       <AddProjectModal
         open={editOpen}
@@ -325,9 +423,11 @@ function CopyableId({ id }: { id: string }) {
         title={copied ? "Copied" : "Copy project id"}
         className="grid size-6 shrink-0 place-items-center rounded-md text-white/40 transition-colors hover:bg-white/[0.06] hover:text-white cursor-pointer"
       >
-        {copied
-          ? <Check className="size-3.5 text-[#4ADE80]" strokeWidth={2.25} />
-          : <Copy className="size-3.5" strokeWidth={1.75} />}
+        {copied ? (
+          <Check className="size-3.5 text-[#4ADE80]" strokeWidth={2.25} />
+        ) : (
+          <Copy className="size-3.5" strokeWidth={1.75} />
+        )}
       </button>
     </span>
   );

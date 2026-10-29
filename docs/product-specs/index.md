@@ -1,6 +1,6 @@
 # Product Surface Catalog
 
-Last verified: 2026-10-21
+Last verified: 2026-10-29
 
 ## Public
 
@@ -37,7 +37,7 @@ Last verified: 2026-10-21
 
 - Cross-organization/project dashboard.
 - Project creation and project detail management.
-- Payment and team operations; shared material/GST catalog with platform-only rate creation. Generic document storage and notification/platform settings remain unavailable.
+- Payment and team operations; shared material/GST catalog with platform-only rate creation. Persisted project documents, private in-app notifications and account preferences are available; external delivery and platform-wide policy settings remain separate.
 - Administration uses the same authenticated visual system while preserving role and organization
   scope.
 
@@ -59,3 +59,5 @@ Overdue milestones require a specific day and never flag a target due today.
 The customer milestone tab stays read-only; creation remains in the management UI.
 
 - [Recorded project tools and recovery](recorded-project-tools.md): organization state, platform GST management, BOQ analysis, scoped staff planner, analytics and permission/conversion invariants.
+
+- [Persisted project workflows and account controls](persisted-workflows.md): immutable documents, private in-app inbox, scoped privacy controls, durable planner jobs and shared request limits.

@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ProjectAccessProvider } from "@/lib/client/project-access-context";
 import { toProjectAccess } from "@/lib/permissions";
+import { fetchPlannerJobs } from "../lib/jobs";
 import { usePlanner } from "./use-planner";
 import {
   fetchPlannerSession,
@@ -17,6 +18,12 @@ vi.mock("../lib/api", () => ({
   postPlannerGenerate: vi.fn(),
   postPlannerChat: vi.fn(),
   postPlannerDrawing: vi.fn(),
+}));
+vi.mock("../lib/jobs", () => ({
+  fetchPlannerJobs: vi.fn(),
+  fetchPlannerJob: vi.fn(),
+  waitForPlannerJob: vi.fn(),
+  clearPlannerPending: vi.fn(),
 }));
 let root: Root;
 let host: HTMLDivElement;
@@ -67,6 +74,7 @@ beforeEach(() => {
     globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
   ).IS_REACT_ACT_ENVIRONMENT = true;
   vi.resetAllMocks();
+  vi.mocked(fetchPlannerJobs).mockResolvedValue([]);
   vi.mocked(fetchPlannerSessions).mockResolvedValue([]);
   vi.mocked(fetchPlannerSession).mockResolvedValue(detail as never);
   client = new QueryClient({
@@ -153,4 +161,22 @@ describe("planner interruption and restoration", () => {
     expect(current.restoreError).toBeNull();
     expect(postPlannerGenerate).not.toHaveBeenCalled();
   });
+});
+
+it("restores saved preferences for an explicit new attempt without starting generation", async () => {
+  await mount();
+  await act(async () =>
+    current.restorePreferences({
+      bhk: "2",
+      floors: 1,
+      kitchen: "closed",
+      specials: [],
+      features: [],
+      vastu: "flexible",
+    }),
+  );
+  expect(current.state.sessionId).toBeNull();
+  expect(current.state.answers.bhk).toBe("2");
+  expect(current.plan).toBeNull();
+  expect(postPlannerGenerate).not.toHaveBeenCalled();
 });

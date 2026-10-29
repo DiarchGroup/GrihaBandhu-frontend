@@ -2,7 +2,18 @@ import { z } from "zod";
 
 export const designRevisionSchema = z.object({
   requestKey: z.string().uuid().optional(),
-  drawingType: z.enum(["2D floor plan", "3D elevation", "Electrical layout", "Plumbing layout", "Vastu plan", "floor-plan", "elevation", "electrical", "plumbing", "vastu"]),
+  drawingType: z.enum([
+    "2D floor plan",
+    "3D elevation",
+    "Electrical layout",
+    "Plumbing layout",
+    "Vastu plan",
+    "floor-plan",
+    "elevation",
+    "electrical",
+    "plumbing",
+    "vastu",
+  ]),
   details: z.string().trim().min(3).max(5000),
 });
 
@@ -13,6 +24,7 @@ export const designRevisionReviewSchema = z.object({
 });
 
 export const milestoneSchema = z.object({
+  requestKey: z.string().uuid().optional(),
   title: z.string().trim().min(1),
   date_label: z.string().trim().min(1),
   status: z.enum(["Done", "Active", "Upcoming"]),
@@ -76,13 +88,15 @@ const estimateRoomSchema = z.object({
   width: z.number().min(0.1).max(1000),
 });
 
-const estimateFloorSchema = z.object({
-  label: z.string().min(1).max(100),
-  builtUpArea: z.number().min(1).max(1_000_000).optional(),
-  rooms: z.array(estimateRoomSchema).optional(),
-}).refine((floor) => floor.builtUpArea !== undefined || floor.rooms?.length, {
-  message: "Provide built-up area or room dimensions",
-});
+const estimateFloorSchema = z
+  .object({
+    label: z.string().min(1).max(100),
+    builtUpArea: z.number().min(1).max(1_000_000).optional(),
+    rooms: z.array(estimateRoomSchema).optional(),
+  })
+  .refine((floor) => floor.builtUpArea !== undefined || floor.rooms?.length, {
+    message: "Provide built-up area or room dimensions",
+  });
 
 export const plannerEstimateSchema = z.object({
   plannerSessionId: z.string().min(1),
@@ -99,10 +113,15 @@ export const plannerEstimateSchema = z.object({
   internalWallThicknessMm: z.number().min(75).max(500),
   finishTier: z.enum(["ECONOMY", "STANDARD", "PREMIUM"]),
   floors: z.array(estimateFloorSchema).min(1).max(5),
-  materialSelections: z.array(z.object({
-    assemblyCode: z.string().min(1).max(100),
-    materialId: z.string().min(1).max(200),
-  })).max(20).optional(),
+  materialSelections: z
+    .array(
+      z.object({
+        assemblyCode: z.string().min(1).max(100),
+        materialId: z.string().min(1).max(200),
+      }),
+    )
+    .max(20)
+    .optional(),
 });
 
 export const recalculateEstimateSchema = plannerEstimateSchema.partial();

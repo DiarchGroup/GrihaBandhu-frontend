@@ -130,9 +130,13 @@ export default function SettingsView({
         </form>
       )}
       <p className="text-sm text-white/65">
-        Organization name is managed through your identity provider.
-        Notification delivery preferences are unavailable.
+        Organization name is managed through your identity provider. In-app
+        notifications and privacy controls are available in account preferences.
+        Email and SMS delivery are not enabled.
       </p>
+      <Link href="/account-preferences" className="mr-5 inline-block underline">
+        Account preferences
+      </Link>
       <Link href="/orgadmin-profile" className="inline-block underline">
         Account profile
       </Link>

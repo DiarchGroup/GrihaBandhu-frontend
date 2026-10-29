@@ -20,6 +20,7 @@ export default defineConfig({
     reuseExistingServer: false,
     env: {
       PORT: "3002",
+      NEXT_PUBLIC_GA_MEASUREMENT_ID: "",
       PLAYWRIGHT_TEST: "false",
       NEXT_PUBLIC_API_BASE_URL: "http://127.0.0.1:4312",
       BACKEND_ORIGIN: "http://127.0.0.1:4312",

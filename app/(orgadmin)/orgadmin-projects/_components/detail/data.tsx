@@ -1,9 +1,25 @@
 import { useMemo } from "react";
-import { Home, Milestone, CreditCard, FileText, Image as ImageIcon, MessageSquare, Camera, Sparkles, Package, Ruler, ClipboardList } from "lucide-react";
+import {
+  Home,
+  Milestone,
+  CreditCard,
+  FileText,
+  Image as ImageIcon,
+  MessageSquare,
+  Camera,
+  Sparkles,
+  Package,
+  Ruler,
+  ClipboardList,
+} from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { PERMISSIONS, type Permission } from "@/lib/permissions";
 import { orgLabel, type Project } from "@/lib/projects";
-import { derivedDays, formatScheduleDate, totalDurationDays } from "@/lib/schedule";
+import {
+  derivedDays,
+  formatScheduleDate,
+  totalDurationDays,
+} from "@/lib/schedule";
 import { isDemoProject } from "@/lib/demo";
 
 // FNV-1a hash → non-negative int.
@@ -48,17 +64,72 @@ export const TABS: Array<{
   icon: LucideIcon;
   permission?: Permission;
 }> = [
-  { key: "overview", label: "Overview", icon: Home, permission: PERMISSIONS.dashboardView },
-  { key: "milestones", label: "Milestones", icon: Milestone, permission: PERMISSIONS.milestoneEdit },
-  { key: "payments", label: "Payments", icon: CreditCard, permission: PERMISSIONS.paymentView },
-  { key: "ai-planner", label: "AI Planner", icon: Sparkles, permission: PERMISSIONS.drawingView },
-  { key: "materials", label: "Materials", icon: Package, permission: PERMISSIONS.boqCreateEstimate },
-  { key: "boq", label: "BOQ", icon: ClipboardList, permission: PERMISSIONS.boqView },
-  { key: "floor-plans", label: "Floor Plans", icon: Ruler, permission: PERMISSIONS.drawingView },
-  { key: "documents", label: "Documents", icon: FileText, permission: PERMISSIONS.documentApprove },
-  { key: "photos", label: "Photos", icon: ImageIcon, permission: PERMISSIONS.logCreate },
-  { key: "camera", label: "Camera", icon: Camera, permission: PERMISSIONS.cameraView },
-  { key: "updates", label: "Updates", icon: MessageSquare, permission: PERMISSIONS.logCreate },
+  {
+    key: "overview",
+    label: "Overview",
+    icon: Home,
+    permission: PERMISSIONS.dashboardView,
+  },
+  {
+    key: "milestones",
+    label: "Milestones",
+    icon: Milestone,
+    permission: PERMISSIONS.milestoneEdit,
+  },
+  {
+    key: "payments",
+    label: "Payments",
+    icon: CreditCard,
+    permission: PERMISSIONS.paymentView,
+  },
+  {
+    key: "ai-planner",
+    label: "AI Planner",
+    icon: Sparkles,
+    permission: PERMISSIONS.drawingView,
+  },
+  {
+    key: "materials",
+    label: "Materials",
+    icon: Package,
+    permission: PERMISSIONS.boqCreateEstimate,
+  },
+  {
+    key: "boq",
+    label: "BOQ",
+    icon: ClipboardList,
+    permission: PERMISSIONS.boqView,
+  },
+  {
+    key: "floor-plans",
+    label: "Floor Plans",
+    icon: Ruler,
+    permission: PERMISSIONS.drawingView,
+  },
+  {
+    key: "documents",
+    label: "Documents",
+    icon: FileText,
+    permission: PERMISSIONS.projectView,
+  },
+  {
+    key: "photos",
+    label: "Photos",
+    icon: ImageIcon,
+    permission: PERMISSIONS.logCreate,
+  },
+  {
+    key: "camera",
+    label: "Camera",
+    icon: Camera,
+    permission: PERMISSIONS.cameraView,
+  },
+  {
+    key: "updates",
+    label: "Updates",
+    icon: MessageSquare,
+    permission: PERMISSIONS.logCreate,
+  },
 ];
 
 export type ProjectModel = ReturnType<typeof buildModel>;
@@ -76,7 +147,12 @@ function buildModel(p: Project) {
   const daysLeft = derived?.daysRemaining ?? p.daysRemaining ?? 0;
   const durationDays = totalDurationDays(p.startDate, p.endDate);
 
-  const rawType = (p.projectType ?? (isDemoProject(p.id, p) ? "DEMO" : "REGULAR")).toString().trim().toUpperCase();
+  const rawType = (
+    p.projectType ?? (isDemoProject(p.id, p) ? "DEMO" : "REGULAR")
+  )
+    .toString()
+    .trim()
+    .toUpperCase();
   const projectType = rawType === "DEMO" ? "DEMO" : "REGULAR";
 
   return {
@@ -85,7 +161,9 @@ function buildModel(p: Project) {
     projectId: p.id || "-",
     customer: p.customerName?.trim() || "-",
     clientEmail: p.clientEmail?.trim() || "-",
-    clientPhone: (p.clientPhone ?? (p as any).customerPhone ?? (p as any).phone)?.trim() || null,
+    clientPhone:
+      (p.clientPhone ?? (p as any).customerPhone ?? (p as any).phone)?.trim() ||
+      null,
     organization: p.organizationId ? orgLabel(p.organizationId) : "-",
     location: p.location?.trim() || "-",
     status: p.status ?? "Active",

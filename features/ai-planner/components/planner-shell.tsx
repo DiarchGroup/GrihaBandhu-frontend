@@ -3,13 +3,22 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, CheckCircle2, Home, Loader2, RotateCcw, Sparkles, X } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Home,
+  Loader2,
+  RotateCcw,
+  Sparkles,
+  X,
+} from "lucide-react";
 import { fetchProjectResource, isForbidden } from "@/lib/client/project-data";
 import { useProjectAccess } from "@/lib/client/project-access-context";
 import { isDemoProject } from "@/lib/demo";
 import { cn } from "@/lib/utils";
 import { usePlanner } from "../hooks/use-planner";
 
+import PlannerJobHistory from "./planner-job-history";
 import { DrawingGallery } from "./drawing-gallery";
 import MissingFloors from "./missing-floors";
 import { GenerateProgress } from "./generate-progress";
@@ -56,6 +65,7 @@ function PlannerWorkspace() {
     stopWaiting,
     checkForPlan,
     clear,
+    restorePreferences,
   } = usePlanner();
 
   const { data: project } = useQuery({
@@ -77,7 +87,10 @@ function PlannerWorkspace() {
       : "";
   const projectLocation =
     project && !isForbidden(project)
-      ? (project.project?.location ?? project.project?.site_location ?? project.location ?? "")
+      ? (project.project?.location ??
+        project.project?.site_location ??
+        project.location ??
+        "")
       : "";
 
   const isGenerating = state.phase === "generating";
@@ -98,7 +111,9 @@ function PlannerWorkspace() {
 
   async function handleGenerate() {
     if (!ready) {
-      showToast(`Still need: ${missing.map((f) => FIELD_LABELS[f]).join(", ")}.`);
+      showToast(
+        `Still need: ${missing.map((f) => FIELD_LABELS[f]).join(", ")}.`,
+      );
       return;
     }
     await generate();
@@ -106,22 +121,29 @@ function PlannerWorkspace() {
 
   const [isDownloading, setIsDownloading] = useState(false);
   const isDemo = isDemoProject(projectId);
-  const [dismissedDemoNextSteps, setDismissedDemoNextSteps] = useState<boolean>(() => {
-    if (typeof window === "undefined") return false;
-    try {
-      return (
-        sessionStorage.getItem(`gb_demo_plan_nav_dismissed_${projectId || "demo"}`) === "true"
-      );
-    } catch {
-      return false;
-    }
-  });
+  const [dismissedDemoNextSteps, setDismissedDemoNextSteps] = useState<boolean>(
+    () => {
+      if (typeof window === "undefined") return false;
+      try {
+        return (
+          sessionStorage.getItem(
+            `gb_demo_plan_nav_dismissed_${projectId || "demo"}`,
+          ) === "true"
+        );
+      } catch {
+        return false;
+      }
+    },
+  );
 
   const handleDismissDemoNextSteps = () => {
     setDismissedDemoNextSteps(true);
     if (typeof window !== "undefined") {
       try {
-        sessionStorage.setItem(`gb_demo_plan_nav_dismissed_${projectId || "demo"}`, "true");
+        sessionStorage.setItem(
+          `gb_demo_plan_nav_dismissed_${projectId || "demo"}`,
+          "true",
+        );
       } catch {}
     }
   };
@@ -131,7 +153,9 @@ function PlannerWorkspace() {
     setDismissedDemoNextSteps(false);
     if (typeof window !== "undefined") {
       try {
-        sessionStorage.removeItem(`gb_demo_plan_nav_dismissed_${projectId || "demo"}`);
+        sessionStorage.removeItem(
+          `gb_demo_plan_nav_dismissed_${projectId || "demo"}`,
+        );
       } catch {}
     }
     showToast("Planner cleared - answer the questions to generate a new plan.");
@@ -141,8 +165,13 @@ function PlannerWorkspace() {
     if (!plan) return;
     try {
       setIsDownloading(true);
-      const { generatePlannerPDF } = await import("@/lib/client/planner-pdf-generator");
-      await generatePlannerPDF(projectName || "Untitled Project", plan, state.answers);
+      const { generatePlannerPDF } =
+        await import("@/lib/client/planner-pdf-generator");
+      await generatePlannerPDF(
+        projectName || "Untitled Project",
+        plan,
+        state.answers,
+      );
       showToast("Report downloaded successfully.");
     } catch (err) {
       console.error("PDF generation failed:", err);
@@ -160,121 +189,168 @@ function PlannerWorkspace() {
           AI STUDIO
         </h1>
         <div className="flex flex-col items-end">
-          <span className="text-white text-[14px] font-semibold capitalize">{projectName || "Untitled Project"}</span>
-          <span className="text-white/40 text-[11px] font-mono tracking-widest uppercase">AI Home Planner</span>
+          <span className="text-white text-[14px] font-semibold capitalize">
+            {projectName || "Untitled Project"}
+          </span>
+          <span className="text-white/40 text-[11px] font-mono tracking-widest uppercase">
+            AI Home Planner
+          </span>
         </div>
       </div>
 
       {/* --- WORKSPACE --- */}
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-      <div className="flex-1 flex flex-col overflow-hidden relative">
-        {/* Main Planner Workspace */}
-        <div className="flex-1 overflow-y-auto bg-[#070708] p-5 sm:p-8 relative pb-32">
-          
-          {/* Subtle architectural background texture */}
-          <div className="pointer-events-none absolute inset-0 opacity-[0.015] bg-[linear-gradient(rgba(255,255,255,0.8)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.8)_1px,transparent_1px)] bg-[size:40px_40px] z-0" />
+        <div className="flex-1 flex flex-col overflow-hidden relative">
+          {/* Main Planner Workspace */}
+          <div className="flex-1 overflow-y-auto bg-[#070708] p-5 sm:p-8 relative pb-32">
+            {/* Subtle architectural background texture */}
+            <div className="pointer-events-none absolute inset-0 opacity-[0.015] bg-[linear-gradient(rgba(255,255,255,0.8)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.8)_1px,transparent_1px)] bg-[size:40px_40px] z-0" />
 
-          <div className="relative z-10 w-full max-w-[1400px] mx-auto">
-            {restoreError && <div role="alert" className="mb-5 rounded-xl border border-amber-400/30 p-4 text-sm text-amber-200">
-              <p>Couldn't restore a saved plan: {restoreError}</p>
-              <button type="button" disabled={isChecking} onClick={() => void checkForPlan()} className="mt-3 underline disabled:opacity-50">{isChecking ? "Checking saved plan…" : "Check for saved plan"}</button>
-            </div>}
-            {/* Header */}
-            {!plan && !isGenerating && (
-              <div className="mb-6 pt-2">
-                <h2 className="font-[Canela,serif] text-[24px] sm:text-[28px] !text-white leading-tight mb-1">AI Home Planner</h2>
-                <p className="text-[14px] text-white/50 font-medium">Shape your home around your needs.</p>
-              </div>
-            )}
-
-            {/* Step navigation */}
-            <div className="mb-10">
-              <ProgressRail
-                answers={state.answers}
-                activeStepId={step?.id}
-                onEdit={edit}
+            <div className="relative z-10 w-full max-w-[1400px] mx-auto">
+              <PlannerJobHistory
+                onRestore={restorePreferences}
+                disabled={isGenerating}
               />
-            </div>
+              {restoreError && (
+                <div
+                  role="alert"
+                  className="mb-5 rounded-xl border border-amber-400/30 p-4 text-sm text-amber-200"
+                >
+                  <p>Couldn't restore a saved plan: {restoreError}</p>
+                  <button
+                    type="button"
+                    disabled={isChecking}
+                    onClick={() => void checkForPlan()}
+                    className="mt-3 underline disabled:opacity-50"
+                  >
+                    {isChecking
+                      ? "Checking saved plan…"
+                      : "Check for saved plan"}
+                  </button>
+                </div>
+              )}
+              {/* Header */}
+              {!plan && !isGenerating && (
+                <div className="mb-6 pt-2">
+                  <h2 className="font-[Canela,serif] text-[24px] sm:text-[28px] !text-white leading-tight mb-1">
+                    AI Home Planner
+                  </h2>
+                  <p className="text-[14px] text-white/50 font-medium">
+                    Shape your home around your needs.
+                  </p>
+                </div>
+              )}
 
-            {/* Interactive Question Area */}
-            {step && !isGenerating && !plan && (
-              <div className="mb-12 animate-fadeInUp">
-                <QuickReplies
-                  step={step}
+              {/* Step navigation */}
+              <div className="mb-10">
+                <ProgressRail
                   answers={state.answers}
-                  isEditing={state.editing !== null}
-                  disabled={isGenerating}
-                  onAnswer={(value, label) => answer(step.id, value, label)}
-                  onSkip={() => skip(step.id)}
-                  onBack={previousStep ? () => edit(previousStep.id) : undefined}
-                  onCancelEdit={cancelEdit}
+                  activeStepId={step?.id}
+                  onEdit={edit}
                 />
               </div>
-            )}
 
-            {/* Review Before Generation Bar */}
-            {ready && !plan && !isGenerating && (
-              <div className="mb-12 animate-fadeIn flex justify-center">
-                <button
-                  onClick={handleGenerate}
-                  className="bg-gradient-to-b from-[#C9A24D] to-[#9A7A38] text-black text-[15px] font-bold px-10 py-4 rounded-full flex items-center gap-3 hover:opacity-90 transition-opacity cursor-pointer shadow-[0_0_20px_rgba(201,162,77,0.3)] hover:-translate-y-1 transform"
-                >
-                  <Sparkles className="size-5" />
-                  Generate My Plan →
-                </button>
-              </div>
-            )}
-
-            {/* Full width — no centred cap, so plans and drawings use the whole canvas. */}
-            <div className="w-full">
-            {isRestoring && !plan ? (
-              <div className="flex h-[40vh] items-center justify-center">
-                <div className="flex flex-col items-center gap-3">
-                  <Loader2 className="size-6 animate-spin text-[#C9A24D]" />
-                  <span className="text-[10px] text-zinc-400 font-extrabold uppercase tracking-widest font-mono">
-                    Restoring your last plan…
-                  </span>
+              {/* Interactive Question Area */}
+              {step && !isGenerating && !plan && (
+                <div className="mb-12 animate-fadeInUp">
+                  <QuickReplies
+                    step={step}
+                    answers={state.answers}
+                    isEditing={state.editing !== null}
+                    disabled={isGenerating}
+                    onAnswer={(value, label) => answer(step.id, value, label)}
+                    onSkip={() => skip(step.id)}
+                    onBack={
+                      previousStep ? () => edit(previousStep.id) : undefined
+                    }
+                    onCancelEdit={cancelEdit}
+                  />
                 </div>
-              </div>
-            ) : isGenerating ? (
-              <div className="flex h-[40vh] items-center justify-center">
-                <GenerateProgress onStopWaiting={stopWaiting} />
-              </div>
-            ) : state.phase === "aborted" || state.phase === "failed" ? (
-              <Notice
-                title={state.phase === "aborted" ? "Stopped waiting for generation" : "Generation failed"}
-                body={state.error ?? "The backend may still finish and save your plan. Check for it before starting another generation."}
-                actionLabel={state.phase === "aborted" ? (isChecking ? "Checking saved plan…" : "Check for saved plan") : "Try again"}
-                onAction={state.phase === "aborted" ? checkForPlan : handleGenerate}
-              />
-            ) : plan ? (
-              <div className="space-y-6 pb-24">
-                <PlanSummary plan={plan} answers={state.answers} drawingFloor={drawingFloor} onRevise={reviseFloors}>
-                  <MissingFloors
-                    projectId={projectId}
-                    sessionId={state.sessionId}
-                    plan={plan}
-                    drawingFloor={drawingFloor}
-                    onGenerated={checkForPlan}
+              )}
+
+              {/* Review Before Generation Bar */}
+              {ready && !plan && !isGenerating && (
+                <div className="mb-12 animate-fadeIn flex justify-center">
+                  <button
+                    onClick={handleGenerate}
+                    className="bg-gradient-to-b from-[#C9A24D] to-[#9A7A38] text-black text-[15px] font-bold px-10 py-4 rounded-full flex items-center gap-3 hover:opacity-90 transition-opacity cursor-pointer shadow-[0_0_20px_rgba(201,162,77,0.3)] hover:-translate-y-1 transform"
+                  >
+                    <Sparkles className="size-5" />
+                    Generate My Plan →
+                  </button>
+                </div>
+              )}
+
+              {/* Full width — no centred cap, so plans and drawings use the whole canvas. */}
+              <div className="w-full">
+                {isRestoring && !plan ? (
+                  <div className="flex h-[40vh] items-center justify-center">
+                    <div className="flex flex-col items-center gap-3">
+                      <Loader2 className="size-6 animate-spin text-[#C9A24D]" />
+                      <span className="text-[10px] text-zinc-400 font-extrabold uppercase tracking-widest font-mono">
+                        Restoring your last plan…
+                      </span>
+                    </div>
+                  </div>
+                ) : isGenerating ? (
+                  <div className="flex h-[40vh] items-center justify-center">
+                    <GenerateProgress onStopWaiting={stopWaiting} />
+                  </div>
+                ) : state.phase === "aborted" || state.phase === "failed" ? (
+                  <Notice
+                    title={
+                      state.phase === "aborted"
+                        ? "Stopped waiting for generation"
+                        : "Generation failed"
+                    }
+                    body={
+                      state.error ??
+                      "The backend may still finish and save your plan. Check for it before starting another generation."
+                    }
+                    actionLabel={
+                      state.phase === "aborted"
+                        ? isChecking
+                          ? "Checking saved plan…"
+                          : "Check for saved plan"
+                        : "Try again"
+                    }
+                    onAction={
+                      state.phase === "aborted" ? checkForPlan : handleGenerate
+                    }
                   />
-                  <DrawingGallery
-                    drawings={plan.drawings}
-                    projectName={projectName}
-                    onGenerate={handleGenerate}
-                    canGenerate={ready}
-                    isDrawing={!!drawingFloor}
-                  />
-                </PlanSummary>
+                ) : plan ? (
+                  <div className="space-y-6 pb-24">
+                    <PlanSummary
+                      plan={plan}
+                      answers={state.answers}
+                      drawingFloor={drawingFloor}
+                      onRevise={reviseFloors}
+                    >
+                      <MissingFloors
+                        projectId={projectId}
+                        sessionId={state.sessionId}
+                        plan={plan}
+                        drawingFloor={drawingFloor}
+                        onGenerated={checkForPlan}
+                      />
+                      <DrawingGallery
+                        drawings={plan.drawings}
+                        projectName={projectName}
+                        onGenerate={handleGenerate}
+                        canGenerate={ready}
+                        isDrawing={!!drawingFloor}
+                      />
+                    </PlanSummary>
+                  </div>
+                ) : ready ? (
+                  <ProjectBrief answers={state.answers} onEdit={edit} />
+                ) : null}
               </div>
-            ) : ready ? (
-              <ProjectBrief answers={state.answers} onEdit={edit} />
-            ) : null}
             </div>
           </div>
         </div>
       </div>
-    </div>
-      
+
       {/* Sticky Action Bar */}
       {plan && (
         <div className="fixed bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-3 z-50 bg-[#121214]/90 backdrop-blur-xl border border-white/10 px-4 py-3 rounded-full shadow-[0_20px_40px_rgba(0,0,0,0.5)]">
@@ -322,7 +398,9 @@ function PlannerWorkspace() {
       {toastText && (
         <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[9999] flex items-center gap-3 bg-[#121214] backdrop-blur-xl text-white px-5 py-3.5 rounded-full border border-[#C9923B]/60 shadow-[0_20px_40px_rgba(0,0,0,0.15)] animate-fadeIn select-none font-sans">
           <CheckCircle2 className="size-4 text-[#D4A34A]" />
-          <span className="text-[13px] font-medium leading-tight">{toastText}</span>
+          <span className="text-[13px] font-medium leading-tight">
+            {toastText}
+          </span>
         </div>
       )}
 
@@ -340,14 +418,19 @@ function PlannerWorkspace() {
                   Plan Generated Successfully!
                 </h4>
                 <p className="!font-sans text-[11px] sm:text-[11.5px] text-white/70 leading-snug mt-0.5">
-                  To see the design go to design page or to see the project detail go to dashboard page.
+                  To see the design go to design page or to see the project
+                  detail go to dashboard page.
                 </p>
               </div>
 
               {/* Actions */}
               <div className="flex items-center gap-2 shrink-0 self-end sm:self-center !font-sans">
                 <Link
-                  href={projectId ? `/designs?project=${encodeURIComponent(projectId)}` : "/designs"}
+                  href={
+                    projectId
+                      ? `/designs?project=${encodeURIComponent(projectId)}`
+                      : "/designs"
+                  }
                   onClick={handleDismissDemoNextSteps}
                   className="inline-flex h-7.5 sm:h-8 items-center justify-center gap-1.5 rounded-full bg-[#E5C158] hover:bg-[#F3CE65] px-3.5 text-[11.5px] sm:text-[12px] font-semibold text-[#0A0A0B] transition-all active:scale-[0.98] shadow-[0_2px_12px_rgba(229,193,88,0.35)] whitespace-nowrap !font-sans cursor-pointer"
                 >
@@ -356,7 +439,11 @@ function PlannerWorkspace() {
                 </Link>
 
                 <Link
-                  href={projectId ? `/dashboard?project=${encodeURIComponent(projectId)}` : "/dashboard"}
+                  href={
+                    projectId
+                      ? `/dashboard?project=${encodeURIComponent(projectId)}`
+                      : "/dashboard"
+                  }
                   onClick={handleDismissDemoNextSteps}
                   className="inline-flex h-7.5 sm:h-8 items-center justify-center gap-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 px-3 text-[11.5px] sm:text-[12px] font-medium text-white transition-all active:scale-[0.98] whitespace-nowrap !font-sans cursor-pointer"
                 >
@@ -382,8 +469,6 @@ function PlannerWorkspace() {
   );
 }
 
-
-
 function Notice({
   title,
   body,
@@ -398,7 +483,9 @@ function Notice({
   return (
     <div className="animate-fadeIn bg-[#121214] rounded-[28px] border border-[#C9923B]/45 p-8 text-center flex flex-col items-center gap-3">
       <h3 className="text-[15px] font-semibold text-white">{title}</h3>
-      <p className="text-[13.5px] text-white/50 max-w-md whitespace-pre-line">{body}</p>
+      <p className="text-[13.5px] text-white/50 max-w-md whitespace-pre-line">
+        {body}
+      </p>
       <button
         type="button"
         onClick={onAction}

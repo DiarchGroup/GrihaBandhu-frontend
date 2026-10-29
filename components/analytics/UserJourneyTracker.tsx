@@ -1,8 +1,12 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { userActionTracker, resolveModuleAndCategory } from "@/lib/client/user-action";
+import { accountRequest, preferencesSchema } from "@/features/account/api";
+import {
+  userActionTracker,
+  resolveModuleAndCategory,
+} from "@/lib/client/user-action";
 
 /**
  * UserJourneyTracker mounts in authenticated layouts.
@@ -20,10 +24,35 @@ export default function UserJourneyTracker({
 }) {
   const pathname = usePathname();
   const lastPathRef = useRef<string>("");
+  const [enabled, setEnabled] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    let preferenceChanged = false;
+    void accountRequest("account/preferences", preferencesSchema)
+      .then((value) => {
+        if (alive && !preferenceChanged) setEnabled(value.analyticsEnabled);
+      })
+      .catch(() => undefined);
+    const changed = (event: Event) => {
+      const detail = (event as CustomEvent<{ analyticsEnabled?: boolean }>)
+        .detail;
+      if (typeof detail?.analyticsEnabled === "boolean") {
+        preferenceChanged = true;
+        lastPathRef.current = "";
+        setEnabled(detail.analyticsEnabled);
+        if (!detail.analyticsEnabled) userActionTracker.reset();
+      }
+    };
+    window.addEventListener("account-preferences-changed", changed);
+    return () => {
+      alive = false;
+      window.removeEventListener("account-preferences-changed", changed);
+    };
+  }, []);
 
   useEffect(() => {
     // Check if path actually changed
-    if (!pathname || pathname === lastPathRef.current) return;
+    if (!enabled || !pathname || pathname === lastPathRef.current) return;
     lastPathRef.current = pathname;
 
     const { moduleName } = resolveModuleAndCategory(pathname);
@@ -39,7 +68,7 @@ export default function UserJourneyTracker({
         title: typeof document !== "undefined" ? document.title : "",
       },
     });
-  }, [pathname, projectId, organizationId]);
+  }, [pathname, projectId, organizationId, enabled]);
 
   useEffect(() => {
     const handleUnload = () => {

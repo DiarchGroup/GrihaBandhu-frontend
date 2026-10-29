@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import { expect, test, type BrowserContext } from "@playwright/test";
 
@@ -18,6 +19,7 @@ let paymentReads = 0;
 let hidePayment = false;
 let gstRows: Record<string, unknown>[];
 let savedPlan: boolean;
+let jobs: Record<string, unknown>[] = [];
 const projectId = "feature-fixture";
 const project = () => ({
   id: projectId,
@@ -213,6 +215,47 @@ test.beforeAll(async () => {
         project: { progressPercent: 20, daysOnSite: 10, daysRemaining: 100 },
         milestones: [{ id: "ms1", title: "Foundation", status: "Done" }],
       });
+    if (path.endsWith("/account/preferences"))
+      return send({ inAppNotifications: true, analyticsEnabled: false });
+    if (path.endsWith("/notifications"))
+      return send({ items: [], unreadCount: 0, nextBefore: null });
+    if (path.includes("/ai-planner/jobs")) {
+      if (path.endsWith("/jobs")) return send(jobs);
+      if (req.method === "POST" && path.endsWith("/generate")) {
+        const body = await json();
+        const existing = jobs.find((job) => job.requestKey === body.requestKey);
+        if (existing) return send(existing, 202);
+        generations++;
+        const job = {
+          id: randomUUID(),
+          projectId,
+          finishedAt: null,
+          preferences,
+          requestKey: body.requestKey,
+          sessionId: "session1",
+          kind: "GENERATE",
+          status: "RUNNING",
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          result: null,
+          errorCode: null,
+        };
+        jobs.unshift(job);
+        setTimeout(() => {
+          savedPlan = true;
+          Object.assign(job, {
+            status: "SUCCEEDED",
+            result: { sessionId: "session1", result: plan },
+          });
+        }, 3000);
+        return send(job, 202);
+      }
+      const id = path.split("/").at(-1);
+      return send(
+        jobs.find((job) => job.id === id) ?? {},
+        jobs.some((job) => job.id === id) ? 200 : 404,
+      );
+    }
     if (path.includes("/ai-planner/sessions")) {
       if (plannerFails) {
         plannerFails = false;
@@ -259,7 +302,12 @@ test.beforeAll(async () => {
     server.listen(4312, "127.0.0.1", resolve),
   );
 });
-test.beforeEach(() => {
+test.beforeEach(async ({ context }) => {
+  await context.route(
+    /https?:\/\/(?:www\.)?(?:googletagmanager|google-analytics)\.com\//,
+    (route) => route.abort(),
+  );
+  jobs = [];
   state = null;
   saveFails = true;
   gstFails = true;
@@ -530,6 +578,7 @@ test("interrupted generation checks persisted work without starting another gene
   await expect(
     page.getByRole("heading", { name: "Stopped waiting for generation" }),
   ).toBeVisible();
+  await expect.poll(() => jobs[0]?.status).toBe("SUCCEEDED");
   await page
     .getByRole("button", { name: "Check for saved plan", exact: true })
     .click();

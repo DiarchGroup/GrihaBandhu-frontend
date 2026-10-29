@@ -1,3 +1,4 @@
+import { durablePlannerRequest, type PlannerJob } from "./jobs";
 import { DRAWING_TYPES, type DrawingType } from "./drawing-types";
 import {
   fetchProjectResource,
@@ -93,11 +94,14 @@ function asString(value: unknown): string {
 }
 
 function asStrings(value: unknown): string[] {
-  return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string" && !!v) : [];
+  return Array.isArray(value)
+    ? value.filter((v): v is string => typeof v === "string" && !!v)
+    : [];
 }
 
 function asDrawingType(value: unknown): DrawingType | null {
-  return typeof value === "string" && (DRAWING_TYPES as readonly string[]).includes(value)
+  return typeof value === "string" &&
+    (DRAWING_TYPES as readonly string[]).includes(value)
     ? (value as DrawingType)
     : null;
 }
@@ -147,11 +151,16 @@ function toDrawings(projectId: string, raw: unknown): PlannerDrawing[] {
     const record = asRecord(entry);
     if (!record) return [];
 
-    const drawingType = asDrawingType(record.drawingType ?? record.drawing_type);
+    const drawingType = asDrawingType(
+      record.drawingType ?? record.drawing_type,
+    );
     const src = toImageSrc(projectId, record);
     if (!drawingType || !src) return [];
 
-    const id = typeof record.id === "string" && record.id ? record.id : `drawing-${index}`;
+    const id =
+      typeof record.id === "string" && record.id
+        ? record.id
+        : `drawing-${index}`;
     return [{ id, floor: asString(record.floor), drawingType, src }];
   });
 }
@@ -209,7 +218,10 @@ function toHistory(raw: unknown): PlannerHistoryEntry[] {
     if (!message) return [];
     return [
       {
-        id: typeof record.id === "string" && record.id ? record.id : `msg-${index}`,
+        id:
+          typeof record.id === "string" && record.id
+            ? record.id
+            : `msg-${index}`,
         sender: record.sender === "user" ? "user" : "bot",
         message,
         createdAt: asString(record.createdAt ?? record.created_at),
@@ -234,8 +246,10 @@ function toSessionSummaries(raw: unknown): PlannerSessionSummary[] {
         createdAt: asString(record.createdAt ?? record.created_at),
         summary: asString(record.summary),
         hasPlan: record.hasPlan === true,
-        drawingCount: typeof record.drawingCount === "number" ? record.drawingCount : 0,
-        messageCount: typeof record.messageCount === "number" ? record.messageCount : 0,
+        drawingCount:
+          typeof record.drawingCount === "number" ? record.drawingCount : 0,
+        messageCount:
+          typeof record.messageCount === "number" ? record.messageCount : 0,
       },
     ];
   });
@@ -259,7 +273,7 @@ function assertVisible<T>(payload: T | Forbidden): T {
 export async function postPlannerChat(
   projectId: string,
   input: { sessionId?: string; message: string },
-  signal?: AbortSignal
+  signal?: AbortSignal,
 ): Promise<{ sessionId: string; reply: string }> {
   // writeProjectResource throws on 403 with the BFF's error text; no FORBIDDEN
   // sentinel on the write path (see project-data.ts).
@@ -269,7 +283,7 @@ export async function postPlannerChat(
     input,
     {
       ...(signal ? { signal } : {}),
-    }
+    },
   );
 
   const body = asRecord(payload);
@@ -284,15 +298,15 @@ export async function postPlannerChat(
 export async function postPlannerGenerate(
   projectId: string,
   payload: GeneratePayload,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  onAccepted?: (job: PlannerJob) => void,
 ): Promise<{ sessionId: string; plan: PlannerPlan }> {
-  const raw = await writeProjectResource<unknown>(
+  const raw = await durablePlannerRequest(
     projectId,
-    `${RESOURCE}/generate`,
+    "generate",
     payload,
-    {
-      ...(signal ? { signal } : {}),
-    }
+    signal,
+    onAccepted,
   );
 
   const body = asRecord(raw);
@@ -321,16 +335,9 @@ export async function postPlannerGenerate(
 export async function postPlannerDrawing(
   projectId: string,
   input: { sessionId: string; floor: string; drawingType: DrawingType },
-  signal?: AbortSignal
+  signal?: AbortSignal,
 ): Promise<PlannerDrawing | null> {
-  const raw = await writeProjectResource<unknown>(
-    projectId,
-    `${RESOURCE}/drawings`,
-    input,
-    {
-      ...(signal ? { signal } : {}),
-    }
-  );
+  const raw = await durablePlannerRequest(projectId, "drawings", input, signal);
 
   const body = asRecord(raw);
   // toImageSrc drops anything that is not a path under this project's planner
@@ -339,23 +346,23 @@ export async function postPlannerDrawing(
 }
 
 export async function fetchPlannerSessions(
-  projectId: string
+  projectId: string,
 ): Promise<PlannerSessionSummary[]> {
   const payload = assertVisible(
-    await fetchProjectResource<unknown>(projectId, `${RESOURCE}/sessions`)
+    await fetchProjectResource<unknown>(projectId, `${RESOURCE}/sessions`),
   );
   return toSessionSummaries(payload);
 }
 
 export async function fetchPlannerSession(
   projectId: string,
-  sessionId: string
+  sessionId: string,
 ): Promise<PlannerSessionDetail> {
   const payload = assertVisible(
     await fetchProjectResource<unknown>(
       projectId,
-      `${RESOURCE}/sessions/${encodeURIComponent(sessionId)}`
-    )
+      `${RESOURCE}/sessions/${encodeURIComponent(sessionId)}`,
+    ),
   );
 
   const body = asRecord(payload);

@@ -40,7 +40,10 @@ function toSessionUser(raw: any): SessionUser | null {
     email;
 
   const organizationId =
-    user.organizationId ?? user.organization_id ?? user.org_id ?? user.organization?.id;
+    user.organizationId ??
+    user.organization_id ??
+    user.org_id ??
+    user.organization?.id;
   const rawRoles = user.orgRoles ?? user.org_roles ?? user.roles;
   const orgRoles: string[] | undefined = Array.isArray(rawRoles)
     ? rawRoles.map(String)
@@ -68,7 +71,8 @@ function toSessionUser(raw: any): SessionUser | null {
     ...(organizationId ? { organizationId: String(organizationId) } : {}),
     ...(orgRoles ? { orgRoles } : {}),
     ...(typeof isPlatformAdmin === "boolean" ? { isPlatformAdmin } : {}),
-    skipLandingPage: typeof skipLandingPage === "boolean" ? skipLandingPage : false,
+    skipLandingPage:
+      typeof skipLandingPage === "boolean" ? skipLandingPage : false,
   };
 }
 
@@ -77,7 +81,11 @@ function toSessionUser(raw: any): SessionUser | null {
 // catch below, which returns null and reads as an expired session. Retry those
 // once; HTTP responses (401 included) are answers and pass straight through.
 function isTransientNetworkError(error: unknown): boolean {
-  const err = error as { name?: string; cause?: { code?: string }; code?: string };
+  const err = error as {
+    name?: string;
+    cause?: { code?: string };
+    code?: string;
+  };
   if (err?.name === "TimeoutError" || err?.name === "AbortError") return true;
   const code = err?.cause?.code ?? err?.code;
   return (
@@ -110,86 +118,89 @@ async function fetchMe(cookieHeader: string): Promise<Response> {
   }
 }
 
-
-
-export const getAuthenticatedUser = cache(async function getAuthenticatedUser(): Promise<SessionUser | null> {
-  try {
-    // Playwright's webServer runs `npm run dev` (playwright.config.ts), so this
-    // only ever needs to work outside a production build. The NODE_ENV check is
-    // the actual security control: without it, setting one env var on a deployed
-    // instance hands every visitor an authenticated session — and with
-    // PLAYWRIGHT_TEST_ADMIN, a platform-admin one.
-    if (
-      process.env.PLAYWRIGHT_TEST === "true" &&
-      process.env.NODE_ENV !== "production"
-    ) {
-      return {
-        id: "usr-ranjan",
-        name: "Ranjan Ojha",
-        email: "ranjan@example.com",
-        phone: "+91 98765 43210",
-        project_id: "",
-        // Opt-in: the default mock is a portal member, so the admin section
-        // redirects it away. Set this to exercise /admin-* under PLAYWRIGHT_TEST.
-        ...(process.env.PLAYWRIGHT_TEST_ADMIN === "true"
-          ? { isPlatformAdmin: true }
-          : {}),
-      };
-    }
-
-    const cookieStore = await cookies();
-    const cookieHeader = await currentCookieHeader();
-    if (!cookieHeader) return null;
-
-    let res = await fetchMe(cookieHeader);
-
-    // Stale-cookie recovery: if a 401 carried a rotated cookie, retry once with it, then persist it.
-    let recovered: RotatedCookie | null = null;
-    if (res.status === 401) {
-      recovered = parseRotatedSession(res);
-      if (recovered) {
-        res = await fetchMe(replaceSessionCookie(cookieHeader, recovered.value));
+export const getAuthenticatedUser = cache(
+  async function getAuthenticatedUser(): Promise<SessionUser | null> {
+    try {
+      // Playwright's webServer runs `npm run dev` (playwright.config.ts), so this
+      // only ever needs to work outside a production build. The NODE_ENV check is
+      // the actual security control: without it, setting one env var on a deployed
+      // instance hands every visitor an authenticated session — and with
+      // PLAYWRIGHT_TEST_ADMIN, a platform-admin one.
+      if (
+        process.env.PLAYWRIGHT_TEST === "true" &&
+        process.env.NODE_ENV !== "production"
+      ) {
+        return {
+          id: "usr-ranjan",
+          name: "Ranjan Ojha",
+          email: "ranjan@example.com",
+          phone: "+91 98765 43210",
+          project_id: "",
+          // Opt-in: the default mock is a portal member, so the admin section
+          // redirects it away. Set this to exercise /admin-* under PLAYWRIGHT_TEST.
+          ...(process.env.PLAYWRIGHT_TEST_ADMIN === "true"
+            ? { isPlatformAdmin: true }
+            : {}),
+        };
       }
-    }
 
-    if (!res.ok) return null;
+      const cookieStore = await cookies();
+      const cookieHeader = await currentCookieHeader();
+      if (!cookieHeader) return null;
 
-    // Record the rotation in the per-request box too, so later server-side
-    // calls in this render (project access, dashboard reads) send the fresh
-    // cookie instead of the snapshot this call already superseded.
-    noteRotation(res, cookieStore);
-    if (recovered) persistRotatedCookie(recovered, cookieStore);
+      let res = await fetchMe(cookieHeader);
 
-    const body = await res.json().catch(() => null);
-    const sessionUser = toSessionUser(body);
-    if (sessionUser) {
-      const prefCookie = cookieStore.get("pref_skip_landing")?.value;
-      if (prefCookie === "true") {
-        sessionUser.skipLandingPage = true;
-      } else if (prefCookie === "false") {
-        sessionUser.skipLandingPage = false;
+      // Stale-cookie recovery: if a 401 carried a rotated cookie, retry once with it, then persist it.
+      let recovered: RotatedCookie | null = null;
+      if (res.status === 401) {
+        recovered = parseRotatedSession(res);
+        if (recovered) {
+          res = await fetchMe(
+            replaceSessionCookie(cookieHeader, recovered.value),
+          );
+        }
       }
-    }
-    return sessionUser;
-  } catch (error: any) {
-    const msg = error instanceof Error ? error.message : String(error);
 
-    // In Vitest, cookies() throws a request-scope error; treat as unauthenticated.
-    if (msg.includes("outside a request scope") || msg.includes("AsyncLocalStorage")) {
+      if (!res.ok) return null;
+
+      // Record the rotation in the per-request box too, so later server-side
+      // calls in this render (project access, dashboard reads) send the fresh
+      // cookie instead of the snapshot this call already superseded.
+      noteRotation(res, cookieStore);
+      if (recovered) persistRotatedCookie(recovered, cookieStore);
+
+      const body = await res.json().catch(() => null);
+      const sessionUser = toSessionUser(body);
+      return sessionUser;
+    } catch (error: any) {
+      const msg = error instanceof Error ? error.message : String(error);
+
+      // In Vitest, cookies() throws a request-scope error; treat as unauthenticated.
+      if (
+        msg.includes("outside a request scope") ||
+        msg.includes("AsyncLocalStorage")
+      ) {
+        return null;
+      }
+
+      // Bubble up Next.js dynamic routing/prerendering signals so the build compiler catches them.
+      if (
+        msg.includes("prerender") ||
+        error.digest === "HANGING_PROMISE_REJECTION" ||
+        error.name === "DynamicServerError"
+      ) {
+        throw error;
+      }
+
+      if (error.name === "TimeoutError") {
+        console.warn(
+          "Timeout fetching authenticated user (backend may be down or unreachable).",
+        );
+        return null;
+      }
+
+      console.error("Error fetching authenticated user:", error);
       return null;
     }
-
-    // Bubble up Next.js dynamic routing/prerendering signals so the build compiler catches them.
-    if (msg.includes("prerender") || error.digest === "HANGING_PROMISE_REJECTION" || error.name === "DynamicServerError") {
-      throw error;
-    }
-
-    if (error.name === "TimeoutError") {
-      console.warn("Timeout fetching authenticated user (backend may be down or unreachable).");
-      return null;
-    }
-
-    console.error("Error fetching authenticated user:", error);
-    return null;
-  }
-});
+  },
+);

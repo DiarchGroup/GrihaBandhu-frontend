@@ -40,11 +40,7 @@ export type PlannerMessage = {
 };
 
 export type PlannerPhase =
-  | "gathering"
-  | "generating"
-  | "aborted"
-  | "done"
-  | "failed";
+  "gathering" | "generating" | "aborted" | "done" | "failed";
 
 export type PlannerState = {
   answers: PlannerAnswers;
@@ -74,6 +70,7 @@ export type PlannerAction =
   | { type: "advice/received"; id: string; text: string; sessionId: string }
   | { type: "advice/failed"; id: string; message: string }
   | { type: "generate/started" }
+  | { type: "job/accepted"; sessionId: string }
   | { type: "generate/succeeded"; sessionId: string }
   | { type: "generate/aborted" }
   | { type: "generate/failed"; message: string }
@@ -82,7 +79,7 @@ export type PlannerAction =
   | { type: "reset" }
   | {
       type: "hydrate";
-      sessionId: string;
+      sessionId: string | null;
       transcript: PlannerMessage[];
       answers: PlannerAnswers;
     };
@@ -129,7 +126,7 @@ function append(
 
 export function plannerReducer(
   state: PlannerState,
-  action: PlannerAction
+  action: PlannerAction,
 ): PlannerState {
   switch (action.type) {
     case "answer": {
@@ -156,13 +153,16 @@ export function plannerReducer(
             text: action.label,
             stepId: action.field,
           },
-          questionBubble(nextIndex)
+          questionBubble(nextIndex),
         ),
       };
     }
 
     case "skip": {
-      const nextIndex = Math.max(state.stepIndex, stepIndexOf(action.field) + 1);
+      const nextIndex = Math.max(
+        state.stepIndex,
+        stepIndexOf(action.field) + 1,
+      );
       return {
         ...state,
         editing: null,
@@ -234,6 +234,14 @@ export function plannerReducer(
         }),
       };
 
+    case "job/accepted":
+      return {
+        ...state,
+        sessionId: action.sessionId,
+        phase: "generating",
+        error: null,
+      };
+
     case "generate/started":
       return { ...state, phase: "generating", error: null };
 
@@ -265,7 +273,7 @@ export function plannerReducer(
         ? action.answers
         : state.answers;
       const answered = (Object.keys(answers) as PlannerFieldId[]).filter(
-        (field) => stepIndexOf(field) >= 0
+        (field) => stepIndexOf(field) >= 0,
       );
       const resumeIndex = answered.length
         ? Math.max(...answered.map((field) => stepIndexOf(field) + 1))
@@ -277,7 +285,7 @@ export function plannerReducer(
         answers,
         stepIndex: Math.max(
           state.stepIndex,
-          Math.min(resumeIndex, PLANNER_STEPS.length)
+          Math.min(resumeIndex, PLANNER_STEPS.length),
         ),
         editing: null,
         transcript: action.transcript.length
@@ -347,22 +355,26 @@ export function toGeneratePayload(state: PlannerState): GeneratePayload {
 // explicit floors a home of its own, which would silently put it back.
 export function reviseAnswers(
   answers: PlannerAnswers,
-  floorSpecs: FloorSpec[]
+  floorSpecs: FloorSpec[],
 ): PlannerAnswers {
   const placed = new Set(
-    floorSpecs.flatMap((spec) => spec.rooms.map((room) => room.toLowerCase()))
+    floorSpecs.flatMap((spec) => spec.rooms.map((room) => room.toLowerCase())),
   );
   return {
     ...answers,
     floorSpecs,
     ...(answers.specials
-      ? { specials: answers.specials.filter((s) => placed.has(s.toLowerCase())) }
+      ? {
+          specials: answers.specials.filter((s) => placed.has(s.toLowerCase())),
+        }
       : {}),
   };
 }
 
 // Rebuilds a transcript from a persisted session's messages.
-export function toTranscript(messages: PlannerHistoryEntry[]): PlannerMessage[] {
+export function toTranscript(
+  messages: PlannerHistoryEntry[],
+): PlannerMessage[] {
   return messages.map((entry) => ({
     id: entry.id,
     sender: entry.sender,
@@ -385,21 +397,28 @@ export function toAnswers(preferences: unknown): PlannerAnswers {
   if (typeof raw.budget === "string") answers.budget = raw.budget;
   if (typeof raw.floors === "number") answers.floors = raw.floors;
   if (Array.isArray(raw.specials)) {
-    answers.specials = raw.specials.filter((s): s is string => typeof s === "string");
+    answers.specials = raw.specials.filter(
+      (s): s is string => typeof s === "string",
+    );
   }
   if (Array.isArray(raw.features)) {
-    answers.features = raw.features.filter((s): s is string => typeof s === "string");
+    answers.features = raw.features.filter(
+      (s): s is string => typeof s === "string",
+    );
   }
   if (Array.isArray(raw.floorSpecs)) {
     const specs = raw.floorSpecs.flatMap((entry): FloorSpec[] => {
       if (!entry || typeof entry !== "object") return [];
       const spec = entry as Record<string, unknown>;
-      if (typeof spec.floor !== "string" || !Array.isArray(spec.rooms)) return [];
+      if (typeof spec.floor !== "string" || !Array.isArray(spec.rooms))
+        return [];
       return [
         {
           floor: spec.floor,
           rooms: spec.rooms.filter((r): r is string => typeof r === "string"),
-          ...(typeof spec.notes === "string" && spec.notes ? { notes: spec.notes } : {}),
+          ...(typeof spec.notes === "string" && spec.notes
+            ? { notes: spec.notes }
+            : {}),
         },
       ];
     });

@@ -98,6 +98,11 @@ describe("lib/demo", () => {
       expect(isDemoProject("GRB-2026-0412")).toBe(false);
     });
 
+    it("backend DEMO status overrides stale browser conversion markers", () => {
+      markAdminCreatedProject("demo-marked", "Test project");
+      expect(isDemoProject("demo-marked", { project_type: "DEMO" })).toBe(true);
+    });
+
     it("honors project_type in raw API payloads and projectType in frontend objects", () => {
       expect(isDemoProject("proj-101", { project_type: "REGULAR", status: "In Progress" })).toBe(false);
       expect(isDemoProject("proj-102", { projectType: "REGULAR", status: "Planning" })).toBe(false);

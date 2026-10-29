@@ -76,10 +76,10 @@ export function DrawingGallery({
         </div>
         <div>
           <p className="text-[14px] font-semibold text-white">
-            No drawings were generated for this plan.
+            No drawings are saved for this plan.
           </p>
           <p className="text-[13px] text-white/50 mt-1">
-            The written plan is above. Drawings need the image model configured.
+            The written plan is above. Check for saved work or retry the missing floors when available.
           </p>
         </div>
         {canGenerate && (
@@ -89,7 +89,7 @@ export function DrawingGallery({
             className="mt-1 h-10 px-5 rounded-full bg-gradient-to-b from-[#E3C077] to-[#C9923B] text-black text-[12.5px] font-semibold flex items-center gap-2 cursor-pointer"
           >
             <Sparkles className="size-4 text-[#D4A34A]" />
-            Try generating again
+            Generate the plan again
           </button>
         )}
       </div>

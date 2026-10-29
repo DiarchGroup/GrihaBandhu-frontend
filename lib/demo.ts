@@ -322,9 +322,6 @@ export function isDemoProject(projectId?: string | null, project?: any): boolean
     const root = project.project ?? project.data ?? project;
     const rawCategory = (root.project_type ?? root.projectType ?? "").toString().trim().toUpperCase();
     if (rawCategory === "DEMO" || root.isDemo === true || root.is_demo === true) {
-      if (isProjectDetailsFilled(pid, project) || isAdminCreatedProject(pid, project)) {
-        return false;
-      }
       return true;
     }
     if (rawCategory === "REGULAR") {

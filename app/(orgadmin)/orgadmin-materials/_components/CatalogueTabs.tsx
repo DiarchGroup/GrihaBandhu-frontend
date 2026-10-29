@@ -14,7 +14,7 @@ const TABS = [
 
 type TabKey = (typeof TABS)[number]["key"];
 
-export default function CatalogueTabs() {
+export default function CatalogueTabs({ canManageGst = false }: { canManageGst?: boolean }) {
   const [tab, setTab] = useState<TabKey>("materials");
 
   // Handed to the active view so it can place the bar under its own KPI row —
@@ -59,7 +59,7 @@ export default function CatalogueTabs() {
           tabs' lists may have gone stale while they were away. */}
       {tab === "materials" ? <MaterialsView tabBar={tabBar} />
         : tab === "suppliers" ? <SuppliersView tabBar={tabBar} />
-        : <GstView tabBar={tabBar} />}
+        : <GstView tabBar={tabBar} canManage={canManageGst} />}
     </div>
   );
 }

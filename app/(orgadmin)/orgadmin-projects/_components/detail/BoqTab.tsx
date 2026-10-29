@@ -8,6 +8,7 @@ import { money, num as qty } from "./boq-form";
 import { TabSection, GoldButton } from "./shared";
 import { useOptionalProjectAccess } from "@/lib/client/project-access-context";
 import { PERMISSIONS } from "@/lib/permissions";
+import BoqAnalysis from "./BoqAnalysis";
 import AddBoqLineModal from "./AddBoqLineModal";
 import EstimatorSection from "./EstimatorSection";
 import EditBoqLineModal from "./EditBoqLineModal";
@@ -15,7 +16,7 @@ import ViewBoqLineModal from "./ViewBoqLineModal";
 
 const SUB_TABS = [
   { key: "items", label: "BOQ Items" },
-  { key: "material", label: "Material summery" },
+  { key: "material", label: "Material summary" },
   { key: "rate", label: "Rate analysis" },
   { key: "wastage", label: "Wastage & margin" },
   { key: "tax", label: "Tax details" },
@@ -87,7 +88,7 @@ export default function BoqTab({ projectId }: { projectId: string }) {
     <div className="flex flex-col gap-5">
       {/* Totals sit above the card, not inside it — they summarise the whole
           BOQ rather than the table's current sub-tab. */}
-      {totals && <KpiRow totals={totals} lines={lines} />}
+      {!loading && !error && totals && <KpiRow totals={totals} lines={lines} />}
 
       <TabSection
         title="BOQ items"
@@ -116,18 +117,18 @@ export default function BoqTab({ projectId }: { projectId: string }) {
           </nav>
         </div>
 
-        {sub !== "items" ? (
-          <Placeholder>{SUB_TABS.find((t) => t.key === sub)?.label} - coming soon.</Placeholder>
-        ) : loading ? (
+        {loading ? (
           <Placeholder>
             <span className="inline-flex items-center gap-2">
               <Loader2 className="size-4 animate-spin" /> Loading BOQ…
             </span>
           </Placeholder>
         ) : error ? (
-          <Placeholder tone="error">{error}</Placeholder>
+          <Placeholder tone="error"><span role="alert">{error}</span><button type="button" className="ml-3 underline" onClick={reload}>Retry BOQ</button></Placeholder>
         ) : lines.length === 0 ? (
           <Placeholder>No BOQ items have been added to this project yet.</Placeholder>
+        ) : sub !== "items" ? (
+          <BoqAnalysis section={sub} lines={lines} totals={totals} />
         ) : (
           <div className="p-5">
             <div className="overflow-x-auto">
@@ -198,7 +199,7 @@ export default function BoqTab({ projectId }: { projectId: string }) {
       </TabSection>
 
       {/* Totals stand on their own below the card, spanning its full width. */}
-      {totals && lines.length > 0 && <TotalsSummary totals={totals} />}
+      {!loading && !error && totals && lines.length > 0 && <TotalsSummary totals={totals} />}
 
       {/* Drafts live alongside the BOQ: approving one syncs its items into the
           table above, so the estimator reloads it. */}

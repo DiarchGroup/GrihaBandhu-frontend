@@ -14,7 +14,7 @@ Last verified: 2026-10-21
 
 ## Homeowner portal
 
-- Dashboard and analytics.
+- Dashboard and recorded project analytics (schedule, payment milestones and BOQ totals).
 - Project schedule, team, contractors, and live monitoring.
 - Customer dashboard milestones are read-only, including the empty state; no milestone creation
   button is shown there.
@@ -29,7 +29,7 @@ Last verified: 2026-10-21
   generates a written plan and architectural drawings that persist across reloads.
   A generated plan can be revised floor by floor (rooms added, removed or moved, plus per-floor
   notes); only the floors that changed are redrawn.
-- Account settings.
+- Account settings; organization admins can persist their registered state.
 - Authenticated pages use a white-first workspace with royal purple navigation and primary actions,
   restrained gold premium/status accents, and shared responsive sidebar/topbar behavior.
 
@@ -37,7 +37,7 @@ Last verified: 2026-10-21
 
 - Cross-organization/project dashboard.
 - Project creation and project detail management.
-- Payment, document, team, and platform settings operations.
+- Payment and team operations; shared material/GST catalog with platform-only rate creation. Generic document storage and notification/platform settings remain unavailable.
 - Administration uses the same authenticated visual system while preserving role and organization
   scope.
 
@@ -57,3 +57,5 @@ loading and failed reads never claim no payment is due or no site update exists.
 Project Insights are fixed rules over available data, not an AI/model call.
 Overdue milestones require a specific day and never flag a target due today.
 The customer milestone tab stays read-only; creation remains in the management UI.
+
+- [Recorded project tools and recovery](recorded-project-tools.md): organization state, platform GST management, BOQ analysis, scoped staff planner, analytics and permission/conversion invariants.

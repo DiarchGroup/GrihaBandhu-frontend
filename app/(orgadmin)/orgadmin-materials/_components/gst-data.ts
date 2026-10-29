@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { fetchWithSessionRetry } from "@/lib/projects";
 
 // A row of GET /api/v1/gst-rates — the GST rate applying to an HSN/SAC code.
@@ -20,18 +21,21 @@ function orNull(v: unknown): string | null {
   return s === "" ? null : s;
 }
 
+const rateSchema = z.object({
+  id: z.string().min(1), hsnSacCode: z.string().min(1),
+  ratePercent: z.number().int().min(0).max(100),
+  effectiveFrom: z.string().nullable(), effectiveTo: z.string().nullable(),
+});
+
 function toRow(g: any): GstRateRow | null {
-  const id = g?.id ?? g?.gstRateId ?? g?.gst_rate_id;
-  if (!id) return null;
-  const code = g?.hsnSacCode ?? g?.hsn_sac_code;
-  const rate = g?.ratePercent ?? g?.rate_percent ?? g?.rate;
-  return {
-    id: String(id),
-    hsnSacCode: String(code ?? "-"),
-    ratePercent: Number.isFinite(Number(rate)) ? Number(rate) : 0,
+  const parsed = rateSchema.safeParse({
+    id: g?.id ?? g?.gstRateId ?? g?.gst_rate_id,
+    hsnSacCode: g?.hsnSacCode ?? g?.hsn_sac_code,
+    ratePercent: g?.ratePercent ?? g?.rate_percent ?? g?.rate,
     effectiveFrom: orNull(g?.effectiveFrom ?? g?.effective_from ?? g?.createdAt ?? g?.created_at),
     effectiveTo: orNull(g?.effectiveTo ?? g?.effective_to),
-  };
+  });
+  return parsed.success ? parsed.data : null;
 }
 
 // Accepts a bare array, { gstRates }, { items } or a { data } wrapper — the
@@ -40,9 +44,11 @@ function toRows(raw: unknown): GstRateRow[] {
   const root = (raw as any)?.data ?? raw ?? {};
   const list: any[] = Array.isArray(root)
     ? root
-    : root.gstRates ?? root.gst_rates ?? root.rates ?? root.items ?? [];
-  if (!Array.isArray(list)) return [];
-  return list.map(toRow).filter((g): g is GstRateRow => g !== null);
+    : root.gstRates ?? root.gst_rates ?? root.rates ?? root.items;
+  if (!Array.isArray(list)) throw new Error("The server returned an invalid GST rate list.");
+  const rows = list.map(toRow);
+  if (rows.some(row => !row)) throw new Error("The server returned an incomplete GST rate. Refresh before recording a change.");
+  return rows as GstRateRow[];
 }
 
 async function failure(res: Response, fallback: string): Promise<Error> {
@@ -86,13 +92,9 @@ export async function fetchGstRate(id: string): Promise<GstRateRow> {
 // CreateGstRateDto:
 //   hsnSacCode     string, required
 //   ratePercent    number, required
-//   effectiveFrom  ISO date, optional — backend stamps today when omitted
-//   effectiveTo    ISO date, optional — open-ended when omitted
 export type GstRatePayload = {
   hsnSacCode: string;
   ratePercent: number;
-  effectiveFrom?: string;
-  effectiveTo?: string;
 };
 
 // A date input gives "2026-08-13"; the API works in ISO timestamps, and the
@@ -113,12 +115,15 @@ export async function createGstRate(payload: GstRatePayload): Promise<GstRateRow
     method: "POST",
     credentials: "include",
     headers: { accept: "application/json", "content-type": "application/json" },
-    body: JSON.stringify(payload),
+    body: JSON.stringify({ hsnSacCode: payload.hsnSacCode, ratePercent: payload.ratePercent }),
   });
   if (!res.ok) throw await failure(res, "Couldn't record this GST rate");
   const body = await res.json().catch(() => null);
-  // An echo-less response is still a success; the caller refetches.
-  return toRow((body as any)?.data ?? body);
+  const row = toRow((body as any)?.data ?? body);
+  if (!row || row.hsnSacCode !== payload.hsnSacCode || row.ratePercent !== payload.ratePercent) {
+    throw new Error("The rate save wasn't confirmed. Refresh rates to check its status before retrying.");
+  }
+  return row;
 }
 
 // In force unless its end date has already passed. A future effectiveTo is a

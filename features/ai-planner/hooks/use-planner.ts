@@ -41,6 +41,11 @@ export function usePlanner() {
   const [drawingFloor, setDrawingFloor] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const hydratedRef = useRef(false);
+  const epochRef = useRef(0);
+  const runningRef = useRef(false);
+  const [recoveryError, setRecoveryError] = useState<string | null>(null);
+  const [isChecking, setIsChecking] = useState(false);
+  useEffect(() => () => { epochRef.current += 1; abortRef.current?.abort(); }, []);
 
   // Restore-on-reload: newest session, then its detail. There is no
   // "latest session" endpoint, so this is two hops by necessity.
@@ -99,11 +104,14 @@ export function usePlanner() {
       const trimmed = text.trim();
       if (!trimmed) return;
 
+      hydratedRef.current = true;
+      const epoch = epochRef.current;
       const userId = nextMessageId("u");
       dispatch({ type: "advice/sent", id: userId, text: trimmed });
 
       try {
         const { sessionId, reply } = await chatMutation.mutateAsync(trimmed);
+        if (epoch !== epochRef.current) return;
         dispatch({
           type: "advice/received",
           id: nextMessageId("b"),
@@ -111,6 +119,7 @@ export function usePlanner() {
           sessionId,
         });
       } catch (error) {
+        if (epoch !== epochRef.current) return;
         dispatch({
           type: "advice/failed",
           id: nextMessageId("b"),
@@ -126,16 +135,19 @@ export function usePlanner() {
 
   const answer = useCallback(
     (field: PlannerFieldId, value: string | string[] | number, label: string) => {
+      hydratedRef.current = true;
       dispatch({ type: "answer", field, value, label });
     },
     []
   );
 
   const skip = useCallback((field: PlannerFieldId) => {
+    hydratedRef.current = true;
     dispatch({ type: "skip", field });
   }, []);
 
   const edit = useCallback((field: PlannerFieldId) => {
+    hydratedRef.current = true;
     dispatch({ type: "edit", field });
   }, []);
 
@@ -161,6 +173,7 @@ export function usePlanner() {
             { sessionId, floor, drawingType: "floor-plan" },
             signal
           );
+          if (signal.aborted) return;
           if (!drawing) continue;
           setPlan((current) =>
             current
@@ -172,7 +185,7 @@ export function usePlanner() {
           // still deserves its turn.
         }
       }
-      setDrawingFloor(null);
+      if (!signal.aborted) setDrawingFloor(null);
     },
     [projectId]
   );
@@ -182,6 +195,11 @@ export function usePlanner() {
   // lose their drawings and get redrawn — at about a minute a floor, redrawing
   // the ones nobody touched is the cost worth avoiding.
   const run = useCallback(async (payload: GeneratePayload, redraw?: string[]) => {
+    if (runningRef.current) return;
+    runningRef.current = true;
+    hydratedRef.current = true;
+    setRecoveryError(null);
+    const epoch = epochRef.current;
     const controller = new AbortController();
     abortRef.current = controller;
     dispatch({ type: "generate/started" });
@@ -199,6 +217,7 @@ export function usePlanner() {
         payload,
         signal: controller.signal,
       });
+      if (epoch !== epochRef.current) return;
       setPlan({ ...result.plan, drawings: kept });
       dispatch({ type: "generate/succeeded", sessionId: result.sessionId });
 
@@ -220,6 +239,7 @@ export function usePlanner() {
         );
       }
     } catch (error) {
+      if (epoch !== epochRef.current) return;
       // An abort or timeout is not proof of failure: the plan is persisted
       // server-side, so the work may have completed after we stopped waiting.
       if (controller.signal.aborted || isTimeout(error)) {
@@ -232,8 +252,11 @@ export function usePlanner() {
           error instanceof Error ? error.message : "Unable to generate the plan.",
       });
     } finally {
-      abortRef.current = null;
-      setDrawingFloor(null);
+      if (epoch === epochRef.current) {
+        runningRef.current = false;
+        abortRef.current = null;
+        setDrawingFloor(null);
+      }
     }
   }, [drawFloorsSequentially, generateMutation, plan, projectId, queryClient]);
 
@@ -263,23 +286,41 @@ export function usePlanner() {
 
   // After an abort, look for a plan the backend may have finished anyway.
   const checkForPlan = useCallback(async () => {
-    hydratedRef.current = false;
-    await queryClient.invalidateQueries({
-      queryKey: ["ai-planner", "sessions", projectId],
-    });
-    await queryClient.invalidateQueries({
-      queryKey: ["ai-planner", "session", projectId],
-    });
-  }, [projectId, queryClient]);
+    const epoch = epochRef.current;
+    setIsChecking(true);
+    setRecoveryError(null);
+    try {
+      const sessions = await queryClient.fetchQuery({ queryKey: ["ai-planner", "sessions", projectId], queryFn: () => fetchPlannerSessions(projectId), staleTime: 0 });
+      const session = state.sessionId
+        ? sessions.find(item => item.id === state.sessionId && item.hasPlan)
+        : sessions.find(item => item.hasPlan);
+      if (!session) throw new Error("No saved plan is available yet. Check again shortly.");
+      const detail = await queryClient.fetchQuery({ queryKey: ["ai-planner", "session", projectId, session.id], queryFn: () => fetchPlannerSession(projectId, session.id), staleTime: 0 });
+      if (epoch !== epochRef.current) return;
+      if (!detail.plan) throw new Error("The saved plan is not ready yet. Check again shortly.");
+      hydratedRef.current = true;
+      dispatch({ type: "hydrate", sessionId: detail.sessionId, transcript: toTranscript(detail.messages), answers: toAnswers(detail.preferences) });
+      setPlan(detail.plan);
+    } catch (error) {
+      if (epoch === epochRef.current) setRecoveryError(error instanceof Error ? error.message : "Couldn't check for the saved plan.");
+    } finally {
+      if (epoch === epochRef.current) setIsChecking(false);
+    }
+  }, [projectId, queryClient, state.sessionId]);
 
   // Start a blank interview without deleting past sessions on the server. The
   // next generate/chat omits sessionId so the backend mints a new thread;
   // hydratedRef stays true so restore-on-load does not re-seed the old plan
   // over this sitting.
   const clear = useCallback(() => {
+    epochRef.current += 1;
+    runningRef.current = false;
     abortRef.current?.abort();
     abortRef.current = null;
     hydratedRef.current = true;
+    setDrawingFloor(null);
+    setRecoveryError(null);
+    setIsChecking(false);
     setPlan(null);
     dispatch({ type: "reset" });
     queryClient.removeQueries({
@@ -295,6 +336,8 @@ export function usePlanner() {
     ready: isGenerateReady(state),
     missing: missingRequiredFields(state),
     isRestoring: sessionsQuery.isLoading || detailQuery.isLoading,
+    restoreError: recoveryError ?? (sessionsQuery.error ?? detailQuery.error)?.message ?? null,
+    isChecking,
     isReplying: chatMutation.isPending,
     answer,
     skip,

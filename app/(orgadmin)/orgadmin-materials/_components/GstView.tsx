@@ -20,7 +20,7 @@ const STATUS_OPTIONS = [
   { value: "superseded", label: "Superseded only" },
 ];
 
-export default function GstView({ tabBar }: { tabBar?: React.ReactNode }) {
+export default function GstView({ tabBar, canManage = false }: { tabBar?: React.ReactNode; canManage?: boolean }) {
   const [rows, setRows] = useState<GstRateRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -136,13 +136,13 @@ export default function GstView({ tabBar }: { tabBar?: React.ReactNode }) {
       {/* Tabs and the create action share a row; they stack on narrow screens. */}
       <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
         {tabBar}
-        <button
+        {canManage && <button
           type="button"
           onClick={() => setFormOpen(true)}
           className="inline-flex h-10 shrink-0 items-center justify-center gap-2 self-end rounded-full border border-[#F5C77E]/40 bg-gradient-to-r from-[#C8953C] via-[#D4A345] to-[#B8852C] px-5 text-[13px] font-bold text-white shadow-[0_4px_16px_rgba(200,149,60,0.30)] transition-all hover:brightness-110 cursor-pointer sm:self-auto"
         >
           <Plus className="size-4" strokeWidth={2.5} /> Add GST rate
-        </button>
+        </button>}
       </div>
 
       {/* Filter bar — same gold capsule as the other catalogue tabs. */}
@@ -214,7 +214,8 @@ export default function GstView({ tabBar }: { tabBar?: React.ReactNode }) {
                 </td></tr>
               ) : error ? (
                 <tr><td colSpan={5} className="py-14 text-center text-sm">
-                  <span className="text-[#F87171]">{error}</span>
+                  <span role="alert" className="text-[#F87171]">{error}</span>
+                  <button type="button" onClick={() => setReloadKey(n => n + 1)} className="ml-3 underline">Retry GST rates</button>
                 </td></tr>
               ) : pageRows.length === 0 ? (
                 <tr><td colSpan={5} className="py-14 text-center">
@@ -254,11 +255,11 @@ export default function GstView({ tabBar }: { tabBar?: React.ReactNode }) {
         onClose={closeDetail}
       />
 
-      <GstRateFormModal
+      {canManage && <GstRateFormModal
         open={formOpen}
         onClose={() => setFormOpen(false)}
         onSubmit={submitForm}
-      />
+      />}
 
       <Pager page={page} pageCount={pageCount} onPage={setPage} />
     </div>

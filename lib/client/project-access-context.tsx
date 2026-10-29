@@ -6,11 +6,9 @@ import {
   hasAnyPermission,
   hasPermission,
   projectRoleLabels,
-  CUSTOMER_PORTAL_PERMISSIONS,
   type Permission,
   type ProjectAccess,
 } from "@/lib/permissions";
-import { isAdminCreatedProject, isProjectDetailsFilled } from "@/lib/demo";
 
 type ProjectAccessValue = {
   projectId: string;
@@ -35,37 +33,12 @@ export function ProjectAccessProvider({
   children: ReactNode;
 }) {
   const value = useMemo<ProjectAccessValue>(() => {
-    const hasProject = Boolean(projectId && projectId.trim() !== "");
-    const permissionsList = access?.permissions ?? [];
-    const hasNoPermissions = permissionsList.length === 0;
-    const adminCreated =
-      hasProject &&
-      typeof window !== "undefined" &&
-      (isAdminCreatedProject(projectId) || isProjectDetailsFilled(projectId));
-
-    const checkPermission = (perm: Permission | string): boolean => {
-      if (hasPermission(access, perm)) return true;
-      if (
-        hasProject &&
-        (adminCreated || hasNoPermissions) &&
-        CUSTOMER_PORTAL_PERMISSIONS.includes(perm as any)
-      ) {
-        // If an explicit role exists without permissions (e.g. unit test asserting role without permissions),
-        // only grant if explicitly an admin-created project:
-        if (hasNoPermissions && (access?.project?.roles?.length ?? 0) > 0 && !adminCreated) {
-          return false;
-        }
-        return true;
-      }
-      return false;
-    };
-
     return {
       projectId,
       access,
-      can: checkPermission,
-      canAll: (permissions) => permissions.every(checkPermission),
-      canAny: (permissions) => permissions.some(checkPermission),
+      can: (permission) => hasPermission(access, permission),
+      canAll: (permissions) => hasAllPermissions(access, permissions),
+      canAny: (permissions) => hasAnyPermission(access, permissions),
       roleLabels: projectRoleLabels(access),
     };
   }, [projectId, access]);

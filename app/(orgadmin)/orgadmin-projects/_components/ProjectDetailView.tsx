@@ -4,7 +4,8 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Hash, User, Mail, Phone, Copy, Check, ChevronRight, CalendarDays, Home, CircleDollarSign, Pencil, Unlock, Loader2, ArrowRight } from "lucide-react";
 import { fetchProjectContacts, invalidateProjectCache, type Project } from "@/lib/projects";
-import { markProjectDetailsFilled, markAdminCreatedProject, isDemoProject } from "@/lib/demo";
+import { isDemoProject } from "@/lib/demo";
+import { convertProjectToRegular } from "@/lib/convert-project";
 import DemoProjectTag from "@/components/dashboard/DemoProjectTag";
 import { inr, useProjectModel, TABS } from "./detail/data";
 import { HeroStat, HeroProgressCard, GoldButton } from "./detail/shared";
@@ -20,6 +21,7 @@ import DocumentsTab from "./detail/DocumentsTab";
 import PhotosTab from "./detail/PhotosTab";
 import UpdatesTab from "./detail/UpdatesTab";
 import CameraTab from "./detail/CameraTab";
+import { schedulePace } from "@/lib/project-insights";
 import { inrInWords } from "@/lib/format-inr-words";
 import { useOptionalProjectAccess } from "@/lib/client/project-access-context";
 import { PERMISSIONS } from "@/lib/permissions";
@@ -40,6 +42,8 @@ export default function ProjectDetailView({
 }) {
   const router = useRouter();
   const m = useProjectModel(project);
+  const pace = schedulePace({ progress: project.progressPercent ?? null, daysOnSite: m.daysOnSite, durationDays: m.durationDays });
+  const paceLabel = m.daysLeft < 0 && m.progress < 100 ? "Past end date" : pace ? ({ behind: "Behind schedule", on: "On schedule", ahead: "Ahead of schedule" }[pace.verdict]) : "Reported progress";
 
   // Null outside a ProjectAccessProvider — the org-admin section renders this
   // view without one, and an admin is not permission-gated here. Only sections
@@ -71,6 +75,7 @@ export default function ProjectDetailView({
   }, [initialTab, visibleTabs]);
   const [editOpen, setEditOpen] = useState(false);
   const [unlocking, setUnlocking] = useState(false);
+  const [unlockError, setUnlockError] = useState<string | null>(null);
   const [unlockedSuccess, setUnlockedSuccess] = useState(false);
   const [resolvedEmail, setResolvedEmail] = useState<string | null>(
     project.clientEmail || (m.clientEmail !== "-" ? m.clientEmail : null)
@@ -97,29 +102,17 @@ export default function ProjectDetailView({
   const handleUnlockProject = async () => {
     if (unlocking) return;
     setUnlocking(true);
+    setUnlockError(null);
     try {
-      // Convert / unlock demo project to regular project
-      markProjectDetailsFilled(project.id);
-      markAdminCreatedProject(project.id, project.name);
+      await convertProjectToRegular(project.id);
       invalidateProjectCache();
-
-      // Try calling backend convert endpoint if available
-      try {
-        await fetch(`/api/v1/projects/${encodeURIComponent(project.id)}/convert-to-regular`, {
-          method: "POST",
-          credentials: "include",
-        });
-      } catch {
-        // ignore
-      }
-
       setUnlockedSuccess(true);
       await onSaved?.();
       setTimeout(() => {
         window.location.reload();
       }, 500);
-    } catch {
-      // fallback
+    } catch (error) {
+      setUnlockError(error instanceof Error ? error.message : "Couldn't convert this project. Please refresh and try again.");
     } finally {
       setUnlocking(false);
     }
@@ -131,6 +124,7 @@ export default function ProjectDetailView({
 
   return (
     <div className="flex flex-1 flex-col gap-5">
+      {unlockError && <p role="alert" className="rounded-xl border border-red-400/30 p-4 text-sm text-red-400">{unlockError}</p>}
       <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-[13px]">
         <button
           type="button"
@@ -186,7 +180,7 @@ export default function ProjectDetailView({
         </div>
 
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-          <HeroProgressCard percent={m.progress} note="On Schedule" />
+          <HeroProgressCard percent={m.progress} note={paceLabel} />
           <HeroStat label="Days on site" value={String(m.daysOnSite)} icon={<Home className="size-4" strokeWidth={1.75} />} />
           <HeroStat label="Days left" value={String(m.daysLeft)} icon={<CalendarDays className="size-4" strokeWidth={1.75} />} />
           <HeroStat label="Amount paid" value={inr(m.amountPaid)} note={inrInWords(m.amountPaid)} icon={<CircleDollarSign className="size-4" strokeWidth={1.75} />} />
@@ -194,7 +188,7 @@ export default function ProjectDetailView({
         </div>
       </div>
 
-      {m.projectType === "DEMO" && canEdit && (
+      {m.projectType === "DEMO" && canEdit && !access && (
         <div className="w-full rounded-full border border-[#C9A24D]/35 bg-[#0F0E0D] px-4 py-2.5 shadow-[0_0_20px_rgba(201,162,77,0.12)] flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="flex size-9 shrink-0 items-center justify-center rounded-full border border-[#C9A24D]/40 bg-[#241E12] shadow-inner">
@@ -265,7 +259,7 @@ export default function ProjectDetailView({
               <PaymentsTab projectId={project.id} />
             </DemoRestrictedGate>
           )
-        : tab === "ai-planner" ? <AiPlannerTab />
+        : tab === "ai-planner" ? <AiPlannerTab projectId={project.id} />
         : tab === "materials" ? (
             <DemoRestrictedGate title="Material Hub" projectIdOverride={project.id}>
               <MaterialsTab projectId={project.id} />

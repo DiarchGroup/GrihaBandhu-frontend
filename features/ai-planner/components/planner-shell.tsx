@@ -23,6 +23,11 @@ import { PERMISSIONS } from "@/lib/permissions";
 import { EstimateGenerator } from "@/features/boq-estimator/components/estimate-generator";
 
 export function PlannerShell() {
+  const { projectId } = useProjectAccess();
+  return <PlannerWorkspace key={projectId} />;
+}
+
+function PlannerWorkspace() {
   const { projectId, can } = useProjectAccess();
   const [toastText, setToastText] = useState<string | null>(null);
   const showToast = (message: string) => {
@@ -38,6 +43,8 @@ export function PlannerShell() {
     ready,
     missing,
     isRestoring,
+    restoreError,
+    isChecking,
     isReplying,
     answer,
     skip,
@@ -168,6 +175,10 @@ export function PlannerShell() {
           <div className="pointer-events-none absolute inset-0 opacity-[0.015] bg-[linear-gradient(rgba(255,255,255,0.8)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.8)_1px,transparent_1px)] bg-[size:40px_40px] z-0" />
 
           <div className="relative z-10 w-full max-w-[1400px] mx-auto">
+            {restoreError && <div role="alert" className="mb-5 rounded-xl border border-amber-400/30 p-4 text-sm text-amber-200">
+              <p>Couldn't restore a saved plan: {restoreError}</p>
+              <button type="button" disabled={isChecking} onClick={() => void checkForPlan()} className="mt-3 underline disabled:opacity-50">{isChecking ? "Checking saved plan…" : "Check for saved plan"}</button>
+            </div>}
             {/* Header */}
             {!plan && !isGenerating && (
               <div className="mb-6 pt-2">
@@ -231,10 +242,10 @@ export function PlannerShell() {
               </div>
             ) : state.phase === "aborted" || state.phase === "failed" ? (
               <Notice
-                title={state.phase === "aborted" ? "Generation Stopped" : "Generation Failed"}
-                body={state.error ?? "The process was interrupted. You can try again."}
-                actionLabel="Try Again"
-                onAction={handleGenerate}
+                title={state.phase === "aborted" ? "Stopped waiting for generation" : "Generation failed"}
+                body={state.error ?? "The backend may still finish and save your plan. Check for it before starting another generation."}
+                actionLabel={state.phase === "aborted" ? (isChecking ? "Checking saved plan…" : "Check for saved plan") : "Try again"}
+                onAction={state.phase === "aborted" ? checkForPlan : handleGenerate}
               />
             ) : plan ? (
               <div className="space-y-6 pb-24">
@@ -386,7 +397,7 @@ function Notice({
 }) {
   return (
     <div className="animate-fadeIn bg-[#121214] rounded-[28px] border border-[#C9923B]/45 p-8 text-center flex flex-col items-center gap-3">
-      <p className="text-[15px] font-semibold text-white">{title}</p>
+      <h3 className="text-[15px] font-semibold text-white">{title}</h3>
       <p className="text-[13.5px] text-white/50 max-w-md whitespace-pre-line">{body}</p>
       <button
         type="button"

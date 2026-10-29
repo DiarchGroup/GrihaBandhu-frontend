@@ -3,11 +3,10 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Loader2, Percent, X } from "lucide-react";
-import DateField from "@/components/ui/date-field";
 import ProjectFormIllustration from "@/app/(orgadmin)/orgadmin-projects/_components/ProjectFormIllustration";
-import { toIsoDate, type GstRatePayload } from "./gst-data";
+import { type GstRatePayload } from "./gst-data";
 
-const EMPTY = { hsnSacCode: "", ratePercent: "", effectiveFrom: "", effectiveTo: "" };
+const EMPTY = { hsnSacCode: "", ratePercent: "" };
 
 type FormState = typeof EMPTY;
 
@@ -68,17 +67,8 @@ export default function GstRateFormModal({
     }
     // A percentage, not a multiplier — 18 means 18%, so anything above 100 is
     // a typo rather than a valid rate.
-    if (rate < 0 || rate > 100) {
-      return setError("Rate has to be between 0 and 100.");
-    }
-
-    // Dormant while the date fields are disabled — both stay blank, so nothing
-    // below fires. Kept so re-enabling the inputs restores the whole path.
-    // A closed period has to run forwards; same-day would be a zero-length
-    // window, so the end has to be strictly later.
-    const { effectiveFrom, effectiveTo } = form;
-    if (effectiveFrom && effectiveTo && effectiveTo <= effectiveFrom) {
-      return setError("Effective to has to be after effective from.");
+    if (!Number.isInteger(rate) || rate < 0 || rate > 100) {
+      return setError("Rate has to be a whole number between 0 and 100.");
     }
 
     setError(null);
@@ -87,10 +77,6 @@ export default function GstRateFormModal({
       await onSubmit({
         hsnSacCode: code,
         ratePercent: rate,
-        // Omitted when blank so the backend applies its own defaults: today for
-        // the start, open-ended for the end.
-        ...(effectiveFrom ? { effectiveFrom: toIsoDate(effectiveFrom) } : {}),
-        ...(effectiveTo ? { effectiveTo: toIsoDate(effectiveTo) } : {}),
       });
       setSubmitting(false);
       onClose();
@@ -114,6 +100,7 @@ export default function GstRateFormModal({
         <button
           type="button"
           onClick={onClose}
+          disabled={submitting}
           aria-label="Close"
           className="absolute right-3 top-3 z-10 grid size-9 place-items-center rounded-full text-[#8A8178] transition-colors hover:bg-white/[0.06] hover:text-[#EDE7DE] cursor-pointer"
         >
@@ -164,6 +151,8 @@ export default function GstRateFormModal({
                 <div className="flex min-w-0 flex-col gap-1.5">
                   <Label text="HSN / SAC code" required />
                   <Input
+                    aria-label="HSN / SAC code"
+                    disabled={submitting}
                     value={form.hsnSacCode}
                     // Digits only — the length check on submit does the rest.
                     onChange={(v) => set("hsnSacCode")(v.replace(/\D/g, "").slice(0, 8))}
@@ -176,6 +165,8 @@ export default function GstRateFormModal({
                 <div className="flex min-w-0 flex-col gap-1.5">
                   <Label text="Rate (%)" required />
                   <Input
+                    aria-label="Rate (%)"
+                    disabled={submitting}
                     value={form.ratePercent}
                     onChange={(v) => set("ratePercent")(v.replace(/[^\d.]/g, "").slice(0, 6))}
                     placeholder="18"
@@ -183,34 +174,9 @@ export default function GstRateFormModal({
                   />
                 </div>
 
-                {/* Disabled until the backend accepts the dates on create — the
-                    fields would otherwise look editable but never persist. */}
-                <div className="flex min-w-0 flex-col gap-1.5">
-                  <Label text="Effective from" />
-                  <DateField
-                    value={form.effectiveFrom}
-                    onChange={set("effectiveFrom")}
-                    placeholder="Starts today"
-                    ariaLabel="Effective from"
-                    disabled
-                  />
-                </div>
-
-                <div className="flex min-w-0 flex-col gap-1.5">
-                  <Label text="Effective to" />
-                  <DateField
-                    value={form.effectiveTo}
-                    onChange={set("effectiveTo")}
-                    // Can't close before it opens.
-                    min={form.effectiveFrom || undefined}
-                    placeholder="No end date"
-                    ariaLabel="Effective to"
-                    disabled
-                  />
-                </div>
-
-                <p className="text-center text-[11.5px] font-medium leading-snug text-[#F04438] sm:col-span-2">
-                  Functionality coming soon
+                <p className="text-[12px] leading-relaxed text-white/65 sm:col-span-2">
+                  This shared rate takes effect immediately and closes the previous rate for this code.
+                  Previous entries remain in history. Scheduled rate changes are unavailable.
                 </p>
               </div>
             </div>
@@ -219,25 +185,23 @@ export default function GstRateFormModal({
           {/* Pinned outside the scroll area so the actions are never cropped. */}
           <div className="flex shrink-0 items-center justify-end gap-3 px-4 pb-5 pt-1 sm:px-5">
             {error && (
-              <p className="min-w-0 flex-1 text-[12.5px] font-medium leading-snug text-[#F04438]">
+              <p role="alert" className="min-w-0 flex-1 text-[12.5px] font-medium leading-snug text-[#F04438]">
                 {error}
               </p>
             )}
-            {/* Both disabled while rate creation is pending backend support —
-                the form is view-only until then. */}
             <div className="flex shrink-0 items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => { setForm(EMPTY); setError(null); }}
-                disabled
-                className="h-10 cursor-not-allowed whitespace-nowrap rounded-full border border-white/[0.09] px-6 text-[13px] font-semibold text-[#C4BCB2] opacity-50 transition-colors"
+                disabled={submitting}
+                className="h-10 disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap rounded-full border border-white/[0.09] px-6 text-[13px] font-semibold text-[#C4BCB2] transition-colors"
               >
                 Reset
               </button>
               <button
                 type="submit"
-                disabled
-                className="inline-flex h-10 cursor-not-allowed items-center gap-2 whitespace-nowrap rounded-full border border-[#F5C77E]/40 bg-gradient-to-r from-[#C8953C] via-[#D4A345] to-[#B8852C] px-6 text-[13px] font-bold text-white opacity-60 shadow-[0_4px_16px_rgba(200,149,60,0.30)] transition-all"
+                disabled={submitting}
+                className="inline-flex h-10 disabled:cursor-not-allowed disabled:opacity-60 items-center gap-2 whitespace-nowrap rounded-full border border-[#F5C77E]/40 bg-gradient-to-r from-[#C8953C] via-[#D4A345] to-[#B8852C] px-6 text-[13px] font-bold text-white shadow-[0_4px_16px_rgba(200,149,60,0.30)] transition-all"
               >
                 {submitting && <Loader2 className="size-4 animate-spin" />}
                 Record Rate

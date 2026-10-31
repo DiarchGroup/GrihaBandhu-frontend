@@ -1,9 +1,11 @@
 # Feature audit and completion
 
-Status: active — implementation slice verified; broader residual features remain open
+Status: completed historical implementation slice; residual capability map superseded October31
 Owner: Codex
 Created: 2026-10-29
-Last updated: 2026-10-29
+Last updated: 2026-10-31
+
+The [October31 completion and activation map](2026-10-31-remaining-workflows.md) supersedes the remaining-capability classifications below. This file preserves the original verified scope and evidence.
 
 ## Outcome
 
@@ -43,9 +45,9 @@ already implemented code; their unchecked deployment steps are not evidence of m
 | P2        | Planner generation synchronous                                                                                                      | Completed durable continuation | Persisted queue/worker, fenced leases, short polling and interrupted recovery; no uncertain provider replay; legacy sync API retained for compatibility               |
 | P2        | Direct register returns 501 but Swagger promises registration                                                                       | Completed repair               | Describe unsupported endpoint and direct users to hosted AuthKit sign-up; do not create parallel password auth                                                        |
 | P2        | Old debt says frontend SQLite/Prisma coexist though those dependencies are removed                                                  | Completed repair               | Refresh tracker based on current code                                                                                                                                 |
-| P1 | Drawing detail modal substitutes seeded reviewers, approvals, revisions and sizes | Completed continuation | Only recorded artifact metadata is shown; absent facts say Not recorded |
-| P1 | Staff construction Milestones tab still a placeholder despite existing API | Completed continuation | Actual stages with permission-gated create/edit/confirmed delete, UUID creation retries and atomic audit; homeowner remains read-only |
-| P2 | Published service packages and paid revisions unavailable | Business/provider dependency | Approve commercial package scope/pricing/terms and any payment contract before publication or charging |
+| P1        | Drawing detail modal substitutes seeded reviewers, approvals, revisions and sizes                                                   | Completed continuation         | Only recorded artifact metadata is shown; absent facts say Not recorded                                                                                               |
+| P1        | Staff construction Milestones tab still a placeholder despite existing API                                                          | Completed continuation         | Actual stages with permission-gated create/edit/confirmed delete, UUID creation retries and atomic audit; homeowner remains read-only                                 |
+| P2        | Published service packages and paid revisions unavailable                                                                           | Business/provider dependency   | Approve commercial package scope/pricing/terms and any payment contract before publication or charging                                                                |
 | Preserved | Contact durable outbox automatic CRM handoff                                                                                        | Implemented                    | Keep cutoff `2026-10-21T13:05:01.909Z`, idempotency, unassigned leads/tasks and no outreach; no replay                                                                |
 | Preserved | Milestones, dashboard, designs/revision review, site logs, materials, estimates/versions/approval                                   | Implemented                    | Run existing regression suites; homeowner milestones remain read-only and revision review architect-only                                                              |
 

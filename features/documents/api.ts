@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { fetchWithSessionRetry } from "@/lib/projects";
 export const documentSchema = z.object({
+  isLatest: z.boolean().optional(),
   id: z.string().min(1),
   projectId: z.string().min(1),
   groupId: z.string(),
@@ -17,6 +18,27 @@ export const documentSchema = z.object({
   reviewedAt: z.string().nullable(),
   downloadPath: z.string(),
 });
+export const documentPageSchema = z.object({
+  items: z.array(documentSchema.extend({ isLatest: z.boolean() })),
+  total: z.number().int().nonnegative(),
+  nextBefore: z.string().uuid().nullable(),
+});
+export type DocumentFilters = {
+  search: string;
+  status: string;
+  groupId: string;
+};
+export function documentPageSuffix(
+  filters: DocumentFilters,
+  before?: string | null,
+) {
+  const query = new URLSearchParams({ limit: "20" });
+  if (filters.search) query.set("search", filters.search);
+  if (filters.status) query.set("status", filters.status);
+  if (filters.groupId) query.set("groupId", filters.groupId);
+  if (before) query.set("before", before);
+  return `?${query}`;
+}
 export type ProjectDocument = z.infer<typeof documentSchema>;
 export async function documentRequest<T>(
   projectId: string,

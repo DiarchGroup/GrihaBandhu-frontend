@@ -27,16 +27,14 @@ it.each([false, true])(
   async (allowed) => {
     vi.stubGlobal(
       "fetch",
-      vi
-        .fn()
-        .mockResolvedValue(
-          new Response(
-            JSON.stringify({
-              analyticsEnabled: allowed,
-              inAppNotifications: true,
-            }),
-          ),
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            analyticsEnabled: allowed,
+            inAppNotifications: true,
+          }),
         ),
+      ),
     );
     expect(host.querySelector("[data-analytics-script]")).toBeNull();
     await act(async () => {
@@ -80,4 +78,61 @@ it("keeps scripts disabled when preferences cannot be verified", async () => {
     root.render(<OptionalAnalytics measurementId="G-FIXTURE" />);
   });
   expect(host.querySelector("[data-analytics-script]")).toBeNull();
+});
+
+it("a stale failed lookup cannot override a confirmed opt-in", async () => {
+  let reject!: (error: Error) => void;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockReturnValue(
+      new Promise((_resolve, fail) => {
+        reject = fail;
+      }),
+    ),
+  );
+  await act(async () => {
+    root.render(<OptionalAnalytics measurementId="G-FIXTURE" />);
+  });
+  await act(async () => {
+    window.dispatchEvent(
+      new CustomEvent("account-preferences-changed", {
+        detail: { analyticsEnabled: true, inAppNotifications: true },
+      }),
+    );
+    reject(new Error("stale lookup failure"));
+  });
+  expect(host.querySelectorAll("[data-analytics-script]")).toHaveLength(2);
+});
+
+it("disables the previous subject while verifying the next subject's preferences", async () => {
+  let next!: (response: Response) => void;
+  const fetcher = vi
+    .fn()
+    .mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({ analyticsEnabled: true, inAppNotifications: true }),
+      ),
+    )
+    .mockReturnValueOnce(
+      new Promise<Response>((resolve) => {
+        next = resolve;
+      }),
+    );
+  vi.stubGlobal("fetch", fetcher);
+  await act(async () => {
+    root.render(<OptionalAnalytics measurementId="G-FIXTURE" />);
+  });
+  expect(host.querySelectorAll("[data-analytics-script]")).toHaveLength(2);
+  await act(async () => {
+    window.dispatchEvent(new Event("account-subject-changed"));
+  });
+  expect(host.querySelectorAll("[data-analytics-script]")).toHaveLength(0);
+  await act(async () => {
+    next(
+      new Response(
+        JSON.stringify({ analyticsEnabled: false, inAppNotifications: true }),
+      ),
+    );
+  });
+  expect(host.querySelectorAll("[data-analytics-script]")).toHaveLength(0);
 });

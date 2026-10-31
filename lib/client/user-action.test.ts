@@ -176,4 +176,103 @@ describe("UserActionTracker", () => {
       expect(sessionStorage.getItem("grihabandhu_user_session_id")).toBeNull();
     },
   );
+  it("does not let an older start response restore storage after reset or opt-out", async () => {
+    let resolve!: (response: unknown) => void;
+    const fetchMock = vi.fn().mockReturnValue(
+      new Promise((r) => {
+        resolve = r;
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const start = userActionTracker.startSession();
+    userActionTracker.setTrackingEnabled(false);
+    resolve({ ok: true, json: async () => ({ sessionId: "stale-session" }) });
+    await expect(start).resolves.toBeNull();
+    expect(userActionTracker.getSessionId()).toBeNull();
+    await userActionTracker.recordActivity({
+      eventType: "page_view",
+      pagePath: "/after-opt-out",
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+  it("an old request finally cannot unlock a newer in-flight session start", async () => {
+    let resolveOld!: (response: unknown) => void;
+    let resolveNew!: (response: unknown) => void;
+    const fetchMock = vi
+      .fn()
+      .mockReturnValueOnce(
+        new Promise((r) => {
+          resolveOld = r;
+        }),
+      )
+      .mockReturnValueOnce(
+        new Promise((r) => {
+          resolveNew = r;
+        }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+    const old = userActionTracker.startSession();
+    userActionTracker.reset();
+    const fresh = userActionTracker.startSession();
+    resolveOld({ ok: true, json: async () => ({ sessionId: "old" }) });
+    await old;
+    const same = userActionTracker.startSession();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    resolveNew({ ok: true, json: async () => ({ sessionId: "new" }) });
+    await expect(fresh).resolves.toBe("new");
+    await expect(same).resolves.toBe("new");
+    expect(userActionTracker.getSessionId()).toBe("new");
+  });
+  it("forgets an ended cached session and obeys opt-out received from another tab", async () => {
+    sessionStorage.setItem("grihabandhu_user_session_id", "ended");
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ status: 409, ok: false })
+      .mockResolvedValueOnce({
+        status: 200,
+        ok: true,
+        json: async () => ({ tracking: false, sessionId: null }),
+      });
+    vi.stubGlobal("fetch", fetchMock);
+    await userActionTracker.recordActivity({
+      eventType: "page_view",
+      pagePath: "/ended",
+    });
+    expect(userActionTracker.getSessionId()).toBeNull();
+    await userActionTracker.recordActivity({
+      eventType: "page_view",
+      pagePath: "/new",
+    });
+    await userActionTracker.recordActivity({
+      eventType: "page_view",
+      pagePath: "/after-confirmed-opt-out",
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+  it("keeps an already enabled account session across tracker remounts", () => {
+    sessionStorage.setItem("grihabandhu_user_session_id", "active");
+    userActionTracker.setTrackingEnabled(true);
+    expect(userActionTracker.getSessionId()).toBe("active");
+  });
+  it("discards another authenticated subject's session until new preferences are confirmed", async () => {
+    userActionTracker.setAccountSubject("identity-a");
+    userActionTracker.setTrackingEnabled(true);
+    sessionStorage.setItem("grihabandhu_user_session_id", "session-a");
+    userActionTracker.setAccountSubject("identity-b");
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ sessionId: "session-b" }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    expect(userActionTracker.getSessionId()).toBeNull();
+    await userActionTracker.recordActivity({
+      eventType: "page_view",
+      pagePath: "/identity-b",
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+    userActionTracker.setTrackingEnabled(true);
+    await expect(userActionTracker.startSession()).resolves.toBe("session-b");
+    userActionTracker.setAccountSubject("identity-b");
+    expect(userActionTracker.getSessionId()).toBe("session-b");
+  });
 });

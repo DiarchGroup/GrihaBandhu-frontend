@@ -134,6 +134,9 @@ export default function SettingsView({
         notifications and privacy controls are available in account preferences.
         Email and SMS delivery are not enabled.
       </p>
+      <Link href="/account-operations" className="mr-5 inline-block underline">
+        Operational readiness
+      </Link>
       <Link href="/account-preferences" className="mr-5 inline-block underline">
         Account preferences
       </Link>

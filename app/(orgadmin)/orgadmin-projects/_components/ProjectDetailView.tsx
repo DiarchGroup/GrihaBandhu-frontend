@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
   Hash,
   User,
@@ -208,6 +209,18 @@ export default function ProjectDetailView({
             {isDemo && <DemoProjectTag />}
           </div>
 
+          <Link
+            href={`/account-workflows?project=${encodeURIComponent(project.id)}`}
+            className="rounded-full border border-white/20 px-4 py-2 text-sm underline"
+          >
+            Consultations and proposals
+          </Link>
+          <Link
+            href={`/account-contractors?project=${encodeURIComponent(project.id)}`}
+            className="rounded-full border border-white/20 px-4 py-2 text-sm underline"
+          >
+            Contractor planning
+          </Link>
           {canEdit && (
             <GoldButton onClick={() => setEditOpen(true)}>
               <Pencil className="size-3.5" strokeWidth={2} /> Edit Project

@@ -92,6 +92,7 @@ const VARIANTS: Record<
       { label: "Payment", href: "/orgadmin-payments" },
       { label: "Document", href: "/orgadmin-documents" },
       { label: "Teams", href: "/orgadmin-team" },
+      { label: "Contractor planning", href: "/account-contractors" },
       { label: "Settings", href: "/orgadmin-settings" },
     ],
     // Resolved per-user; the others are fixed strings.
@@ -127,6 +128,10 @@ const VARIANTS: Record<
     items: [
       { label: "Overview", href: "/platformadmin-overview", isOverview: true },
       { label: "Enquiry intake", href: "/platformadmin-intake" },
+      { label: "Franchise enquiries", href: "/platformadmin-franchise" },
+      { label: "Service packages", href: "/platformadmin-packages" },
+      { label: "Privacy requests", href: "/platformadmin-privacy" },
+      { label: "Operational readiness", href: "/account-operations" },
       { label: "Materials", href: "/platformadmin-materials" },
     ],
     roleLabel: "Access Role",

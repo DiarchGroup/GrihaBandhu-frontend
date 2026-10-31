@@ -52,6 +52,7 @@ export type PlannerSessionSummary = {
 
 export type PlannerSessionDetail = {
   sessionId: string;
+  messageWindow?: { limit: number; hasEarlier: boolean };
   plan: PlannerPlan | null;
   messages: PlannerHistoryEntry[];
   preferences: unknown;
@@ -312,18 +313,11 @@ export async function postPlannerGenerate(
   const body = asRecord(raw);
   const source = asRecord(body?.data) ?? body;
 
+  // The durable transport validates the kind/session/nonempty result before
+  // retiring its retry UUID. Never manufacture a successful empty plan here.
   return {
     sessionId: asString(source?.sessionId),
-    plan: toPlan(projectId, source) ?? {
-      summary: "",
-      rooms: [],
-      extraInfo: "",
-      estimatedCost: "",
-      vastuScore: "",
-      nextStep: "",
-      floors: [],
-      drawings: [],
-    },
+    plan: toPlan(projectId, source)!,
   };
 }
 
@@ -336,13 +330,14 @@ export async function postPlannerDrawing(
   projectId: string,
   input: { sessionId: string; floor: string; drawingType: DrawingType },
   signal?: AbortSignal,
-): Promise<PlannerDrawing | null> {
+): Promise<PlannerDrawing> {
   const raw = await durablePlannerRequest(projectId, "drawings", input, signal);
 
   const body = asRecord(raw);
   // toImageSrc drops anything that is not a path under this project's planner
   // prefix, so a null here means the response was unusable, not that it 404'd.
-  return toDrawings(projectId, [asRecord(body?.data) ?? body])[0] ?? null;
+  // The transport has already checked the drawing contract and exact scoped URL.
+  return toDrawings(projectId, [asRecord(body?.data) ?? body])[0];
 }
 
 export async function fetchPlannerSessions(
@@ -373,5 +368,15 @@ export async function fetchPlannerSession(
     plan: source?.plan ? toPlan(projectId, source.plan) : null,
     messages: toHistory(source?.messages),
     preferences: source?.preferences ?? null,
+    messageWindow: (() => {
+      const window = asRecord(source?.messageWindow);
+      return typeof window?.limit === "number" &&
+        Number.isInteger(window.limit) &&
+        window.limit > 0 &&
+        window.limit <= 200 &&
+        typeof window.hasEarlier === "boolean"
+        ? { limit: window.limit, hasEarlier: window.hasEarlier }
+        : undefined;
+    })(),
   };
 }

@@ -180,3 +180,29 @@ it("restores saved preferences for an explicit new attempt without starting gene
   expect(current.plan).toBeNull();
   expect(postPlannerGenerate).not.toHaveBeenCalled();
 });
+
+it.each([true, false])(
+  "refreshes both private inbox caches only after a confirmed generation (success=%s)",
+  async (success) => {
+    const badge = ["notifications", "subject"];
+    const inbox = ["notification-pages", "subject"];
+    client.setQueryData(badge, { unread: 0 });
+    client.setQueryData(inbox, { pages: [] });
+    if (success)
+      vi.mocked(postPlannerGenerate).mockResolvedValue({
+        sessionId: "s1",
+        plan,
+      } as never);
+    else {
+      const error = new Error("Unconfirmed result");
+      error.name = "PlannerJobUncertain";
+      vi.mocked(postPlannerGenerate).mockRejectedValue(error);
+    }
+    await mount();
+    await act(async () => {
+      await current.generate();
+    });
+    expect(client.getQueryState(badge)?.isInvalidated).toBe(success);
+    expect(client.getQueryState(inbox)?.isInvalidated).toBe(success);
+  },
+);

@@ -30,7 +30,10 @@ export default function UserJourneyTracker({
     let preferenceChanged = false;
     void accountRequest("account/preferences", preferencesSchema)
       .then((value) => {
-        if (alive && !preferenceChanged) setEnabled(value.analyticsEnabled);
+        if (alive && !preferenceChanged) {
+          userActionTracker.setTrackingEnabled(value.analyticsEnabled);
+          setEnabled(value.analyticsEnabled);
+        }
       })
       .catch(() => undefined);
     const changed = (event: Event) => {
@@ -40,7 +43,7 @@ export default function UserJourneyTracker({
         preferenceChanged = true;
         lastPathRef.current = "";
         setEnabled(detail.analyticsEnabled);
-        if (!detail.analyticsEnabled) userActionTracker.reset();
+        userActionTracker.setTrackingEnabled(detail.analyticsEnabled);
       }
     };
     window.addEventListener("account-preferences-changed", changed);
@@ -52,8 +55,9 @@ export default function UserJourneyTracker({
 
   useEffect(() => {
     // Check if path actually changed
-    if (!enabled || !pathname || pathname === lastPathRef.current) return;
-    lastPathRef.current = pathname;
+    const scopePath = `${organizationId ?? ""}:${projectId ?? ""}:${pathname ?? ""}`;
+    if (!enabled || !pathname || scopePath === lastPathRef.current) return;
+    lastPathRef.current = scopePath;
 
     const { moduleName } = resolveModuleAndCategory(pathname);
 

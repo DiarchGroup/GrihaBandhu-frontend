@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { refreshPlannerNotifications } from "../lib/job-notifications";
 import { AlertTriangle, Loader2, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { postPlannerDrawing, type PlannerPlan } from "../lib/api";
@@ -29,10 +30,13 @@ export default function MissingFloors({
   const [pending, setPending] = useState<string | null>(null);
 
   const drawn = new Set(
-    plan.drawings.filter((d) => d.drawingType === "floor-plan").map((d) => d.floor)
+    plan.drawings
+      .filter((d) => d.drawingType === "floor-plan")
+      .map((d) => d.floor),
   );
   const missing = plan.floors.filter((floor) => !drawn.has(floor));
 
+  const queryClient = useQueryClient();
   const generate = useMutation({
     mutationFn: (floor: string) =>
       postPlannerDrawing(projectId, {
@@ -44,10 +48,13 @@ export default function MissingFloors({
       setError(null);
       setPending(floor);
     },
-    onSuccess: () => onGenerated(),
+    onSuccess: () => {
+      refreshPlannerNotifications(queryClient);
+      onGenerated();
+    },
     onError: (err: unknown) =>
       setError(
-        err instanceof Error ? err.message : "Could not render that floor."
+        err instanceof Error ? err.message : "Could not render that floor.",
       ),
     onSettled: () => setPending(null),
   });
@@ -102,7 +109,9 @@ export default function MissingFloors({
                   onClick={() => generate.mutate(floor)}
                   className={cn(
                     "h-8 px-3 rounded-full border border-[#C9923B]/50 bg-[#18181A] text-[11.5px] font-semibold text-[#C9A24D] transition-colors hover:border-[#C9923B] cursor-pointer flex items-center gap-1.5",
-                    pending !== null && !busy && "opacity-40 cursor-not-allowed"
+                    pending !== null &&
+                      !busy &&
+                      "opacity-40 cursor-not-allowed",
                   )}
                 >
                   {busy ? (

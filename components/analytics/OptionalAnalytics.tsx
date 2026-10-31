@@ -11,7 +11,7 @@ export default function OptionalAnalytics({
   useEffect(() => {
     if (!/^G-[A-Z0-9]+$/.test(measurementId)) return;
     let alive = true;
-    let preferenceChanged = false;
+    let revision = 0;
     const apply = (allowed: boolean) => {
       if (!alive) return;
       (window as unknown as Record<string, unknown>)[
@@ -19,32 +19,46 @@ export default function OptionalAnalytics({
       ] = !allowed;
       setEnabled(allowed);
     };
-    apply(false);
-    void fetch("/api/v1/account/preferences", {
-      credentials: "include",
-      cache: "no-store",
-    })
-      .then(async (response) => {
+    const refresh = async () => {
+      const current = ++revision;
+      apply(false);
+      try {
+        const response = await fetch("/api/v1/account/preferences", {
+          credentials: "include",
+          cache: "no-store",
+        });
         const parsed = preferencesSchema.safeParse(
           await response.json().catch(() => null),
         );
-        if (!preferenceChanged)
+        if (current === revision)
           apply(response.ok && parsed.success && parsed.data.analyticsEnabled);
-      })
-      .catch(() => apply(false));
+      } catch {
+        if (current === revision) apply(false);
+      }
+    };
     const changed = (event: Event) => {
       const parsed = preferencesSchema.safeParse(
         (event as CustomEvent<unknown>).detail,
       );
       if (parsed.success) {
-        preferenceChanged = true;
+        revision += 1;
         apply(parsed.data.analyticsEnabled);
       }
     };
+    const subjectChanged = () => {
+      void refresh();
+    };
+    void refresh();
     window.addEventListener("account-preferences-changed", changed);
+    window.addEventListener("account-subject-changed", subjectChanged);
     return () => {
       alive = false;
+      revision += 1;
+      (window as unknown as Record<string, unknown>)[
+        `ga-disable-${measurementId}`
+      ] = true;
       window.removeEventListener("account-preferences-changed", changed);
+      window.removeEventListener("account-subject-changed", subjectChanged);
     };
   }, [measurementId]);
   if (!enabled || !/^G-[A-Z0-9]+$/.test(measurementId)) return null;

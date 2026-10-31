@@ -2,7 +2,15 @@ import { defineConfig, devices } from "@playwright/test";
 import path from "node:path";
 export default defineConfig({
   testDir: "./e2e",
-  testMatch: "persisted-workflows.spec.ts",
+  testMatch: [
+    "persisted-workflows.spec.ts",
+    "documents-history.spec.ts",
+    "lifecycle-workflows.spec.ts",
+    "privacy-requests.spec.ts",
+    "operations-readiness.spec.ts",
+    "contractor-planning.spec.ts",
+    "service-packages.spec.ts",
+  ],
   workers: 1,
   timeout: 90_000,
   outputDir: "test-results/workflows",

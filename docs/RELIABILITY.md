@@ -32,3 +32,7 @@ GHCR image publication remains manual and is independent of the live site.
 Backend releases own database backup verification and migrations. Coordinate
 schema-dependent frontend releases after backend deployment. Existing read-only
 preflight remains an optional diagnostic and never starts deployment.
+
+## Internal workflows and acceptance (2026-10-31)
+
+See [remaining workflow contracts](product-specs/remaining-workflows.md) and [provider-free acceptance commands](testing/workflow-acceptance.md). New internal records never imply external delivery, payment, credential verification, legal signature or erasure. Final-head database and paired browser acceptance are required in addition to unit/build CI.

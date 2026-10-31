@@ -1,6 +1,7 @@
 "use client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useProjectAccess } from "@/lib/client/project-access-context";
+import { plannerJobSummary } from "../lib/job-summary";
 import { closePlannerJob, fetchPlannerJobs } from "../lib/jobs";
 export default function PlannerJobHistory({
   onRestore,
@@ -24,6 +25,7 @@ export default function PlannerJobHistory({
       });
     },
   });
+  const summary = plannerJobSummary(query.data ?? []);
   return (
     <details className="mb-5 rounded-xl border border-white/15 p-3 text-sm text-white/75">
       <summary className="cursor-pointer">Recent planner jobs</summary>
@@ -42,7 +44,17 @@ export default function PlannerJobHistory({
         >
           Refresh jobs
         </button>
-        {query.isError ? (
+        {query.data && (
+          <p aria-label="Planner job summary">
+            Queued: {summary.queued} · Running: {summary.running} · Uncertain:{" "}
+            {summary.uncertain} · Recent failed: {summary.recentFailed}
+            {summary.oldestQueuedMinutes !== null &&
+              ` · Oldest queued: ${summary.oldestQueuedMinutes < 1 ? "less than a minute" : `${summary.oldestQueuedMinutes} minutes`}`}
+          </p>
+        )}
+        {query.isPending ? (
+          <p role="status">Loading planner jobs…</p>
+        ) : query.isError ? (
           <p role="alert">{query.error.message}</p>
         ) : !query.data?.length ? (
           <p>No planner jobs have been submitted.</p>

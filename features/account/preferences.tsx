@@ -1,9 +1,20 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
+import { userActionTracker } from "@/lib/client/user-action";
+import { useAccountSubject } from "./account-scope";
+import ErasureRequests from "./erasure-requests";
 import { accountRequest, preferencesSchema } from "./api";
 export default function AccountPreferences() {
+  const subject = useAccountSubject();
+  const active = useRef(true);
+  useEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+    };
+  }, []);
   const client = useQueryClient();
   const [notifications, setNotifications] = useState(true);
   const [analytics, setAnalytics] = useState(true);
@@ -11,8 +22,9 @@ export default function AccountPreferences() {
   const [notice, setNotice] = useState("");
   const [confirm, setConfirm] = useState(false);
   const query = useQuery({
-    queryKey: ["account-preferences"],
+    queryKey: ["account-preferences", subject],
     queryFn: () => accountRequest("account/preferences", preferencesSchema),
+    enabled: !!subject,
     retry: false,
   });
   useEffect(() => {
@@ -32,7 +44,8 @@ export default function AccountPreferences() {
         }),
       }),
     onSuccess: (value) => {
-      client.setQueryData(["account-preferences"], value);
+      if (!active.current) return;
+      client.setQueryData(["account-preferences", subject], value);
       setDirty(false);
       setNotice("Account preferences saved.");
       window.dispatchEvent(
@@ -51,12 +64,18 @@ export default function AccountPreferences() {
         { method: "DELETE" },
       ),
     onSuccess: (result) => {
+      if (!active.current) return;
+      userActionTracker.reset();
+      userActionTracker.setTrackingEnabled(
+        query.data?.analyticsEnabled === true,
+      );
       setConfirm(false);
       setNotice(
         `Cleared ${result.deletedEvents} activity events and ${result.deletedSessions} activity sessions.`,
       );
     },
   });
+  if (!subject) return <p>Account access is unavailable.</p>;
   return (
     <section aria-label="Account preferences" className="space-y-6 text-white">
       <h1 className="text-2xl font-semibold">
@@ -127,9 +146,11 @@ export default function AccountPreferences() {
       <section className="space-y-3 rounded-xl border border-white/15 bg-[#131211] p-5">
         <h2 className="text-lg font-semibold">Your account data</h2>
         <p className="text-sm text-white/65">
-          Download your profile, preferences, notification history and optional
-          activity records. The export excludes shared project files, financial
-          and audit records.
+          Download your profile, preferences, notification history, optional
+          activity records and erasure-review requests. The export excludes
+          shared project files, financial and audit records. Changes or clearing
+          history during the download may be reflected. Retry an interrupted
+          download.
         </p>
         <a
           className="inline-block underline"
@@ -176,6 +197,7 @@ export default function AccountPreferences() {
         )}
         {clear.isError && <p role="alert">{clear.error.message}</p>}
       </section>
+      <ErasureRequests />
     </section>
   );
 }

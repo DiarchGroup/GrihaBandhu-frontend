@@ -6,11 +6,14 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { useAccountSubject } from "./account-scope";
 import { accountRequest, inboxSchema, notificationSchema } from "./api";
 export function UnreadBadge() {
+  const subject = useAccountSubject();
   const query = useQuery({
-    queryKey: ["notifications"],
+    queryKey: ["notifications", subject],
     queryFn: () => accountRequest("notifications", inboxSchema),
+    enabled: !!subject,
     staleTime: 30_000,
     retry: false,
   });
@@ -24,9 +27,11 @@ export function UnreadBadge() {
   ) : null;
 }
 export default function NotificationInbox() {
+  const subject = useAccountSubject();
   const client = useQueryClient();
   const query = useInfiniteQuery({
-    queryKey: ["notification-pages"],
+    queryKey: ["notification-pages", subject],
+    enabled: !!subject,
     initialPageParam: "",
     queryFn: ({ pageParam }) =>
       accountRequest(
@@ -44,11 +49,14 @@ export default function NotificationInbox() {
         { method: "PATCH" },
       ),
     onSuccess: () => {
-      void client.invalidateQueries({ queryKey: ["notifications"] });
-      void client.invalidateQueries({ queryKey: ["notification-pages"] });
+      void client.invalidateQueries({ queryKey: ["notifications", subject] });
+      void client.invalidateQueries({
+        queryKey: ["notification-pages", subject],
+      });
     },
   });
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
+  if (!subject) return <p>Account access is unavailable.</p>;
   return (
     <section aria-label="Notification inbox" className="space-y-5 text-white">
       <h1 className="text-2xl font-semibold">Notifications</h1>

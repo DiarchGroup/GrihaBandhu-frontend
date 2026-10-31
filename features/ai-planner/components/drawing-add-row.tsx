@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { refreshPlannerNotifications } from "../lib/job-notifications";
 import {
   Check,
   Droplets,
@@ -58,6 +59,7 @@ export default function DrawingAddRow({
   const [pending, setPending] = useState<DrawingType | null>(null);
   const isDemo = isDemoProject(projectId);
 
+  const queryClient = useQueryClient();
   const generate = useMutation({
     mutationFn: (drawingType: DrawingType) =>
       postPlannerDrawing(projectId, { sessionId, floor, drawingType }),
@@ -65,10 +67,13 @@ export default function DrawingAddRow({
       setError(null);
       setPending(drawingType);
     },
-    onSuccess: () => onGenerated(),
+    onSuccess: () => {
+      refreshPlannerNotifications(queryClient);
+      onGenerated();
+    },
     onError: (err: unknown) =>
       setError(
-        err instanceof Error ? err.message : "Could not generate that drawing."
+        err instanceof Error ? err.message : "Could not generate that drawing.",
       ),
     onSettled: () => setPending(null),
   });
@@ -76,18 +81,43 @@ export default function DrawingAddRow({
   const doneCount = ON_DEMAND.filter((d) => existing.has(d.type)).length;
 
   return (
-    <div className={cn("mt-5 -mx-4 px-4 pt-5 border-t border-dashed", dark ? "border-white/[0.10]" : "border-[#ECE6DD]")}>
+    <div
+      className={cn(
+        "mt-5 -mx-4 px-4 pt-5 border-t border-dashed",
+        dark ? "border-white/[0.10]" : "border-[#ECE6DD]",
+      )}
+    >
       {/* Section head: label carries the floor, the counter carries progress. */}
       <div className="flex items-center justify-between gap-3 mb-3">
         <div className="flex items-center gap-2">
-          <span className={cn("flex size-5 items-center justify-center rounded-full", dark ? "bg-[#C9A24D]/12" : "bg-[#2B0A45]/[0.06]")}>
-            <Sparkles className={cn("size-2.5", dark ? "text-[#C9A24D]" : "text-[#2B0A45]")} />
+          <span
+            className={cn(
+              "flex size-5 items-center justify-center rounded-full",
+              dark ? "bg-[#C9A24D]/12" : "bg-[#2B0A45]/[0.06]",
+            )}
+          >
+            <Sparkles
+              className={cn(
+                "size-2.5",
+                dark ? "text-[#C9A24D]" : "text-[#2B0A45]",
+              )}
+            />
           </span>
-          <span className={cn("text-[10px] font-bold uppercase tracking-[0.14em]", dark ? "text-white/45" : "text-[#8F8A94]")}>
+          <span
+            className={cn(
+              "text-[10px] font-bold uppercase tracking-[0.14em]",
+              dark ? "text-white/45" : "text-[#8F8A94]",
+            )}
+          >
             Add to {floor}
           </span>
         </div>
-        <span className={cn("font-mono text-[10px] tabular-nums", dark ? "text-white/35" : "text-[#A8A3AD]")}>
+        <span
+          className={cn(
+            "font-mono text-[10px] tabular-nums",
+            dark ? "text-white/35" : "text-[#A8A3AD]",
+          )}
+        >
           {doneCount}/{ON_DEMAND.length}
         </span>
       </div>
@@ -129,13 +159,18 @@ export default function DrawingAddRow({
                       : isDemo
                         ? "border-zinc-200 bg-zinc-100/50 cursor-not-allowed opacity-45"
                         : "border-[#ECE6DD] bg-[#FCFAF6] hover:border-[#2B0A45]/25 hover:bg-white hover:shadow-[0_6px_16px_rgba(43,10,69,0.07)] hover:-translate-y-[1px] active:translate-y-0",
-                dimmed && "opacity-45 cursor-not-allowed"
+                dimmed && "opacity-45 cursor-not-allowed",
               )}
             >
               {/* Soft pulse marks the one tile that's rendering. No custom
                   keyframes in globals.css, so this stays on Tailwind builtins. */}
               {busy ? (
-                <span className={cn("pointer-events-none absolute inset-0 animate-pulse bg-gradient-to-r from-transparent to-transparent", dark ? "via-white/10" : "via-white/60")} />
+                <span
+                  className={cn(
+                    "pointer-events-none absolute inset-0 animate-pulse bg-gradient-to-r from-transparent to-transparent",
+                    dark ? "via-white/10" : "via-white/60",
+                  )}
+                />
               ) : null}
 
               <span
@@ -151,7 +186,7 @@ export default function DrawingAddRow({
                       ? "border-[#10B981]/25 bg-white text-[#047857]"
                       : busy
                         ? "border-[#2B0A45]/20 bg-white text-[#2B0A45]"
-                        : "border-[#ECE6DD] bg-white text-[#65606B] group-hover/tile:border-[#2B0A45]/20 group-hover/tile:text-[#2B0A45]"
+                        : "border-[#ECE6DD] bg-white text-[#65606B] group-hover/tile:border-[#2B0A45]/20 group-hover/tile:text-[#2B0A45]",
                 )}
               >
                 {busy ? (
@@ -173,12 +208,17 @@ export default function DrawingAddRow({
                         : "text-white group-hover/tile:text-[#C9A24D]"
                       : done
                         ? "text-[#047857]"
-                        : "text-[#0D0B0E] group-hover/tile:text-[#2B0A45]"
+                        : "text-[#0D0B0E] group-hover/tile:text-[#2B0A45]",
                   )}
                 >
                   {DRAWING_TYPE_LABELS[type]}
                 </span>
-                <span className={cn("mt-0.5 block truncate text-[10px] font-medium leading-tight", dark ? "text-white/40" : "text-[#A8A3AD]")}>
+                <span
+                  className={cn(
+                    "mt-0.5 block truncate text-[10px] font-medium leading-tight",
+                    dark ? "text-white/40" : "text-[#A8A3AD]",
+                  )}
+                >
                   {busy ? "Drawing…" : done ? "Added" : hint}
                 </span>
               </span>
@@ -188,14 +228,29 @@ export default function DrawingAddRow({
       </div>
 
       {pending ? (
-        <p className={cn("mt-2.5 flex items-center gap-1.5 text-[11px] leading-tight", dark ? "text-white/55" : "text-[#65606B]")}>
-          <Loader2 className={cn("size-3 shrink-0 animate-spin", dark ? "text-[#C9A24D]" : "text-[#2B0A45]")} />
-          Drawing the {DRAWING_TYPE_LABELS[pending].toLowerCase()} from this floor
-          plan - around a minute.
+        <p
+          className={cn(
+            "mt-2.5 flex items-center gap-1.5 text-[11px] leading-tight",
+            dark ? "text-white/55" : "text-[#65606B]",
+          )}
+        >
+          <Loader2
+            className={cn(
+              "size-3 shrink-0 animate-spin",
+              dark ? "text-[#C9A24D]" : "text-[#2B0A45]",
+            )}
+          />
+          Drawing the {DRAWING_TYPE_LABELS[pending].toLowerCase()} from this
+          floor plan - around a minute.
         </p>
       ) : null}
       {error ? (
-        <p className={cn("mt-2.5 flex items-start gap-1.5 rounded-[10px] px-2.5 py-2 text-[11px] leading-tight", dark ? "bg-[#F04438]/12 text-[#FCA5A5]" : "bg-red-50 text-red-700")}>
+        <p
+          className={cn(
+            "mt-2.5 flex items-start gap-1.5 rounded-[10px] px-2.5 py-2 text-[11px] leading-tight",
+            dark ? "bg-[#F04438]/12 text-[#FCA5A5]" : "bg-red-50 text-red-700",
+          )}
+        >
           <AlertCircle className="mt-px size-3 shrink-0" />
           {error}
         </p>

@@ -17,6 +17,7 @@ import {
   Video,
   Sparkles,
   Calculator,
+  CalendarDays,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -48,6 +49,11 @@ function GoldBellIcon({ className = "size-4" }: { className?: string }) {
 }
 
 const navLinks = [
+  {
+    href: "/account-workflows",
+    label: "Consultations & proposals",
+    icon: CalendarDays,
+  },
   { href: "/documents", label: "Documents", icon: Package },
   { href: "/dashboard", label: "Dashboard", icon: Home },
   { href: "/ai-planner", label: "AI Planner", icon: Sparkles },

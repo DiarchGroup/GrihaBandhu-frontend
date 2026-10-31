@@ -1,5 +1,7 @@
 "use client";
 
+import { refreshPlannerNotifications } from "../lib/job-notifications";
+
 import {
   clearPlannerPending,
   fetchPlannerJobs,
@@ -115,6 +117,7 @@ export function usePlanner() {
           answers: toAnswers(detail.preferences),
         });
         setPlan(detail.plan);
+        refreshPlannerNotifications(queryClient);
       } catch (error) {
         if (epoch !== epochRef.current) return;
         dispatch({ type: "generate/aborted" });
@@ -275,6 +278,7 @@ export function usePlanner() {
         if (epoch !== epochRef.current) return;
         setPlan(result.plan);
         dispatch({ type: "generate/succeeded", sessionId: result.sessionId });
+        refreshPlannerNotifications(queryClient);
 
         // Only the list is invalidated. Seeding the detail cache from this
         // response would plant a record with no transcript and no preferences,
@@ -389,6 +393,7 @@ export function usePlanner() {
         answers: toAnswers(detail.preferences),
       });
       setPlan(detail.plan);
+      refreshPlannerNotifications(queryClient);
     } catch (error) {
       if (epoch === epochRef.current)
         setRecoveryError(

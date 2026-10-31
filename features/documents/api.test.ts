@@ -18,3 +18,18 @@ describe("private document downloads", () => {
     expect(documentDownloadPath("other", row)).toBeNull();
   });
 });
+
+it("encodes history filters and cursor separately without carrying a stale page into changed filters", async () => {
+  const { documentPageSuffix } = await import("./api");
+  expect(
+    documentPageSuffix(
+      { search: "site & plan", status: "Pending", groupId: "g" },
+      "cursor",
+    ),
+  ).toBe(
+    "?limit=20&search=site+%26+plan&status=Pending&groupId=g&before=cursor",
+  );
+  expect(
+    documentPageSuffix({ search: "", status: "Approved", groupId: "" }),
+  ).toBe("?limit=20&status=Approved");
+});

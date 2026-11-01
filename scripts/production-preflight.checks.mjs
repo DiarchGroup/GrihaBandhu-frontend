@@ -37,7 +37,15 @@ test('deployment author guard accepts only the user-confirmed linked GitHub iden
   assert.equal(await verifyDeployAuthor(input, async () => { throw new Error(secret); }), false);
   const workflow = readFileSync('.github/workflows/deploy.yml', 'utf8');
   assert.doesNotMatch(workflow, /rm -rf \.git|Remove Git metadata/);
-  assert.ok(workflow.indexOf('node scripts/verify-deploy-author.mjs') < workflow.indexOf('vercel deploy --prod'));
+  const authorGuard = workflow.search(/^\s*run: node scripts\/verify-deploy-author\.mjs$/m);
+  const release = workflow.search(/^\s*run: bash scripts\/deploy-production\.sh$/m);
+  assert.ok(authorGuard >= 0, 'deployment author verification step must exist');
+  assert.ok(release >= 0, 'protected production release step must exist');
+  assert.ok(authorGuard < release, 'verify the commit author before running the release script');
+  const releaseScript = readFileSync('scripts/deploy-production.sh', 'utf8');
+  assert.match(releaseScript, /set -euo pipefail/);
+  assert.match(releaseScript, /vercel deploy --prod --skip-domain --yes/);
+  assert.doesNotMatch(releaseScript, /rm -rf \.git|Remove Git metadata/);
 });
 
 test('uses existing configured identity with only scoped GETs, bounded timeout and redirects refused', async () => {

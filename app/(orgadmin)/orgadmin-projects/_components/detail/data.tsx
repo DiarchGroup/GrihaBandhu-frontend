@@ -52,8 +52,9 @@ export function mapThumbnail(location: string): string {
 // (see ProjectAccessProvider). Nothing here is keyed to a role name — the
 // backend owns role→permission mapping.
 //
-// Each tab maps to the permission that governs its subject: milestones and
-// updates are progress reporting (dashboard:view), materials sit under the BOQ
+// Each tab maps to the permission that governs its reads. Construction stages
+// require project:view; their edit controls separately require milestone:edit.
+// Materials sit under the BOQ
 // (boq:view), documents and photos are project artefacts (project:view), and
 // the AI planner drafts drawings (drawing:view). Several are "coming soon"
 // placeholders today; gating them keeps a narrow role from seeing tabs it has
@@ -74,7 +75,7 @@ export const TABS: Array<{
     key: "milestones",
     label: "Milestones",
     icon: Milestone,
-    permission: PERMISSIONS.milestoneEdit,
+    permission: PERMISSIONS.projectView,
   },
   {
     key: "payments",

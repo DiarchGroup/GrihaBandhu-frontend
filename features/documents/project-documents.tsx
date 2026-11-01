@@ -313,6 +313,7 @@ function UploadForm({
       key.current = null;
       if (input.current) input.current.value = "";
       void client.invalidateQueries({ queryKey: ["documents", projectId] });
+      void client.invalidateQueries({ queryKey: ["document-overview"] });
       onSaved();
     },
   });
@@ -410,6 +411,7 @@ function ReviewForm({
       ),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ["documents", projectId] });
+      void client.invalidateQueries({ queryKey: ["document-overview"] });
       void client.invalidateQueries({ queryKey: ["notifications"] });
       void client.invalidateQueries({ queryKey: ["notification-pages"] });
     },

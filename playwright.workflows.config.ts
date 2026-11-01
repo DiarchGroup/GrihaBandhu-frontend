@@ -4,6 +4,7 @@ export default defineConfig({
   testDir: "./e2e",
   testMatch: [
     "persisted-workflows.spec.ts",
+    "admin-project-workflows.spec.ts",
     "documents-history.spec.ts",
     "lifecycle-workflows.spec.ts",
     "privacy-requests.spec.ts",

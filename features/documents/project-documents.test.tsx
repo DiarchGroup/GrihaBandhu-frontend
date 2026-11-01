@@ -55,8 +55,11 @@ async function render(
       </QueryClientProvider>,
     );
   });
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 10));
+  await vi.waitFor(async () => {
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(client.isFetching()).toBe(0);
   });
 }
 it("rechecks the target project instead of borrowing an enclosing project's grants", async () => {
@@ -112,6 +115,7 @@ it("does not expose new review or replacement actions for an obsolete pending ve
 });
 
 it("submits a current-version review through the scoped write boundary", async () => {
+  client.setQueryData(["document-overview"], []);
   vi.mocked(documentRequest).mockResolvedValue({
     items: [
       {
@@ -161,4 +165,59 @@ it("submits a current-version review through the scoped write boundary", async (
       note: "Current version reviewed",
     }),
   });
+  await vi.waitFor(() =>
+    expect(client.getQueryState(["document-overview"])?.isInvalidated).toBe(
+      true,
+    ),
+  );
+});
+
+it("refreshes the organization overview after a confirmed document upload", async () => {
+  client.setQueryData(["document-overview"], []);
+  await render("p", "p");
+  const form = host.querySelector('form[aria-label="Upload document"]')!;
+  const title =
+    form.querySelector<HTMLInputElement>('input[type="text"]') ??
+    form.querySelector<HTMLInputElement>('input:not([type="file"])')!;
+  const file = form.querySelector<HTMLInputElement>('input[type="file"]')!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    )!.set!.call(title, "Synthetic agreement");
+    title.dispatchEvent(new Event("input", { bubbles: true }));
+    Object.defineProperty(file, "files", {
+      configurable: true,
+      value: [
+        new File(["%PDF-fixture"], "agreement.pdf", {
+          type: "application/pdf",
+        }),
+      ],
+    });
+    file.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await act(async () => {
+    form.dispatchEvent(
+      new Event("submit", { bubbles: true, cancelable: true }),
+    );
+  });
+  await vi.waitFor(async () => {
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(client.getQueryState(["document-overview"])?.isInvalidated).toBe(
+      true,
+    );
+  });
+  expect(
+    vi
+      .mocked(documentRequest)
+      .mock.calls.some(
+        ([project, suffix, , options]) =>
+          project === "p" &&
+          suffix === "" &&
+          options?.method === "POST" &&
+          options.body instanceof FormData,
+      ),
+  ).toBe(true);
 });

@@ -6,6 +6,14 @@ const hash = (value) => createHash('sha256').update(value).digest('hex');
 const sha = (value) => /^[a-f0-9]{40}$/.test(value || '') ? value : null;
 const identifier = (value) => typeof value === 'string' && /^[A-Za-z0-9_]+$/.test(value) && value.length <= 200;
 
+export function deploymentUrl(value) {
+  if (typeof value !== 'string') return null;
+  try {
+    const url = new URL(value.startsWith('https://') ? value : 'https://' + value);
+    return url.protocol === 'https:' && /^[a-z0-9-]+\.vercel\.app$/.test(url.hostname) && !url.username && !url.password && !url.port && url.pathname === '/' && !url.search && !url.hash ? url.origin : null;
+  } catch { return null; }
+}
+
 export function commit(metadata) {
   const candidates = [metadata?.meta?.commit, metadata?.meta?.githubCommitSha, metadata?.gitSource?.sha].map(sha).filter(Boolean);
   return new Set(candidates).size === 1 ? candidates[0] : null;
@@ -42,8 +50,8 @@ export function summarize(project, rollbackList, configuration) {
   return {
     version: 1, kind: 'grihabandhu-vercel', deploymentReady: false,
     project: { identityMatches, nameMatches, rootMatches, projectIdHash: hash(configuration.projectId), orgIdHash: hash(configuration.orgId), expectedName: 'griha-bandhu-frontend', rootDirectory: typeof root === 'string' && /^[A-Za-z0-9_./-]{0,200}$/.test(root) ? root : root === null ? null : 'unverified' },
-    activeProduction: { id: activeId, ready: active?.readyState === 'READY', commit: commit(active) },
-    rollbackCandidate: rollback ? { id: rollback.uid, commit: commit(rollback) } : null,
+    activeProduction: { id: activeId, ready: active?.readyState === 'READY', commit: commit(active), url: deploymentUrl(active?.url) },
+    rollbackCandidate: rollback ? { id: rollback.uid, commit: commit(rollback), url: deploymentUrl(rollback.url) } : null,
     blockers,
   };
 }

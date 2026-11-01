@@ -1,13 +1,8 @@
 name: Deploy to Vercel
 
-# Vercel blocks deployments whose Git author is not a Vercel team member, which on
-# the Hobby plan means everyone except the account owner. The block is keyed on the
-# Git metadata attached to the deployment, not on who paid for it, so a token alone
-# is not enough: the CLI scrapes the commit author out of .git and the deployment
-# comes back BLOCKED ("Git author ... must have access to the team"). We therefore
-# delete .git before deploying, which leaves the deployment attributed only to the
-# token owner. Automatic Git deployments are turned off in vercel.json so this
-# workflow is the only deploy path.
+# The user confirmed DiarchGroup is the GitHub account linked to Vercel.
+# Preserve Git metadata and verify the actual release commit author before deploy.
+# Automatic Git deployment remains disabled; this workflow is manual-only.
 
 on:
   push:
@@ -42,20 +37,21 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
 
+      - name: Verify Vercel-linked GitHub commit author
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/verify-deploy-author.mjs
+
       - name: Install Vercel CLI
         run: npm install --global vercel@58.5.1
-
-      # Drop the Git metadata the CLI would otherwise attach — see the note at the
-      # top of this file. Commit and branch are passed back as custom `--meta` keys,
-      # which Vercel stores for traceability without running the seat check on them.
-      - name: Remove Git metadata
-        run: rm -rf .git
 
       # The build runs on Vercel, not here. Every project environment variable is
       # of type `sensitive`, so `vercel pull` cannot read the values back and a

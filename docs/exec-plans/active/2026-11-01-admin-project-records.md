@@ -1,6 +1,7 @@
 # Admin project floor plans, milestones and documents
 
-Status: verified locally; publication and activation held for parent coordination
+Status: active
+Checkpoint: verified locally; publication and activation held for parent coordination
 Owner: Codex
 Created: 2026-11-01
 Last updated: 2026-11-01

@@ -259,7 +259,7 @@ export default function ProjectDetailView({
       </div>
 
       {tab === "overview" ? <OverviewTab m={m} projectId={project.id} projectName={project.name} />
-        : tab === "milestones" ? <MilestonesTab />
+        : tab === "milestones" ? <MilestonesTab projectId={project.id} />
         : tab === "payments" ? (
             <DemoRestrictedGate title="Payments" projectIdOverride={project.id}>
               <PaymentsTab projectId={project.id} />

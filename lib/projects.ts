@@ -1495,6 +1495,113 @@ export async function updatePaymentMilestone(
   if (!res.ok) throw await mutationError(res, "Couldn't update milestone");
 }
 
+
+
+// For Construction Milestone
+export type CreateConstructionMilestonePayload = {
+  title: string;
+  date_label: string;
+  status: string;
+  sort_order: number;
+};
+
+export async function createConstructionMilestone(
+  projectId: string,
+  payload: CreateConstructionMilestonePayload,
+): Promise<void> {
+  const res = await fetchWithSessionRetry(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/milestones`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    },
+  );
+
+  if (!res.ok) {
+    throw await mutationError(
+      res,
+      "Failed to create construction milestone",
+    );
+  }
+}
+
+// FOR LIST MILESTONES
+export type ConstructionMilestone = {
+  id: string;
+  project_id: string;
+  title: string;
+  date_label: string;
+  status: string;
+  sort_order: number;
+};
+
+export async function getConstructionMilestones(
+  projectId: string,
+): Promise<ConstructionMilestone[]> {
+  const res = await fetchWithSessionRetry(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/milestones`,
+    {
+      method: "GET",
+      credentials: "include",
+      headers: {
+        Accept: "application/json",
+      },
+    },
+  );
+
+  if (!res.ok) {
+    throw await mutationError(
+      res,
+      "Failed to fetch construction milestones",
+    );
+  }
+
+  return (await res.json()) as ConstructionMilestone[];
+}
+
+// UPDATE
+export type UpdateConstructionMilestonePayload = {
+  title?: string;
+  date_label?: string;
+  status?: string;
+  sort_order?: number;
+};
+
+export async function updateConstructionMilestone(
+  projectId: string,
+  milestoneId: string,
+  payload: UpdateConstructionMilestonePayload,
+): Promise<ConstructionMilestone> {
+  const res = await fetchWithSessionRetry(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/milestones/${encodeURIComponent(milestoneId)}`,
+    {
+      method: "PATCH",
+      credentials: "include",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    },
+  );
+
+  if (!res.ok) {
+    throw await mutationError(
+      res,
+      "Failed to update construction milestone",
+    );
+  }
+
+  return (await res.json()) as ConstructionMilestone;
+}
+
+
+
 // Exactly CreatePaymentIntentDto. Omitting `milestoneId` targets the due one.
 export type PaymentMethod = "upi" | "neft" | "emi" | "cash";
 

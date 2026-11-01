@@ -2,7 +2,15 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowUpRight, ChevronDown, LayoutDashboard, LogIn, LogOut, Menu, X } from "lucide-react";
+import {
+  ArrowUpRight,
+  ChevronDown,
+  LayoutDashboard,
+  LogIn,
+  LogOut,
+  Menu,
+  X,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { login } from "@/lib/login";
@@ -15,6 +23,7 @@ const navLinks = [
   { label: "Home", href: "/" },
   { label: "About", href: "/about" },
   { label: "Services", href: "/services" },
+  { label: "Packages", href: "/packages" },
   { label: "Projects", href: "/portfolio" },
   { label: "Locations", href: "/locations" },
   { label: "Contact", href: "/contact" },
@@ -27,30 +36,49 @@ export type MarketingSessionUser = {
   isPlatformAdmin?: boolean;
 };
 
-export function toMarketingSessionUser(raw: unknown): MarketingSessionUser | null {
+export function toMarketingSessionUser(
+  raw: unknown,
+): MarketingSessionUser | null {
   if (!raw || typeof raw !== "object") return null;
 
-  const user = (raw as { user?: unknown; data?: unknown }).user
-    ?? (raw as { data?: unknown }).data
-    ?? raw;
+  const user =
+    (raw as { user?: unknown; data?: unknown }).user ??
+    (raw as { data?: unknown }).data ??
+    raw;
   if (!user || typeof user !== "object") return null;
 
   const value = user as Record<string, unknown>;
   const email = typeof value.email === "string" ? value.email : "";
-  const name = typeof value.name === "string" && value.name.trim()
-    ? value.name.trim()
-    : [value.firstName ?? value.first_name, value.lastName ?? value.last_name]
-        .filter((part): part is string => typeof part === "string" && part.trim() !== "")
-        .join(" ") || email;
+  const name =
+    typeof value.name === "string" && value.name.trim()
+      ? value.name.trim()
+      : [value.firstName ?? value.first_name, value.lastName ?? value.last_name]
+          .filter(
+            (part): part is string =>
+              typeof part === "string" && part.trim() !== "",
+          )
+          .join(" ") || email;
   const rawRoles = value.orgRoles ?? value.org_roles ?? value.roles;
-  const orgRoles = Array.isArray(rawRoles) ? rawRoles.filter((role): role is string => typeof role === "string") : undefined;
+  const orgRoles = Array.isArray(rawRoles)
+    ? rawRoles.filter((role): role is string => typeof role === "string")
+    : undefined;
 
   return name || email
-    ? { name: name || email, email, orgRoles, isPlatformAdmin: value.isPlatformAdmin === true || value.is_platform_admin === true }
+    ? {
+        name: name || email,
+        email,
+        orgRoles,
+        isPlatformAdmin:
+          value.isPlatformAdmin === true || value.is_platform_admin === true,
+      }
     : null;
 }
 
-export default function Navbar({ initialUser = null }: { initialUser?: MarketingSessionUser | null }) {
+export default function Navbar({
+  initialUser = null,
+}: {
+  initialUser?: MarketingSessionUser | null;
+}) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -78,13 +106,19 @@ export default function Navbar({ initialUser = null }: { initialUser?: Marketing
       });
     }
 
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [initialUser]);
 
   useEffect(() => {
     if (!accountMenuOpen) return;
     const closeOnOutsideClick = (event: MouseEvent) => {
-      if (accountMenuRef.current && !accountMenuRef.current.contains(event.target as Node)) setAccountMenuOpen(false);
+      if (
+        accountMenuRef.current &&
+        !accountMenuRef.current.contains(event.target as Node)
+      )
+        setAccountMenuOpen(false);
     };
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") setAccountMenuOpen(false);
@@ -107,10 +141,18 @@ export default function Navbar({ initialUser = null }: { initialUser?: Marketing
   };
 
   const dashboardHref = user ? homeRouteForUser(user) : "/dashboard";
-  const initials = user?.name.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase() || "ME";
+  const initials =
+    user?.name
+      .split(/\s+/)
+      .map((part) => part[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase() || "ME";
 
   return (
-    <header className={`lux-nav-shell ${scrolled ? "is-scrolled" : ""} ${hasLightHero ? "is-light" : ""}`}>
+    <header
+      className={`lux-nav-shell ${scrolled ? "is-scrolled" : ""} ${hasLightHero ? "is-light" : ""}`}
+    >
       <div className="lux-nav">
         <Link
           href="/"
@@ -119,7 +161,10 @@ export default function Navbar({ initialUser = null }: { initialUser?: Marketing
             try {
               document.cookie = "from_logo=1; path=/; max-age=60";
             } catch {}
-            if (typeof window !== "undefined" && window.location.pathname === "/") {
+            if (
+              typeof window !== "undefined" &&
+              window.location.pathname === "/"
+            ) {
               window.scrollTo({ top: 0, behavior: "smooth" });
               e.preventDefault();
               return;
@@ -141,9 +186,16 @@ export default function Navbar({ initialUser = null }: { initialUser?: Marketing
 
         <nav className="lux-nav-links" aria-label="Primary navigation">
           {navLinks.map((item) => {
-            const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+            const active =
+              item.href === "/"
+                ? pathname === "/"
+                : pathname.startsWith(item.href);
             return (
-              <Link key={item.href} href={item.href} className={active ? "is-active" : ""}>
+              <Link
+                key={item.href}
+                href={item.href}
+                className={active ? "is-active" : ""}
+              >
                 {item.label}
               </Link>
             );
@@ -162,15 +214,26 @@ export default function Navbar({ initialUser = null }: { initialUser?: Marketing
               >
                 <span className="lux-account-initials">{initials}</span>
                 <span className="lux-account-name">{user.name}</span>
-                <ChevronDown size={14} className={accountMenuOpen ? "is-open" : ""} />
+                <ChevronDown
+                  size={14}
+                  className={accountMenuOpen ? "is-open" : ""}
+                />
               </button>
               {accountMenuOpen && (
                 <div className="lux-account-dropdown" role="menu">
                   <p className="lux-account-email">{user.email}</p>
-                  <Link href={dashboardHref} role="menuitem" onClick={() => setAccountMenuOpen(false)}>
+                  <Link
+                    href={dashboardHref}
+                    role="menuitem"
+                    onClick={() => setAccountMenuOpen(false)}
+                  >
                     <LayoutDashboard size={15} /> Go to dashboard
                   </Link>
-                  <button type="button" role="menuitem" onClick={() => logout()}>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => logout()}
+                  >
                     <LogOut size={15} /> Sign out
                   </button>
                 </div>
@@ -195,7 +258,10 @@ export default function Navbar({ initialUser = null }: { initialUser?: Marketing
         </button>
       </div>
 
-      <div id="mobile-navigation" className={`lux-mobile-nav ${open ? "is-open" : ""}`}>
+      <div
+        id="mobile-navigation"
+        className={`lux-mobile-nav ${open ? "is-open" : ""}`}
+      >
         <nav aria-label="Mobile navigation">
           {navLinks.map((item, index) => (
             <Link key={item.href} href={item.href}>
@@ -210,12 +276,20 @@ export default function Navbar({ initialUser = null }: { initialUser?: Marketing
             <Link href={dashboardHref} className="lux-mobile-login">
               <LayoutDashboard size={15} /> Go to dashboard
             </Link>
-            <button type="button" className="lux-mobile-signout" onClick={() => logout()}>
+            <button
+              type="button"
+              className="lux-mobile-signout"
+              onClick={() => logout()}
+            >
               <LogOut size={15} /> Sign out
             </button>
           </div>
         ) : (
-          <button type="button" className="lux-mobile-login" onClick={handleLogin}>
+          <button
+            type="button"
+            className="lux-mobile-login"
+            onClick={handleLogin}
+          >
             <LogIn size={15} /> Login to client portal
           </button>
         )}

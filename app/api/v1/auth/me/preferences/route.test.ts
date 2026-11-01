@@ -64,14 +64,17 @@ describe("PATCH /api/v1/auth/me/preferences", () => {
       new Response(JSON.stringify({ success: true, skipLandingPage: true }), {
         status: 200,
         headers: { "Content-Type": "application/json" },
-      })
+      }),
     );
     vi.stubGlobal("fetch", fetchMock);
 
     const req = new Request("http://localhost/api/v1/auth/me/preferences", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ skipLandingPage: true, userId: "another-user-id" }),
+      body: JSON.stringify({
+        skipLandingPage: true,
+        userId: "another-user-id",
+      }),
     });
 
     const res = await PATCH(req);
@@ -84,5 +87,44 @@ describe("PATCH /api/v1/auth/me/preferences", () => {
     const forwardedBody = JSON.parse(fetchMock.mock.calls[0][1].body);
     expect(forwardedBody).toEqual({ skipLandingPage: true });
     expect(forwardedBody.userId).toBeUndefined();
+  });
+  it.each([404, 503])(
+    "preserves upstream %s failure without writing a success cookie",
+    async (status) => {
+      vi.stubGlobal(
+        "fetch",
+        vi
+          .fn()
+          .mockResolvedValue(
+            new Response(JSON.stringify({ message: "Unavailable" }), {
+              status,
+            }),
+          ),
+      );
+      const response = await PATCH(
+        new Request("http://localhost/api/v1/auth/me/preferences", {
+          method: "PATCH",
+          body: JSON.stringify({ skipLandingPage: true }),
+        }),
+      );
+      expect(response.status).toBe(status);
+      expect(response.headers.get("set-cookie")).toBeNull();
+    },
+  );
+  it("rejects network failure and malformed confirmation instead of inventing saved preferences", async () => {
+    const fetcher = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ success: true }), { status: 200 }),
+      );
+    vi.stubGlobal("fetch", fetcher);
+    const request = () =>
+      new Request("http://localhost/api/v1/auth/me/preferences", {
+        method: "PATCH",
+        body: JSON.stringify({ skipLandingPage: true }),
+      });
+    expect((await PATCH(request())).status).toBe(503);
+    expect((await PATCH(request())).status).toBe(502);
   });
 });

@@ -5,8 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useOptionalProjectAccess } from "@/lib/client/project-access-context";
-import { CUSTOMER_PORTAL_PERMISSIONS, type Permission } from "@/lib/permissions";
-import { isAdminCreatedProject, isProjectDetailsFilled } from "@/lib/demo";
+import { type Permission } from "@/lib/permissions";
 
 const ADMIN_EMAIL = "info@grihabandhu.com";
 const ADMIN_PHONE = "+91 8299 288 112";
@@ -28,39 +27,6 @@ export default function PermissionGate({
 
   // 1. Explicit permission granted by RBAC
   if (access?.can(permission) === true) return <>{children}</>;
-
-  // 2. Active project in customer portal:
-  // When an admin creates a project, the dashboard loads the project details.
-  // Other pages in the customer portal should load in the same way,
-  // rather than showing "not available" when permissions are unpopulated/empty.
-  let queryProjectId = "";
-  let storedProjectId = "";
-  if (typeof window !== "undefined") {
-    try {
-      queryProjectId = new URLSearchParams(window.location.search).get("project")?.trim() || "";
-      storedProjectId =
-        localStorage.getItem("grb_last_admin_project")?.trim() ||
-        sessionStorage.getItem("grb_last_admin_project")?.trim() ||
-        localStorage.getItem("grihabandhu_active_project_id")?.trim() ||
-        sessionStorage.getItem("grihabandhu_active_project_id")?.trim() ||
-        "";
-    } catch {}
-  }
-
-  const projectId = queryProjectId || access?.projectId?.trim() || storedProjectId || "";
-  const hasProject = Boolean(projectId);
-  const permissionsList = access?.access?.permissions ?? [];
-  const hasNoPermissions = permissionsList.length === 0;
-  const adminCreated =
-    hasProject &&
-    (isAdminCreatedProject(projectId) || isProjectDetailsFilled(projectId));
-  const isCustomerPortalPermission = CUSTOMER_PORTAL_PERMISSIONS.includes(
-    permission as any
-  );
-
-  if (hasProject && isCustomerPortalPermission && (adminCreated || hasNoPermissions)) {
-    return <>{children}</>;
-  }
 
   return <PermissionDenied title={title} />;
 }

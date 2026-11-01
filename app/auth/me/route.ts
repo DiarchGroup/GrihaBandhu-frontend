@@ -24,21 +24,19 @@ export async function GET() {
     }
 
     // skipLandingPage is guaranteed boolean
-    const skipLandingPage =
-      cookieStore.get("pref_skip_landing")?.value === "true" ||
-      user.skipLandingPage === true;
+    const skipLandingPage = user.skipLandingPage === true;
 
     return NextResponse.json(
       {
         ...user,
         skipLandingPage,
       },
-      { status: 200 }
+      { status: 200 },
     );
   } catch {
     return NextResponse.json(
       { error: "Internal Server Error" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

@@ -144,8 +144,9 @@ export default function NavlinksTourStack({ projectId: initialProjectId }: { pro
     Boolean(dismissedSteps[currentRouteId]) ||
     checkIsStepDismissed(projectId, currentRouteId);
 
-  // Mounted starts as true only if a project is available
-  const [mounted, setMounted] = useState<boolean>(hasProject);
+  // Browser dismissal and demo markers are unavailable during SSR. Keep the
+  // server and first client render identical, then resolve the tour after mount.
+  const [mounted, setMounted] = useState(false);
 
   const isRestrictedDemoRoute =
     isDemo &&

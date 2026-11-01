@@ -1,5 +1,7 @@
-import OperationalUnavailable from "@/components/dashboard/OperationalUnavailable";
-
-export default function Page() {
-  return <OperationalUnavailable title="Contractor directory" description="Contractor availability, credentials and dispatch are unavailable. Send a project enquiry to discuss your requirements with the team." links={[{"href": "/contact", "label": "Contact the team"}]} />;
+"use client";
+import { useProjectAccess } from "@/lib/client/project-access-context";
+import ProjectContractors from "@/features/contractors/project-contractors";
+export default function ContractorsPage() {
+  const { projectId } = useProjectAccess();
+  return <ProjectContractors projectId={projectId} />;
 }

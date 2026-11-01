@@ -38,7 +38,7 @@ function redirectToLogin(): never {
 function isProxiedRead(resource: string): boolean {
   return (
     resource === "members" ||
-    // The backend serves these at /milestones/project/:id, not under /projects.
+    // Milestone reads retain the permission-checking BFF route.
     resource === "milestones" ||
     resource.startsWith("ai-planner")
   );
@@ -51,7 +51,9 @@ function readUrl(projectId: string, resource: string): string {
   const id = encodeURIComponent(projectId);
   if (isProxiedRead(resource)) return `/api/projects/${id}/${resource}`;
   // resource === "" means the project detail itself — no trailing slash.
-  return resource ? `/api/v1/projects/${id}/${resource}` : `/api/v1/projects/${id}`;
+  return resource
+    ? `/api/v1/projects/${id}/${resource}`
+    : `/api/v1/projects/${id}`;
 }
 
 // Reads a project-scoped endpoint. Resolves to FORBIDDEN on 403 so the caller
@@ -59,7 +61,7 @@ function readUrl(projectId: string, resource: string): string {
 // sync (the backend rotates wos_session, so the first 401 is often stale-cookie).
 export async function fetchProjectResource<T>(
   projectId: string,
-  resource: string
+  resource: string,
 ): Promise<T | Forbidden> {
   const url = readUrl(projectId, resource);
   const init: RequestInit = {
@@ -85,7 +87,9 @@ export async function fetchProjectResource<T>(
     // The BFF reports {error}; the backend reports {message}. Both paths are
     // live now, so accept either.
     throw new Error(
-      body?.error ?? body?.message ?? `Failed to load ${resource} (${res.status})`
+      body?.error ??
+        body?.message ??
+        `Failed to load ${resource} (${res.status})`,
     );
   }
 
@@ -102,7 +106,7 @@ export async function writeProjectResource<T>(
   projectId: string,
   resource: string,
   body: unknown,
-  options?: { signal?: AbortSignal; method?: "POST" | "PATCH" }
+  options?: { signal?: AbortSignal; method?: "POST" | "PATCH" },
 ): Promise<T> {
   // Writes always go through the BFF: every write route validates the body with
   // zod before forwarding, and the planner routes also set their own
@@ -133,7 +137,7 @@ export async function writeProjectResource<T>(
   if (!res.ok) {
     const body = await res.json().catch(() => null);
     const error = new Error(
-      body?.error ?? body?.message ?? `Request failed (${res.status})`
+      body?.error ?? body?.message ?? `Request failed (${res.status})`,
     );
     // 504 means the hop timed out, not that the write failed — either our BFF's
     // own upstream timeout or a reverse proxy cutting the request off. Callers

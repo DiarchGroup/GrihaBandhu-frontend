@@ -71,7 +71,7 @@ export function PlanSummary({
         )}
 
         <div className="flex items-center gap-2 text-[14px] font-semibold text-[#C9A24D] uppercase tracking-widest font-mono mt-4 border-t border-white/10 pt-4 px-8">
-          <span>{plan.floors?.length || 1} Floors</span>
+          <span>{plan.floors.length ? `${plan.floors.length} ${plan.floors.length === 1 ? "Floor" : "Floors"}` : "Floors not recorded"}</span>
           <span className="text-white/20">•</span>
           <span>{plan.rooms?.length || 0} Spaces</span>
         </div>

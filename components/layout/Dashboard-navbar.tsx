@@ -1,7 +1,24 @@
 "use client";
 
+import { UnreadBadge } from "@/features/account/notifications";
+
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, Building2, Mail, LogOut, BadgeCheck, ShieldCheck, Home, Palette, Package, CreditCard, Video, Sparkles, Calculator } from "lucide-react";
+import {
+  ChevronDown,
+  Building2,
+  Mail,
+  LogOut,
+  BadgeCheck,
+  ShieldCheck,
+  Home,
+  Palette,
+  Package,
+  CreditCard,
+  Video,
+  Sparkles,
+  Calculator,
+  CalendarDays,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { SessionUser } from "@/lib/server/auth";
@@ -16,14 +33,28 @@ import { useQuery } from "@tanstack/react-query";
 function GoldBellIcon({ className = "size-4" }: { className?: string }) {
   return (
     <svg viewBox="0 0 20 20" fill="none" className={className}>
-      <path d="M10 2.5C7.23858 2.5 5 4.73858 5 7.5V11L3.5 13.5H16.5L15 11V7.5C15 4.73858 12.7614 2.5 10 2.5Z" fill="#E5C158" />
-      <path d="M8 15.5C8.5 16.7 9.2 17 10 17C10.8 17 11.5 16.7 12 15.5" stroke="#E5C158" strokeWidth="1.5" strokeLinecap="round" />
+      <path
+        d="M10 2.5C7.23858 2.5 5 4.73858 5 7.5V11L3.5 13.5H16.5L15 11V7.5C15 4.73858 12.7614 2.5 10 2.5Z"
+        fill="#E5C158"
+      />
+      <path
+        d="M8 15.5C8.5 16.7 9.2 17 10 17C10.8 17 11.5 16.7 12 15.5"
+        stroke="#E5C158"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
       <circle cx="10" cy="13.5" r="1" fill="#9D4EDD" />
     </svg>
   );
 }
 
 const navLinks = [
+  {
+    href: "/account-workflows",
+    label: "Consultations & proposals",
+    icon: CalendarDays,
+  },
+  { href: "/documents", label: "Documents", icon: Package },
   { href: "/dashboard", label: "Dashboard", icon: Home },
   { href: "/ai-planner", label: "AI Planner", icon: Sparkles },
   { href: "/designs", label: "Designs", icon: Palette },
@@ -36,7 +67,11 @@ const navLinks = [
 export default function DashboardNavbar({ user }: { user: SessionUser }) {
   const pathname = usePathname();
   const role = getRoleFromUser(user);
-  const { projectId, access: ssrAccess, roleLabels: ssrRoleLabels } = useProjectAccess();
+  const {
+    projectId,
+    access: ssrAccess,
+    roleLabels: ssrRoleLabels,
+  } = useProjectAccess();
 
   // The layout already resolves /me server-side, so this refetch is not needed
   // for correctness — it exists so the call is visible in the browser's network
@@ -55,13 +90,20 @@ export default function DashboardNavbar({ user }: { user: SessionUser }) {
 
   const access = liveAccess ?? ssrAccess;
   // Recomputed from the live payload; falls back to the SSR labels.
-  const roleLabels =
-    liveAccess ? liveAccess.project.roles.map((r) => r.name) : ssrRoleLabels;
+  const roleLabels = liveAccess
+    ? liveAccess.project.roles.map((r) => r.name)
+    : ssrRoleLabels;
 
   const visibleLinks = navLinks;
 
   const initials =
-    user?.name?.trim().split(/\s+/).map((n) => n[0]).join("").toUpperCase().slice(0, 2) || "US";
+    user?.name
+      ?.trim()
+      .split(/\s+/)
+      .map((n) => n[0])
+      .join("")
+      .toUpperCase()
+      .slice(0, 2) || "US";
 
   const roleLabel = role === "PLATFORM_ADMIN" ? "Admin" : role;
 
@@ -71,7 +113,8 @@ export default function DashboardNavbar({ user }: { user: SessionUser }) {
   useEffect(() => {
     if (!menuOpen) return;
     const onDown = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
+      if (menuRef.current && !menuRef.current.contains(e.target as Node))
+        setMenuOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setMenuOpen(false);
@@ -98,12 +141,13 @@ export default function DashboardNavbar({ user }: { user: SessionUser }) {
   };
 
   const isActiveLink = (href: string) =>
-    href === "/dashboard" ? pathname === "/dashboard" || pathname === "/" : pathname.startsWith(href);
+    href === "/dashboard"
+      ? pathname === "/dashboard" || pathname === "/"
+      : pathname.startsWith(href);
 
   return (
     <header className="sticky top-0 z-50 w-full bg-[#070707] text-white border-b border-neutral-900/80 shrink-0">
       <div className="mx-auto max-w-[1440px] h-[76px] px-4 sm:px-6 lg:px-8 flex items-center justify-between relative">
-
         {/* Left Side: Brand Logo */}
         <div className="flex items-center gap-3 shrink-0">
           <Link
@@ -137,9 +181,10 @@ export default function DashboardNavbar({ user }: { user: SessionUser }) {
               {visibleLinks.map((link) => {
                 const Icon = link.icon;
                 const isActive = isActiveLink(link.href);
-                const targetHref = projectId && projectId.trim() !== ""
-                  ? `${link.href}?project=${encodeURIComponent(projectId)}`
-                  : link.href;
+                const targetHref =
+                  projectId && projectId.trim() !== ""
+                    ? `${link.href}?project=${encodeURIComponent(projectId)}`
+                    : link.href;
 
                 return (
                   <Link
@@ -169,18 +214,21 @@ export default function DashboardNavbar({ user }: { user: SessionUser }) {
           </div>
 
           {/* Glowing Notification Bell */}
-          <button
-            type="button"
+          <Link
+            href="/account-notifications"
             aria-label="Notifications"
             title="Notifications"
             className="relative grid size-10 place-items-center rounded-xl bg-[#141416] border border-[#3E3423]/90 text-[#E5C158] hover:bg-[#1F1F22] hover:border-[#9A7D43] transition-all cursor-pointer shadow-[0_0_15px_rgba(201,162,77,0.15)] shrink-0"
           >
             <GoldBellIcon className="size-4" />
-            <span className="absolute top-2 right-2 size-2 bg-[#EF4444] rounded-full ring-2 ring-[#141416]" />
-          </button>
+            <UnreadBadge />
+          </Link>
 
           {/* User Account */}
-          <div ref={menuRef} className="relative flex items-center gap-0.5 shrink-0">
+          <div
+            ref={menuRef}
+            className="relative flex items-center gap-0.5 shrink-0"
+          >
             <button
               type="button"
               aria-haspopup="menu"
@@ -202,8 +250,16 @@ export default function DashboardNavbar({ user }: { user: SessionUser }) {
                 role="menu"
                 className="absolute right-0 top-full mt-2.5 w-[276px] rounded-[14px] border border-[#C9A45C]/20 bg-[#0a0a0a]/95 p-2 grid gap-[3px] shadow-[0_18px_45px_rgba(0,0,0,0.5)] z-50 animate-fadeIn text-left backdrop-blur-md"
               >
-                <AccountRow icon={<Mail size={15} className="shrink-0" />} label="User ID" value={user.email} />
-                <AccountRow icon={<Building2 size={15} className="shrink-0" />} label="Access Role" value={roleLabel} />
+                <AccountRow
+                  icon={<Mail size={15} className="shrink-0" />}
+                  label="User ID"
+                  value={user.email}
+                />
+                <AccountRow
+                  icon={<Building2 size={15} className="shrink-0" />}
+                  label="Access Role"
+                  value={roleLabel}
+                />
 
                 {/* From GET /projects/:projectId/me. Each row is dropped when
                     the payload has nothing for it, rather than showing blank. */}
@@ -229,9 +285,10 @@ export default function DashboardNavbar({ user }: { user: SessionUser }) {
                   {visibleLinks.map((link) => {
                     const Icon = link.icon;
                     const isActive = isActiveLink(link.href);
-                    const targetHref = projectId && projectId.trim() !== ""
-                      ? `${link.href}?project=${encodeURIComponent(projectId)}`
-                      : link.href;
+                    const targetHref =
+                      projectId && projectId.trim() !== ""
+                        ? `${link.href}?project=${encodeURIComponent(projectId)}`
+                        : link.href;
 
                     return (
                       <Link
@@ -250,7 +307,10 @@ export default function DashboardNavbar({ user }: { user: SessionUser }) {
                             : "text-white/90 hover:bg-[#C9A45C]/10"
                         }`}
                       >
-                        <Icon size={16} className={`shrink-0 ${isActive ? "text-[#E5C158]" : ""}`} />
+                        <Icon
+                          size={16}
+                          className={`shrink-0 ${isActive ? "text-[#E5C158]" : ""}`}
+                        />
                         <span className="truncate">{link.label}</span>
                       </Link>
                     );
@@ -268,7 +328,6 @@ export default function DashboardNavbar({ user }: { user: SessionUser }) {
               </div>
             )}
           </div>
-
         </div>
       </div>
     </header>

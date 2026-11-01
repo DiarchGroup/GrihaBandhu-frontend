@@ -1,9 +1,18 @@
 "use client";
 
+import { UnreadBadge } from "@/features/account/notifications";
+
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, LogOut, Mail, Building2, UserRound, ShieldCheck } from "lucide-react";
+import {
+  ChevronDown,
+  LogOut,
+  Mail,
+  Building2,
+  UserRound,
+  ShieldCheck,
+} from "lucide-react";
 import type { SessionUser } from "@/lib/server/auth";
 import { logout } from "@/lib/logout";
 import { getRoleFromUser } from "@/lib/roles";
@@ -19,7 +28,15 @@ function OverviewHomeIcon({ className = "size-3.5" }: { className?: string }) {
 
 function ChartLineIcon({ className = "size-3.5" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
       <path d="M2.5 12.5L6.5 7.5L9.5 10.5L13.5 4.5" />
       <path d="M10.5 4.5H13.5V7.5" />
     </svg>
@@ -29,8 +46,16 @@ function ChartLineIcon({ className = "size-3.5" }: { className?: string }) {
 function GoldBellIcon({ className = "size-4" }: { className?: string }) {
   return (
     <svg viewBox="0 0 20 20" fill="none" className={className}>
-      <path d="M10 2.5C7.23858 2.5 5 4.73858 5 7.5V11L3.5 13.5H16.5L15 11V7.5C15 4.73858 12.7614 2.5 10 2.5Z" fill="#E5C158" />
-      <path d="M8 15.5C8.5 16.7 9.2 17 10 17C10.8 17 11.5 16.7 12 15.5" stroke="#E5C158" strokeWidth="1.5" strokeLinecap="round" />
+      <path
+        d="M10 2.5C7.23858 2.5 5 4.73858 5 7.5V11L3.5 13.5H16.5L15 11V7.5C15 4.73858 12.7614 2.5 10 2.5Z"
+        fill="#E5C158"
+      />
+      <path
+        d="M8 15.5C8.5 16.7 9.2 17 10 17C10.8 17 11.5 16.7 12 15.5"
+        stroke="#E5C158"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
       <circle cx="10" cy="13.5" r="1" fill="#9D4EDD" />
     </svg>
   );
@@ -38,13 +63,13 @@ function GoldBellIcon({ className = "size-4" }: { className?: string }) {
 
 export type NavItem = { label: string; href: string; isOverview?: boolean };
 type Variant =
-  | "platformadmin"       // System-wide superadmin authority
-  | "orgadmin"            // Organization-wide management & configuration
-  | "projectmanager"      // Project-level orchestration & management
-  | "engineerconsultant"  // Technical inspection & approvals sign-off
-  | "architectdesigner"   // Floor plans, 2D/3D drawings & design revisions
-  | "sitesupervisor"     // On-site logging, progress & milestone updates
-  | "finance";            // Finance and payments management
+  | "platformadmin" // System-wide superadmin authority
+  | "orgadmin" // Organization-wide management & configuration
+  | "projectmanager" // Project-level orchestration & management
+  | "engineerconsultant" // Technical inspection & approvals sign-off
+  | "architectdesigner" // Floor plans, 2D/3D drawings & design revisions
+  | "sitesupervisor" // On-site logging, progress & milestone updates
+  | "finance"; // Finance and payments management
 
 // Defines role-specific navbar configurations, navigation links, and feature access across all portal sections.
 const VARIANTS: Record<
@@ -67,6 +92,7 @@ const VARIANTS: Record<
       { label: "Payment", href: "/orgadmin-payments" },
       { label: "Document", href: "/orgadmin-documents" },
       { label: "Teams", href: "/orgadmin-team" },
+      { label: "Contractor planning", href: "/account-contractors" },
       { label: "Settings", href: "/orgadmin-settings" },
     ],
     // Resolved per-user; the others are fixed strings.
@@ -99,7 +125,15 @@ const VARIANTS: Record<
     profileHref: "/finance-profile",
   },
   platformadmin: {
-    items: [{ label: "Overview", href: "/platformadmin-overview", isOverview: true }, { label: "Enquiry intake", href: "/platformadmin-intake" }],
+    items: [
+      { label: "Overview", href: "/platformadmin-overview", isOverview: true },
+      { label: "Enquiry intake", href: "/platformadmin-intake" },
+      { label: "Franchise enquiries", href: "/platformadmin-franchise" },
+      { label: "Service packages", href: "/platformadmin-packages" },
+      { label: "Privacy requests", href: "/platformadmin-privacy" },
+      { label: "Operational readiness", href: "/account-operations" },
+      { label: "Materials", href: "/platformadmin-materials" },
+    ],
     roleLabel: "Access Role",
     roleValue: "Platform Admin",
     initials: "PA",
@@ -145,21 +179,44 @@ const VARIANTS: Record<
   },
 };
 
-const PILL_BASE = "flex items-center gap-2.5 px-4 py-2 rounded-full text-xs font-semibold tracking-wide transition-all duration-200 select-none";
-const PILL_ON = "bg-[#24211A] text-white border border-[#9A7D43] shadow-[0_0_15px_rgba(201,162,77,0.30)]";
-const PILL_OFF = "text-zinc-300 hover:text-white hover:bg-white/5 border border-transparent";
-const ROW_BASE = "flex items-center gap-2 min-h-[37px] px-2 rounded-lg text-[11px] font-bold tracking-[0.02em] transition-colors";
-const AVATAR = "size-10 rounded-full bg-gradient-to-br from-[#2B123C] to-[#3D1A52] text-white text-xs font-bold ring-2 ring-[#9A7D43]/60 flex items-center justify-center shadow-md overflow-hidden";
+const PILL_BASE =
+  "flex items-center gap-2.5 px-4 py-2 rounded-full text-xs font-semibold tracking-wide transition-all duration-200 select-none";
+const PILL_ON =
+  "bg-[#24211A] text-white border border-[#9A7D43] shadow-[0_0_15px_rgba(201,162,77,0.30)]";
+const PILL_OFF =
+  "text-zinc-300 hover:text-white hover:bg-white/5 border border-transparent";
+const ROW_BASE =
+  "flex items-center gap-2 min-h-[37px] px-2 rounded-lg text-[11px] font-bold tracking-[0.02em] transition-colors";
+const AVATAR =
+  "size-10 rounded-full bg-gradient-to-br from-[#2B123C] to-[#3D1A52] text-white text-xs font-bold ring-2 ring-[#9A7D43]/60 flex items-center justify-center shadow-md overflow-hidden";
 
 // Serves every section; they differ only in links and a few hrefs.
-function AdminDashboardNavbar({ user, variant = "orgadmin" }: { user: SessionUser; variant?: Variant }) {
+function AdminDashboardNavbar({
+  user,
+  variant = "orgadmin",
+}: {
+  user: SessionUser;
+  variant?: Variant;
+}) {
   const pathname = usePathname();
-  const { items, roleLabel, roleValue, initials: fallbackInitials, extras, profileHref } =
-    VARIANTS[variant];
+  const {
+    items,
+    roleLabel,
+    roleValue,
+    initials: fallbackInitials,
+    extras,
+    profileHref,
+  } = VARIANTS[variant];
   const homeHref = items[0].href;
 
   const initials =
-    user?.name?.trim().split(/\s+/).map((n) => n[0]).join("").toUpperCase().slice(0, 2) || fallbackInitials;
+    user?.name
+      ?.trim()
+      .split(/\s+/)
+      .map((n) => n[0])
+      .join("")
+      .toUpperCase()
+      .slice(0, 2) || fallbackInitials;
 
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -168,9 +225,11 @@ function AdminDashboardNavbar({ user, variant = "orgadmin" }: { user: SessionUse
   useEffect(() => {
     if (!menuOpen) return;
     const onDown = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
+      if (menuRef.current && !menuRef.current.contains(e.target as Node))
+        setMenuOpen(false);
     };
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false);
+    const onKey = (e: KeyboardEvent) =>
+      e.key === "Escape" && setMenuOpen(false);
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
     return () => {
@@ -188,9 +247,13 @@ function AdminDashboardNavbar({ user, variant = "orgadmin" }: { user: SessionUse
   // Same icon pair in the pill bar and the mobile menu, at different sizes.
   const navIcon = (item: NavItem, on: boolean, size: string) =>
     item.isOverview ? (
-      <OverviewHomeIcon className={`${size} shrink-0 ${on ? "text-white" : "text-zinc-400"}`} />
+      <OverviewHomeIcon
+        className={`${size} shrink-0 ${on ? "text-white" : "text-zinc-400"}`}
+      />
     ) : (
-      <ChartLineIcon className={`${size} shrink-0 ${on ? "text-[#E5C158]" : "text-zinc-400"}`} />
+      <ChartLineIcon
+        className={`${size} shrink-0 ${on ? "text-[#E5C158]" : "text-zinc-400"}`}
+      />
     );
 
   const avatar = <div className={AVATAR}>{initials}</div>;
@@ -211,7 +274,11 @@ function AdminDashboardNavbar({ user, variant = "orgadmin" }: { user: SessionUse
             }}
             className="flex items-center gap-2 select-none hover:opacity-90 transition-opacity cursor-pointer"
           >
-            <img src="/grihabandhu-blue-gold-logo.webp" alt="GrihaBandhu" className="h-8 sm:h-9 w-auto object-contain" />
+            <img
+              src="/grihabandhu-blue-gold-logo.webp"
+              alt="GrihaBandhu"
+              className="h-8 sm:h-9 w-auto object-contain"
+            />
           </Link>
         </div>
 
@@ -222,7 +289,12 @@ function AdminDashboardNavbar({ user, variant = "orgadmin" }: { user: SessionUse
               {items.map((item) => {
                 const on = isActive(item);
                 return (
-                  <Link key={item.href} href={item.href} scroll={false} className={`${PILL_BASE} ${on ? PILL_ON : PILL_OFF}`}>
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    scroll={false}
+                    className={`${PILL_BASE} ${on ? PILL_ON : PILL_OFF}`}
+                  >
                     {navIcon(item, on, "size-3.5")}
                     <span className="leading-none">{item.label}</span>
                   </Link>
@@ -233,23 +305,30 @@ function AdminDashboardNavbar({ user, variant = "orgadmin" }: { user: SessionUse
 
           {extras && (
             <Link
-              href="/orgadmin-notifications"
+              href="/account-notifications"
               scroll={false}
               aria-label="Notifications"
               title="Notifications"
               aria-current={onNotifications ? "page" : undefined}
               className={`relative grid size-10 place-items-center rounded-xl bg-[#141416] border text-[#E5C158] hover:bg-[#1F1F22] hover:border-[#9A7D43] transition-all cursor-pointer shadow-[0_0_15px_rgba(201,162,77,0.15)] ${
-                onNotifications ? "border-[#9A7D43] bg-[#1F1F22]" : "border-[#3E3423]/90"
+                onNotifications
+                  ? "border-[#9A7D43] bg-[#1F1F22]"
+                  : "border-[#3E3423]/90"
               }`}
             >
               <GoldBellIcon className="size-4" />
               {/* Unread dot is noise while reading the list. */}
-              {!onNotifications && <span className="absolute top-2 right-2 size-2 bg-[#EF4444] rounded-full ring-2 ring-[#141416]" />}
+              <UnreadBadge />
             </Link>
           )}
 
           <div ref={menuRef} className="relative flex items-center gap-0.5">
-            <Link href={profileHref} scroll={false} aria-label="Your profile" className="rounded-full p-1 hover:bg-white/5 transition-colors cursor-pointer">
+            <Link
+              href={profileHref}
+              scroll={false}
+              aria-label="Your profile"
+              className="rounded-full p-1 hover:bg-white/5 transition-colors cursor-pointer"
+            >
               {avatar}
             </Link>
             <button
@@ -260,7 +339,9 @@ function AdminDashboardNavbar({ user, variant = "orgadmin" }: { user: SessionUse
               onClick={() => setMenuOpen((open) => !open)}
               className="grid size-6 place-items-center rounded-full hover:bg-white/5 transition-colors cursor-pointer"
             >
-              <ChevronDown className={`size-4 text-zinc-400 transition-transform duration-200 ${menuOpen ? "rotate-180 text-white" : ""}`} />
+              <ChevronDown
+                className={`size-4 text-zinc-400 transition-transform duration-200 ${menuOpen ? "rotate-180 text-white" : ""}`}
+              />
             </button>
 
             {menuOpen && (
@@ -268,9 +349,19 @@ function AdminDashboardNavbar({ user, variant = "orgadmin" }: { user: SessionUse
                 role="menu"
                 className="absolute right-0 top-full mt-2.5 w-[276px] rounded-[14px] border border-[#D8C08D]/30 bg-[#180F1E]/97 p-2 grid gap-[3px] shadow-[0_18px_45px_rgba(0,0,0,0.25)] z-50 animate-fadeIn text-left backdrop-blur-sm"
               >
-                <AccountRow icon={<Mail size={15} className="shrink-0" />} label="User ID" value={user.email} />
                 <AccountRow
-                  icon={variant === "platformadmin" ? <ShieldCheck size={15} className="shrink-0" /> : <Building2 size={15} className="shrink-0" />}
+                  icon={<Mail size={15} className="shrink-0" />}
+                  label="User ID"
+                  value={user.email}
+                />
+                <AccountRow
+                  icon={
+                    variant === "platformadmin" ? (
+                      <ShieldCheck size={15} className="shrink-0" />
+                    ) : (
+                      <Building2 size={15} className="shrink-0" />
+                    )
+                  }
                   label={roleLabel}
                   value={roleValue ?? getRoleFromUser(user)}
                 />
@@ -295,7 +386,13 @@ function AdminDashboardNavbar({ user, variant = "orgadmin" }: { user: SessionUse
                   })}
                 </div>
 
-                <Link href={profileHref} scroll={false} role="menuitem" onClick={() => setMenuOpen(false)} className={`${ROW_BASE} text-white/90 hover:bg-white/10`}>
+                <Link
+                  href={profileHref}
+                  scroll={false}
+                  role="menuitem"
+                  onClick={() => setMenuOpen(false)}
+                  className={`${ROW_BASE} text-white/90 hover:bg-white/10`}
+                >
                   <UserRound size={15} className="shrink-0" /> Your profile
                 </Link>
 

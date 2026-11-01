@@ -66,23 +66,26 @@ describe("PermissionGate", () => {
     expect(html).toContain("+91 8299 288 112");
   });
 
-  it("renders page body for customer portal navlinks when project has unpopulated permissions", () => {
+  it("denies customer portal features when permissions are empty", () => {
     const html = renderWith(
       [],
       <PermissionGate permission="drawing:view" title="AI Planner"><p>AI Planner workspace</p></PermissionGate>
     );
-    expect(html).toContain("AI Planner workspace");
-    expect(html).not.toContain("isn’t available");
+    expect(html).not.toContain("AI Planner workspace");
+    expect(html).toContain("isn’t available");
   });
 
-  it("renders page body for customer portal navlinks on admin-created projects", () => {
+  it("denies permissions even when an admin-created project is cached", () => {
+    localStorage.setItem("grihabandhu_admin_project_proj-admin-1", "true");
+    localStorage.setItem("grb_details_filled_proj-admin-1", "true");
     const html = renderToStaticMarkup(
       <ProjectAccessProvider projectId="proj-admin-1" access={toProjectAccess({ permissions: [] })}>
         <PermissionGate permission="drawing:view" title="Designs"><p>Designs library</p></PermissionGate>
       </ProjectAccessProvider>
     );
-    expect(html).toContain("Designs library");
-    expect(html).not.toContain("isn’t available");
+    expect(html).not.toContain("Designs library");
+    expect(html).toContain("isn’t available");
+    localStorage.clear();
   });
 });
 

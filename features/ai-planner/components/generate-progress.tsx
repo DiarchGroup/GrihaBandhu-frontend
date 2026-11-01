@@ -1,69 +1,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Sparkles } from "lucide-react";
-import { cn } from "@/lib/utils";
-
-const STAGES = [
-  { after: 0, label: "Analyzing plot proportions" },
-  { after: 3, label: "Optimizing room placement" },
-  { after: 7, label: "Checking circulation" },
-  { after: 11, label: "Evaluating Vastu" },
-  { after: 15, label: "Preparing cost estimate" },
-];
+import { Loader2 } from "lucide-react";
 
 export function GenerateProgress({ onStopWaiting }: { onStopWaiting: () => void }) {
   const [seconds, setSeconds] = useState(0);
-
   useEffect(() => {
-    const timer = setInterval(() => setSeconds((s) => s + 1), 1000);
+    const timer = setInterval(() => setSeconds(s => s + 1), 1000);
     return () => clearInterval(timer);
   }, []);
 
-  return (
-    <div className="w-full max-w-lg mx-auto bg-[#121214]/60 backdrop-blur-md rounded-[32px] border border-white/10 p-12 flex flex-col items-center animate-fadeIn shadow-[0_20px_60px_rgba(0,0,0,0.5)]">
-      <div className="inline-flex items-center justify-center size-12 rounded-full bg-[#C9A24D]/10 border border-[#C9A24D]/20 text-[#C9A24D] mb-6 shadow-[0_0_20px_rgba(201,162,77,0.15)]">
-        <Sparkles className="size-5" />
-      </div>
-      
-      <h3 className="font-[Canela,serif] text-2xl sm:text-3xl text-white mb-8">Designing your home...</h3>
-
-      <div className="w-full flex flex-col gap-4 mb-10">
-        {STAGES.map((stage, index) => {
-          const isDone = seconds >= stage.after && (index === STAGES.length - 1 || seconds >= STAGES[index + 1].after);
-          const isActive = seconds >= stage.after && !isDone;
-          const isFuture = seconds < stage.after;
-
-          return (
-            <div key={index} className="flex items-center justify-between group">
-              <span className={cn(
-                "text-[14px] font-mono tracking-wide transition-colors duration-500",
-                isDone ? "text-white/40" : isActive ? "text-[#C9A24D]" : "text-white/20"
-              )}>
-                {stage.label}
-              </span>
-              
-              <div className="flex items-center justify-center size-6">
-                {isDone ? (
-                  <Check className="size-4 text-[#C9A24D] animate-fadeIn" strokeWidth={3} />
-                ) : isActive ? (
-                  <span className="size-2 rounded-full bg-[#C9A24D] animate-pulse" />
-                ) : (
-                  <span className="size-1.5 rounded-full bg-white/10" />
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      <button
-        type="button"
-        onClick={onStopWaiting}
-        className="text-[13px] font-medium text-white/30 hover:text-white transition-colors cursor-pointer"
-      >
-        Cancel generation
-      </button>
-    </div>
-  );
+  return <div className="mx-auto flex w-full max-w-lg flex-col items-center gap-5 rounded-[32px] border border-white/10 bg-[#121214]/60 p-6 text-center sm:p-12">
+    <Loader2 aria-hidden="true" className="size-8 animate-spin text-[#C9A24D]" />
+    <h3 className="text-2xl font-semibold text-white">Waiting for your home plan</h3>
+    <p role="status" className="text-sm text-white/70">The generation request is in progress. Detailed progress isn't available.</p>
+    <p className="text-sm tabular-nums text-white/50">Waiting for {seconds} seconds</p>
+    <p className="text-sm text-white/65">Stopping your wait doesn't cancel the backend work. You can check for the saved plan afterward.</p>
+    <button type="button" onClick={onStopWaiting} className="rounded-full border border-white/20 px-5 py-2 text-sm text-white hover:bg-white/10">Stop waiting</button>
+  </div>;
 }

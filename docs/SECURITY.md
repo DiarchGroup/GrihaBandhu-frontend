@@ -36,3 +36,7 @@ Last verified: 2026-08-05
 
 Security-sensitive changes require focused negative tests for unauthenticated, unauthorized, and
 cross-scope access where applicable.
+
+## Account scope and internal records (2026-10-31)
+
+Protected browser trees use a private cache per authenticated subject and active organization; the backend remains authoritative. Documents/estimate/proposal/contractor mutations use scoped locks and atomic audit. Homeowners cannot read draft proposals or private contractor contacts. Export uses bounded complete own-record pages; erasure requests never delete retained records. HTTP diagnostics exclude raw identifiers, query strings and errors. See [workflow boundaries](product-specs/remaining-workflows.md).

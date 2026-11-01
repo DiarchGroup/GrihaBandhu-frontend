@@ -48,13 +48,25 @@ export interface SessionEndPayload {
 /**
  * Maps a URL pathname to a canonical module name and category.
  */
-export function resolveModuleAndCategory(pathname: string): { moduleName: string; eventCategory: string } {
+export function resolveModuleAndCategory(pathname: string): {
+  moduleName: string;
+  eventCategory: string;
+} {
   const p = pathname.toLowerCase();
 
-  if (p.startsWith("/orgadmin-projects") || p.startsWith("/pm-projects") || p.startsWith("/engg-projects") || p.startsWith("/design-projects")) {
+  if (
+    p.startsWith("/orgadmin-projects") ||
+    p.startsWith("/pm-projects") ||
+    p.startsWith("/engg-projects") ||
+    p.startsWith("/design-projects")
+  ) {
     return { moduleName: "projects", eventCategory: "navigation" };
   }
-  if (p.startsWith("/orgadmin-payments") || p.startsWith("/finance-payments") || p.startsWith("/payments")) {
+  if (
+    p.startsWith("/orgadmin-payments") ||
+    p.startsWith("/finance-payments") ||
+    p.startsWith("/payments")
+  ) {
     return { moduleName: "payments", eventCategory: "navigation" };
   }
   if (p.startsWith("/orgadmin-documents") || p.startsWith("/designs")) {
@@ -63,7 +75,11 @@ export function resolveModuleAndCategory(pathname: string): { moduleName: string
   if (p.startsWith("/orgadmin-materials") || p.startsWith("/materials")) {
     return { moduleName: "materials", eventCategory: "navigation" };
   }
-  if (p.startsWith("/orgadmin-team") || p.startsWith("/team") || p.startsWith("/contractors")) {
+  if (
+    p.startsWith("/orgadmin-team") ||
+    p.startsWith("/team") ||
+    p.startsWith("/contractors")
+  ) {
     return { moduleName: "team", eventCategory: "navigation" };
   }
   if (p.startsWith("/orgadmin-settings") || p.startsWith("/settings")) {
@@ -94,6 +110,10 @@ class UserActionTracker {
   private activeSessionId: string | null = null;
   private isStartingPromise: Promise<string | null> | null = null;
   private recentEvents = new Map<string, number>();
+  private lifecycleVersion = 0;
+  private startController: AbortController | null = null;
+  private trackingDisabled = false;
+  private accountSubject: string | null = null;
 
   constructor() {
     if (typeof window !== "undefined") {
@@ -123,6 +143,10 @@ class UserActionTracker {
    * Clears in-memory caches and session for testing or teardown.
    */
   public reset(): void {
+    this.lifecycleVersion += 1;
+    this.startController?.abort();
+    this.startController = null;
+    this.trackingDisabled = false;
     this.activeSessionId = null;
     this.isStartingPromise = null;
     this.recentEvents.clear();
@@ -131,6 +155,21 @@ class UserActionTracker {
         sessionStorage.removeItem(SESSION_STORAGE_KEY);
       } catch {}
     }
+  }
+
+  public setAccountSubject(subject: string | null): void {
+    if (subject === this.accountSubject) return;
+    this.reset();
+    this.accountSubject = subject;
+    // The next identity must confirm its own persisted preference before any
+    // optional activity can reuse or create a session.
+    this.trackingDisabled = true;
+  }
+
+  public setTrackingEnabled(enabled: boolean): void {
+    if (enabled && !this.trackingDisabled) return;
+    this.reset();
+    this.trackingDisabled = !enabled;
   }
 
   /**
@@ -169,8 +208,10 @@ class UserActionTracker {
    * Starts a new user session or retrieves the active one.
    * Guaranteed to be idempotent via in-flight lock and sessionStorage cache.
    */
-  public async startSession(payload?: Partial<SessionStartPayload>): Promise<string | null> {
-    if (typeof window === "undefined") return null;
+  public async startSession(
+    payload?: Partial<SessionStartPayload>,
+  ): Promise<string | null> {
+    if (typeof window === "undefined" || this.trackingDisabled) return null;
 
     // Check if session already active in current browser session
     const existing = this.getSessionId();
@@ -183,6 +224,9 @@ class UserActionTracker {
       return this.isStartingPromise;
     }
 
+    const version = this.lifecycleVersion;
+    const controller = new AbortController();
+    this.startController = controller;
     this.isStartingPromise = (async () => {
       try {
         const path = payload?.pagePath || window.location.pathname;
@@ -195,7 +239,8 @@ class UserActionTracker {
           moduleName: payload?.moduleName || moduleName,
           eventType: payload?.eventType || "session_start",
           eventName: payload?.eventName || "session_start",
-          userAgent: typeof navigator !== "undefined" ? navigator.userAgent : undefined,
+          userAgent:
+            typeof navigator !== "undefined" ? navigator.userAgent : undefined,
           metadata: {
             source: "portal_load",
             ...payload?.metadata,
@@ -211,17 +256,40 @@ class UserActionTracker {
             accept: "application/json",
           },
           body: JSON.stringify(body),
+          signal: controller.signal,
         });
 
-        let assignedSessionId = clientSessionId;
-        if (res.ok) {
-          const data = await res.json().catch(() => null);
-          if (data?.sessionId) {
-            assignedSessionId = data.sessionId;
-          } else if (data?.data?.sessionId) {
-            assignedSessionId = data.data.sessionId;
-          }
+        if (
+          version !== this.lifecycleVersion ||
+          controller.signal.aborted ||
+          !res.ok
+        )
+          return null;
+        const data: unknown = await res.json().catch(() => null);
+        if (version !== this.lifecycleVersion || controller.signal.aborted)
+          return null;
+        if (!data || typeof data !== "object") return null;
+        const record = data as Record<string, unknown>;
+        if (record.tracking === false) {
+          this.setTrackingEnabled(false);
+          return null;
         }
+        const nested =
+          record.data && typeof record.data === "object"
+            ? (record.data as Record<string, unknown>)
+            : null;
+        const assignedSessionId =
+          typeof record.sessionId === "string"
+            ? record.sessionId
+            : typeof nested?.sessionId === "string"
+              ? nested.sessionId
+              : null;
+        if (
+          !assignedSessionId ||
+          version !== this.lifecycleVersion ||
+          controller.signal.aborted
+        )
+          return null;
 
         this.activeSessionId = assignedSessionId;
         try {
@@ -229,11 +297,14 @@ class UserActionTracker {
         } catch {}
 
         return assignedSessionId;
-      } catch (err) {
-        console.warn("[UserActionTracker] Session start failed silently:", err);
+      } catch {
+        // Optional tracking failures are non-blocking and do not log response data.
         return null;
       } finally {
-        this.isStartingPromise = null;
+        if (version === this.lifecycleVersion) {
+          this.isStartingPromise = null;
+          this.startController = null;
+        }
       }
     })();
 
@@ -244,7 +315,8 @@ class UserActionTracker {
    * Records user activity (e.g. page_view, tab_switch, button_click).
    */
   public async recordActivity(activity: ActivityPayload): Promise<void> {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined" || this.trackingDisabled) return;
+    const version = this.lifecycleVersion;
 
     const path = activity.pagePath || window.location.pathname;
     const { moduleName, eventCategory } = resolveModuleAndCategory(path);
@@ -266,7 +338,8 @@ class UserActionTracker {
       });
     }
 
-    if (!sid) return;
+    if (!sid || version !== this.lifecycleVersion || this.trackingDisabled)
+      return;
 
     const payload: ActivityPayload = {
       sessionId: sid,
@@ -284,7 +357,7 @@ class UserActionTracker {
     };
 
     try {
-      await fetch("/api/v1/user-action/sessions/activity", {
+      const response = await fetch("/api/v1/user-action/sessions/activity", {
         method: "POST",
         credentials: "include",
         headers: {
@@ -293,6 +366,18 @@ class UserActionTracker {
         },
         body: JSON.stringify(payload),
       });
+      if (version !== this.lifecycleVersion) return;
+      if (response.status === 404 || response.status === 409) this.reset();
+      else if (response.ok) {
+        const data: unknown = await response.json().catch(() => null);
+        if (version !== this.lifecycleVersion) return;
+        if (
+          data &&
+          typeof data === "object" &&
+          (data as Record<string, unknown>).tracking === false
+        )
+          this.setTrackingEnabled(false);
+      }
     } catch {
       // Non-blocking telemetry
     }
@@ -319,27 +404,24 @@ class UserActionTracker {
   /**
    * Closes the active session cleanly.
    */
-  public async endSession(reason: SessionEndPayload["reason"] = "logout"): Promise<void> {
+  public async endSession(
+    reason: SessionEndPayload["reason"] = "logout",
+  ): Promise<void> {
     if (typeof window === "undefined") return;
 
     const sid = this.getSessionId();
+    this.reset();
     if (!sid) return;
-
-    const payload: SessionEndPayload = {
-      sessionId: sid,
-      reason,
-    };
-
-    // Clear local storage first to prevent race conditions
-    this.activeSessionId = null;
-    try {
-      sessionStorage.removeItem(SESSION_STORAGE_KEY);
-    } catch {}
+    const payload: SessionEndPayload = { sessionId: sid, reason };
 
     const bodyStr = JSON.stringify(payload);
 
     // If unmounted or closing window, attempt sendBeacon
-    if (reason === "window_close" && typeof navigator !== "undefined" && navigator.sendBeacon) {
+    if (
+      reason === "window_close" &&
+      typeof navigator !== "undefined" &&
+      navigator.sendBeacon
+    ) {
       try {
         const blob = new Blob([bodyStr], { type: "application/json" });
         navigator.sendBeacon("/api/v1/user-action/sessions/end", blob);

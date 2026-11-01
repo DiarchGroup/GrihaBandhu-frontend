@@ -1,18 +1,19 @@
 # Quality Score
 
-Last verified: 2026-07-24
+Last verified: 2026-10-31
 
-Scores describe repository evidence, not production guarantees. Update this file when a material
-gap is closed or introduced.
+Scores describe repository evidence, not production guarantees. See the
+[completed workflow plan](exec-plans/completed/2026-10-31-remaining-workflows.md) for final
+counts, exact contracts and external activation limits.
 
-| Area | Grade | Current evidence | Next improvement |
-| --- | --- | --- | --- |
-| Build and types | A | Strict TypeScript, production build, CI type check | Add lint/format enforcement |
-| Unit coverage | B | Vitest reader, BFF route and BOQ tests | Cover auth, API failures, and mutations |
-| Browser coverage | C | Desktop/mobile Playwright layout suite | Cover signed-in critical journeys |
-| Architecture | B | Layer map, single backend persistence path, boundary validation | Thin the cookie-based admin fallbacks in the BFF |
-| Security | B | WorkOS session flow and role-gated layouts | Add authorization regression suite |
-| Reliability | B | Timeouts, 503 mapping | Add structured logs and health checks |
-| Documentation | B | Indexed harness and freshness checks | Add domain-level product specs |
+| Area             | Grade | Current evidence                                                                               | Remaining improvement                                                                      |
+| ---------------- | ----- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Build and types  | A     | Strict TypeScript, production build, repository harness and CI type check                      | Repository lint/format enforcement                                                         |
+| Unit coverage    | B     | Reader/BFF/mutation/permission/privacy/planner recovery and real hydration regressions         | Broaden legacy screens as contracts change                                                 |
+| Browser coverage | B     | Desktop/mobile deterministic CI plus paired Next→Nest→PostgreSQL/private-disk acceptance       | Approved companion refs for paired CI; real identity/provider checks in a safe environment |
+| Architecture     | B     | Backend-only persistence, shared boundaries, subject/organization-isolated private caches      | Continue removing legacy cookie-based admin fallbacks                                      |
+| Security         | B     | WorkOS layouts, backend permission checks, negative scope and private-history acceptance       | External identity/production configuration verification                                    |
+| Reliability      | B     | Recoverable failed/empty/repeated/interrupted workflows; backend correlation/readiness signals | Configure external alerting and verify actual providers                                    |
+| Documentation    | B     | Indexed contracts, fixture commands, completed gap and activation matrix                       | Keep domain evidence current                                                               |
 
 Known gaps belong in `exec-plans/tech-debt-tracker.md`, not only in this scorecard.

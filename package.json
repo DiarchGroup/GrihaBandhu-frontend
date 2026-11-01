@@ -12,6 +12,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "test:e2e:features": "playwright test --config playwright.features.config.ts",
+    "test:e2e:workflows": "playwright test --config playwright.workflows.config.ts",
     "harness:check": "node scripts/check-harness.mjs",
     "verify": "npm run harness:check && npm test && npm run build && npm run typecheck",
     "knip": "knip",

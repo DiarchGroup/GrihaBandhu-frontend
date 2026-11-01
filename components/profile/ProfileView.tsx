@@ -1,12 +1,27 @@
 "use client";
 
-import { Mail, Phone, Building2, ShieldCheck, MapPin, Copy, Check } from "lucide-react";
+import {
+  Mail,
+  Phone,
+  Building2,
+  ShieldCheck,
+  MapPin,
+  Copy,
+  Check,
+} from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 
 //Reusable read-only profile component populated by `/auth/me` across all portal sections.
 
 export default function ProfileView({
-  name, email, phone, role, orgName, location = "", fallbackInitials = "GB",
+  name,
+  email,
+  phone,
+  role,
+  orgName,
+  location = "",
+  fallbackInitials = "GB",
 }: {
   name: string;
   email: string;
@@ -17,8 +32,13 @@ export default function ProfileView({
   fallbackInitials?: string;
 }) {
   const initials =
-    name.trim().split(/\s+/).map((n) => n[0]).join("").toUpperCase().slice(0, 2) ||
-    fallbackInitials;
+    name
+      .trim()
+      .split(/\s+/)
+      .map((n) => n[0])
+      .join("")
+      .toUpperCase()
+      .slice(0, 2) || fallbackInitials;
 
   // Capitalizes raw organization role strings (e.g., "admin" → "Admin") while keeping formatted labels intact.
 
@@ -28,7 +48,15 @@ export default function ProfileView({
 
   return (
     <>
-      <h1 className="font-[Canela,serif] text-[22px] font-bold leading-none text-white!">Profile</h1>
+      <h1 className="font-[Canela,serif] text-[22px] font-bold leading-none text-white!">
+        Profile
+      </h1>
+      <Link
+        href="/account-preferences"
+        className="text-sm text-white underline"
+      >
+        Notification and privacy preferences
+      </Link>
 
       <section className="overflow-hidden rounded-[22px] border border-[#C9A24D]/45 bg-[#0D0C0B] shadow-[0_0_26px_-8px_rgba(201,162,77,0.35)]">
         {/* Identity band: the name is the heading here, not a form field. */}
@@ -60,12 +88,34 @@ export default function ProfileView({
         {/* Role appears as the caption above too; repeated here so every
             detail has a labelled field, which is where people look for it. */}
         <dl className="grid grid-cols-1 gap-px bg-white/[0.05] sm:grid-cols-2">
-          <Row icon={<Mail className="size-4" strokeWidth={1.75} />} label="Email address" value={email} copyable />
-          <Row icon={<Phone className="size-4" strokeWidth={1.75} />} label="Phone number" value={phone} copyable />
-          <Row icon={<Building2 className="size-4" strokeWidth={1.75} />} label="Organization" value={orgName} />
-          <Row icon={<ShieldCheck className="size-4" strokeWidth={1.75} />} label="Role" value={roleLabel} />
+          <Row
+            icon={<Mail className="size-4" strokeWidth={1.75} />}
+            label="Email address"
+            value={email}
+            copyable
+          />
+          <Row
+            icon={<Phone className="size-4" strokeWidth={1.75} />}
+            label="Phone number"
+            value={phone}
+            copyable
+          />
+          <Row
+            icon={<Building2 className="size-4" strokeWidth={1.75} />}
+            label="Organization"
+            value={orgName}
+          />
+          <Row
+            icon={<ShieldCheck className="size-4" strokeWidth={1.75} />}
+            label="Role"
+            value={roleLabel}
+          />
           {location && (
-            <Row icon={<MapPin className="size-4" strokeWidth={1.75} />} label="Location" value={location} />
+            <Row
+              icon={<MapPin className="size-4" strokeWidth={1.75} />}
+              label="Location"
+              value={location}
+            />
           )}
         </dl>
       </section>
@@ -76,7 +126,10 @@ export default function ProfileView({
 // One detail line. The 1px grid gap above supplies the dividers, so each row is
 // a plain cell rather than a bordered box that reads as an editable input.
 function Row({
-  icon, label, value, copyable = false,
+  icon,
+  label,
+  value,
+  copyable = false,
 }: {
   icon: React.ReactNode;
   label: string;
@@ -90,8 +143,13 @@ function Row({
       </span>
       <div className="min-w-0 flex-1">
         <dt className="text-[11.5px] font-medium text-white/45">{label}</dt>
-        <dd className="truncate text-[13.5px] font-semibold text-white" title={value || undefined}>
-          {value || <span className="font-normal text-white/35">Not provided</span>}
+        <dd
+          className="truncate text-[13.5px] font-semibold text-white"
+          title={value || undefined}
+        >
+          {value || (
+            <span className="font-normal text-white/35">Not provided</span>
+          )}
         </dd>
       </div>
       {copyable && value && <CopyButton value={value} label={label} />}

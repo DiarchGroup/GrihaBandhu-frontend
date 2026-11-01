@@ -143,7 +143,7 @@ test("saved floor-plan failures retry into real persisted drawings that open pri
   });
   await page.getByRole("link", { name: "Studio", exact: true }).first().click();
   await expect(page).toHaveURL(
-    new RegExp(`/account-planner\\?project=${project}$`),
+    new RegExp(`/account-planner[?]project=${project}$`),
   );
   await expect(
     page.getByRole("heading", { name: "Home Plan", exact: true }),

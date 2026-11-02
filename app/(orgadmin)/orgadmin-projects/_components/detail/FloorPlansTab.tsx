@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import RevisionRequests from "@/features/designs/revision-requests";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -51,23 +52,34 @@ export default function FloorPlansTab({ projectId }: { projectId: string }) {
     queryFn: () => fetchProjectResource<unknown>(projectId, "me"),
     retry: false,
   });
-  if (query.isPending) return <p role="status">Checking floor-plan access…</p>;
+  if (query.isPending)
+    return (
+      <p role="status" className="workspace-state">
+        Checking floor-plan access…
+      </p>
+    );
   if (query.isError)
     return (
-      <div role="alert" className="p-5">
+      <div role="alert" className="workspace-state">
         <p>{query.error.message}</p>
-        <button
+        <Button
+          dark
+          variant="secondary"
           type="button"
           className="mt-3 underline"
           onClick={() => void query.refetch()}
         >
           Retry floor-plan access
-        </button>
+        </Button>
       </div>
     );
   const access = isForbidden(query.data) ? null : toProjectAccess(query.data);
   if (!access || !hasPermission(access, PERMISSIONS.drawingView))
-    return <p>Floor-plan access is unavailable for this project.</p>;
+    return (
+      <p className="workspace-state">
+        Floor-plan access is unavailable for this project.
+      </p>
+    );
   return (
     <ProjectAccessProvider
       key={projectId}
@@ -155,13 +167,15 @@ function FloorPlansContent({ projectId }: { projectId: string }) {
         ) : isError ? (
           <Placeholder tone="error">
             <span role="alert">Couldn&apos;t load floor plans.</span>
-            <button
+            <Button
+              dark
+              variant="secondary"
               type="button"
               className="mt-3 underline"
               onClick={() => void reloadSessions()}
             >
               Retry floor plans
-            </button>
+            </Button>
           </Placeholder>
         ) : (
           <div className="px-5 pb-5">
@@ -174,13 +188,15 @@ function FloorPlansContent({ projectId }: { projectId: string }) {
             ) : sessionError ? (
               <div role="alert" className="py-8 text-center text-sm">
                 <p>Couldn&apos;t load the saved plan.</p>
-                <button
+                <Button
+                  dark
+                  variant="secondary"
                   type="button"
                   className="mt-3 underline"
                   onClick={() => void reloadSession()}
                 >
                   Retry saved plan
-                </button>
+                </Button>
               </div>
             ) : (
               <>

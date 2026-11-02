@@ -1,4 +1,7 @@
 "use client";
+import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
+
 import { useState } from "react";
 import {
   useInfiniteQuery,
@@ -36,13 +39,18 @@ export default function ErasureQueue() {
     refetchOnWindowFocus: false,
   });
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
-  if (!subject) return <p>Account access is unavailable.</p>;
+  if (!subject)
+    return <p className="workspace-state">Account access is unavailable.</p>;
   return (
     <section
       aria-label="Erasure request review queue"
-      className="space-y-5 text-white"
+      className="space-y-5 text-white feature-workspace"
     >
-      <h1 className="text-2xl font-semibold">Account erasure review</h1>
+      <PageHeader
+        dark
+        className="mb-0 min-w-0 flex-1 border-0 pb-0"
+        title={<>Account erasure review</>}
+      />
       <p className="max-w-3xl text-white/70">
         Record internal review and retention-policy status. No account, project,
         financial or audit data is erased here; execution needs a separate
@@ -63,33 +71,41 @@ export default function ErasureQueue() {
             <option value="WITHDRAWN">Withdrawn</option>
           </select>
         </label>
-        <button
+        <Button
+          dark
+          variant="secondary"
           type="button"
           className="underline"
           disabled={query.isFetching}
           onClick={() => void query.refetch()}
         >
           Refresh privacy queue
-        </button>
+        </Button>
       </div>
       {query.isPending ? (
-        <p role="status">Loading privacy requests…</p>
+        <p role="status" className="workspace-state">
+          Loading privacy requests…
+        </p>
       ) : query.isError ? (
-        <p role="alert">{query.error.message}</p>
+        <p role="alert" className="workspace-state">
+          {query.error.message}
+        </p>
       ) : !items.length ? (
         <p>No requests match this filter.</p>
       ) : (
         items.map((item) => <ReviewRequest key={item.id} item={item} />)
       )}
       {query.hasNextPage && (
-        <button
+        <Button
+          dark
+          variant="secondary"
           type="button"
           disabled={query.isFetchingNextPage}
           className="underline"
           onClick={() => void query.fetchNextPage()}
         >
           Load older privacy requests
-        </button>
+        </Button>
       )}
     </section>
   );
@@ -177,17 +193,19 @@ function ReviewRequest({ item }: { item: z.infer<typeof adminRowSchema> }) {
             />
           </label>
           {mutation.isError && (
-            <p role="alert">
+            <p role="alert" className="workspace-state">
               {mutation.error.message} Your note is retained; refresh the queue
               before retrying a conflict.
             </p>
           )}
-          <button
+          <Button
+            dark
+            variant="primary"
             disabled={mutation.isPending || note.trim().length < 5}
             className="rounded-full border border-white/30 px-4 py-2"
           >
             {mutation.isPending ? "Saving…" : "Save erasure review"}
-          </button>
+          </Button>
         </form>
       )}
     </article>

@@ -1,4 +1,6 @@
 "use client";
+import { Button } from "@/components/ui/button";
+
 import { useRef, useState } from "react";
 import {
   useInfiniteQuery,
@@ -72,11 +74,12 @@ export default function ErasureRequests() {
       });
     },
   });
-  if (!subject) return <p>Account access is unavailable.</p>;
+  if (!subject)
+    return <p className="workspace-state">Account access is unavailable.</p>;
   return (
     <section
       aria-label="Account erasure requests"
-      className="space-y-4 rounded-xl border border-white/15 bg-[#131211] p-5"
+      className="space-y-4 rounded-xl border border-white/15 bg-[#131211] p-5 feature-workspace"
     >
       <h2 className="text-lg font-semibold">Request account erasure review</h2>
       <p className="text-sm text-white/70">
@@ -84,22 +87,28 @@ export default function ErasureRequests() {
         audit records are deleted through this form. Retention policy and an
         authorized execution process are still required.
       </p>
-      <button
+      <Button
+        dark
+        variant="secondary"
         type="button"
         disabled={query.isFetching}
         onClick={() => void query.refetch()}
         className="underline"
       >
         Refresh erasure requests
-      </button>
+      </Button>
       {query.isPending ? (
-        <p role="status">Loading requests…</p>
+        <p role="status" className="workspace-state">
+          Loading requests…
+        </p>
       ) : query.isError && !query.data ? (
-        <p role="alert">{query.error.message}</p>
+        <p role="alert" className="workspace-state">
+          {query.error.message}
+        </p>
       ) : (
         <>
           {query.isError && !query.isFetchNextPageError && (
-            <p role="alert">
+            <p role="alert" className="workspace-state">
               Request history could not be refreshed. Showing the last loaded
               records.
             </p>
@@ -133,19 +142,21 @@ export default function ErasureRequests() {
                 documents in your reason.
               </p>
               {create.isError && (
-                <p role="alert">
+                <p role="alert" className="workspace-state">
                   {create.error.message} Your edits are retained. Refresh to
                   check whether the request was saved before retrying.
                 </p>
               )}
-              <button
+              <Button
+                dark
+                variant="primary"
                 disabled={create.isPending || reason.trim().length < 5}
                 className="rounded-full border border-white/30 px-4 py-2"
               >
                 {create.isPending
                   ? "Submitting…"
                   : "Submit erasure review request"}
-              </button>
+              </Button>
             </form>
           )}
           {!items.length && !query.isError && (
@@ -155,13 +166,15 @@ export default function ErasureRequests() {
             <OwnRequest key={item.id} item={item} />
           ))}
           {query.isFetchNextPageError && (
-            <p role="alert">
+            <p role="alert" className="workspace-state">
               Older erasure requests could not be loaded. Previously loaded
               history is retained.
             </p>
           )}
           {query.hasNextPage && (
-            <button
+            <Button
+              dark
+              variant="secondary"
               type="button"
               disabled={query.isFetchingNextPage}
               onClick={() => void query.fetchNextPage()}
@@ -172,7 +185,7 @@ export default function ErasureRequests() {
                 : query.isFetchingNextPage
                   ? "Loading older erasure requests…"
                   : "Load older erasure requests"}
-            </button>
+            </Button>
           )}
         </>
       )}
@@ -217,32 +230,42 @@ function OwnRequest({ item }: { item: ErasureRequest }) {
       {item.status !== "WITHDRAWN" &&
         (confirm ? (
           <div className="flex flex-wrap gap-4">
-            <button
+            <Button
+              dark
+              variant="secondary"
               type="button"
               disabled={withdraw.isPending}
               onClick={() => withdraw.mutate()}
               className="underline"
             >
               Confirm withdraw request
-            </button>
-            <button
+            </Button>
+            <Button
+              dark
+              variant="secondary"
               type="button"
               disabled={withdraw.isPending}
               onClick={() => setConfirm(false)}
             >
               Keep request
-            </button>
+            </Button>
           </div>
         ) : (
-          <button
+          <Button
+            dark
+            variant="secondary"
             type="button"
             className="underline"
             onClick={() => setConfirm(true)}
           >
             Withdraw request
-          </button>
+          </Button>
         ))}
-      {withdraw.isError && <p role="alert">{withdraw.error.message}</p>}
+      {withdraw.isError && (
+        <p role="alert" className="workspace-state">
+          {withdraw.error.message}
+        </p>
+      )}
     </article>
   );
 }

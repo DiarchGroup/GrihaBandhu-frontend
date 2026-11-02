@@ -260,6 +260,9 @@ export default function Navbar({
 
       <div
         id="mobile-navigation"
+        hidden={!open}
+        // The grid's extra account row otherwise remains an invisible hit target.
+        style={open ? undefined : { display: "none" }}
         className={`lux-mobile-nav ${open ? "is-open" : ""}`}
       >
         <nav aria-label="Mobile navigation">

@@ -1,4 +1,7 @@
 "use client";
+import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
+
 import { useRef, useState } from "react";
 import {
   useInfiniteQuery,
@@ -57,47 +60,67 @@ function ProjectPlans({ projectId }: { projectId: string }) {
     retry: false,
   });
   if (!context && access.isPending)
-    return <p role="status">Checking contractor plan access…</p>;
+    return (
+      <p role="status" className="workspace-state">
+        Checking contractor plan access…
+      </p>
+    );
   if (!context && access.isError)
     return (
-      <p role="alert">
+      <p role="alert" className="workspace-state">
         {access.error.message}{" "}
-        <button
+        <Button
+          dark
+          variant="secondary"
           type="button"
           onClick={() => void access.refetch()}
           className="underline"
         >
           Retry plan access
-        </button>
+        </Button>
       </p>
     );
   if (!canRead)
-    return <p>Contractor plans are unavailable for this project.</p>;
+    return (
+      <p className="workspace-state">
+        Contractor plans are unavailable for this project.
+      </p>
+    );
   const rows = query.data?.pages.flatMap((page) => page.items) ?? [];
   return (
     <section
       aria-label="Project contractor plans"
-      className="space-y-5 text-white"
+      className="space-y-5 text-white feature-workspace"
     >
-      <h1 className="text-2xl font-semibold">Contractor planning</h1>
+      <PageHeader
+        dark
+        className="mb-0 min-w-0 flex-1 border-0 pb-0"
+        title={<>Contractor planning</>}
+      />
       <p className="text-sm text-white/65">
         These are internal project plans from organization roster records. They
         do not reserve, dispatch or confirm a contractor. Availability is
         self-reported; professional credentials are not verified here.
       </p>
-      <button
+      <Button
+        dark
+        variant="secondary"
         type="button"
         className="underline"
         disabled={query.isFetching}
         onClick={() => void query.refetch()}
       >
         Refresh contractor plans
-      </button>
+      </Button>
       {canEdit && <PlanForm projectId={projectId} />}
       {query.isPending ? (
-        <p role="status">Loading project plans…</p>
+        <p role="status" className="workspace-state">
+          Loading project plans…
+        </p>
       ) : query.isError && !query.data ? (
-        <p role="alert">{query.error.message}</p>
+        <p role="alert" className="workspace-state">
+          {query.error.message}
+        </p>
       ) : !rows.length ? (
         <p>No contractor plans have been recorded for this project.</p>
       ) : (
@@ -111,20 +134,26 @@ function ProjectPlans({ projectId }: { projectId: string }) {
         ))
       )}
       {query.isRefetchError && (
-        <p role="alert">{query.error.message} Loaded records are retained.</p>
+        <p role="alert" className="workspace-state">
+          {query.error.message} Loaded records are retained.
+        </p>
       )}
       {query.isFetchNextPageError && (
-        <p role="alert">{query.error.message} Retry loading older plans.</p>
+        <p role="alert" className="workspace-state">
+          {query.error.message} Retry loading older plans.
+        </p>
       )}
       {query.hasNextPage && (
-        <button
+        <Button
+          dark
+          variant="secondary"
           type="button"
           className="underline"
           disabled={query.isFetchingNextPage}
           onClick={() => void query.fetchNextPage()}
         >
           Load older contractor plans
-        </button>
+        </Button>
       )}
     </section>
   );
@@ -185,17 +214,21 @@ function PlanForm({ projectId }: { projectId: string }) {
     >
       <h2 className="text-lg font-semibold">Record a project plan</h2>
       {options.isPending ? (
-        <p role="status">Loading eligible roster entries…</p>
+        <p role="status" className="workspace-state">
+          Loading eligible roster entries…
+        </p>
       ) : options.isError ? (
-        <p role="alert">
+        <p role="alert" className="workspace-state">
           {options.error.message}{" "}
-          <button
+          <Button
+            dark
+            variant="secondary"
             type="button"
             className="underline"
             onClick={() => void options.refetch()}
           >
             Retry roster options
-          </button>
+          </Button>
         </p>
       ) : !rows.length ? (
         <p>
@@ -224,14 +257,16 @@ function PlanForm({ projectId }: { projectId: string }) {
         </label>
       )}
       {options.hasNextPage && (
-        <button
+        <Button
+          dark
+          variant="secondary"
           type="button"
           disabled={options.isFetchingNextPage}
           className="underline"
           onClick={() => void options.fetchNextPage()}
         >
           Load more eligible roster entries
-        </button>
+        </Button>
       )}
       <label className="block">
         Private project-team planning notes
@@ -244,17 +279,19 @@ function PlanForm({ projectId }: { projectId: string }) {
         />
       </label>
       {mutation.isError && (
-        <p role="alert">
+        <p role="alert" className="workspace-state">
           {mutation.error.message} Your edits are retained; unchanged retries
           reuse the same request key.
         </p>
       )}
-      <button
+      <Button
+        dark
+        variant="primary"
         disabled={mutation.isPending || !contractor}
         className="rounded-full bg-[#C9A24D] px-4 py-2 font-semibold text-black"
       >
         {mutation.isPending ? "Saving plan…" : "Save contractor plan"}
-      </button>
+      </Button>
     </form>
   );
 }
@@ -318,13 +355,15 @@ function PlanRow({
         </p>
       )}
       {canEdit && row.status === "PLANNED" && (
-        <button
+        <Button
+          dark
+          variant="secondary"
           type="button"
           className="underline"
           onClick={() => setCancel(row)}
         >
           Cancel planning record
-        </button>
+        </Button>
       )}
       {cancel && (
         <form
@@ -348,24 +387,28 @@ function PlanRow({
             />
           </label>
           {mutation.isError && (
-            <p role="alert">
+            <p role="alert" className="workspace-state">
               {mutation.error.message} Your reason is retained.
             </p>
           )}
           <div className="flex gap-4">
-            <button
+            <Button
+              dark
+              variant="primary"
               disabled={mutation.isPending || note.trim().length < 3}
               className="rounded-full border border-white/20 px-4 py-2"
             >
               Confirm cancel planning record
-            </button>
-            <button
+            </Button>
+            <Button
+              dark
+              variant="secondary"
               type="button"
               disabled={mutation.isPending}
               onClick={() => setCancel(null)}
             >
               Keep planning record
-            </button>
+            </Button>
           </div>
         </form>
       )}

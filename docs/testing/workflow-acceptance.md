@@ -34,6 +34,26 @@ against stale or unmerged remote backend code.
 Current fixtures exercise stored documents/reviews/history, account preferences/export,
 planner interruption/recovery, milestones, internal consultation/proposal/franchise paths,
 erasure-request review, contractor planning, package publication/versioning and operational
-readiness. The paired suite has 13 scenarios in each desktop/mobile viewport (26 total).
+readiness. The paired suite has 17 scenarios in each desktop/mobile viewport (34 total).
 Configured analytics are disabled. Live identity/provider/outreach/payment/streaming behavior
 and production migration execution are outside these provider-free gates.
+
+## Visual consistency acceptance
+
+After preparing the same disposable backend fixture described above, run:
+
+```sh
+npm run test:e2e:visual
+```
+
+This separate 26-case suite captures ten feature surfaces and an established reference on desktop
+and mobile, controlled document loading/error states, and a 320px dark-scheme/reduced-motion pass.
+It checks document width, runtime errors and keyboard access without changing permission or API
+behavior. It is a local review gate; it is not currently included in the CI workflow. Existing CI retains the standalone contract-browser job and the separate backend PostgreSQL
+gate; the paired real-backend browser gate remains local.
+
+Captures are under `test-results/visual-evidence/ui-after` by default. Set `VISUAL_EVIDENCE_DIR`
+to retain them outside Playwright's cleaned output directory. `VISUAL_PHASE=before` collects a
+reference baseline without the new layout assertions; use the default `after` phase for acceptance.
+Use synthetic fixtures only. Review and crop captures before sharing; never share account/customer
+or payment details. An installed Chromium can be selected with `PLAYWRIGHT_CHROMIUM_EXECUTABLE`.

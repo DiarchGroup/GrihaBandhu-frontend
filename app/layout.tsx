@@ -3,6 +3,7 @@ import { ReactNode } from "react";
 import OptionalAnalytics from "@/components/analytics/OptionalAnalytics";
 import { QueryProvider } from "@/components/providers/query-provider";
 import "./globals.css";
+import "./workspaces.css";
 
 // Google Analytics (gtag.js). Configurable via env, defaults to the property ID.
 const GA_MEASUREMENT_ID =

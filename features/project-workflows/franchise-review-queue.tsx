@@ -1,4 +1,7 @@
 "use client";
+import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
+
 import { useState } from "react";
 import {
   useInfiniteQuery,
@@ -43,7 +46,11 @@ export default function FranchiseReviewQueue() {
     : records;
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 py-5 text-white">
-      <h1 className="text-2xl font-semibold">Franchise application review</h1>
+      <PageHeader
+        dark
+        className="mb-0 min-w-0 flex-1 border-0 pb-0"
+        title={<>Franchise application review</>}
+      />
       <p className="text-sm text-white/65">
         Internal triage and unverified qualification notes. These records do not
         approve a franchise, reserve territory, change CRM sales stages or send
@@ -51,17 +58,21 @@ export default function FranchiseReviewQueue() {
       </p>
       <Panel title="Recorded application totals">
         {funnel.isPending ? (
-          <p role="status">Loading application totals…</p>
+          <p role="status" className="workspace-state">
+            Loading application totals…
+          </p>
         ) : funnel.isError ? (
-          <p role="alert">
+          <p role="alert" className="workspace-state">
             {funnel.error.message}{" "}
-            <button
+            <Button
+              dark
+              variant="secondary"
               type="button"
               className="underline"
               onClick={() => void funnel.refetch()}
             >
               Retry totals
-            </button>
+            </Button>
           </p>
         ) : funnel.data ? (
           <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
@@ -102,7 +113,9 @@ export default function FranchiseReviewQueue() {
               <option value="NOT_PROCEEDING">Not proceeding</option>
             </select>
           </label>
-          <button
+          <Button
+            dark
+            variant="secondary"
             type="button"
             disabled={query.isFetching || funnel.isFetching}
             onClick={() => {
@@ -112,12 +125,16 @@ export default function FranchiseReviewQueue() {
             className="underline"
           >
             Refresh applications
-          </button>
+          </Button>
         </div>
         {query.isPending ? (
-          <p role="status">Loading franchise applications…</p>
+          <p role="status" className="workspace-state">
+            Loading franchise applications…
+          </p>
         ) : query.isError ? (
-          <p role="alert">{query.error.message}</p>
+          <p role="alert" className="workspace-state">
+            {query.error.message}
+          </p>
         ) : records.length === 0 ? (
           <p>No franchise applications have been captured.</p>
         ) : visible.length === 0 ? (
@@ -280,9 +297,13 @@ function FranchiseReviewCard({ row }: { row: FranchiseReview }) {
               rows={3}
             />
           </label>
-          <button className={`${buttonClass} justify-self-start`}>
+          <Button
+            dark
+            variant="primary"
+            className={`${buttonClass} justify-self-start`}
+          >
             {mutation.isPending ? "Saving review…" : "Save franchise review"}
-          </button>
+          </Button>
         </fieldset>
         <Failure error={mutation.error} />
       </form>

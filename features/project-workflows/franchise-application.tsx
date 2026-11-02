@@ -1,4 +1,6 @@
 "use client";
+import { Button } from "@/components/ui/button";
+
 import { useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { applicationReceiptSchema, workflowRequest } from "./api";
@@ -32,10 +34,10 @@ export default function FranchiseApplication() {
     return (
       <section
         aria-label="Franchise application receipt"
-        className="space-y-3 rounded-2xl border border-[#C9A24D]/30 bg-[#111010] p-6 text-left text-white"
+        className="space-y-3 rounded-2xl border border-[#C9A24D]/30 bg-[#111010] p-6 text-left text-white feature-workspace"
       >
         <h2 className="text-xl font-semibold">Application received</h2>
-        <p role="status">
+        <p role="status" className="workspace-state">
           Your application was saved. Reference:{" "}
           <span className="break-all font-mono">{mutation.data.reference}</span>
         </p>
@@ -48,7 +50,7 @@ export default function FranchiseApplication() {
   return (
     <form
       aria-label="Franchise application"
-      className="w-full space-y-5 rounded-2xl border border-white/15 bg-[#111010] p-6 text-left text-white"
+      className="feature-workspace w-full space-y-5 rounded-2xl border border-[#C9A24D]/30 bg-[#111010] p-6 text-left text-white"
       onSubmit={(event) => {
         event.preventDefault();
         if (!mutation.isPending) mutation.mutate();
@@ -105,14 +107,18 @@ export default function FranchiseApplication() {
             className={fieldClass}
           />
         </label>
-        <button className={`${buttonClass} justify-self-start`}>
+        <Button
+          dark
+          variant="primary"
+          className={`${buttonClass} justify-self-start`}
+        >
           {mutation.isPending
             ? "Saving application…"
             : "Submit franchise application"}
-        </button>
+        </Button>
       </fieldset>
       {mutation.isError && (
-        <p role="alert" className="text-sm text-amber-200">
+        <p role="alert" className="workspace-state text-sm text-amber-200">
           {mutation.error.message} Your details are retained; unchanged retries
           reuse the same application key.
         </p>

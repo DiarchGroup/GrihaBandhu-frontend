@@ -23,6 +23,7 @@ import { DrawingGallery } from "./drawing-gallery";
 import MissingFloors from "./missing-floors";
 import { GenerateProgress } from "./generate-progress";
 import { PlanSummary } from "./plan-summary";
+import { FeasibilityPanel } from "./feasibility-panel";
 import { ProgressRail } from "./progress-rail";
 import { QuickReplies } from "./quick-replies";
 import { ProjectBrief } from "./project-brief";
@@ -341,6 +342,13 @@ function PlannerWorkspace() {
                         isDrawing={!!drawingFloor}
                       />
                     </PlanSummary>
+                    <div className="w-full max-w-[1400px] mx-auto pt-6">
+                      <FeasibilityPanel
+                        projectId={projectId}
+                        sessionId={state.sessionId}
+                        plan={plan}
+                      />
+                    </div>
                   </div>
                 ) : ready ? (
                   <ProjectBrief answers={state.answers} onEdit={edit} />

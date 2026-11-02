@@ -1,4 +1,6 @@
 "use client";
+import { Button } from "@/components/ui/button";
+
 import { useRef, useState } from "react";
 import {
   useInfiniteQuery,
@@ -48,14 +50,16 @@ export default function Proposals({
         externally. A scope decision is not a legal signature, contract or
         payment and does not change CRM sales status.
       </p>
-      <button
+      <Button
+        dark
+        variant="secondary"
         type="button"
         className="underline"
         disabled={query.isFetching}
         onClick={() => void query.refetch()}
       >
         Refresh proposals
-      </button>
+      </Button>
       {canCreate && (
         <ProposalForm
           key={`${projectId}:${replacement?.id ?? "new"}`}
@@ -65,9 +69,13 @@ export default function Proposals({
         />
       )}
       {query.isPending ? (
-        <p role="status">Loading scope proposals…</p>
+        <p role="status" className="workspace-state">
+          Loading scope proposals…
+        </p>
       ) : query.isError ? (
-        <p role="alert">{query.error.message}</p>
+        <p role="alert" className="workspace-state">
+          {query.error.message}
+        </p>
       ) : records.length === 0 ? (
         <p>No scope proposals have been recorded.</p>
       ) : null}
@@ -169,17 +177,21 @@ function ProposalForm({
           : "Create a scope proposal"}
       </h3>
       {sources.isPending ? (
-        <p role="status">Loading verified BOQ snapshots…</p>
+        <p role="status" className="workspace-state">
+          Loading verified BOQ snapshots…
+        </p>
       ) : sources.isError ? (
-        <p role="alert">
+        <p role="alert" className="workspace-state">
           {sources.error.message}{" "}
-          <button
+          <Button
+            dark
+            variant="secondary"
             type="button"
             className="underline"
             onClick={() => void sources.refetch()}
           >
             Retry BOQ snapshots
-          </button>
+          </Button>
         </p>
       ) : options.length === 0 ? (
         <p>
@@ -255,13 +267,19 @@ function ProposalForm({
           />
         </label>
         <div className="flex flex-wrap gap-4 sm:col-span-2">
-          <button className={buttonClass}>
+          <Button dark variant="primary" className={buttonClass}>
             {mutation.isPending ? "Saving proposal…" : "Save draft proposal"}
-          </button>
+          </Button>
           {previous && (
-            <button type="button" className="underline" onClick={onDone}>
+            <Button
+              dark
+              variant="secondary"
+              type="button"
+              className="underline"
+              onClick={onDone}
+            >
               Cancel new version
-            </button>
+            </Button>
           )}
         </div>
       </fieldset>
@@ -271,7 +289,7 @@ function ProposalForm({
         onLoad={() => void sources.fetchNextPage()}
       />
       <Failure error={mutation.error} />
-      <p role="status" className="text-sm">
+      <p role="status" className="workspace-state text-sm">
         {notice}
       </p>
     </form>
@@ -358,7 +376,7 @@ function ProposalCard({
         {money(row.estimate.grandTotalInr)} · Recorded{" "}
         {displayDate(row.createdAt)}
       </p>
-      <section className="space-y-2">
+      <section className="space-y-2 feature-workspace">
         <h4 className="font-semibold">Included scope</h4>
         <p className="whitespace-pre-wrap text-sm">{row.scopeText}</p>
         <h4 className="font-semibold">Exclusions and assumptions</h4>
@@ -370,25 +388,29 @@ function ProposalCard({
         </p>
       )}
       {canCreate && row.status === "DRAFT" && (
-        <button
+        <Button
+          dark
+          variant="primary"
           type="button"
           disabled={busy}
           onClick={() => publish.mutate()}
           className={buttonClass}
         >
           {publish.isPending ? "Publishing…" : "Publish scope proposal"}
-        </button>
+        </Button>
       )}
       {canCreate &&
         ["CHANGES_REQUESTED", "DEFERRED", "WITHDRAWN"].includes(row.status) && (
-          <button
+          <Button
+            dark
+            variant="secondary"
             type="button"
             disabled={busy}
             onClick={onVersion}
             className="underline"
           >
             Prepare new proposal version
-          </button>
+          </Button>
         )}
       {canDecide && row.status === "PUBLISHED" && (
         <form
@@ -432,9 +454,9 @@ function ProposalCard({
                 rows={3}
               />
             </label>
-            <button className={buttonClass}>
+            <Button dark variant="primary" className={buttonClass}>
               {decide.isPending ? "Saving decision…" : "Save scope decision"}
-            </button>
+            </Button>
           </fieldset>
         </form>
       )}
@@ -462,11 +484,11 @@ function ProposalCard({
                   rows={2}
                 />
               </label>
-              <button className={`${buttonClass} mt-3`}>
+              <Button dark variant="primary" className={`${buttonClass} mt-3`}>
                 {withdraw.isPending
                   ? "Withdrawing…"
                   : "Confirm proposal withdrawal"}
-              </button>
+              </Button>
             </fieldset>
           </form>
         </details>

@@ -1,4 +1,7 @@
 "use client";
+import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
+
 import Link from "next/link";
 import {
   useInfiniteQuery,
@@ -56,31 +59,45 @@ export default function NotificationInbox() {
     },
   });
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
-  if (!subject) return <p>Account access is unavailable.</p>;
+  if (!subject)
+    return <p className="workspace-state">Account access is unavailable.</p>;
   return (
-    <section aria-label="Notification inbox" className="space-y-5 text-white">
-      <h1 className="text-2xl font-semibold">Notifications</h1>
+    <section
+      aria-label="Notification inbox"
+      className="space-y-5 text-white feature-workspace"
+    >
+      <PageHeader
+        dark
+        className="mb-0 min-w-0 flex-1 border-0 pb-0"
+        title={<>Notifications</>}
+      />
       <p className="text-sm text-white/65">
         Private in-app updates from document reviews and planner jobs. Email and
         SMS delivery are not enabled.
       </p>
       <div className="flex flex-wrap gap-4">
-        <button
+        <Button
+          dark
+          variant="secondary"
           type="button"
           disabled={query.isFetching}
           onClick={() => void query.refetch()}
           className="underline"
         >
           Refresh inbox
-        </button>
+        </Button>
         <Link href="/account-preferences" className="underline">
           Notification and privacy preferences
         </Link>
       </div>
       {query.isPending ? (
-        <p role="status">Loading notifications…</p>
+        <p role="status" className="workspace-state">
+          Loading notifications…
+        </p>
       ) : query.isError ? (
-        <p role="alert">{query.error.message}</p>
+        <p role="alert" className="workspace-state">
+          {query.error.message}
+        </p>
       ) : items.length === 0 ? (
         <p>Your inbox is empty.</p>
       ) : (
@@ -100,29 +117,37 @@ export default function NotificationInbox() {
                 Open related project
               </Link>
               {!item.read_at && (
-                <button
+                <Button
+                  dark
+                  variant="secondary"
                   type="button"
                   disabled={mutation.isPending}
                   onClick={() => mutation.mutate(item.id)}
                   className="underline"
                 >
                   Mark as read
-                </button>
+                </Button>
               )}
             </div>
           </article>
         ))
       )}
-      {mutation.isError && <p role="alert">{mutation.error.message}</p>}
+      {mutation.isError && (
+        <p role="alert" className="workspace-state">
+          {mutation.error.message}
+        </p>
+      )}
       {query.hasNextPage && (
-        <button
+        <Button
+          dark
+          variant="secondary"
           type="button"
           disabled={query.isFetchingNextPage}
           onClick={() => void query.fetchNextPage()}
           className="rounded-full border border-white/20 px-4 py-2"
         >
           Load older notifications
-        </button>
+        </Button>
       )}
     </section>
   );

@@ -34,6 +34,12 @@ authorization section in `ARCHITECTURE.md`.
 
 - Reuse the tokens and utilities in `app/globals.css` before adding one-off styles.
 - Preserve the marketing/portal visual language and responsive behavior.
+- New dark workflow surfaces reuse `Button dark`, `PageHeader dark`, and the project detail
+  `TabSection` exported from `components/ui/section-panel.tsx`. The existing detail export
+  delegates to that same shell.
+- Opt new forms/cards into `feature-workspace` for scoped fields, native file/select controls,
+  states and gold keyboard focus. `app/workspaces.css` is imported by the root layout after
+  the global stylesheet; keep its rules scoped so existing planner canvases stay independent.
 - Controls need visible hover, focus, active, disabled, loading, empty, and error states where
   applicable.
 - Use semantic elements and accessible names. Keyboard operation is required for interactive UI.

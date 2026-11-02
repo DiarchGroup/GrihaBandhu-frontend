@@ -1,4 +1,7 @@
 "use client";
+import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
+
 import { useAccountSubject } from "@/features/account/account-scope";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
@@ -47,16 +50,28 @@ export default function OperationsReadiness() {
     },
     retry: false,
   });
-  if (!subject) return <p>Sign in to load operational readiness.</p>;
+  if (!subject)
+    return (
+      <p className="workspace-state">Sign in to load operational readiness.</p>
+    );
   if (query.isPending)
-    return <p role="status">Loading operational readiness…</p>;
+    return (
+      <p role="status" className="workspace-state">
+        Loading operational readiness…
+      </p>
+    );
   if (query.isError)
     return (
-      <div role="alert">
+      <div role="alert" className="workspace-state">
         <p>{query.error.message}</p>
-        <button className="underline" onClick={() => void query.refetch()}>
+        <Button
+          dark
+          variant="secondary"
+          className="underline"
+          onClick={() => void query.refetch()}
+        >
           Retry readiness
-        </button>
+        </Button>
       </div>
     );
   if (!query.data)
@@ -104,23 +119,29 @@ export default function OperationsReadiness() {
   return (
     <section
       aria-label="Operational readiness"
-      className="space-y-6 text-white"
+      className="space-y-6 text-white feature-workspace"
     >
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">Operational readiness</h1>
-        <button
+        <PageHeader
+          dark
+          className="mb-0 min-w-0 flex-1 border-0 pb-0"
+          title={<>Operational readiness</>}
+        />
+        <Button
+          dark
+          variant="secondary"
           className="underline"
           disabled={query.isFetching}
           onClick={() => void query.refetch()}
         >
           Refresh readiness
-        </button>
+        </Button>
       </div>
       <p className="text-sm text-white/65">
         {data.scope === "platform" ? "Platform" : "Your organization"} queue
         snapshot · {new Date(data.checkedAt).toLocaleString()}
       </p>
-      <section className="rounded-xl border border-white/15 p-5">
+      <section className="rounded-xl border border-white/15 p-5 feature-workspace">
         <h2 className="text-lg font-semibold">Planner queue</h2>
         <p className="mt-3">
           Worker {data.planner.workerEnabled ? "enabled" : "paused"} ·{" "}

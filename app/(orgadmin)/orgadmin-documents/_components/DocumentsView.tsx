@@ -1,4 +1,7 @@
 "use client";
+import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
+
 import Link from "next/link";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -44,9 +47,13 @@ export default function DocumentsView(_props: {
   return (
     <section
       aria-label="Organization documents"
-      className="space-y-5 text-white"
+      className="space-y-5 text-white feature-workspace"
     >
-      <h1 className="text-2xl font-semibold">Documents</h1>
+      <PageHeader
+        dark
+        className="mb-0 min-w-0 flex-1 border-0 pb-0"
+        title={<>Documents</>}
+      />
       <div className="flex flex-wrap gap-3">
         <label>
           Search projects
@@ -69,14 +76,16 @@ export default function DocumentsView(_props: {
             <option value="rejected">Rejected</option>
           </select>
         </label>
-        <button
+        <Button
+          dark
+          variant="secondary"
           type="button"
           onClick={() => void query.refetch()}
           disabled={query.isFetching}
           className="underline"
         >
           Refresh documents overview
-        </button>
+        </Button>
       </div>
       {query.isPending ? (
         <p role="status">Loading document counts…</p>

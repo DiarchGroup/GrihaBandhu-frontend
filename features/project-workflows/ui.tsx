@@ -1,3 +1,6 @@
+import { Button } from "@/components/ui/button";
+import { TabSection } from "@/components/ui/section-panel";
+import { ClipboardList } from "lucide-react";
 import type { ReactNode } from "react";
 export const fieldClass =
   "mt-1 block w-full rounded-lg border border-white/20 bg-black/40 px-3 py-2 text-white focus:border-[#C9A24D] focus:outline-none disabled:opacity-50";
@@ -11,18 +14,19 @@ export function Panel({
   children: ReactNode;
 }) {
   return (
-    <section
+    <TabSection
       aria-label={title}
-      className="space-y-4 rounded-2xl border border-white/15 bg-[#111010] p-5 text-white"
+      title={title}
+      icon={<ClipboardList className="size-4" strokeWidth={1.75} />}
+      className="feature-workspace"
     >
-      <h2 className="text-xl font-semibold">{title}</h2>
-      {children}
-    </section>
+      <div className="space-y-4 px-4 pb-4 sm:px-5 sm:pb-5">{children}</div>
+    </TabSection>
   );
 }
 export function Failure({ error }: { error: Error | null }) {
   return error ? (
-    <p role="alert" className="text-sm text-amber-200">
+    <p role="alert" className="workspace-state text-sm text-amber-200">
       {error.message} Your edits are retained. Refresh to check the latest saved
       revision before retrying.
     </p>
@@ -38,13 +42,15 @@ export function LoadMore({
   onLoad: () => void;
 }) {
   return hasNext ? (
-    <button
+    <Button
+      dark
+      variant="secondary"
       type="button"
       disabled={pending}
       onClick={onLoad}
       className="rounded-full border border-white/25 px-4 py-2"
     >
       {pending ? "Loading older records…" : "Load older records"}
-    </button>
+    </Button>
   ) : null;
 }

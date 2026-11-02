@@ -1,4 +1,6 @@
 "use client";
+import { Button } from "@/components/ui/button";
+
 import { useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import {
@@ -52,24 +54,33 @@ function ReviewHistoryRecords({
   });
   const events = query.data?.pages.flatMap((page) => page.items) ?? [];
   return (
-    <section aria-label={`Review history ${name}`} className="mt-4 space-y-4">
+    <section
+      aria-label={`Review history ${name}`}
+      className="mt-4 space-y-4 feature-workspace"
+    >
       <p className="text-sm text-white/65">
         Private history of staff review records. Qualification remains
         unverified; these events do not approve a franchise or deliver a
         customer message.
       </p>
-      <button
+      <Button
+        dark
+        variant="secondary"
         type="button"
         disabled={query.isFetching}
         onClick={() => void query.refetch()}
         className="underline"
       >
         Refresh review history
-      </button>
+      </Button>
       {query.isPending ? (
-        <p role="status">Loading review history…</p>
+        <p role="status" className="workspace-state">
+          Loading review history…
+        </p>
       ) : query.isError ? (
-        <p role="alert">{query.error.message}</p>
+        <p role="alert" className="workspace-state">
+          {query.error.message}
+        </p>
       ) : events.length === 0 ? (
         <p>No internal review changes have been recorded.</p>
       ) : null}
@@ -91,7 +102,10 @@ function ReviewHistoryRecords({
           ).map(
             ([label, snapshot]) =>
               snapshot && (
-                <section key={label} className="space-y-2 text-sm">
+                <section
+                  key={label}
+                  className="space-y-2 text-sm feature-workspace"
+                >
                   <h4 className="font-semibold">
                     {label} ·{" "}
                     {snapshot.status?.replace(/_/g, " ") || "Not recorded"}

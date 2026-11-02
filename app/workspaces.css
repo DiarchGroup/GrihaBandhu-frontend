@@ -1,0 +1,200 @@
+/* New workflows inherit the established portal palette and detail-card geometry.
+   This scope intentionally excludes existing planner canvases and established marketing forms. */
+.feature-workspace {
+  min-width: 0;
+  max-width: 100%;
+  color: var(--foreground);
+}
+.feature-workspace :where(form, article, fieldset, .grid > *) {
+  min-width: 0;
+}
+.feature-workspace :where(p, dd, h1, h2, h3) {
+  overflow-wrap: anywhere;
+}
+.feature-workspace > p {
+  max-width: 85ch;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.feature-workspace h3 {
+  font-size: 16px;
+  line-height: 1.4;
+}
+.feature-workspace section[class*="border"],
+section.feature-workspace[class*="border"] {
+  border-color: rgb(201 162 77 / 30%);
+  background: #0d0c0b;
+  border-radius: 16px;
+}
+.feature-workspace :where(article, details[class*="border"]) {
+  border-color: rgb(255 255 255 / 9%);
+  border-radius: 16px;
+  background: #131211;
+}
+.feature-workspace form:not([aria-label="Filter document history"]) {
+  border: 1px solid rgb(255 255 255 / 8%);
+  border-radius: 14px;
+  background: #131211;
+  padding: 16px;
+}
+.feature-workspace label {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+  color: rgb(255 255 255 / 72%);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.feature-workspace label:has(input:is([type="checkbox"], [type="radio"])) {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 12px;
+}
+.feature-workspace
+  :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  margin-top: 0;
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 12px;
+  background: #181716;
+  padding: 10px 12px;
+  color: #f5f1e8;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  color-scheme: dark;
+  transition:
+    border-color 150ms,
+    box-shadow 150ms;
+}
+.feature-workspace textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+.feature-workspace :where(input, select, textarea):focus-visible {
+  outline: 2px solid #c9a24d;
+  outline-offset: 3px;
+  border-color: #c9a24d;
+}
+.feature-workspace :where(input, select, textarea):disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.feature-workspace input:is([type="checkbox"], [type="radio"]) {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  accent-color: #c9a24d;
+  color-scheme: dark;
+}
+.feature-workspace input[type="file"]::file-selector-button {
+  margin-right: 12px;
+  border: 1px solid rgb(201 162 77 / 35%);
+  border-radius: 999px;
+  background: #272015;
+  padding: 6px 12px;
+  color: #e5c158;
+  font: inherit;
+  cursor: pointer;
+}
+.feature-workspace :where([role="alert"], .workspace-empty),
+.workspace-state {
+  border: 1px solid rgb(201 162 77 / 22%);
+  border-radius: 12px;
+  background: #151310;
+  padding: 16px;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.feature-workspace [role="alert"] {
+  border-color: rgb(240 68 56 / 35%);
+  background: rgb(240 68 56 / 7%);
+  color: #fecaca;
+}
+.feature-workspace [role="status"] {
+  color: #e5c158;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.feature-workspace [role="status"]:empty {
+  display: none;
+}
+.feature-workspace .workspace-empty {
+  border-style: dashed;
+  padding: 28px 16px;
+  text-align: center;
+  color: rgb(255 255 255 / 55%);
+}
+.feature-workspace a:focus-visible {
+  outline: 2px solid #c9a24d;
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+.feature-workspace table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.feature-workspace :where(th, td) {
+  padding: 12px 16px;
+  text-align: left;
+  border-bottom: 1px solid rgb(255 255 255 / 8%);
+  overflow-wrap: anywhere;
+}
+.feature-workspace th {
+  color: rgb(255 255 255 / 50%);
+  background: #171615;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+@media (min-width: 640px) {
+  .feature-workspace form:not([aria-label="Filter document history"]) {
+    padding: 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .feature-workspace * {
+    transition-duration: 0ms !important;
+  }
+}
+.feature-workspace > h2,
+.feature-workspace article h2 {
+  font-size: 16px;
+  line-height: 1.4;
+}
+.feature-workspace section[class*="border"],
+section.feature-workspace[class*="border"] {
+  box-shadow: 0 0 22px -6px rgb(201 162 77 / 15%);
+}
+.feature-workspace > form:not([aria-label="Filter document history"]) {
+  border-color: rgb(201 162 77 / 30%);
+  background: #0d0c0b;
+  box-shadow: 0 0 22px -6px rgb(201 162 77 / 15%);
+}
+.feature-workspace form[aria-label="Filter document history"] > label {
+  flex: 1 1 180px;
+}
+.workspace-state:empty {
+  display: none;
+}
+.workspace-state[role="alert"] {
+  border-color: rgb(240 68 56 / 35%);
+  background: rgb(240 68 56 / 7%);
+  color: #fecaca;
+}
+/* Native fields retain the established body face; bold actions follow portal typography. */
+.feature-workspace :is(input, select, textarea, label) {
+  font-family: var(--font-sans) !important;
+}
+.feature-workspace
+  input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  opacity: 0.8;
+}

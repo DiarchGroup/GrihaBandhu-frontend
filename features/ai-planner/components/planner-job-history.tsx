@@ -1,4 +1,6 @@
 "use client";
+import { Button } from "@/components/ui/button";
+
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useProjectAccess } from "@/lib/client/project-access-context";
 import { plannerJobSummary } from "../lib/job-summary";
@@ -27,7 +29,7 @@ export default function PlannerJobHistory({
   });
   const summary = plannerJobSummary(query.data ?? []);
   return (
-    <details className="mb-5 rounded-xl border border-white/15 p-3 text-sm text-white/75">
+    <details className="mb-5 rounded-xl border border-white/15 p-3 text-sm text-white/75 feature-workspace">
       <summary className="cursor-pointer">Recent planner jobs</summary>
       <div className="mt-3 space-y-3">
         <p>
@@ -36,14 +38,16 @@ export default function PlannerJobHistory({
           uncertain work before restoring its preferences; starting generation
           again is an explicit new provider request.
         </p>
-        <button
+        <Button
+          dark
+          variant="secondary"
           type="button"
           onClick={() => void query.refetch()}
           disabled={query.isFetching}
           className="underline"
         >
           Refresh jobs
-        </button>
+        </Button>
         {query.data && (
           <p aria-label="Planner job summary">
             Queued: {summary.queued} · Running: {summary.running} · Uncertain:{" "}
@@ -71,24 +75,28 @@ export default function PlannerJobHistory({
               </span>
               {job.kind === "GENERATE" &&
                 ["FAILED", "CANCELLED"].includes(job.status) && (
-                  <button
+                  <Button
+                    dark
+                    variant="secondary"
                     type="button"
                     disabled={disabled}
                     onClick={() => onRestore(job.preferences)}
                     className="underline"
                   >
                     Restore preferences
-                  </button>
+                  </Button>
                 )}
               {["QUEUED", "UNCERTAIN"].includes(job.status) && (
-                <button
+                <Button
+                  dark
+                  variant="secondary"
                   type="button"
                   disabled={close.isPending}
                   onClick={() => close.mutate(job.id)}
                   className="underline"
                 >
                   Close {job.status.toLowerCase()} job
-                </button>
+                </Button>
               )}
             </div>
           ))

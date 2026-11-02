@@ -1,4 +1,7 @@
 "use client";
+import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
+
 import Link from "next/link";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import {
@@ -26,18 +29,24 @@ export default function ServicePackageCatalog() {
   return (
     <section
       aria-label="Published service packages"
-      className="mx-auto w-full max-w-5xl space-y-6 rounded-2xl border border-white/15 bg-[#111010] p-5 text-white sm:p-8"
+      className="mx-auto w-full max-w-5xl space-y-6 rounded-2xl border border-white/15 bg-[#111010] p-5 text-white sm:p-8 feature-workspace"
     >
       <div className="flex flex-wrap justify-between gap-4">
-        <h1 className="text-3xl font-semibold">Service packages</h1>
-        <button
+        <PageHeader
+          dark
+          className="mb-0 min-w-0 flex-1 border-0 pb-0"
+          title={<>Service packages</>}
+        />
+        <Button
+          dark
+          variant="secondary"
           type="button"
           disabled={query.isFetching}
           className="underline"
           onClick={() => void query.refetch()}
         >
           Refresh catalog
-        </button>
+        </Button>
       </div>
       <p className="text-sm leading-relaxed text-white/65">
         Only operator-published offers appear here. Review each package’s scope,
@@ -45,10 +54,14 @@ export default function ServicePackageCatalog() {
         collect payment, reserve capacity or create a contract.
       </p>
       {query.isPending ? (
-        <p role="status">Loading published packages…</p>
+        <p role="status" className="workspace-state">
+          Loading published packages…
+        </p>
       ) : null}
       {query.isError ? (
-        <p role="alert">{query.error.message} Refresh the catalog to retry.</p>
+        <p role="alert" className="workspace-state">
+          {query.error.message} Refresh the catalog to retry.
+        </p>
       ) : null}
       {!query.isPending && !query.isError && rows.length === 0 ? (
         <p>
@@ -101,14 +114,16 @@ export default function ServicePackageCatalog() {
         ))}
       </div>
       {query.hasNextPage ? (
-        <button
+        <Button
+          dark
+          variant="secondary"
           type="button"
           disabled={query.isFetchingNextPage}
           className="underline"
           onClick={() => void query.fetchNextPage()}
         >
           {query.isFetchingNextPage ? "Loading more…" : "Load more packages"}
-        </button>
+        </Button>
       ) : null}
       <Link
         href="/contact?source=service-packages"

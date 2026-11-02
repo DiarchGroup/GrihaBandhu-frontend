@@ -1,4 +1,7 @@
 "use client";
+import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
+
 import { useRef, useState } from "react";
 import {
   useInfiniteQuery,
@@ -32,27 +35,35 @@ export default function OrganizationRoster() {
   return (
     <section
       aria-label="Organization contractor roster"
-      className="space-y-5 text-white"
+      className="space-y-5 text-white feature-workspace"
     >
-      <h1 className="text-2xl font-semibold">Internal contractor roster</h1>
+      <PageHeader
+        dark
+        className="mb-0 min-w-0 flex-1 border-0 pb-0"
+        title={<>Internal contractor roster</>}
+      />
       <p className="text-sm text-white/65">
         Organization administrators record these entries. Availability is
         self-reported; internal review is an operator check of this record, not
         professional credential verification. No dispatch, reservation,
         invitation or contractor confirmation is sent.
       </p>
-      <button
+      <Button
+        dark
+        variant="secondary"
         type="button"
         className="underline"
         disabled={query.isFetching}
         onClick={() => void query.refetch()}
       >
         Refresh roster
-      </button>
+      </Button>
       {query.isPending ? (
-        <p role="status">Loading private roster…</p>
+        <p role="status" className="workspace-state">
+          Loading private roster…
+        </p>
       ) : query.isError && !query.data ? (
-        <p role="alert">
+        <p role="alert" className="workspace-state">
           {query.error.message} Roster management requires organization project
           administration.
         </p>
@@ -71,23 +82,27 @@ export default function OrganizationRoster() {
         </>
       )}
       {query.isRefetchError && (
-        <p role="alert">
+        <p role="alert" className="workspace-state">
           {query.error.message} Loaded records are retained; retry refreshing
           the roster.
         </p>
       )}
       {query.isFetchNextPageError && (
-        <p role="alert">{query.error.message} Existing records are retained.</p>
+        <p role="alert" className="workspace-state">
+          {query.error.message} Existing records are retained.
+        </p>
       )}
       {query.hasNextPage && (
-        <button
+        <Button
+          dark
+          variant="secondary"
           type="button"
           disabled={query.isFetchingNextPage}
           onClick={() => void query.fetchNextPage()}
           className="underline"
         >
           Load older roster records
-        </button>
+        </Button>
       )}
     </section>
   );
@@ -247,14 +262,16 @@ function RosterForm({
         </p>
       )}
       {mutation.isError && (
-        <p role="alert" className="sm:col-span-2">
+        <p role="alert" className="workspace-state sm:col-span-2">
           {mutation.error.message} Your edits are retained. Refresh to check
           saved work before retrying; unchanged creation retries reuse the same
           request key.
         </p>
       )}
       <div className="flex gap-4 sm:col-span-2">
-        <button
+        <Button
+          dark
+          variant="primary"
           disabled={
             mutation.isPending || !name.trim() || !trade.trim() || !city.trim()
           }
@@ -265,11 +282,17 @@ function RosterForm({
             : row
               ? "Save contractor record"
               : "Add contractor record"}
-        </button>
+        </Button>
         {row && (
-          <button type="button" disabled={mutation.isPending} onClick={onDone}>
+          <Button
+            dark
+            variant="secondary"
+            type="button"
+            disabled={mutation.isPending}
+            onClick={onDone}
+          >
             Cancel edit
-          </button>
+          </Button>
         )}
       </div>
     </form>
@@ -307,7 +330,9 @@ function RosterRow({ row }: { row: Contractor }) {
         </p>
       )}
       <div className="flex flex-wrap gap-4">
-        <button
+        <Button
+          dark
+          variant="secondary"
           type="button"
           className="underline"
           onClick={() => {
@@ -316,8 +341,10 @@ function RosterRow({ row }: { row: Contractor }) {
           }}
         >
           Edit roster record
-        </button>
-        <button
+        </Button>
+        <Button
+          dark
+          variant="secondary"
           type="button"
           className="underline"
           onClick={() => {
@@ -326,7 +353,7 @@ function RosterRow({ row }: { row: Contractor }) {
           }}
         >
           Record internal review
-        </button>
+        </Button>
       </div>
       {editing && (
         <RosterForm
@@ -407,18 +434,28 @@ function InternalReview({
         />
       </label>
       {mutation.isError && (
-        <p role="alert">{mutation.error.message} Your note is retained.</p>
+        <p role="alert" className="workspace-state">
+          {mutation.error.message} Your note is retained.
+        </p>
       )}
       <div className="flex gap-4">
-        <button
+        <Button
+          dark
+          variant="primary"
           disabled={mutation.isPending || note.trim().length < 3}
           className="rounded-full border border-white/20 px-4 py-2"
         >
           Save internal review
-        </button>
-        <button type="button" disabled={mutation.isPending} onClick={onDone}>
+        </Button>
+        <Button
+          dark
+          variant="secondary"
+          type="button"
+          disabled={mutation.isPending}
+          onClick={onDone}
+        >
           Cancel review
-        </button>
+        </Button>
       </div>
     </form>
   );

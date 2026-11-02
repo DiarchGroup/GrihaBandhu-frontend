@@ -1,4 +1,7 @@
 "use client";
+import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
+
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
@@ -75,20 +78,33 @@ export default function AccountPreferences() {
       );
     },
   });
-  if (!subject) return <p>Account access is unavailable.</p>;
+  if (!subject)
+    return <p className="workspace-state">Account access is unavailable.</p>;
   return (
-    <section aria-label="Account preferences" className="space-y-6 text-white">
-      <h1 className="text-2xl font-semibold">
-        Notification and privacy preferences
-      </h1>
+    <section
+      aria-label="Account preferences"
+      className="space-y-6 text-white feature-workspace"
+    >
+      <PageHeader
+        dark
+        className="mb-0 min-w-0 flex-1 border-0 pb-0"
+        title={<>Notification and privacy preferences</>}
+      />
       {query.isPending ? (
-        <p role="status">Loading preferences…</p>
+        <p role="status" className="workspace-state">
+          Loading preferences…
+        </p>
       ) : query.isError ? (
-        <p role="alert">
+        <p role="alert" className="workspace-state">
           {query.error.message}{" "}
-          <button onClick={() => void query.refetch()} className="underline">
+          <Button
+            dark
+            variant="secondary"
+            onClick={() => void query.refetch()}
+            className="underline"
+          >
             Retry preferences
-          </button>
+          </Button>
         </p>
       ) : (
         <form
@@ -132,18 +148,24 @@ export default function AccountPreferences() {
             financial and audit records are retained.
           </p>
           {save.isError && (
-            <p role="alert">{save.error.message} Your edits are retained.</p>
+            <p role="alert" className="workspace-state">
+              {save.error.message} Your edits are retained.
+            </p>
           )}
-          <button
+          <Button
+            dark
+            variant="primary"
             disabled={save.isPending || !dirty}
             className="rounded-full bg-[#C9A24D] px-5 py-2 font-semibold text-black"
           >
             {save.isPending ? "Saving…" : "Save account preferences"}
-          </button>
+          </Button>
         </form>
       )}
-      <p role="status">{notice}</p>
-      <section className="space-y-3 rounded-xl border border-white/15 bg-[#131211] p-5">
+      <p role="status" className="workspace-state">
+        {notice}
+      </p>
+      <section className="space-y-3 rounded-xl border border-white/15 bg-[#131211] p-5 feature-workspace">
         <h2 className="text-lg font-semibold">Your account data</h2>
         <p className="text-sm text-white/65">
           Download your profile, preferences, notification history, optional
@@ -152,15 +174,13 @@ export default function AccountPreferences() {
           history during the download may be reflected. Retry an interrupted
           download.
         </p>
-        <a
-          className="inline-block underline"
-          href="/api/v1/account/export"
-          download="grihabandhu-account.json"
-        >
-          Download account data
-        </a>
+        <Button asChild dark variant="secondary">
+          <a href="/api/v1/account/export" download="grihabandhu-account.json">
+            Download account data
+          </a>
+        </Button>
       </section>
-      <section className="space-y-3 rounded-xl border border-white/15 bg-[#131211] p-5">
+      <section className="space-y-3 rounded-xl border border-white/15 bg-[#131211] p-5 feature-workspace">
         <h2 className="text-lg font-semibold">
           Clear optional activity history
         </h2>
@@ -170,32 +190,42 @@ export default function AccountPreferences() {
         </p>
         {confirm ? (
           <div className="flex flex-wrap gap-4">
-            <button
+            <Button
+              dark
+              variant="destructive"
               type="button"
               disabled={clear.isPending}
               onClick={() => clear.mutate()}
               className="rounded-full border border-red-400/50 px-4 py-2"
             >
               {clear.isPending ? "Clearing…" : "Confirm clear activity"}
-            </button>
-            <button
+            </Button>
+            <Button
+              dark
+              variant="secondary"
               type="button"
               disabled={clear.isPending}
               onClick={() => setConfirm(false)}
             >
               Cancel
-            </button>
+            </Button>
           </div>
         ) : (
-          <button
+          <Button
+            dark
+            variant="secondary"
             type="button"
             onClick={() => setConfirm(true)}
             className="underline"
           >
             Clear my activity history
-          </button>
+          </Button>
         )}
-        {clear.isError && <p role="alert">{clear.error.message}</p>}
+        {clear.isError && (
+          <p role="alert" className="workspace-state">
+            {clear.error.message}
+          </p>
+        )}
       </section>
       <ErasureRequests />
     </section>

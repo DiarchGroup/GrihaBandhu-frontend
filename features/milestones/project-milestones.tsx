@@ -1,4 +1,8 @@
 "use client";
+import { TabSection } from "@/components/ui/section-panel";
+import { Milestone as MilestoneIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
@@ -55,66 +59,94 @@ export default function ProjectMilestones({
     retry: false,
   });
   const [editing, setEditing] = useState<Milestone | null>(null);
-  if (access.isPending) return <p role="status">Checking milestone access…</p>;
-  if (access.isError)
+  if (access.isPending)
     return (
-      <p role="alert">
-        {access.error.message}{" "}
-        <button className="underline" onClick={() => void access.refetch()}>
-          Retry milestone access
-        </button>
+      <p role="status" className="workspace-state">
+        Checking milestone access…
       </p>
     );
-  if (!canRead) return <p>Milestone access is unavailable for this project.</p>;
+  if (access.isError)
+    return (
+      <p role="alert" className="workspace-state">
+        {access.error.message}{" "}
+        <Button
+          dark
+          variant="secondary"
+          className="underline"
+          onClick={() => void access.refetch()}
+        >
+          Retry milestone access
+        </Button>
+      </p>
+    );
+  if (!canRead)
+    return (
+      <p className="workspace-state">
+        Milestone access is unavailable for this project.
+      </p>
+    );
   return (
-    <section
+    <TabSection
       aria-label="Construction milestones"
-      className="space-y-5 rounded-2xl border border-white/15 bg-[#111010] p-5 text-white"
-    >
-      <div className="flex flex-wrap justify-between gap-4">
-        <h2 className="text-xl font-semibold">Construction milestones</h2>
-        <button
+      title="Construction milestones"
+      icon={<MilestoneIcon className="size-4" strokeWidth={1.75} />}
+      action={
+        <Button
+          dark
+          variant="secondary"
           className="underline"
           disabled={query.isFetching}
           onClick={() => void query.refetch()}
         >
           Refresh milestones
-        </button>
-      </div>
-      <p className="text-sm text-white/60">
-        Recorded construction stages and target dates. Payment milestones are
-        managed separately under Payments.
-      </p>
-      {canEdit && query.data && (
-        <MilestoneForm
-          key={`${projectId}:${editing?.id ?? "new"}`}
-          projectId={projectId}
-          row={editing}
-          nextOrder={
-            Math.max(-1, ...(query.data?.map((row) => row.sort_order) ?? [])) +
-            1
-          }
-          onSaved={() => setEditing(null)}
-        />
-      )}
-      {query.isPending ? (
-        <p role="status">Loading construction milestones…</p>
-      ) : query.isError ? (
-        <p role="alert">{query.error.message}</p>
-      ) : !query.data?.length ? (
-        <p>No construction milestones have been recorded.</p>
-      ) : (
-        query.data.map((row) => (
-          <MilestoneRow
-            key={row.id}
-            row={row}
+        </Button>
+      }
+      className="feature-workspace"
+    >
+      <div className="space-y-5 px-4 pb-4 sm:px-5 sm:pb-5">
+        <p className="text-sm text-white/60">
+          Recorded construction stages and target dates. Payment milestones are
+          managed separately under Payments.
+        </p>
+        {canEdit && query.data && (
+          <MilestoneForm
+            key={`${projectId}:${editing?.id ?? "new"}`}
             projectId={projectId}
-            canEdit={canEdit}
-            onEdit={() => setEditing(row)}
+            row={editing}
+            nextOrder={
+              Math.max(
+                -1,
+                ...(query.data?.map((row) => row.sort_order) ?? []),
+              ) + 1
+            }
+            onSaved={() => setEditing(null)}
           />
-        ))
-      )}
-    </section>
+        )}
+        {query.isPending ? (
+          <p role="status" className="workspace-state">
+            Loading construction milestones…
+          </p>
+        ) : query.isError ? (
+          <p role="alert" className="workspace-state">
+            {query.error.message}
+          </p>
+        ) : !query.data?.length ? (
+          <p className="workspace-empty">
+            No construction milestones have been recorded.
+          </p>
+        ) : (
+          query.data.map((row) => (
+            <MilestoneRow
+              key={row.id}
+              row={row}
+              projectId={projectId}
+              canEdit={canEdit}
+              onEdit={() => setEditing(row)}
+            />
+          ))
+        )}
+      </div>
+    </TabSection>
   );
 }
 function MilestoneForm({
@@ -242,13 +274,15 @@ function MilestoneForm({
         />
       </label>
       {mutation.isError && (
-        <p role="alert" className="sm:col-span-2">
+        <p role="alert" className="workspace-state sm:col-span-2">
           {mutation.error.message} Your edits are retained. Refresh to check
           saved work before retrying an interrupted update.
         </p>
       )}
       <div className="flex gap-4 sm:col-span-2">
-        <button
+        <Button
+          dark
+          variant="primary"
           disabled={mutation.isPending || !title.trim() || !date.trim()}
           className="rounded-full bg-[#C9A24D] px-4 py-2 font-semibold text-black"
         >
@@ -257,11 +291,17 @@ function MilestoneForm({
             : row
               ? "Save milestone"
               : "Add milestone"}
-        </button>
+        </Button>
         {row && (
-          <button type="button" disabled={mutation.isPending} onClick={onSaved}>
+          <Button
+            dark
+            variant="secondary"
+            type="button"
+            disabled={mutation.isPending}
+            onClick={onSaved}
+          >
             Cancel edit
-          </button>
+          </Button>
         )}
       </div>
     </form>
@@ -303,39 +343,55 @@ function MilestoneRow({
       </p>
       {canEdit && (
         <div className="flex flex-wrap gap-4">
-          <button type="button" className="underline" onClick={onEdit}>
+          <Button
+            dark
+            variant="secondary"
+            type="button"
+            className="underline"
+            onClick={onEdit}
+          >
             Edit milestone
-          </button>
+          </Button>
           {confirm ? (
             <>
-              <button
+              <Button
+                dark
+                variant="destructive"
                 type="button"
                 disabled={remove.isPending}
                 onClick={() => remove.mutate()}
                 className="text-red-300 underline"
               >
                 Confirm delete milestone
-              </button>
-              <button
+              </Button>
+              <Button
+                dark
+                variant="secondary"
                 type="button"
                 disabled={remove.isPending}
                 onClick={() => setConfirm(false)}
               >
                 Cancel deletion
-              </button>
+              </Button>
             </>
           ) : (
-            <button
+            <Button
+              dark
+              variant="secondary"
               type="button"
               className="underline"
               onClick={() => setConfirm(true)}
             >
               Delete milestone
-            </button>
+            </Button>
           )}
         </div>
       )}
-      {remove.isError && <p role="alert">{remove.error.message}</p>}
+      {remove.isError && (
+        <p role="alert" className="workspace-state">
+          {remove.error.message}
+        </p>
+      )}
     </article>
   );
 }

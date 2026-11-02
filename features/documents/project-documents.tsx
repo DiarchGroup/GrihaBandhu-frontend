@@ -1,4 +1,8 @@
 "use client";
+import { TabSection } from "@/components/ui/section-panel";
+import { FileText as DocumentIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+
 import { useRef, useState } from "react";
 import {
   useInfiniteQuery,
@@ -61,214 +65,245 @@ function ProjectDocumentLibrary({ projectId }: { projectId: string }) {
   const rows = query.data?.pages.flatMap((page) => page.items) ?? [];
   const [replacement, setReplacement] = useState<ProjectDocument | null>(null);
   if (!context && access.isPending)
-    return <p role="status">Checking document access…</p>;
-  if (!context && access.isError)
     return (
-      <p role="alert">
-        {access.error.message}{" "}
-        <button onClick={() => void access.refetch()} className="underline">
-          Retry access
-        </button>
+      <p role="status" className="workspace-state">
+        Checking document access…
       </p>
     );
-  if (!canRead) return <p>Document access is unavailable for this project.</p>;
+  if (!context && access.isError)
+    return (
+      <p role="alert" className="workspace-state">
+        {access.error.message}{" "}
+        <Button
+          dark
+          variant="secondary"
+          onClick={() => void access.refetch()}
+          className="underline"
+        >
+          Retry access
+        </Button>
+      </p>
+    );
+  if (!canRead)
+    return (
+      <p className="workspace-state">
+        Document access is unavailable for this project.
+      </p>
+    );
   return (
-    <section
+    <TabSection
       aria-label="Project documents"
-      className="space-y-5 rounded-2xl border border-white/15 bg-[#111010] p-5 text-white"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-semibold">Project documents</h2>
-        <button
+      title="Project documents"
+      icon={<DocumentIcon className="size-4" strokeWidth={1.75} />}
+      action={
+        <Button
+          dark
+          variant="secondary"
           type="button"
           disabled={query.isFetching}
           onClick={() => void query.refetch()}
           className="rounded-full border border-white/20 px-4 py-2"
         >
           Refresh library
-        </button>
-      </div>
-      <p className="text-sm text-white/65">
-        PDF, PNG and JPEG files up to 5 MiB. Versions and completed reviews
-        remain in history. Upload a new version to request a fresh review.
-      </p>
-      <form
-        aria-label="Filter document history"
-        className="flex flex-wrap items-end gap-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setFilters({
-            search: search.trim(),
-            status,
-            groupId: history?.id ?? "",
-          });
-        }}
-      >
-        <label className="text-sm">
-          Search title or filename
-          <input
-            value={search}
-            maxLength={200}
-            onChange={(event) => setSearch(event.target.value)}
-            className="mt-1 block rounded-lg border border-white/20 bg-black/30 p-2"
-          />
-        </label>
-        <label className="text-sm">
-          Document review status
-          <select
-            value={status}
-            onChange={(event) => setStatus(event.target.value)}
-            className="mt-1 block rounded-lg border border-white/20 bg-black/30 p-2"
-          >
-            <option value="">All review statuses</option>
-            <option>Pending</option>
-            <option>Approved</option>
-            <option>Rejected</option>
-          </select>
-        </label>
-        <button
-          type="submit"
-          className="rounded-full border border-white/20 px-4 py-2"
-        >
-          Apply document filters
-        </button>
-        {(filters.search || filters.status || history) && (
-          <button
-            type="button"
-            className="underline"
-            onClick={() => {
-              setSearch("");
-              setStatus("");
-              setHistory(null);
-              setFilters({ search: "", status: "", groupId: "" });
-            }}
-          >
-            Show all documents
-          </button>
-        )}
-      </form>
-      {history && (
-        <p role="status" className="text-sm">
-          Version history for {history.title}
-        </p>
-      )}
-      {query.data && (
+        </Button>
+      }
+      className="feature-workspace"
+    >
+      <div className="space-y-5 px-4 pb-4 sm:px-5 sm:pb-5">
         <p className="text-sm text-white/65">
-          {query.data.pages[0].total} document versions match · {rows.length}{" "}
-          loaded
+          PDF, PNG and JPEG files up to 5 MiB. Versions and completed reviews
+          remain in history. Upload a new version to request a fresh review.
         </p>
-      )}
-      {hasPermission(permissions, PERMISSIONS.projectEdit) && (
-        <UploadForm
-          key={`${projectId}:${replacement?.id ?? "new"}`}
-          projectId={projectId}
-          replacement={replacement}
-          onSaved={() => setReplacement(null)}
-          onCancel={() => setReplacement(null)}
-        />
-      )}
-      {query.isPending ? (
-        <p role="status">Loading documents…</p>
-      ) : query.isError && !query.data ? (
-        <p role="alert">{query.error.message}</p>
-      ) : rows.length === 0 ? (
-        <p>
-          {filters.search || filters.status || history
-            ? "No document versions match these filters."
-            : "No documents have been uploaded."}
-        </p>
-      ) : (
-        <div className="space-y-4">
-          {rows.map((row) => (
-            <article
-              key={row.id}
-              aria-label={`${row.title} version ${row.version}`}
-              className="space-y-3 rounded-xl border border-white/15 p-4"
+        <form
+          aria-label="Filter document history"
+          className="flex flex-wrap items-end gap-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            setFilters({
+              search: search.trim(),
+              status,
+              groupId: history?.id ?? "",
+            });
+          }}
+        >
+          <label className="text-sm">
+            Search title or filename
+            <input
+              value={search}
+              maxLength={200}
+              onChange={(event) => setSearch(event.target.value)}
+              className="mt-1 block rounded-lg border border-white/20 bg-black/30 p-2"
+            />
+          </label>
+          <label className="text-sm">
+            Document review status
+            <select
+              value={status}
+              onChange={(event) => setStatus(event.target.value)}
+              className="mt-1 block rounded-lg border border-white/20 bg-black/30 p-2"
             >
-              <h3 className="font-semibold">
-                {row.title} · Version {row.version}
-              </h3>
-              <p className="text-sm text-white/65">
-                {row.filename} · {Math.ceil(row.bytes / 1024)} KiB ·{" "}
-                {row.status}
-                {!row.isLatest ? " · Previous version" : " · Latest version"}
-              </p>
-              {row.reviewNote && (
-                <p className="text-sm">Review: {row.reviewNote}</p>
-              )}
-              <div className="flex flex-wrap gap-4 text-sm">
-                {documentDownloadPath(projectId, row) && (
-                  <a
-                    className="underline"
-                    href={documentDownloadPath(projectId, row)!}
-                    download
-                  >
-                    Download {row.filename}
-                  </a>
+              <option value="">All review statuses</option>
+              <option>Pending</option>
+              <option>Approved</option>
+              <option>Rejected</option>
+            </select>
+          </label>
+          <Button
+            dark
+            variant="primary"
+            type="submit"
+            className="rounded-full border border-white/20 px-4 py-2"
+          >
+            Apply document filters
+          </Button>
+          {(filters.search || filters.status || history) && (
+            <Button
+              dark
+              variant="secondary"
+              type="button"
+              className="underline"
+              onClick={() => {
+                setSearch("");
+                setStatus("");
+                setHistory(null);
+                setFilters({ search: "", status: "", groupId: "" });
+              }}
+            >
+              Show all documents
+            </Button>
+          )}
+        </form>
+        {history && (
+          <p role="status" className="workspace-state text-sm">
+            Version history for {history.title}
+          </p>
+        )}
+        {query.data && (
+          <p className="text-sm text-white/65">
+            {query.data.pages[0].total} document versions match · {rows.length}{" "}
+            loaded
+          </p>
+        )}
+        {hasPermission(permissions, PERMISSIONS.projectEdit) && (
+          <UploadForm
+            key={`${projectId}:${replacement?.id ?? "new"}`}
+            projectId={projectId}
+            replacement={replacement}
+            onSaved={() => setReplacement(null)}
+            onCancel={() => setReplacement(null)}
+          />
+        )}
+        {query.isPending ? (
+          <p role="status" className="workspace-state">
+            Loading documents…
+          </p>
+        ) : query.isError && !query.data ? (
+          <p role="alert" className="workspace-state">
+            {query.error.message}
+          </p>
+        ) : rows.length === 0 ? (
+          <p className="workspace-empty">
+            {filters.search || filters.status || history
+              ? "No document versions match these filters."
+              : "No documents have been uploaded."}
+          </p>
+        ) : (
+          <div className="space-y-4">
+            {rows.map((row) => (
+              <article
+                key={row.id}
+                aria-label={`${row.title} version ${row.version}`}
+                className="space-y-3 rounded-xl border border-white/15 p-4"
+              >
+                <h3 className="font-semibold">
+                  {row.title} · Version {row.version}
+                </h3>
+                <p className="text-sm text-white/65">
+                  {row.filename} · {Math.ceil(row.bytes / 1024)} KiB ·{" "}
+                  {row.status}
+                  {!row.isLatest ? " · Previous version" : " · Latest version"}
+                </p>
+                {row.reviewNote && (
+                  <p className="text-sm">Review: {row.reviewNote}</p>
                 )}
-                {hasPermission(permissions, PERMISSIONS.projectEdit) &&
-                  row.isLatest && (
-                    <button
+                <div className="flex flex-wrap gap-4 text-sm">
+                  {documentDownloadPath(projectId, row) && (
+                    <Button asChild dark variant="secondary">
+                      <a href={documentDownloadPath(projectId, row)!} download>
+                        Download {row.filename}
+                      </a>
+                    </Button>
+                  )}
+                  {hasPermission(permissions, PERMISSIONS.projectEdit) &&
+                    row.isLatest && (
+                      <Button
+                        dark
+                        variant="secondary"
+                        type="button"
+                        className="underline"
+                        onClick={() => setReplacement(row)}
+                      >
+                        Upload new version
+                      </Button>
+                    )}
+                  {!history && (
+                    <Button
+                      dark
+                      variant="secondary"
                       type="button"
                       className="underline"
-                      onClick={() => setReplacement(row)}
+                      onClick={() => {
+                        setSearch("");
+                        setStatus("");
+                        setHistory({ id: row.groupId, title: row.title });
+                        setFilters({
+                          search: "",
+                          status: "",
+                          groupId: row.groupId,
+                        });
+                      }}
                     >
-                      Upload new version
-                    </button>
+                      View version history
+                    </Button>
                   )}
-                {!history && (
-                  <button
-                    type="button"
-                    className="underline"
-                    onClick={() => {
-                      setSearch("");
-                      setStatus("");
-                      setHistory({ id: row.groupId, title: row.title });
-                      setFilters({
-                        search: "",
-                        status: "",
-                        groupId: row.groupId,
-                      });
-                    }}
-                  >
-                    View version history
-                  </button>
-                )}
-              </div>
-              {hasPermission(permissions, PERMISSIONS.documentApprove) &&
-                row.status === "Pending" &&
-                row.isLatest && (
-                  <ReviewForm projectId={projectId} document={row} />
-                )}
-            </article>
-          ))}
-        </div>
-      )}
-      {query.isRefetchError && (
-        <p role="alert">
-          {query.error.message} Loaded history is retained; retry refreshing the
-          library.
-        </p>
-      )}
-      {query.isFetchNextPageError && (
-        <p role="alert">
-          {query.error.message} Loaded history is retained; retry loading older
-          versions.
-        </p>
-      )}
-      {query.hasNextPage && (
-        <button
-          type="button"
-          disabled={query.isFetchingNextPage}
-          onClick={() => void query.fetchNextPage()}
-          className="rounded-full border border-white/20 px-4 py-2"
-        >
-          {query.isFetchingNextPage
-            ? "Loading older versions…"
-            : "Load older document versions"}
-        </button>
-      )}
-    </section>
+                </div>
+                {hasPermission(permissions, PERMISSIONS.documentApprove) &&
+                  row.status === "Pending" &&
+                  row.isLatest && (
+                    <ReviewForm projectId={projectId} document={row} />
+                  )}
+              </article>
+            ))}
+          </div>
+        )}
+        {query.isRefetchError && (
+          <p role="alert" className="workspace-state">
+            {query.error.message} Loaded history is retained; retry refreshing
+            the library.
+          </p>
+        )}
+        {query.isFetchNextPageError && (
+          <p role="alert" className="workspace-state">
+            {query.error.message} Loaded history is retained; retry loading
+            older versions.
+          </p>
+        )}
+        {query.hasNextPage && (
+          <Button
+            dark
+            variant="secondary"
+            type="button"
+            disabled={query.isFetchingNextPage}
+            onClick={() => void query.fetchNextPage()}
+            className="rounded-full border border-white/20 px-4 py-2"
+          >
+            {query.isFetchingNextPage
+              ? "Loading older versions…"
+              : "Load older document versions"}
+          </Button>
+        )}
+      </div>
+    </TabSection>
   );
 }
 function UploadForm({
@@ -362,26 +397,30 @@ function UploadForm({
         />
       </label>
       {mutation.isError && (
-        <p role="alert">
+        <p role="alert" className="workspace-state">
           {mutation.error?.message} Refresh the library if the response was
           interrupted; retrying unchanged input reuses the upload key.
         </p>
       )}
       <div className="flex gap-3">
-        <button
+        <Button
+          dark
+          variant="primary"
           disabled={mutation.isPending}
           className="rounded-full bg-[#C9A24D] px-4 py-2 font-semibold text-black"
         >
           {mutation.isPending ? "Uploading…" : "Upload document"}
-        </button>
+        </Button>
         {replacement && (
-          <button
+          <Button
+            dark
+            variant="secondary"
             type="button"
             disabled={mutation.isPending}
             onClick={onCancel}
           >
             Cancel new version
-          </button>
+          </Button>
         )}
       </div>
     </form>
@@ -449,13 +488,19 @@ function ReviewForm({
           className="mt-1 block w-full rounded border border-white/20 bg-black/30 p-2"
         />
       </label>
-      {mutation.isError && <p role="alert">{mutation.error.message}</p>}
-      <button
+      {mutation.isError && (
+        <p role="alert" className="workspace-state">
+          {mutation.error.message}
+        </p>
+      )}
+      <Button
+        dark
+        variant="primary"
         disabled={mutation.isPending || note.trim().length < 3}
         className="rounded-full border border-white/20 px-4 py-2"
       >
         {mutation.isPending ? "Saving review…" : "Save document review"}
-      </button>
+      </Button>
     </form>
   );
 }

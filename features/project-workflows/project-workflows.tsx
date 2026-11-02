@@ -1,4 +1,7 @@
 "use client";
+import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
+
 import { useQuery } from "@tanstack/react-query";
 import { fetchProjectResource, isForbidden } from "@/lib/client/project-data";
 import { hasPermission, PERMISSIONS, toProjectAccess } from "@/lib/permissions";
@@ -16,18 +19,24 @@ function ProjectWorkflowWorkspace({ projectId }: { projectId: string }) {
     retry: false,
   });
   if (access.isPending)
-    return <p role="status">Checking project workflow access…</p>;
+    return (
+      <p role="status" className="workspace-state">
+        Checking project workflow access…
+      </p>
+    );
   if (access.isError)
     return (
-      <p role="alert">
+      <p role="alert" className="workspace-state">
         {access.error.message}{" "}
-        <button
+        <Button
+          dark
+          variant="secondary"
           type="button"
           className="underline"
           onClick={() => void access.refetch()}
         >
           Retry project access
-        </button>
+        </Button>
       </p>
     );
   if (isForbidden(access.data)) return null;
@@ -35,9 +44,11 @@ function ProjectWorkflowWorkspace({ projectId }: { projectId: string }) {
   if (!hasPermission(permissions, PERMISSIONS.projectView)) return null;
   return (
     <div className="space-y-7 text-white">
-      <h1 className="text-2xl font-semibold">
-        Consultations and scope proposals
-      </h1>
+      <PageHeader
+        dark
+        className="mb-0 min-w-0 flex-1 border-0 pb-0"
+        title={<>Consultations and scope proposals</>}
+      />
       <Consultations
         projectId={projectId}
         canManage={hasPermission(permissions, PERMISSIONS.projectEdit)}

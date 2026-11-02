@@ -1,4 +1,7 @@
 "use client";
+import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
+
 import { useRef, useState } from "react";
 import {
   useInfiniteQuery,
@@ -50,9 +53,13 @@ export default function PackageEditor() {
   return (
     <section
       aria-label="Service package management"
-      className="mx-auto w-full max-w-6xl space-y-6 text-white"
+      className="mx-auto w-full max-w-6xl space-y-6 text-white feature-workspace"
     >
-      <h1 className="text-3xl font-semibold">Service package management</h1>
+      <PageHeader
+        dark
+        className="mb-0 min-w-0 flex-1 border-0 pb-0"
+        title={<>Service package management</>}
+      />
       <p className="max-w-4xl text-sm leading-relaxed text-white/65">
         Create private drafts using actual approved commercial content.
         Publishing requires a platform operator’s explicit confirmation and
@@ -61,26 +68,34 @@ export default function PackageEditor() {
         created.
       </p>
       <div className="flex gap-4">
-        <button
+        <Button
+          dark
+          variant="secondary"
           type="button"
           className={button}
           onClick={() => setSelection({ kind: "new", row: null })}
         >
           Start another package draft
-        </button>
-        <button
+        </Button>
+        <Button
+          dark
+          variant="secondary"
           type="button"
           disabled={query.isFetching}
           className={button}
           onClick={() => void query.refetch()}
         >
           Refresh package versions
-        </button>
+        </Button>
       </div>
       {query.isPending ? (
-        <p role="status">Loading package versions…</p>
+        <p role="status" className="workspace-state">
+          Loading package versions…
+        </p>
       ) : query.isError ? (
-        <p role="alert">{query.error.message} Refresh to retry.</p>
+        <p role="alert" className="workspace-state">
+          {query.error.message} Refresh to retry.
+        </p>
       ) : (
         <>
           <PackageForm
@@ -110,14 +125,16 @@ export default function PackageEditor() {
             ))}
           </div>
           {query.hasNextPage ? (
-            <button
+            <Button
+              dark
+              variant="secondary"
               type="button"
               disabled={query.isFetchingNextPage}
               className={button}
               onClick={() => void query.fetchNextPage()}
             >
               Load older versions
-            </button>
+            </Button>
           ) : null}
         </>
       )}
@@ -317,12 +334,14 @@ function PackageForm({
         ) : null}
       </fieldset>
       {mutation.isError ? (
-        <p role="alert">
+        <p role="alert" className="workspace-state">
           {mutation.error.message} Your edits are retained. Refresh versions to
           check saved work after an interrupted response.
         </p>
       ) : null}
-      <button
+      <Button
+        dark
+        variant="primary"
         disabled={mutation.isPending}
         className="rounded-full bg-[#C9A24D] px-5 py-2 font-semibold text-black disabled:opacity-50"
       >
@@ -331,7 +350,7 @@ function PackageForm({
           : editing
             ? "Save draft changes"
             : "Save private draft"}
-      </button>
+      </Button>
     </form>
   );
 }
@@ -426,34 +445,40 @@ function PackageRow({
       ) : null}
       <div className="flex flex-wrap gap-3">
         {row.status === "DRAFT" ? (
-          <button
+          <Button
+            dark
+            variant="secondary"
             type="button"
             disabled={busy}
             className={button}
             onClick={onEdit}
           >
             Edit private draft
-          </button>
+          </Button>
         ) : null}
         {latest && row.status !== "DRAFT" ? (
-          <button
+          <Button
+            dark
+            variant="secondary"
             type="button"
             disabled={busy}
             className={button}
             onClick={onVersion}
           >
             Create new version
-          </button>
+          </Button>
         ) : null}
         {row.status !== "ARCHIVED" && !confirmArchive ? (
-          <button
+          <Button
+            dark
+            variant="secondary"
             type="button"
             disabled={busy}
             className={button}
             onClick={() => setConfirmArchive(true)}
           >
             Archive version
-          </button>
+          </Button>
         ) : null}
       </div>
       {row.status === "DRAFT" && latest ? (
@@ -494,14 +519,16 @@ function PackageRow({
             archives the previous published version. It does not start checkout
             or contact customers.
           </p>
-          <button
+          <Button
+            dark
+            variant="primary"
             disabled={busy || !approved || approvalNote.trim().length < 10}
             className="rounded-full bg-[#C9A24D] px-4 py-2 font-semibold text-black disabled:opacity-50"
           >
             {publish.isPending ? "Publishing…" : "Publish approved package"}
-          </button>
+          </Button>
           {publish.isError ? (
-            <p role="alert">
+            <p role="alert" className="workspace-state">
               {publish.error.message} Approval input is retained; refresh before
               retrying a stale revision.
             </p>
@@ -530,18 +557,24 @@ function PackageRow({
             />
           </label>
           <div className="flex gap-3">
-            <button disabled={busy} className={button}>
+            <Button dark variant="primary" disabled={busy} className={button}>
               Confirm archive version
-            </button>
-            <button
+            </Button>
+            <Button
+              dark
+              variant="secondary"
               type="button"
               disabled={busy}
               onClick={() => setConfirmArchive(false)}
             >
               Cancel archive
-            </button>
+            </Button>
           </div>
-          {archive.isError ? <p role="alert">{archive.error.message}</p> : null}
+          {archive.isError ? (
+            <p role="alert" className="workspace-state">
+              {archive.error.message}
+            </p>
+          ) : null}
         </form>
       ) : null}
     </article>

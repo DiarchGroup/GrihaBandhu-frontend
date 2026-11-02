@@ -1,4 +1,6 @@
 "use client";
+import { Button } from "@/components/ui/button";
+
 import { useRef, useState } from "react";
 import {
   useInfiniteQuery,
@@ -43,19 +45,25 @@ export default function Consultations({
         Request a consultation or review manually recorded arrangements and
         outcomes. No calendar invitation, call, email or SMS is sent here.
       </p>
-      <button
+      <Button
+        dark
+        variant="secondary"
         type="button"
         className="underline"
         disabled={query.isFetching}
         onClick={() => void query.refetch()}
       >
         Refresh consultations
-      </button>
+      </Button>
       <RequestForm projectId={projectId} />
       {query.isPending ? (
-        <p role="status">Loading consultations…</p>
+        <p role="status" className="workspace-state">
+          Loading consultations…
+        </p>
       ) : query.isError ? (
-        <p role="alert">{query.error.message}</p>
+        <p role="alert" className="workspace-state">
+          {query.error.message}
+        </p>
       ) : records.length === 0 ? (
         <p>No consultations have been recorded.</p>
       ) : null}
@@ -93,7 +101,7 @@ export default function Consultations({
           {row.assessment && (
             <section
               aria-label="Recorded site assessment"
-              className="space-y-2 text-sm"
+              className="space-y-2 text-sm feature-workspace"
             >
               <h4 className="font-semibold">Recorded site assessment</h4>
               {Object.entries(row.assessment)
@@ -231,12 +239,16 @@ function RequestForm({ projectId }: { projectId: string }) {
             rows={3}
           />
         </label>
-        <button className={`${buttonClass} justify-self-start`}>
+        <Button
+          dark
+          variant="primary"
+          className={`${buttonClass} justify-self-start`}
+        >
           {mutation.isPending ? "Saving request…" : "Save consultation request"}
-        </button>
+        </Button>
       </fieldset>
       <Failure error={mutation.error} />
-      <p role="status" className="text-sm">
+      <p role="status" className="workspace-state text-sm">
         {notice}
       </p>
     </form>
@@ -445,9 +457,13 @@ function ManageForm({
               rows={3}
             />
           </label>
-          <button className={`${buttonClass} justify-self-start`}>
+          <Button
+            dark
+            variant="primary"
+            className={`${buttonClass} justify-self-start`}
+          >
             {mutation.isPending ? "Saving record…" : "Save consultation record"}
-          </button>
+          </Button>
         </fieldset>
         <Failure error={mutation.error} />
       </form>

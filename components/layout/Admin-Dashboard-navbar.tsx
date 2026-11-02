@@ -283,7 +283,9 @@ function AdminDashboardNavbar({
         </div>
 
         <div className="flex items-center gap-3 sm:gap-4 shrink-0 ml-auto">
-          <div className="hidden lg:flex items-center justify-center relative">
+          <div
+            className={`${variant === "platformadmin" ? "hidden 2xl:flex" : "hidden lg:flex"} items-center justify-center relative`}
+          >
             <div className="absolute inset-0 bg-[#C9A24D]/20 blur-2xl rounded-full pointer-events-none" />
             <nav className="relative flex items-center gap-1.5 p-1.5 rounded-full bg-[#141416] border border-[#3E3423]/90 shadow-[0_0_40px_rgba(201,162,77,0.22)]">
               {items.map((item) => {
@@ -367,7 +369,9 @@ function AdminDashboardNavbar({
                 />
 
                 {/* Below lg the pill bar is hidden, so links live here. */}
-                <div className="lg:hidden grid gap-[3px]">
+                <div
+                  className={`${variant === "platformadmin" ? "2xl:hidden" : "lg:hidden"} grid gap-[3px]`}
+                >
                   {items.map((item) => {
                     const on = isActive(item);
                     return (
